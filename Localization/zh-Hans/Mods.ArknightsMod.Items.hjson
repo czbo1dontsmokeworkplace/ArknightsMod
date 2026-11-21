@@ -3720,11 +3720,7 @@ CardiWeapon: {
 
 EntelechiaScythe: {
 	DisplayName: 隐德来希的巨镰
-	Tooltip:
-		'''
-		挥镰释放逐渐减速的穿墙月牙，途中释放追踪光团
-		月牙最多命中7名敌人，每次命中后伤害降低
-		'''
+	Tooltip: 挥动巨镰，朝准星发出红白色穿墙刀光
 }
 
 RopeClaw: {

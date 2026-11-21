@@ -1,30 +1,20 @@
 Items: {
 	HumusScythe: {
 		DisplayName: Humus's Cutting Scythe
-		Tooltip:
-			'''
-			Swings a scythe to release an accelerating, terrain-piercing crescent that sheds homing motes
-			Crescents hit up to 7 enemies, losing damage with each hit
-			'''
+		Tooltip: Swings the scythe to launch a red-and-white, terrain-piercing crescent toward the cursor
 	}
 
 	LaPlumaScythe: {
 		DisplayName: La Pluma's Scythe
-		Tooltip:
-			'''
-			Swings a scythe to release an accelerating, terrain-piercing crescent that sheds homing motes
-			Crescents hit up to 7 enemies, losing damage with each hit
-			'''
+		Tooltip: Swings the scythe to launch a red-and-white, terrain-piercing crescent toward the cursor
 	}
 }
-
-Projectiles.ReaperWisp.DisplayName: Reaper Wisp
 
 Skills: {
 	HumusScythe: {
 		1: {
 			Label: Solid Waste Cutting
-			Desc: Melee hits recover SP. At full SP, the next attack cycle deals 160%-260% damage and doubles its left-click life steal. Right-click melee and flying scythes still cannot heal.
+			Desc: Melee hits recover SP. At full SP, the next attack cycle deals 160%-260% damage and doubles its left-click life steal. Crescents cannot heal.
 		}
 
 		2: {
@@ -36,7 +26,7 @@ Skills: {
 	LaPlumaScythe: {
 		1: {
 			Label: High-Speed Cutting
-			Desc: Melee hits recover SP. At full SP, the next cycle deals 130%-165% damage. Crescents and right-click rotation cannot heal.
+			Desc: Melee hits recover SP. At full SP, the next cycle deals 130%-165% damage. Crescents cannot heal.
 		}
 
 		2: {

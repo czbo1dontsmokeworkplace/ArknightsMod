@@ -24,7 +24,6 @@ public static class ManagedSkillVisualCatalog
         Add("UlpianusAnchor",0x71B9CE,SkillBodyMotif.Mist);
         Add("HumusScythe",0xB59B68,SkillBodyMotif.Slag);
         Add("LaPlumaScythe",0xBC8BCF,SkillBodyMotif.Petal);
-        Add("EntelechiaScythe",0xE26198,SkillBodyMotif.Petal);
         Add("OddaHammer",0xE7AE60,SkillBodyMotif.Slag);
         Add("ZimaFuryHammer",0xEC6658,SkillBodyMotif.Ember);
         Add("PepeHammer",0xF6C879,SkillBodyMotif.Orbit);

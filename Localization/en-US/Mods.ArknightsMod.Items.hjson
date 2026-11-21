@@ -3402,11 +3402,7 @@ CardiWeapon: {
 
 EntelechiaScythe: {
 	DisplayName: Entelechia's Great Scythe
-	Tooltip:
-		'''
-		Swings a scythe to release a slowing, terrain-piercing crescent that sheds homing motes
-		Crescents hit up to 7 enemies, losing damage with each hit
-		'''
+	Tooltip: Swings the scythe to launch a red-and-white, terrain-piercing crescent toward the cursor
 }
 
 RopeClaw: {

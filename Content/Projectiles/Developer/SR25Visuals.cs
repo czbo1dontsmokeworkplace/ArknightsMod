@@ -9,6 +9,8 @@ using Terraria.ModLoader;
 namespace ArknightsMod.Content.Projectiles.Developer;
 
 // Complete, bounded artwork only: no MagicPixel, stretched texels or world-length strips.
+// Radar sprites are stored with premultiplied RGB. The RawImg loader preserves
+// those bytes, and both the world and tile sprite batches use AlphaBlend.
 internal static class SR25Visuals
 {
     private static readonly Dictionary<string, Asset<Texture2D>> textures = new();
@@ -29,23 +31,23 @@ internal static class SR25Visuals
     internal static void DrawScan(Vector2 center, Vector2 aim, Vector2? target = null)
     {
         float time = Main.GlobalTimeWrappedHourly, range = VisualRange, angle = aim.ToRotation();
-        Fan("RadarField", center, angle, range / 500f, .65f);
+        Fan("RadarField", center, angle, range / 500f, .32f);
         float sweep = MathF.Sin(time * 1.8f) * MathHelper.ToRadians(12.5f);
-        Fan("RadarSweep", center, angle + sweep, range / 500f, .6f);
+        Fan("RadarSweep", center, angle + sweep, range / 500f, .32f);
         for (int i = 0; i < 2; i++)
         {
             float phase = (time * .65f + i * .5f) % 1f;
-            Fan("RadarPulse", center, angle, range / 500f * (.12f + .88f * phase), (1 - phase) * .55f);
+            Fan("RadarPulse", center, angle, range / 500f * (.12f + .88f * phase), (1 - phase) * .20f);
         }
         // A small personal PPI reports direction/range without painting over the world.
         Vector2 dial = center + new Vector2(-58, -76);
-        Main.EntitySpriteDraw(Art("RadarDial"), dial - Main.screenPosition, null, Color.White * .78f,
+        Main.EntitySpriteDraw(Art("RadarDial"), dial - Main.screenPosition, null, Color.White * .65f,
             0, new Vector2(48), 1, SpriteEffects.None);
         Fan("RadarSweep", dial, angle + sweep, 42f / 500, .55f);
         if (target.HasValue)
         {
             Vector2 point = dial + (target.Value - center) / SR25LockSystem.ScanRange * 40;
-            float pulse = .65f + .35f * MathF.Pow(MathF.Sin(time * 5), 2);
+            float pulse = .45f + .15f * MathF.Pow(MathF.Sin(time * 5), 2);
             Main.EntitySpriteDraw(Art("RadarEcho"), point - Main.screenPosition, null, Color.White * pulse,
                 0, new Vector2(16), .33f, SpriteEffects.None);
         }
@@ -61,23 +63,23 @@ internal static class SR25Visuals
     internal static void DrawPassiveRadar(Vector2 center, Vector2? target)
     {
         float time = Main.GlobalTimeWrappedHourly, radius = Math.Min(320, VisualRange * .7f);
-        Main.EntitySpriteDraw(Art("RadarCircle"), center - Main.screenPosition, null, Color.White * .7f,
+        Main.EntitySpriteDraw(Art("RadarCircle"), center - Main.screenPosition, null, Color.White * .40f,
             0, new Vector2(256), radius / 250, SpriteEffects.None);
-        Fan("RadarSweep", center, time * 1.6f, radius / 500, .65f);
+        Fan("RadarSweep", center, time * 1.6f, radius / 500, .30f);
         for (int i = 0; i < 2; i++)
         {
             float phase = (time * .55f + i * .5f) % 1;
-            Main.EntitySpriteDraw(Art("RadarCirclePulse"), center - Main.screenPosition, null, Color.White * ((1 - phase) * .38f),
+            Main.EntitySpriteDraw(Art("RadarCirclePulse"), center - Main.screenPosition, null, Color.White * ((1 - phase) * .18f),
                 0, new Vector2(256), radius / 246 * (.1f + .9f * phase), SpriteEffects.None);
         }
         Vector2 dial = center + new Vector2(-58, -76);
-        Main.EntitySpriteDraw(Art("RadarDial"), dial - Main.screenPosition, null, Color.White * .82f,
+        Main.EntitySpriteDraw(Art("RadarDial"), dial - Main.screenPosition, null, Color.White * .65f,
             0, new Vector2(48), 1, SpriteEffects.None);
-        Fan("RadarSweep", dial, time * 1.6f, 42f / 500, .7f);
+        Fan("RadarSweep", dial, time * 1.6f, 42f / 500, .55f);
         if (target.HasValue)
         {
             Vector2 point = dial + (target.Value - center) / SR25LockSystem.ScanRange * 40;
-            Main.EntitySpriteDraw(Art("RadarEcho"), point - Main.screenPosition, null, Color.White,
+            Main.EntitySpriteDraw(Art("RadarEcho"), point - Main.screenPosition, null, Color.White * .55f,
                 0, new Vector2(16), .33f, SpriteEffects.None);
         }
     }
@@ -87,10 +89,10 @@ internal static class SR25Visuals
         Texture2D reticle = Art("TargetReticle");
         float diameter = MathHelper.Clamp(Math.Max(npc.width, npc.height) + 24, 56, 156);
         float scale = diameter / reticle.Width * (1 + .025f * MathF.Sin(time * 4));
-        Main.EntitySpriteDraw(reticle, npc.Center - Main.screenPosition, null, Color.White * .9f,
+        Main.EntitySpriteDraw(reticle, npc.Center - Main.screenPosition, null, Color.White * .55f,
             0, reticle.Size() / 2, scale, SpriteEffects.None);
         Main.EntitySpriteDraw(Art("RadarEcho"), npc.Center - Main.screenPosition, null,
-            Color.White * (.28f + .15f * MathF.Sin(time * 4)), 0, new Vector2(16), .4f, SpriteEffects.None);
+            Color.White * (.18f + .06f * MathF.Sin(time * 4)), 0, new Vector2(16), .4f, SpriteEffects.None);
     }
 }
 
