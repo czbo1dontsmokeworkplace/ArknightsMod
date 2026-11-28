@@ -1,3 +1,4 @@
+using ArknightsMod.Content.Items.Weapons.Guard.Entelechia;
 using ArknightsMod.Content.NPCs.Enemy.Chapter6.FrostNova;
 using ArknightsMod.Players;
 using ArknightsMod.Systems;
@@ -90,7 +91,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.Entelechia
 
 		public override void AI() {
 			Player p = Owner;
-			if (!p.active || p.dead) {
+			if (!p.active || p.dead || p.HeldItem.ModItem is not EntelechiaScythe) {
 				Projectile.Kill();
 				return;
 			}

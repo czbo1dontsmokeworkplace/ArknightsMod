@@ -1465,7 +1465,7 @@ TyphonBow: {
 	DisplayName: Bow [Typhon]
 	Tooltip:
 		'''
-		Normal left-click attacks preserve your arrow ammo
+		Left-click and Skill 1 fire Typhon’s signature star-crystal arrows with their original piercing and effects
 		Hold right-click for 54 frames to load one arrow; release a fast explosive arrow with triple damage
 		Explodes after one direct hit or terrain impact; loading wooden arrows adds homing
 		'''
@@ -3402,11 +3402,7 @@ CardiWeapon: {
 
 EntelechiaScythe: {
 	DisplayName: Entelechia's Great Scythe
-	Tooltip:
-		'''
-		Swings a scythe to release a slowing, terrain-piercing crescent that sheds homing motes
-		Crescents hit up to 7 enemies, losing damage with each hit
-		'''
+	Tooltip: Swings the scythe to launch a red-and-white, terrain-piercing crescent toward the cursor
 }
 
 RopeClaw: {
@@ -4077,4 +4073,9 @@ PlatinumBow: {
 ArchettoBow: {
 	DisplayName: Songstring Bow [Archetto]
 	Tooltip: Left-click preserves your arrow ammo; charge right-click for a fast, single-impact explosive arrow. Skill: twin shots and +15% damage for 12 seconds, one arrow consumed per volley.
+}
+
+RosmontisSwordShield: {
+	DisplayName: Rosmontis's Sword and Shield
+	Tooltip: A sword and shield used by Rosmontis
 }

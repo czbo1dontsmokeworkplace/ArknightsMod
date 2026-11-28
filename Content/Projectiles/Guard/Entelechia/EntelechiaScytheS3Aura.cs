@@ -1,4 +1,5 @@
 using System;
+using ArknightsMod.Content.Items.Weapons.Guard.Entelechia;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -47,7 +48,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.Entelechia
 			}
 
 			var mp = p.GetModPlayer<WeaponPlayer>();
-			bool active = mp.Skill == 2 && mp.SkillActive;
+			bool active = p.HeldItem.ModItem is EntelechiaScythe && mp.Skill == 2 && mp.SkillActive;
 
 			Projectile.Center = p.Bottom + new Vector2(0f, -6f);
 			Anim += 1f;

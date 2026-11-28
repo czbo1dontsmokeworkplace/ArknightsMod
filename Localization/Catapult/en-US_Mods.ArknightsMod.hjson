@@ -46,7 +46,6 @@ Projectiles: {
 	VectorImpact.DisplayName: Vector Impact
 	PhalanxChargeSoul.DisplayName: Phalanx Charge Soul
 	ChalterSplitOrb.DisplayName: Chalter Split Orb
-	ReaperWaveNova.DisplayName: Reaper Wave Nova
 	GavialSawSpark.DisplayName: Gavial Saw Spark
 	OperatorBladeAura.DisplayName: Operator Blade Aura
 	OperatorBladeSwing.DisplayName: Operator Blade Swing
@@ -62,4 +61,7 @@ Projectiles: {
 	ArcherArrowExplosion.DisplayName: Archer Arrow Explosion
 	ArcherChargedArrow.DisplayName: Archer Charged Arrow
 	HarbingerCollapseArea.DisplayName: Harbinger Collapse Area
+	FrostNovaRitualPulse.DisplayName: Frost Nova Ritual Pulse
+	SnowSupportPortal.DisplayName: Snow Support Portal
+	DreadnoughtDrawnBlade.DisplayName: Dreadnought Drawn Blade
 }

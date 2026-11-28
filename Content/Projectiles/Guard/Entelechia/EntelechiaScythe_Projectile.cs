@@ -1,88 +1,140 @@
-using ArknightsMod.Content.Items.Weapons.Guard.Entelechia;
-using ArknightsMod.Content.SwingHelper;
 using System;
+using System.IO;
+using ArknightsMod.Content.Items.Weapons.Guard.Reaper;
+using ArknightsMod.Content.SwingHelper;
+using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Input;
+using ReLogic.Content;
 using Terraria;
 using Terraria.DataStructures;
-using Terraria.GameContent;
-using Terraria.GameInput;
-using Terraria.ID;
 using Terraria.ModLoader;
-using static Terraria.ModLoader.ModContent;
 
 namespace ArknightsMod.Content.Projectiles.Guard.Entelechia
 {
 	public class EntelechiaScythe_Projectile : ModProjectile
 	{
-		public SwingHelper.SwingHelper Helper;
+		private const int SwingFrames = 30;
+		private static readonly Color[] TrailColors = [Color.DarkRed, Color.Black];
+		private SwingHelper.SwingHelper helper;
+		private Item boundItem;
+		private float observedSwing;
+		private int swingDuration = SwingFrames;
+		private bool swinging;
+
+		private int WeaponType => (int)Projectile.ai[2];
+
+		internal bool Matches(Item item) => Projectile.active && ReferenceEquals(Projectile.ModProjectile, this)
+			&& item.type == WeaponType && ReferenceEquals(boundItem, item);
+
+		internal void BeginSwing(Player player, Vector2 velocity, int damage, float knockback) {
+			Projectile.ai[0]++;
+			Projectile.ai[1] = velocity.SafeNormalize(new Vector2(player.direction, 0)).ToRotation();
+			swingDuration = player.itemAnimationMax > 0 ? player.itemAnimationMax : SwingFrames;
+			Projectile.damage = damage;
+			Projectile.knockBack = knockback;
+			Projectile.CritChance = player.GetWeaponCrit(player.HeldItem);
+			Projectile.netUpdate = true;
+		}
+
 		public override void SetDefaults() {
-			Projectile.width = 10;
-			Projectile.height = 10; // ?�������?��?�
-			Projectile.friendly = true; // ?������?��?���
-			Projectile.penetrate = -1; // ?�������?�?
-			Projectile.tileCollide = false; // ?���?����?��?
-			Projectile.usesLocalNPCImmunity = true; // ?��?�����?
-			Projectile.ownerHitCheck = true; // ?��?�����?���������?�����??�?�����?�?��?����?�?
-			Projectile.DamageType = DamageClass.MeleeNoSpeed; // ?����?��??����
+			Projectile.width = Projectile.height = 10;
+			Projectile.friendly = true;
+			Projectile.penetrate = -1;
+			Projectile.tileCollide = false;
+			Projectile.usesLocalNPCImmunity = true;
+			Projectile.ownerHitCheck = true;
+			Projectile.DamageType = DamageClass.MeleeNoSpeed;
 			Projectile.ignoreWater = true;
 			Projectile.localNPCHitCooldown = 11;
-			tex = ModContent.Request<Texture2D>("ArknightsMod/Content/Projectiles/Guard/Entelechia/swooshgray").Value;
+			Projectile.netImportant = true;
+			Projectile.timeLeft = 2;
 		}
-		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) => Helper.Colliding(targetHitbox);
+
+		public override bool ShouldUpdatePosition() => false;
+
 		public override void OnSpawn(IEntitySource source) {
-			player = Main.player[Projectile.owner];
-			Helper = new SwingHelper.SwingHelper(10, 3)
-				.SetTex(TextureAssets.Projectile[ModContent.ProjectileType<EntelechiaScythe_Projectile>()].Value)
-				.SetProj(Projectile)
-				.SetPlayer(Main.player[Projectile.owner])
-				.SetSwingRad(MathF.PI)
-				.SetIndex(30);
-			Helper.handleLength = new Vector2(30, 0);
-			Helper.swordLength = new Vector2(73, 0);
-			Helper.setoff = new Vector2(-25, 0);
+			boundItem = Main.player[Projectile.owner].HeldItem;
 		}
-		public SwordState state;
-		public Player player;
-		private bool press = false;
+
+		private void PrepareBlade(Player owner, ScytheWeapon weapon) {
+			helper = new BladeSwingHelper()
+				.SetProj(Projectile)
+				.SetPlayer(owner)
+				.SetSwingRad(MathHelper.Pi);
+			if (!Main.dedServ)
+				helper.SetTex(ModContent.Request<Texture2D>(weapon.HeldBladeTexture, AssetRequestMode.ImmediateLoad).Value);
+			helper.handleLength = new Vector2(30, 0);
+			helper.swordLength = new Vector2(73, 0);
+			helper.setoff = new Vector2(-25, 0);
+		}
+
+		public override bool? CanDamage() => swinging ? null : false;
+
+		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
+			swinging && helper.Colliding(targetHitbox);
+
 		public override void AI() {
-			if(player.dead||player.HeldItem.type != ModContent.ItemType<EntelechiaScythe>())
+			Player player = Main.player[Projectile.owner];
+			if (!player.active || player.dead || player.HeldItem.ModItem is not ScytheWeapon weapon
+				|| player.HeldItem.type != WeaponType || player.noItems || player.CCed
+				|| player.whoAmI == Main.myPlayer && !Matches(player.HeldItem)) {
 				Projectile.Kill();
-			switch (state)
-			{
-				case SwordState.Move:
-					Helper.Move();
-					if (PlayerInput.MouseInfo.LeftButton == ButtonState.Pressed && !press)
-					{
-						press = true;
-						state = SwordState.Swing;
-						Vector2 mouse = Main.MouseWorld - player.Center;
-						Helper.PointMouseRad(MathF.Atan2(mouse.Y, mouse.X));
-					}
-					break;
-				case SwordState.Swing:
-					if (Helper.Swing())
-					{
-						state = SwordState.Move;
-						Helper.ReloadIndex();
-						Helper.swingTime = 0;
-					}
-					break;
+				return;
 			}
 
-			if (press && PlayerInput.MouseInfo.LeftButton != ButtonState.Pressed)
-				press = false;
+			if (helper == null)
+				PrepareBlade(player, weapon);
+
+			Projectile.timeLeft = 2;
+			if (observedSwing != Projectile.ai[0]) {
+				observedSwing = Projectile.ai[0];
+				helper.ReloadIndex();
+				helper.swingTime = 0;
+				helper.SwingUseTime = swingDuration;
+				player.ChangeDir(MathF.Cos(Projectile.ai[1]) >= 0 ? 1 : -1);
+				helper.PointMouseRad(Projectile.ai[1]);
+				Array.Clear(Projectile.localNPCImmunity);
+				swinging = true;
+			}
+
+			if (!swinging) {
+				helper.Move();
+			}
+			else if ((Main.dedServ && helper.swingTime > swingDuration) || helper.Swing()) {
+				swinging = false;
+			}
 		}
 
-		public static Texture2D tex;
-		public Color[] Colors =  new Color[2]{Color.DarkRed,Color.Black} ;
+		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
+			Player owner = Main.player[Projectile.owner];
+			if (owner.HeldItem.ModItem is LaPlumaScythe)
+				owner.GetModPlayer<ReaperPlayer>().ModifyCut(target, ref modifiers);
+		}
+
+		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
+			Player owner = Main.player[Projectile.owner];
+			if (owner.HeldItem.ModItem is ReaperWeapon)
+				owner.GetModPlayer<ReaperPlayer>().OnCut(target, damageDone);
+		}
+
 		public override bool PreDraw(ref Color lightColor) {
-			Helper.DrawBlade(Main.spriteBatch);
-			if (state == SwordState.Swing)
-				Helper.DrawTrip(SwingHelper.SwingHelper.SwingEffect.Zero,Colors , Main.spriteBatch,300,32,SwingHelper.SwingHelper.TripTex.Streamline);
+			if (helper == null)
+				return false;
+
+			helper.DrawBlade(Main.spriteBatch);
+			if (swinging)
+				helper.DrawTrip(SwingHelper.SwingHelper.SwingEffect.Zero, TrailColors, Main.spriteBatch,
+					300, 32, SwingHelper.SwingHelper.TripTex.Streamline);
 			return false;
+		}
+
+		public override void SendExtraAI(BinaryWriter writer) => writer.Write(swingDuration);
+		public override void ReceiveExtraAI(BinaryReader reader) => swingDuration = Math.Max(1, reader.ReadInt32());
+
+		private sealed class BladeSwingHelper() : SwingHelper.SwingHelper(SwingFrames, 3)
+		{
+			public override Vector2 texSize => Main.dedServ ? new Vector2(80, 84) : base.texSize;
 		}
 	}
 }
-
