@@ -1,3 +1,4 @@
+using System.IO;
 using ArknightsMod.Content.Items.Armor;
 using ArknightsMod.Content.Items.Armor.Supporter.CivilightEterna;
 using ArknightsMod.Content.Items.Weapons.Medic;
@@ -13,6 +14,9 @@ namespace ArknightsMod.Content.Projectiles.Supporter.CivilightEterna
 	{
 		public override string Texture => "Terraria/Images/Projectile_502";
 
+		// ai[0]：三个环绕槽位；ai[1]：剩余冷却；ai[2]：实际套装穿戴者。
+		private float orbitAngle;
+
 		public override void SetDefaults() {
 			Projectile.width = 16;
 			Projectile.height = 16;
@@ -21,22 +25,36 @@ namespace ArknightsMod.Content.Projectiles.Supporter.CivilightEterna
 			Projectile.tileCollide = false;
 			Projectile.timeLeft = 2;
 			Projectile.penetrate = -1;
+			// 后加入的客户端也要收到已经存在的微尘及其冷却。
+			Projectile.netImportant = true;
 		}
 
 		public override void AI() {
 			Projectile.timeLeft = 2;
-			Player owner = Main.player[Projectile.owner];
+			int wearerIndex = (int)Projectile.ai[2];
+			if ((uint)wearerIndex >= Main.maxPlayers) {
+				if (Main.netMode != NetmodeID.MultiplayerClient)
+					Projectile.Kill();
+				return;
+			}
+			Player owner = Main.player[wearerIndex];
 			if (!owner.active || owner.dead || !owner.GetModPlayer<CivilightEternaSetPlayer>().CivilightEternaSetActive) {
-				Projectile.Kill();
+				// 客户端可能还没收到装备信息，由服务器统一决定销毁。
+				if (Main.netMode != NetmodeID.MultiplayerClient)
+					Projectile.Kill();
 				return;
 			}
 
 			int slot = (int)Projectile.ai[0];
-			float angle = Main.GlobalTimeWrappedHourly * 2f + slot * MathHelper.TwoPi / 3f;
+			// 使用随弹幕同步的角度，避免各端本地时钟不同导致视觉与治疗位置错开。
+			orbitAngle = MathHelper.WrapAngle(orbitAngle + 2f / 60f);
+			float angle = orbitAngle + slot * MathHelper.TwoPi / 3f;
 			Projectile.Center = owner.Center + angle.ToRotationVector2() * 56f;
 
 			if (Projectile.ai[1] > 0f) {
 				Projectile.ai[1]--;
+				if (Projectile.ai[1] <= 0f && Main.netMode != NetmodeID.MultiplayerClient)
+					Projectile.netUpdate = true;
 				return;
 			}
 
@@ -62,6 +80,10 @@ namespace ArknightsMod.Content.Projectiles.Supporter.CivilightEterna
 				break;
 			}
 		}
+
+		public override void SendExtraAI(BinaryWriter writer) => writer.Write(orbitAngle);
+
+		public override void ReceiveExtraAI(BinaryReader reader) => orbitAngle = reader.ReadSingle();
 
 		public override bool PreDraw(ref Color lightColor) => Projectile.ai[1] <= 0f;
 	}

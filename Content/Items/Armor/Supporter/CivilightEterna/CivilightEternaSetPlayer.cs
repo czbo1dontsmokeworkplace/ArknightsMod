@@ -49,23 +49,32 @@ namespace ArknightsMod.Content.Items.Armor.Supporter.CivilightEterna
 			if (Main.netMode == NetmodeID.MultiplayerClient || Player.dead)
 				return;
 
-			int active = 0;
+			int moteType = ModContent.ProjectileType<CivilightDustMote>();
+			int occupiedSlots = 0;
 			for (int i = 0; i < Main.maxProjectiles; i++) {
 				Projectile proj = Main.projectile[i];
-				if (proj.active && proj.owner == Player.whoAmI && proj.type == ModContent.ProjectileType<CivilightDustMote>())
-					active++;
+				// 联机时 owner 是服务器，实际穿戴者保存在 ai[2]；冷却中的微尘也占用槽位。
+				if (!proj.active || proj.type != moteType || proj.ai[2] != Player.whoAmI)
+					continue;
+				int slot = (int)proj.ai[0];
+				if ((uint)slot < 3)
+					occupiedSlots |= 1 << slot;
 			}
 
-			for (int slot = active; slot < 3; slot++) {
+			for (int slot = 0; slot < 3; slot++) {
+				if ((occupiedSlots & (1 << slot)) != 0)
+					continue;
 				Projectile.NewProjectile(
 					Player.GetSource_FromThis(),
 					Player.Center,
 					Vector2.Zero,
-					ModContent.ProjectileType<CivilightDustMote>(),
+					moteType,
 					0,
 					0f,
-					Player.whoAmI,
-					slot);
+					// 由创建端持有，确保服务器发送生成、冷却和销毁同步。
+					Main.myPlayer,
+					ai0: slot,
+					ai2: Player.whoAmI);
 			}
 		}
 	}

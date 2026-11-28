@@ -18,4 +18,9 @@ Buffs: {
 	}
 }
 
-NPCs.CannotOriginiutant.DisplayName: Originiutant
+NPCs: {
+	Apostle.DisplayName: Apostle
+	CannotOriginiutant.DisplayName: Originiutant
+	Decay_Seed.DisplayName: Decay_ Seed
+	Mudstone_Colossus.DisplayName: Mudstone_ Colossus
+}

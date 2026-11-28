@@ -60,13 +60,13 @@ namespace ArknightsMod.Content.NPCs.Enemy.Seamonster
 		private float distance;
 		private float diffX;
 		private float diffY;
-		
+
 		public override void FindFrame(int frameHeight) {
 
 			NPC.spriteDirection = -NPC.direction;
-			Player p = Main.player[NPC.target];
-			int Startframe = 0;
-			int Endframe = 8;
+			// Player p = Main.player[NPC.target];
+			// int Startframe = 0;
+			// int Endframe = 8;以上3行未被使用 先注释了
 			int Framespeed = 4;
 			NPC.frameCounter++;
 			if (NPC.frameCounter >= Framespeed) {
@@ -88,9 +88,8 @@ namespace ArknightsMod.Content.NPCs.Enemy.Seamonster
 					NPC.frame.Y = 20 * frameHeight;
 				}
 			}
-
 		}
-		
+
 		public override void AI() {
 			NPC.TargetClosest();
 			Player Player = Main.player[NPC.target];
@@ -173,7 +172,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.Seamonster
 				}
 				if (distance <= 15) {
 					//Player.CurrentSan -= 2;
-					
+
 				}
 
 			}
