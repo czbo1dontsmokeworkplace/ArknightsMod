@@ -80,6 +80,8 @@ Projectiles: {
 	NightmareBrand.DisplayName: Night Phantom
 	DefenderArtsShard.DisplayName: Defender Arts Shard
 	DefenderSkillArea.DisplayName: Defender Skill Area
+	RedLabelEraseeProjectile.DisplayName: Red Label Erasee Projectile
+	RedLabelPenetrationProjectile.DisplayName: Red Label Penetration Projectile
 }
 
 BranchTraits.CoreCaster: Core Caster:  Fires high-damage Arts energy bolts

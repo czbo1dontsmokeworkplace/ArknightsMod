@@ -80,6 +80,8 @@ Projectiles: {
 	NightmareBrand.DisplayName: 夜魇魔影
 	// DefenderArtsShard.DisplayName: Defender Arts Shard
 	// DefenderSkillArea.DisplayName: Defender Skill Area
+	// RedLabelEraseeProjectile.DisplayName: Red Label Erasee Projectile
+	// RedLabelPenetrationProjectile.DisplayName: Red Label Penetration Projectile
 }
 
 BranchTraits.CoreCaster: 中坚术士：  发射高伤害的法术能量弹

@@ -23,4 +23,6 @@ NPCs: {
 	CannotOriginiutant.DisplayName: Originiutant
 	Decay_Seed.DisplayName: Decay_ Seed
 	Mudstone_Colossus.DisplayName: Mudstone_ Colossus
+	Red_label_Erasee.DisplayName: Red_label_ Erasee
+	Red_Label_Penetration.DisplayName: Red_ Label_ Penetration
 }
