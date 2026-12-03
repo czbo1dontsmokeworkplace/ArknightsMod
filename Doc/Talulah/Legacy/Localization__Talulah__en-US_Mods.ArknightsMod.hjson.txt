@@ -1,0 +1,44 @@
+Items: {
+	TalulahSword: {
+		DisplayName: Cinderblade [Talulah]
+		Tooltip:
+			'''
+			Swings launch flame crescents and homing stars. The fourth swing and direct blade hits summon meteors
+			Right-click to throw the blade. It calls down meteors while lodged in an enemy
+			'''
+	}
+}
+
+BranchTraits.PrimalGuard: Primal Guard: Attacks build elemental impairment, causing an elemental burst when full
+Talulah.SkillHint: Skills 1 and 2 trigger automatically. Press [{0}] to start or end Skill 3
+
+Projectiles: {
+	TalulahChannel.DisplayName: Raging Corona
+	TalulahCinder.DisplayName: Flying Cinder
+	TalulahMeteorAfterglow.DisplayName: Fading Cinder
+	TalulahImpact.DisplayName: Talulah's Flame
+	TalulahSwing.DisplayName: Cinderblade
+	TalulahThrownBlade.DisplayName: Thrown Cinderblade
+	TalulahSwordWave.DisplayName: Cinderblade Crescent
+	TalulahSwordEmber.DisplayName: Seeking Starlight
+	TalulahMeteorShower.DisplayName: Cinder Meteor Shower
+}
+
+Skills: {
+	TalulahSword: {
+		1: {
+			Label: A Flash of White Night
+			Desc: The next landed swing burns nearby ground enemies and briefly drives away those susceptible to fear
+		}
+
+		2: {
+			Label: Through the Sudden Snow
+			Desc: When hit, gain Shelter, counterattack and heal. The counter briefly raises attack and defense, stacking up to 3 times
+		}
+
+		3: {
+			Label: Raging Corona
+			Desc: Fire extends the blade. Each swing calls meteors and launches a larger crescent with more stars and stronger homing. Overload speeds up the meteors
+		}
+	}
+}

@@ -12,4 +12,7 @@ obj/
 .claude/
 .omo/
 /.codex-attachments/
-/Doc/
+/Doc/*
+!/Doc/Talulah/
+/Doc/Talulah/*
+!/Doc/Talulah/Legacy/

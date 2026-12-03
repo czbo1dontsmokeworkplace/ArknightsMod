@@ -1,0 +1,35 @@
+Items: {
+	TalulahSword: {
+		DisplayName: Cinderblade [Talulah]
+		Tooltip: Close-range slashes build Burning Impairment
+	}
+}
+
+BranchTraits.PrimalGuard: Primal Guard: Attacks build elemental impairment, causing an elemental burst when full
+Talulah.SkillHint: Skills 1 and 2 trigger automatically. Press [{0}] to start or end Skill 3
+
+Projectiles: {
+	TalulahChannel.DisplayName: Raging Corona
+	TalulahCinder.DisplayName: Flying Cinder
+	TalulahImpact.DisplayName: Talulah's Flame
+	TalulahSwing.DisplayName: Cinderblade
+}
+
+Skills: {
+	TalulahSword: {
+		1: {
+			Label: A Flash of White Night
+			Desc: The next landed swing burns nearby ground enemies and briefly drives away those susceptible to fear
+		}
+
+		2: {
+			Label: Through the Sudden Snow
+			Desc: When hit, gain Shelter, counterattack and heal. The counter briefly raises attack and defense, stacking up to 3 times
+		}
+
+		3: {
+			Label: Raging Corona
+			Desc: Stop swinging and send rows of cinders in the chosen direction. Overload adds rows and fires them faster
+		}
+	}
+}

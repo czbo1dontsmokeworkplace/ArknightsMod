@@ -1,0 +1,285 @@
+using System;
+using ArknightsMod.Content.Items.Weapons.Guard.Talulah;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.Audio;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace ArknightsMod.Content.Projectiles.Guard.Talulah;
+
+public sealed class TalulahSwing : ModProjectile
+{
+    internal const int HeavyFlag = 4;
+    internal const int WhiteNightFlag = 8;
+    // Switch to true to restore the previous launch and flight behavior together.
+    internal static readonly bool UseJudgementWave = false;
+
+    private readonly record struct BladePose(float Angle, float Reach, float Push);
+    private static readonly (float Start, float End, float Release)[] Beats =
+        [(.16f, .63f, .36f), (.11f, .84f, .43f), (.23f, .62f, .40f), (.06f, .88f, .28f)];
+    private static readonly (float Start, float End, float Release) HeavyWindow = (.29f, .67f, .43f);
+    private bool landed;
+    private bool released;
+    private bool waveReleased;
+    private float age;
+    private int direction;
+    private BladePose pose, previousPose;
+    private Vector2 grip, previousGrip;
+
+    public override string Texture => TalulahVisuals.BladeTexture;
+    private int Beat => (int)Projectile.ai[0] & 3;
+    private bool Heavy => ((int)Projectile.ai[0] & HeavyFlag) != 0;
+    private bool WhiteNight => ((int)Projectile.ai[0] & WhiteNightFlag) != 0;
+    private float Duration => Math.Clamp(Projectile.ai[1], 12f, 100f);
+    private float Progress => MathHelper.Clamp(age / Duration, 0f, 1f);
+    private Vector2 Forward => Projectile.velocity.SafeNormalize(Vector2.UnitX);
+    private (float Start, float End, float Release) Window => Heavy ? HeavyWindow : Beats[Beat];
+
+    public override void SetDefaults()
+    {
+        Projectile.width = Projectile.height = 2;
+        Projectile.friendly = true;
+        Projectile.DamageType = DamageClass.Melee;
+        Projectile.tileCollide = false;
+        Projectile.penetrate = -1;
+        Projectile.usesLocalNPCImmunity = true;
+        Projectile.localNPCHitCooldown = -1;
+        Projectile.timeLeft = 240;
+        Projectile.MaxUpdates = 2;
+    }
+
+    public override bool ShouldUpdatePosition() => false;
+
+    public override bool? CanDamage() =>
+        Progress >= Window.Start && Progress <= Window.End ? null : false;
+
+    private static float Segment(float t, float a, float b) => Math.Clamp((t - a) / (b - a), 0f, 1f);
+    private static float Ease(float t) => MathHelper.SmoothStep(0f, 1f, t);
+    private static float EaseOut(float t, int power) => 1f - MathF.Pow(1f - t, power);
+    private static float Pulse(float t, float a, float b, float c, float d) =>
+        Ease(Segment(t, a, b)) * (1f - Ease(Segment(t, c, d)));
+
+    private BladePose PoseAt(float p)
+    {
+        Player player = Main.player[Projectile.owner];
+        int side = direction * (int)player.gravDir;
+        float aim = Forward.ToRotation();
+
+        // Wind up, turn through the cut, then settle. Each beat has its own timing and travel.
+        if (Heavy)
+        {
+            float angle = -2.53f - .22f * Ease(Segment(p, 0f, .29f))
+                + 4.53f * EaseOut(Segment(p, .29f, .62f), 4) - .52f * Ease(Segment(p, .66f, 1f));
+            return new(aim + angle * side, 105f + 16f * Pulse(p, .25f, .43f, .64f, .86f), 0f);
+        }
+
+        switch (Beat)
+        {
+            case 0:
+                return new(aim + side * (-2.04f - .18f * Ease(Segment(p, 0f, .16f))
+                    + 3.64f * EaseOut(Segment(p, .16f, .60f), 4) - .21f * Ease(Segment(p, .60f, 1f))),
+                    88f + 14f * Pulse(p, .10f, .24f, .62f, .83f), 0f);
+            case 1:
+                return new(aim + side * (-1.89f - .15f * Ease(Segment(p, 0f, .11f))
+                    + 6.61f * EaseOut(Segment(p, .11f, .83f), 3) + .09f * Ease(Segment(p, .84f, 1f))),
+                    102f + 13f * Pulse(p, .08f, .22f, .79f, .94f), 0f);
+            case 2:
+                return new(aim + side * (-2.39f - .31f * MathF.Pow(Segment(p, 0f, .23f), 3)
+                    + 4.29f * EaseOut(Segment(p, .23f, .56f), 4) - .25f * Ease(Segment(p, .58f, .92f))),
+                    94f + 16f * Pulse(p, .18f, .31f, .61f, .81f), 0f);
+            default:
+                float push = p < .17f ? EaseOut(Segment(p, .025f, .17f), 4) : 1f - Ease(Segment(p, .26f, .76f));
+                return new(aim, 102f, 56f * push);
+        }
+    }
+
+    public override void AI()
+    {
+        Player player = Main.player[Projectile.owner];
+        if (!player.active || player.dead || player.CCed || player.HeldItem.ModItem is not TalulahSword)
+        {
+            Projectile.Kill();
+            return;
+        }
+
+        if (direction == 0)
+        {
+            direction = MathF.Abs(Forward.X) > .08f ? Math.Sign(Forward.X) : player.direction;
+            pose = PoseAt(0f);
+            grip = player.MountedCenter;
+        }
+
+        previousPose = pose;
+        previousGrip = grip;
+        age += .5f;
+        pose = PoseAt(Progress);
+        player.ChangeDir(direction);
+        player.heldProj = Projectile.whoAmI;
+        player.itemRotation = pose.Angle + (direction < 0 ? MathHelper.Pi : 0f);
+        player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, pose.Angle - MathHelper.PiOver2);
+        grip = player.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, pose.Angle - MathHelper.PiOver2)
+            + pose.Angle.ToRotationVector2() * pose.Push + new Vector2(0f, player.gfxOffY);
+        Projectile.Center = grip;
+
+        if (!UseJudgementWave && !waveReleased && Progress >= Window.Start && TryGetWaveLaunch(out Vector2 start, out Vector2 heading))
+        {
+            waveReleased = true;
+            if (Projectile.owner == Main.myPlayer)
+                SpawnWave(player, start, heading, false);
+        }
+        if (!released && Progress >= Window.Release)
+        {
+            released = true;
+            Release(player);
+        }
+        if (age >= Duration)
+            Projectile.Kill();
+    }
+
+    private void Release(Player player)
+    {
+        if (!Main.dedServ)
+        {
+            SoundStyle sound = Heavy || Beat == 2 ? SoundID.DD2_MonkStaffSwing : Beat == 3 ? SoundID.Item71 : SoundID.Item1;
+            SoundEngine.PlaySound(sound with { Pitch = Heavy || Beat == 2 ? -.28f : .12f, Volume = Heavy ? .82f : .51f, MaxInstances = 4 }, grip);
+            TalulahVisuals.Sparks(grip + pose.Angle.ToRotationVector2() * pose.Reach * .75f,
+                pose.Angle.ToRotationVector2().RotatedBy(direction * 1.1f), Heavy ? 13 : 6, Heavy ? 1.2f : .74f);
+        }
+        if (Projectile.owner != Main.myPlayer)
+            return;
+
+        var combat = player.GetModPlayer<TalulahCombatPlayer>();
+        if (Heavy)
+            combat.FinishSwing(true);
+
+        if (UseJudgementWave)
+            SpawnWave(player, grip + Forward * 21f, Forward, true);
+
+        if (CallsRearMeteors((int)Projectile.ai[0], combat.CoronaActive))
+            TalulahMeteorShower.Spawn(Projectile, player, Forward, combat.MeteorMode);
+    }
+
+    internal static bool CallsRearMeteors(int stance, bool coronaActive) =>
+        coronaActive || (stance & (HeavyFlag | 3)) == 3;
+
+    private bool TryGetWaveLaunch(out Vector2 position, out Vector2 heading)
+    {
+        position = Vector2.Zero;
+        heading = Forward;
+        if (!Heavy && Beat == 3)
+        {
+            position = grip + Forward * pose.Reach * .96f;
+            return Progress >= .17f;
+        }
+
+        float aimAngle = Forward.ToRotation();
+        float oldAngle = previousPose.Angle - aimAngle;
+        float newAngle = pose.Angle - aimAngle;
+        float sweep = newAngle - oldAngle;
+        if (CrossingFraction(oldAngle, newAngle, out float fraction))
+        {
+            float reach = MathHelper.Lerp(previousPose.Reach, pose.Reach, fraction);
+            position = Vector2.Lerp(previousGrip, grip, fraction) + Forward * reach * .76f;
+        }
+        else if (Progress >= Window.Release)
+            position = grip + pose.Angle.ToRotationVector2() * pose.Reach * .76f;
+        else
+            return false;
+
+        heading = Forward.RotatedBy(Math.Sign(sweep) * .28f);
+        return true;
+    }
+
+    internal static bool CrossingFraction(float before, float after, out float fraction)
+    {
+        fraction = 0f;
+        if (before == after || (before < 0f && after < 0f) || (before > 0f && after > 0f))
+            return false;
+        fraction = before / (before - after);
+        return true;
+    }
+
+    private void SpawnWave(Player player, Vector2 start, Vector2 heading, bool judgement)
+    {
+        float speed = judgement ? TalulahSwordWave.LaunchSpeed : TalulahSwordWave.CinderLaunchSpeed / TalulahSwordWave.Updates;
+        int flags = judgement ? 0 : TalulahSwordWave.CinderFlightFlag;
+        if (player.GetModPlayer<TalulahCombatPlayer>().CoronaActive)
+            flags |= TalulahSwordWave.CoronaFlag;
+        Projectile.NewProjectile(Projectile.GetSource_FromThis(), start, heading * speed,
+            ModContent.ProjectileType<TalulahSwordWave>(), Math.Max(1, (int)(Projectile.damage * (Beat == 3 || Heavy ? .69f : .56f))),
+            Projectile.knockBack * .48f, Projectile.owner, player.GetAdjustedItemScale(player.HeldItem),
+            Forward.ToRotation(), flags);
+    }
+
+    public override bool? Colliding(Rectangle projHitbox, Rectangle box)
+    {
+        int samples = Math.Clamp(1 + (int)(MathF.Abs(pose.Angle - previousPose.Angle) * 15f), 1, 18);
+        for (int i = 0; i <= samples; i++)
+        {
+            float t = i / (float)samples;
+            Vector2 hand = Vector2.Lerp(previousGrip, grip, t);
+            Vector2 edge = hand + MathHelper.Lerp(previousPose.Angle, pose.Angle, t).ToRotationVector2()
+                * MathHelper.Lerp(previousPose.Reach, pose.Reach, t);
+            float distance = 0f;
+            if (Collision.CheckAABBvLineCollision(box.TopLeft(), box.Size(), hand, edge, Heavy ? 19f : 13f, ref distance)
+                && Collision.CanHitLine(Main.player[Projectile.owner].MountedCenter, 1, 1, box.TopLeft(), box.Width, box.Height))
+                return true;
+        }
+        return false;
+    }
+
+    public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
+    {
+        modifiers.ArmorPenetration += 14;
+        if (Heavy)
+            modifiers.SourceDamage *= 1.68f;
+    }
+
+    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+    {
+        TalulahHitNet.Report(Projectile, target);
+        if (landed || Projectile.owner != Main.myPlayer)
+            return;
+
+        landed = true;
+        var combat = Main.player[Projectile.owner].GetModPlayer<TalulahCombatPlayer>();
+        if (!Heavy)
+            combat.FinishSwing(false);
+        TalulahMeteorShower.SpawnSkyMeteors(Projectile, target, combat.MeteorMode);
+        if (WhiteNight && combat.TriggerWhiteNight())
+            TalulahImpact.Spawn(Projectile.GetSource_FromThis(), target.Center, Projectile.owner,
+                TalulahImpactKind.WhiteNight, (int)(Projectile.damage * 1.65f));
+    }
+
+    private float AngleAt(float progress) => PoseAt(progress).Angle;
+
+    internal static float FourthBladeSurge(float progress) => Pulse(progress, .02f, .30f, .36f, .78f);
+
+    internal void DrawArc()
+    {
+        if (direction == 0)
+            return;
+        TalulahVisuals.BladeRim(grip, pose.Angle, pose.Reach, direction < 0, .79f + .21f * Pulse(Progress,
+            Window.Start, Window.Release, Window.End, Math.Min(1f, Window.End + .14f)));
+        bool thrust = !Heavy && Beat == 3;
+        var combat = Main.player[Projectile.owner].GetModPlayer<TalulahCombatPlayer>();
+        bool corona = combat.CoronaBladeVisible;
+        if (corona || thrust)
+            TalulahVisuals.CoronaBlade(grip, pose.Angle, pose.Reach, corona ? 1f : FourthBladeSurge(Progress), corona, combat.CoronaBladeGrowth);
+        if (thrust)
+        {
+            TalulahVisuals.Thrust(grip, Forward, pose.Reach, Pulse(Progress, .035f, .16f, .34f, .71f), Projectile.identity);
+            return;
+        }
+        TalulahVisuals.Arc(grip, pose.Angle, AngleAt, Progress, Window.Start, Window.End, pose.Reach, Heavy, WhiteNight);
+    }
+
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if (age > 0)
+            TalulahVisuals.Blade(grip, pose.Angle, pose.Reach, direction < 0,
+                Heavy && released ? .53f : MathHelper.Clamp(Projectile.ai[2] * .85f + (Heavy || WhiteNight ? .3f : 0f), 0, 1), lightColor);
+        return false;
+    }
+}

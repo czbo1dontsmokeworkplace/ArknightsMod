@@ -1,0 +1,320 @@
+using System;
+using System.IO;
+using ArknightsMod.Content.Items.Weapons.Guard.Talulah;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.Audio;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace ArknightsMod.Content.Projectiles.Guard.Talulah;
+
+public sealed class TalulahThrownBlade : ModProjectile
+{
+    private enum Phase { Windup, Flying, Embedded, Ejected, Grounded }
+
+    internal const int MaxEmbedded = 4;
+    internal const int MeteorInterval = 60;
+    private const int EmbeddedTicks = 8 * MeteorInterval;
+    private const int EjectedTicks = 42;
+    private const float BladeReach = 82f;
+
+    private int windupAge;
+    private Vector2 syncedWindupAim;
+    private int targetType;
+    private Vector2 embedOffset;
+
+    private Phase State { get => (Phase)Projectile.ai[0]; set => Projectile.ai[0] = (float)value; }
+    private int TargetIndex => (int)Projectile.ai[1] - 1;
+    private int Mode => (int)Projectile.ai[2] & 3;
+    private int WindupTicks => Math.Clamp((int)Projectile.ai[2] >> 2, 8, 42);
+    private bool IsOwner => Projectile.owner == Main.myPlayer;
+
+    public override string Texture => TalulahVisuals.BladeTexture;
+
+    public override void SetDefaults()
+    {
+        Projectile.width = Projectile.height = 16;
+        Projectile.friendly = true;
+        Projectile.DamageType = DamageClass.Melee;
+        Projectile.tileCollide = false;
+        Projectile.ignoreWater = true;
+        Projectile.penetrate = -1;
+        Projectile.usesLocalNPCImmunity = true;
+        Projectile.localNPCHitCooldown = -1;
+        Projectile.timeLeft = 125;
+        Projectile.netImportant = true;
+    }
+
+    public override bool ShouldUpdatePosition() => State is Phase.Flying or Phase.Ejected;
+    internal static int HeavyWindup(int animationTicks) => Math.Clamp((int)(animationTicks * .40f), 8, 42);
+
+    internal static (float Arm, float Wrist) WindupAngles(float progress)
+    {
+        float pull = MathHelper.SmoothStep(0f, 1f, Math.Clamp(progress / .53f, 0f, 1f));
+        float t = Math.Clamp((progress - .82f) / .18f, 0f, 1f);
+        float snap = t * t * t * (t * (6f * t - 15f) + 10f);
+        return ((.44f + 1.35f * pull) * (1f - snap), .26f * (1f - snap));
+    }
+    public override bool? CanDamage() => State == Phase.Flying ? null : false;
+    public override bool? CanHitNPC(NPC target) => CanDamage();
+
+    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) => Sweeps(targetHitbox, 0f);
+
+    private bool Sweeps(Rectangle box, float extra)
+    {
+        Vector2 forward = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+        float contact = 0f;
+        return Collision.CheckAABBvLineCollision(box.TopLeft(), box.Size(),
+            Projectile.Center - forward * (57f + extra), Projectile.Center + forward * (7f + extra), 14f, ref contact);
+    }
+
+    internal bool RecentContact(NPC target) => State == Phase.Embedded && TargetIndex == target.whoAmI
+        || State == Phase.Flying && Sweeps(target.Hitbox, 125f);
+
+    public override void AI()
+    {
+        switch (State)
+        {
+            case Phase.Windup:
+                WindUp();
+                return;
+            case Phase.Flying:
+                Projectile.rotation = Projectile.velocity.ToRotation();
+                break;
+            case Phase.Embedded:
+                HoldInTarget();
+                break;
+            case Phase.Ejected:
+                Projectile.velocity.Y = Math.Min(12f, Projectile.velocity.Y + .44f);
+                Projectile.rotation += .27f * (Projectile.velocity.X < 0f ? -1f : 1f);
+                break;
+        }
+
+        if (!Main.dedServ && TalulahVisuals.Visible(Projectile.Center, 110f))
+            Lighting.AddLight(Projectile.Center, .52f, .11f, .033f);
+    }
+
+    private void WindUp()
+    {
+        Player player = Main.player[Projectile.owner];
+        if (!player.active || player.dead || (IsOwner && (player.CCed || player.HeldItem.ModItem is not TalulahSword)))
+        {
+            Projectile.Kill();
+            return;
+        }
+
+        Vector2 aim = Projectile.velocity.SafeNormalize(Vector2.UnitX * player.direction);
+        if (!Main.dedServ && IsOwner)
+            aim = TrackWindupAim(Main.MouseWorld, player.MountedCenter, aim);
+        int facing = MathF.Abs(aim.X) > .08f ? Math.Sign(aim.X) : player.direction;
+        float progress = Math.Clamp(++windupAge / (float)WindupTicks, 0f, 1f);
+        var pose = WindupAngles(progress);
+        float side = facing * player.gravDir;
+        float arm = aim.ToRotation() - pose.Arm * side;
+        Projectile.rotation = arm - pose.Wrist * side;
+        player.ChangeDir(facing);
+        player.heldProj = Projectile.whoAmI;
+        player.itemRotation = Projectile.rotation + (facing < 0 ? MathHelper.Pi : 0f);
+        player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, arm - MathHelper.PiOver2);
+        Vector2 hand = player.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, arm - MathHelper.PiOver2);
+        Projectile.Center = hand + Projectile.rotation.ToRotationVector2() * BladeReach + new Vector2(0f, player.gfxOffY);
+        if (!Main.dedServ && windupAge == WindupTicks * 2 / 3)
+            SoundEngine.PlaySound(SoundID.Item15 with { Pitch = -.35f, Volume = .36f, MaxInstances = 2 }, hand);
+
+        if (progress < 1f)
+            return;
+
+        // Start collision near the hand so close targets are still caught by the launched blade.
+        Projectile.Center = hand + aim * 34f;
+        Projectile.rotation = aim.ToRotation();
+        Projectile.velocity = aim * 38f;
+        Projectile.tileCollide = true;
+        State = Phase.Flying;
+        if (IsOwner)
+            Projectile.netUpdate = true;
+        if (!Main.dedServ)
+        {
+            SoundEngine.PlaySound(SoundID.DD2_JavelinThrowersAttack with { Pitch = -.26f, Volume = .72f, MaxInstances = 3 }, hand);
+            TalulahVisuals.Sparks(hand + aim * 37f, aim, 9, .90f);
+        }
+    }
+
+    private Vector2 TrackWindupAim(Vector2 cursor, Vector2 center, Vector2 fallback)
+    {
+        Vector2 aim = (cursor - center).SafeNormalize(fallback);
+        Projectile.velocity = aim;
+        if (windupAge % 3 == 0 && Vector2.Dot(syncedWindupAim, aim) < .9995f)
+        {
+            syncedWindupAim = aim;
+            Projectile.netUpdate = true;
+        }
+        return aim;
+    }
+
+    private void HoldInTarget()
+    {
+        int index = TargetIndex;
+        NPC target = (uint)index < Main.maxNPCs ? Main.npc[index] : null;
+        if (target is not { active: true, friendly: false, life: > 0 } || target.type != targetType
+            || Projectile.timeLeft <= 1 || Main.player[Projectile.owner].dead)
+        {
+            if (IsOwner)
+                Eject(-Projectile.velocity.SafeNormalize(Vector2.UnitX) * 4f - Vector2.UnitY * 5f);
+            return;
+        }
+
+        Projectile.Center = target.Center + embedOffset;
+        int elapsed = EmbeddedTicks + 2 - Projectile.timeLeft;
+        if (IsOwner && elapsed > 0 && elapsed % MeteorInterval == 0)
+            TalulahMeteorShower.SpawnSkyMeteors(Projectile, target, Mode, count: 1);
+    }
+
+    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+    {
+        if (!IsOwner || State != Phase.Flying)
+            return;
+
+        TalulahHitNet.Report(Projectile, target);
+        TalulahMeteorShower.SpawnSkyMeteors(Projectile, target, Mode);
+        Vector2 aim = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+        int root = TalulahTarget.Root(target).whoAmI;
+        int attached = 0;
+        TalulahThrownBlade oldest = null;
+        foreach (Projectile other in Main.ActiveProjectiles)
+        {
+            if (other.owner != Projectile.owner || other.ModProjectile is not TalulahThrownBlade blade
+                || blade.State != Phase.Embedded || !blade.AttachedTo(root))
+                continue;
+            attached++;
+            if (oldest == null || other.timeLeft < oldest.Projectile.timeLeft)
+                oldest = blade;
+        }
+        if (attached >= MaxEmbedded)
+            oldest.BurstOut(aim);
+
+        targetType = target.type;
+        Projectile.ai[1] = target.whoAmI + 1;
+        embedOffset = target.Hitbox.ClosestPointInRect(Projectile.Center) - target.Center + aim * 9f;
+        Projectile.Center = target.Center + embedOffset;
+        Projectile.tileCollide = false;
+        Projectile.timeLeft = EmbeddedTicks + 2;
+        State = Phase.Embedded;
+        Projectile.netUpdate = true;
+        TalulahImpact.Spawn(Projectile.GetSource_FromThis(), Projectile.Center, Projectile.owner,
+            TalulahImpactKind.BladeStick, volley: aim.ToRotation());
+    }
+
+    private bool AttachedTo(int root)
+    {
+        int index = TargetIndex;
+        return (uint)index < Main.maxNPCs && Main.npc[index].active && Main.npc[index].type == targetType
+            && TalulahTarget.Root(Main.npc[index]).whoAmI == root;
+    }
+
+    private void Eject(Vector2 velocity)
+    {
+        State = Phase.Ejected;
+        Projectile.ai[1] = 0f;
+        Projectile.velocity = velocity;
+        Projectile.timeLeft = EjectedTicks;
+        Projectile.tileCollide = true;
+        Projectile.netUpdate = true;
+        if (!Main.dedServ)
+            TalulahVisuals.Sparks(Projectile.Center, velocity.SafeNormalize(Vector2.UnitX), 8, .88f);
+    }
+
+    private void BurstOut(Vector2 forward)
+    {
+        Vector2 point = Main.npc[TargetIndex].Center + embedOffset;
+        TalulahImpact.Spawn(Projectile.GetSource_FromThis(), point, Projectile.owner,
+            TalulahImpactKind.BladeOverflow, volley: forward.ToRotation());
+        Projectile.Kill();
+    }
+
+    public override bool OnTileCollide(Vector2 oldVelocity)
+    {
+        if (State == Phase.Ejected && Projectile.timeLeft > EjectedTicks - 10)
+        {
+            Projectile.velocity = new Vector2(
+                Projectile.velocity.X != oldVelocity.X ? oldVelocity.X * -.48f : oldVelocity.X * .68f,
+                Projectile.velocity.Y != oldVelocity.Y ? oldVelocity.Y * -.40f : oldVelocity.Y);
+            return false;
+        }
+
+        State = Phase.Grounded;
+        Projectile.timeLeft = Math.Min(Projectile.timeLeft, 22);
+        Projectile.tileCollide = false;
+        Projectile.netUpdate = IsOwner;
+        if (!Main.dedServ)
+        {
+            SoundEngine.PlaySound(SoundID.Tink with { Pitch = -.35f, Volume = .44f, MaxInstances = 3 }, Projectile.Center);
+            TalulahVisuals.Sparks(Projectile.Center, -oldVelocity.SafeNormalize(Vector2.UnitX), 6, .71f);
+        }
+        return false;
+    }
+
+    public override void SendExtraAI(BinaryWriter writer)
+    {
+        writer.Write((short)Projectile.timeLeft);
+        writer.Write(Projectile.rotation);
+        if (State == Phase.Windup)
+            writer.Write((byte)windupAge);
+        else if (State == Phase.Embedded)
+        {
+            writer.Write(targetType);
+            writer.Write(embedOffset.X);
+            writer.Write(embedOffset.Y);
+        }
+    }
+
+    public override void ReceiveExtraAI(BinaryReader reader)
+    {
+        Projectile.timeLeft = reader.ReadInt16();
+        Projectile.rotation = reader.ReadSingle();
+        Projectile.tileCollide = State is Phase.Flying or Phase.Ejected;
+        if (State == Phase.Windup)
+            windupAge = Math.Max(windupAge, reader.ReadByte());
+        else if (State == Phase.Embedded)
+        {
+            targetType = reader.ReadInt32();
+            embedOffset = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+        }
+    }
+
+    internal void DrawFlame()
+    {
+        Vector2 axis = Projectile.rotation.ToRotationVector2();
+        if (State is Phase.Windup or Phase.Flying or Phase.Embedded)
+        {
+            float growth = Main.player[Projectile.owner].GetModPlayer<TalulahCombatPlayer>().CoronaBladeGrowth;
+            TalulahVisuals.CoronaBlade(Projectile.Center - axis * BladeReach, Projectile.rotation, BladeReach, 1f, true, growth);
+        }
+        if (State is Phase.Windup or Phase.Flying)
+            TalulahVisuals.BladeRim(Projectile.Center - axis * BladeReach, Projectile.rotation, BladeReach, axis.X < 0f,
+                State == Phase.Flying ? 1f : .54f + .46f * windupAge / WindupTicks);
+        if (State == Phase.Flying)
+            TalulahVisuals.Thrust(Projectile.Center - axis * 132f, axis, 138f, 1f, Projectile.identity);
+        else if (State == Phase.Embedded)
+        {
+            float beat = (EmbeddedTicks + 2 - Projectile.timeLeft) % MeteorInterval / (float)MeteorInterval;
+            float pulse = MathHelper.SmoothStep(0f, 1f, Math.Clamp((beat - .71f) / .29f, 0f, 1f));
+            TalulahVisuals.Thrust(Projectile.Center - axis * 66f, axis, 70f, .18f + pulse * .52f, Projectile.identity);
+        }
+    }
+
+    public override bool PreDraw(ref Color lightColor)
+    {
+        Vector2 axis = Projectile.rotation.ToRotationVector2();
+        float opacity = State is Phase.Ejected or Phase.Grounded ? Math.Clamp(Projectile.timeLeft / 17f, 0f, 1f) : 1f;
+        float heat = State == Phase.Windup ? .25f + .68f * windupAge / WindupTicks : .76f;
+        TalulahVisuals.MakeBlade(Projectile.Center - axis * BladeReach - Main.screenPosition, Projectile.rotation,
+            BladeReach, axis.X < 0f, heat, lightColor, out DrawData body, out DrawData glow);
+        body.color *= opacity;
+        glow.color *= opacity;
+        Main.EntitySpriteDraw(body);
+        Main.EntitySpriteDraw(glow);
+        return false;
+    }
+}

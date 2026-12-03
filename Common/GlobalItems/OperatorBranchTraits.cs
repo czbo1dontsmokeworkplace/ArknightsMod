@@ -25,6 +25,7 @@ public sealed class OperatorBranchTraits : GlobalItem
         "UtageKatana" or "HellagurOdachi" => "Musha",
         "MelanthasSword" or "MataimaruGlaive" or "FrankaRapier" or "NearlRadiantSword" => "Dreadnought",
         "MousseGlove" or "AstraSword" or "SurtrLaevatain" => "ArtsFighter",
+        "TalulahSword" => "PrimalGuard",
         "CutterBlades" or "BibeakSword" or "IreneSaber" or "ChenSword_Item" => "Swordmaster",
         "MidnightSword" or "FrostleafAxe" or "LapplandSwords" or "SilverAshWeapon" or "ThornsWeapon" => "Lord",
         "ClickStaff" or "RockrockStaff" or "GoldenglowWand" => "MechAccord",
@@ -61,7 +62,7 @@ public sealed class OperatorBranchTraits : GlobalItem
     {
         "Mystic" or "ChainCaster" or "MechAccord" or "SplashCaster" or "Phalanx"
             or "PrimalCaster" or "BlastCaster" or "CoreCaster" => "Caster",
-        "ArtsFighter" or "Dreadnought" or "Musha" or "Centurion" or "Crusher" or "Reaper" or "Earthshaker" or "Swordmaster" or "Lord" => "Guard",
+        "ArtsFighter" or "PrimalGuard" or "Dreadnought" or "Musha" or "Centurion" or "Crusher" or "Reaper" or "Earthshaker" or "Swordmaster" or "Lord" => "Guard",
         "Artilleryman" or "Deadeye" or "Crossbowman" or "Archer" or "Spreadshooter" => "Sniper",
         "Executor" or "Ambusher" => "Specialist",
         "Charger" or "StandardBearer" => "Vanguard",

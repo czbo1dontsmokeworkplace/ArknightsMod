@@ -1,0 +1,422 @@
+float4x4 WorldToClip;
+float Time;
+texture BladeMask;
+sampler BladeSampler = sampler_state
+{
+    Texture = <BladeMask>;
+    MinFilter = Point;
+    MagFilter = Point;
+    MipFilter = None;
+    AddressU = Clamp;
+    AddressV = Clamp;
+};
+
+struct Surface
+{
+    float4 Position : POSITION0;
+    float4 Tint : COLOR0;
+    float2 UV : TEXCOORD0;
+    float2 Data : TEXCOORD1;
+};
+
+Surface Transform(Surface input)
+{
+    input.Position = mul(float4(input.Position.xy, 0, 1), WorldToClip);
+    return input;
+}
+
+float Hash(float2 p)
+{
+    p = frac(p * float2(.3183099, .3678794) + float2(.19, .71));
+    p *= 19.0;
+    return frac(p.x * p.y * (p.x + p.y));
+}
+
+float Noise(float2 p)
+{
+    float2 i = floor(p);
+    float2 u = frac(p);
+    u = u * u * (3 - 2 * u);
+    return lerp(lerp(Hash(i), Hash(i + float2(1, 0)), u.x),
+        lerp(Hash(i + float2(0, 1)), Hash(i + 1), u.x), u.y);
+}
+
+float3 Flame(float heat)
+{
+    float3 ash = float3(.15, .018, .027);
+    float3 ember = float3(.94, .125, .022);
+    float3 gold = float3(1, .58, .15);
+    float3 white = float3(1, .94, .73);
+    float3 baseColor = lerp(ash, ember, saturate(heat * 2.15));
+    baseColor = lerp(baseColor, gold, smoothstep(.46, .78, heat));
+    return lerp(baseColor, white, smoothstep(.77, 1, heat));
+}
+
+float4 Composite(float heat, float alpha, float light, float opacity)
+{
+    float3 color = Flame(heat);
+    return float4(color * alpha + float3(1, .44, .105) * light, alpha) * opacity;
+}
+
+float4 BladeOverflowPS(Surface s) : COLOR0
+{
+    float age = s.Data.x;
+    float2 q = float2(s.UV.x * 1.17 - .23, (s.UV.y * 2 - 1) * .77);
+    float r = length(q);
+    float angle = atan2(q.y, max(.001,q.x));
+    float n = Noise(float2(angle * 5 + s.Data.y, r * 6 - age * 4.5));
+    float flecks = Noise(float2(angle * 16 - n, r * 19 - age * 9 + s.Data.y));
+    float spread = smoothstep(-.045,.07,q.x) * (1 - smoothstep(.42,.93,abs(angle)));
+    float crest = lerp(.13,.76,sqrt(saturate(age)));
+    float ring = exp2(-abs(r - crest + (n - .5) * .12) * 24);
+    float fan = smoothstep(.31,.82,n * .66 + flecks * .47) * (1 - smoothstep(crest*.70,crest+.12,r));
+    float rays = exp2(-abs(sin(angle*12 + s.Data.y + n*.48)) * 7)
+        * smoothstep(.10,.30,r) * (1 - smoothstep(crest*.72,crest+.21,r));
+    float flash = exp2(-r*(9 + age*16)) * (1 - smoothstep(.03,.28,age));
+    float alpha = saturate(spread*(ring*.63 + fan*.57 + rays*.55) + flash);
+    float heat = saturate(.26 + ring*.35 + rays*.38 + flash*.95 + flecks*.19 - age*.17);
+    float edgeFade = smoothstep(0,.11,s.UV.x) * (1 - smoothstep(.91,1,s.UV.x));
+    return Composite(heat, alpha, spread*(rays*.28 + ring*.16) + flash*.58, s.Tint.a * edgeFade);
+}
+
+float BladeAlpha(float2 uv)
+{
+    float2 inside = step(0,uv) * (1 - step(1,uv));
+    return tex2D(BladeSampler, uv).a * inside.x * inside.y;
+}
+
+float4 BladeRimPS(Surface s) : COLOR0
+{
+    float2 uv = (s.UV * 74 - 5) / 64;
+    float2 p = float2(1.0 / 64.0,0);
+    float a = BladeAlpha(uv);
+    float edge = max(max(BladeAlpha(uv+p.xy),BladeAlpha(uv-p.xy)),max(BladeAlpha(uv+p.yx),BladeAlpha(uv-p.yx)));
+    float spread = max(max(BladeAlpha(uv+p.xy*2.8),BladeAlpha(uv-p.xy*2.8)),max(BladeAlpha(uv+p.yx*2.8),BladeAlpha(uv-p.yx*2.8)));
+    float diagonal = max(BladeAlpha(uv+p.xx*1.8),BladeAlpha(uv-p.xx*1.8));
+    diagonal = max(diagonal,max(BladeAlpha(uv+float2(p.x,-p.x)*1.8),BladeAlpha(uv-float2(p.x,-p.x)*1.8)));
+    float t = smoothstep(-.27,.94,uv.x-uv.y);
+    float mask = smoothstep(-.39,-.19,uv.x-uv.y);
+    float border = max(0,edge-a) * .93;
+    float halo = max(0,max(spread,diagonal)-edge) * .34;
+    float3 red = lerp(float3(.52,.013,.062),float3(1,.22,.11),t);
+    return float4(red * (border + halo*.78),border*.55+halo*.29) * mask * s.Tint.a;
+}
+
+float4 CutPS(Surface s) : COLOR0
+{
+    float u = s.UV.x;
+    float v = s.UV.y;
+    float time = Time * 3 + s.Data.x;
+    float tail = (1 - u) * smoothstep(0, .07, u);
+    float n = Noise(float2(u * 8 - time, v * 4.5 + .82));
+    float threads = Noise(float2(u * 14 - time * 1.65, v * 9 + n * 1.7));
+    float rail = exp2(-abs(v - .095 - n * .09) * 22);
+    float inner = saturate(1 - v) * smoothstep(.08 + v * .28, .68, n + threads * .28);
+    float fade = smoothstep(0, .06, v) * (1 - smoothstep(.90, 1, v));
+    float alpha = saturate((rail * 1.1 + inner * .72) * tail * fade);
+    return Composite(.30 + rail * .62 + threads * .17, alpha,
+        rail * fade * tail * (.22 + s.Data.y * .20), s.Tint.a);
+}
+
+float4 SwordWavePS(Surface s) : COLOR0
+{
+    float u = s.UV.x;
+    float v = s.UV.y;
+    float tip = smoothstep(0, .17, min(u, 1 - u));
+    float time = Time * 3.6 + s.Data.x;
+    float n = Noise(float2(u * 8 - time, v * 4.1 + time * .44));
+    float fine = Noise(float2(u * 22 + n * .9 - time * 1.15, v * 9 + time * 1.2));
+    float bend = .087 + n * .056 + (1 - tip) * .06;
+    float edge = exp2(-abs(v - bend) * 18);
+    float filament = exp2(-abs(v - .30 - n * .19) * 14)
+        * smoothstep(.23, .76, fine) * (1 - v);
+    float fire = smoothstep(.12 + v * .47, .81, n * .55 + fine * .57);
+    float body = (1 - smoothstep(.38, 1, v)) * (.32 + fire * .72);
+    float fades = tip * smoothstep(0, .035, v);
+    float alpha = saturate((edge * 1.02 + filament * .48 + body * .71) * fades);
+    float heat = saturate(.20 + edge * .68 + filament * .40 + fire * (1 - v) * .33);
+    return Composite(heat, alpha, (edge * .26 + filament * .13) * fades, s.Tint.a);
+}
+
+float4 SwordWaveWakePS(Surface s) : COLOR0
+{
+    float u = s.UV.x;
+    float v = s.UV.y;
+    float time = Time * 7.5 + s.Data.x;
+    float folds = Noise(float2(u * 9 + v * 3.2, v * 5 - time));
+    float wisps = Noise(float2(u * 26 + folds * 1.65 - v * 3, v * 12.5 - time * 1.83));
+    float t = smoothstep(0,.12,min(u,1-u));
+    float recede = (1 - v) * (1 - smoothstep(.60,1,v));
+    float reach = smoothstep(v * .53,.84,folds * .80 + wisps * .39);
+    float currents = exp2(-abs(wisps - .64) * 9) * reach;
+    float tips = exp2(-abs(abs(u - .5) - (.38 + folds * .035)) * 54) * (1 - smoothstep(.35,.94,v));
+    float tail = t * recede * smoothstep(0,.10,v);
+    float alpha = tail * (.58 * reach + .33 * currents + .51 * tips);
+    float heat = saturate(.22 + .33 * folds + .31 * currents + .31 * tips - v * .34);
+    return Composite(heat, alpha, tail * (.26 * tips + .16 * currents), s.Tint.a);
+}
+
+float4 ThrustPS(Surface s) : COLOR0
+{
+    float u = s.UV.x;
+    float y = abs(s.UV.y * 2 - 1);
+    float n = Noise(float2(u * 13 - Time * 11, y * 7 + s.Data.x));
+    float width = .14 + .48 * smoothstep(0,.27,u) * (1 - smoothstep(.57,1,u));
+    float needle = exp2(-y * 31) * (1 - smoothstep(.5,1,u));
+    float boundary = exp2(-abs(y - width * .57) * 14) * (1 - u);
+    float mask = (1 - smoothstep(width * .31,width,y)) * smoothstep(.01,.085,u) * (1 - u);
+    float flare = exp2(-abs(u - .22 + y * .37) * 9) * exp2(-y * 3.5);
+    float heat = saturate(needle * .86 + boundary * .33 + n * .3);
+    float alpha = saturate(mask * (.41 + n * .47) + (needle * .73 + flare * .42) * smoothstep(0,.065,u));
+    return Composite(heat,alpha,(boundary * .20 + needle * .25) * mask,s.Tint.a);
+}
+
+float4 CoronaBladePS(Surface s) : COLOR0
+{
+    float u = s.UV.x;
+    float y = s.UV.y * 2 - 1;
+    float charge = s.Data.x;
+    float turbulence = Noise(float2(u * 7.8 - Time * 7.2,y * 4.7));
+    float filaments = Noise(float2(u * 22 - Time * 13.5,y * 14 + turbulence * 2));
+    float width = lerp(.65,.035,smoothstep(.34,1,u));
+    float offset = (turbulence - .5) * .19 * width + .057 * u;
+    float distanceToEdge = abs(y - offset) / max(width,.04);
+    float glow = (1 - smoothstep(.49,1.34,distanceToEdge)) * (.58 + turbulence*.42);
+    float blade = 1 - smoothstep(.12,.64,distanceToEdge);
+    float spine = exp2(-abs(y - offset) * (15 + u * 14));
+    float threads = exp2(-abs(distanceToEdge - .44) * 11) * smoothstep(.27,.91,filaments);
+    float taper = smoothstep(0,.18,u) * (1 - smoothstep(.93,1,u));
+    float3 red = float3(1,.055,.025);
+    float3 amber = float3(1,.39 + charge*.09,.065);
+    float3 white = float3(1,.92,.73);
+    float3 rgb = red*glow*.64 + amber*(blade*.52 + threads*.42) + white*(spine*.89 + blade*filaments*.18);
+    return float4(rgb,saturate(glow*.56 + blade*.33 + spine*.54)) * (taper * s.Tint.a);
+}
+
+float4 BurstPS(Surface s) : COLOR0
+{
+    float2 q = s.UV * 2 - 1;
+    float age = s.Data.x;
+    float kind = floor(s.Data.y);
+    float seed = frac(s.Data.y) * 12;
+    float n = Noise(q * 5 + float2(seed, Time * -2.5));
+    float detail = Noise(q * 10 + float2(seed + n, Time * -3.7));
+    float r = length(q);
+    float wave = lerp(.18, .89, sqrt(age));
+    float ring = exp2(-abs(r - wave + (n - .5) * .22) * (18 + age * 16));
+    float ray = pow(saturate(.5 + .5 * sin(atan2(q.y, q.x) * 9 + seed * 3 + detail * 2.5)), 6);
+    float flash = 1 - smoothstep(.03, .34, age);
+    float center = exp2(-r * (4 + age * 11)) * flash;
+    float cloud = smoothstep(.22 + r * .53, .79, n * .66 + detail * .35) * (1 - smoothstep(.63, 1, r));
+    float beam = exp2(-abs(q.x + sin(q.y * 6 + seed) * .035) * 17)
+        * smoothstep(-1, -.6, q.y) * (1 - smoothstep(.1, .9, q.y)) * flash;
+    float column = step(1.5, kind) * (1 - step(2.5, kind));
+    float shelter = step(2.5, kind) * (1 - step(3.5, kind));
+    float shape = cloud * (.56 + column * .2) + ring * (.57 - column * .28) + ray * ring * .29;
+    float alpha = saturate(shape * (1 - shelter * .68) + center * .88 + beam * column);
+    float heat = saturate(ring * .59 + center + flash * .25 + beam * column * .92 + detail * .12);
+    return Composite(heat, alpha, center * .44 + beam * column * .38 + ring * flash * .12, s.Tint.a);
+}
+
+float4 AuraPS(Surface s) : COLOR0
+{
+    float2 q = s.UV * 2 - 1;
+    float r = length(q);
+    float drift = s.Data.x * 4;
+    float n = Noise(float2(q.x * 5 - drift, q.y * 4 + drift * .22));
+    float arc = exp2(-abs(r - .69 + (n - .5) * .17) * 13);
+    float tongues = smoothstep(.28, .81, n) * (1 - smoothstep(.62, .96, r));
+    float bed = (1 - smoothstep(.06, .93, r)) * .36;
+    float alpha = saturate(bed + arc * (.18 + tongues * .64) + tongues * .28);
+    float heat = .20 + arc * .47 + tongues * .27 + s.Data.y * .11;
+    return Composite(heat, alpha, arc * tongues * .14, s.Tint.a);
+}
+
+float3 MeteorFire(float heat, float variety)
+{
+    float3 scarlet = lerp(float3(1,.14,.027), float3(.99,.077,.17), variety);
+    float3 gold = lerp(float3(1,.68,.22), float3(1,.44,.17), variety * .7);
+    float3 ember = lerp(float3(.24,.027,.045), scarlet, smoothstep(.04,.53,heat));
+    ember = lerp(ember, gold, smoothstep(.40,.83,heat));
+    return lerp(ember, float3(1,.96,.81), smoothstep(.81,1.02,heat));
+}
+
+float4 MeteorWakePS(Surface s) : COLOR0
+{
+    float u = s.UV.x;
+    float y = s.UV.y * 2 - 1;
+    float flow = Time * 7.2 + s.Data.x;
+    float n = Noise(float2(u * 9.4 - flow, y * 4.7 + s.Data.x));
+    float fine = Noise(float2(u * 29.0 - flow * 1.82, y * 9 + n * 2));
+    float taper = 1 - smoothstep(.26,1.0,u);
+    float warp = (n - .5) * (.14 + .33 * u);
+    float ribbon = abs(y - warp);
+    float skirt = .72 * pow(saturate(1 - u),.72) + (fine - .5) * .18;
+    float envelope = (1 - smoothstep(skirt * .43, skirt, ribbon)) * taper;
+    float turbulence = smoothstep(.22 + u * .23,.83,n * .66 + fine * .52);
+    float phase = u * 16 - flow * 2.4;
+    float spiral = .29 * sin(phase) * taper;
+    float thread = exp2(-abs(y - warp - spiral) * (17 + 16 * u));
+    float jet = exp2(-ribbon * 12) * (1 - u);
+    float opacity = saturate(envelope * (.42 + turbulence * .56) + thread * .33 * taper);
+    float heat = saturate(turbulence * .49 + jet * .57 + thread * .23);
+    float3 pigment = MeteorFire(heat, s.Data.y);
+    float3 hotFilament = float3(1,.17,.065) * (thread * .28 + jet * .24) * taper;
+    return float4(pigment * opacity + hotFilament, opacity * .85) * s.Tint.a * smoothstep(0,.105,u);
+}
+
+float OpticalFireLobes(float2 position, float2 drift, float seed, out float wind)
+{
+    wind = Noise(position * 5.1 + drift * 5 + float2(seed, 0));
+    float wisps = Noise(position * 10.3 + drift * 6.7 + float2(wind * 1.9, 0));
+    return smoothstep(.20,.78,wind * .59 + wisps * .54);
+}
+
+float4 MeteorBodyPS(Surface s) : COLOR0
+{
+    // The body quad's positive X axis points toward the meteor's nose.
+    float2 p = s.UV * 2 - 1;
+    float r = length(p);
+    float angle = atan2(p.y,p.x);
+    float wind;
+    float lobe = OpticalFireLobes(p, float2(Time, 0), s.Data.x, wind);
+    float front = smoothstep(-.65,.74,p.x);
+    float phase = p.x * 1.76 + Time * 3.35 + s.Data.x + (wind - .5) * .15 - p.y * p.y * .58;
+    float crest = pow(saturate(.5 + .5 * cos(phase * 6.2831853)), 6);
+    float rim = exp2(-abs(r - .72) * 21);
+    float splinters = pow(saturate(.5 + .5 * sin(angle * 7 + wind * 2.1 + s.Data.x)), 8) * rim;
+    float core = 1 - smoothstep(.40,.84,r);
+    float shell = 1 - smoothstep(.72,.96,r);
+    float flare = crest * (.26 + .74 * lobe);
+    float heat = saturate(.28 + rim * .29 + lobe * .38 + flare * .47 + front * .12 + splinters * .25);
+    float opacity = saturate(core * (.49 + lobe * .32) + rim * (.58 + front * .16) + flare * core * .52);
+    float light = flare * core * .64 + rim * (.20 + front * .16) + splinters * .20;
+    return Composite(heat, opacity, light, s.Tint.a) * shell;
+}
+
+float4 StarTrailPS(Surface s) : COLOR0
+{
+    float u = s.UV.x;
+    float y = s.UV.y * 2 - 1;
+    float phase = Time * 11 + s.Data.x;
+    float turbulence = Noise(float2(u * 14 - phase, y * 4.9 + s.Data.x));
+    float axis = abs(y - sin(u * 13 - phase * 1.37) * .16 * u - (turbulence - .5) * .22);
+    float taper = 1 - smoothstep(.04,1,u);
+    float flames = (1 - smoothstep(.16,.90,axis)) * (.27 + .73 * turbulence);
+    float spine = exp2(-axis * 12) * (1 - smoothstep(.29,.81,u));
+    float3 hot = lerp(float3(1,.32,.40),float3(1,.82,.57),s.Data.y);
+    float3 pigment = float3(1,.027,.12) * flames + hot * spine * .88;
+    return float4(pigment, saturate(flames * .55 + spine * .64)) * taper * s.Tint.a;
+}
+
+float4 StarlightPS(Surface s) : COLOR0
+{
+    float2 p = s.UV * 2 - 1;
+    float2 a = abs(p);
+    float r = length(p);
+    float beat = .5 + .5 * sin(s.Data.x * 1.7);
+    float wingWidth = .73 - s.Data.y * .23 + beat * .10;
+    float span = a.y / wingWidth;
+    float lobe = length(float2((p.x - (.23 - span * .29)) * 4.6, (span - .50) * 2.3));
+    float petals = (1 - smoothstep(.42,.99,lobe)) * smoothstep(.06,.20,a.y);
+    float ribs = exp2(-abs(lobe - .63) * 18) * smoothstep(.10,.26,a.y);
+    float along = exp2(-a.y * (19 + a.x * 17)) * (1 - smoothstep(.26,.93,a.x));
+    float across = exp2(-a.x * (22 + a.y * 20)) * (1 - smoothstep(.19,.81,a.y));
+    float spark = exp2(-r * 9.5) * 1.7 + along * .84 + across * .70;
+    float glow = exp2(-r * 4) * (1 - smoothstep(.69,1,r));
+    float grain = Noise(p * 8 + float2(s.Data.x, -Time * 8));
+    float shell = exp2(-abs(length(float2(p.x * .8 + .10,p.y * 1.38)) - .48 + (grain - .5) * .14) * 13)
+        * smoothstep(.28,.76,grain);
+    float3 pigment = float3(.90,.023,.105) * petals * .94 + float3(1,.13,.29) * ribs * .88;
+    pigment += float3(1,.87,.70) * spark + float3(1,.037,.15) * glow * .93 + float3(1,.36,.12) * shell * .71;
+    return float4(pigment,saturate(petals * .52 + spark * .81 + glow * .36 + shell * .63)) * s.Tint.a;
+}
+
+float4 EruptionPS(Surface s) : COLOR0
+{
+    float x = s.UV.x * 2 - 1;
+    float h = s.UV.y;
+    float age = s.Data.x;
+    float time = Time * 6.7;
+    float n = Noise(float2(x * 7.6 + s.Data.y, h * 9 - time));
+    float detail = Noise(float2(x * 19 + n, h * 13 - time * 1.56));
+    float front = smoothstep(.03,.49,age);
+    float upper = 1 - smoothstep(.52,.96,h + (n - .5) * .26);
+    float width = (1 - h) * (.57 + .29 * n) + .05;
+    float center = abs(x - (n - .5) * .24 * h);
+    float body = 1 - smoothstep(width * .23,width,center);
+    float tongues = smoothstep(.29 + h * .37,.83,n * .61 + detail * .56);
+    float spear = exp2(-center * (10 + 8 * h)) * (1 - smoothstep(.13,.60,age));
+    float flare = exp2(-length(float2(x * (1.25 + 2 * age), (h - .05) * 5.4)) * 6.7);
+    float baseRim = exp2(-abs(length(float2(x,h * 7.5)) - lerp(.18,.80,front)) * 19) * (1 - h);
+    float ash = body * (1 - tongues) * front * .63;
+    float plume = (body * tongues * .86 + spear * .76) * upper;
+    float heat = saturate(.36 + tongues * .42 + spear * .50 + flare * .77 - age * .24);
+    float4 result = Composite(heat, saturate(ash + plume + flare * .90 + baseRim * .48),
+        spear * upper * .42 + flare * .7 + baseRim * (.22 - front * .11), s.Tint.a);
+    return result * (1 - smoothstep(.83,1,abs(x))) * smoothstep(0,.045,h);
+}
+
+float4 MeteorLaunchPS(Surface s) : COLOR0
+{
+    float t = s.Data.x;
+    float u = s.UV.x;
+    float y = s.UV.y * 2 - 1;
+    // Keep the expanding pressure front locked to the world-space point of departure.
+    float x = (u * (226 + 57 * t) - 78) / 92;
+    float clock = Time * 9 + s.Data.y;
+    float noise = Noise(float2(x * 4 - clock, y * 8 + clock * .44));
+    float r = length(float2(x * 1.48, y * 1.09));
+    float pressure = exp2(-abs(r - (.17 + pow(saturate(t),.62) * .73)) * (20 + t * 20));
+    float blast = exp2(-length(float2(x * 1.55, y * 1.25)) * (4 + t * 7));
+    float flash = 1 - smoothstep(.05,.37,t);
+    float ray = exp2(-abs(y + (noise - .5) * .065) * 25)
+        * smoothstep(-.68,.02,x) * (1 - smoothstep(.37,2.02,x));
+    float wing = exp2(-abs(y - sign(y) * (.12 + x * .102 + noise * .085)) * 21)
+        * smoothstep(-.31,.19,x) * (1 - smoothstep(.52,1.85,x)) * flash;
+    float envelope = smoothstep(0,.075,u) * (1 - smoothstep(.78,1,u))
+        * (1 - smoothstep(.86,1,abs(y)));
+    float opacity = saturate(pressure * .82 + blast * flash + ray * .61 * flash + wing * .37);
+    float3 warm = float3(1,.26,.053);
+    float3 hot = float3(1,.93,.72);
+    float3 color = warm * (pressure * .76 + wing * .66 + blast * .58)
+        + hot * (pressure * flash * .78 + ray * flash * 1.30 + blast * flash * 1.23);
+    return float4(color,opacity) * envelope * s.Tint.a;
+}
+
+float4 MeteorBlastPS(Surface s) : COLOR0
+{
+    float2 p = s.UV * 2 - 1;
+    float r = length(p);
+    float age = s.Data.x;
+    float angle = atan2(p.y,p.x);
+    float wind;
+    float lobe = OpticalFireLobes(p, float2(0,-Time), s.Data.y, wind);
+    float front = lerp(.19,.88,sqrt(age));
+    float ring = exp2(-abs(r - front + (wind - .5) * .13) * 22);
+    float plume = lobe * (1 - smoothstep(front * .65,front + .115,r));
+    float shell = (1 - smoothstep(.47,1,r)) * (1 - smoothstep(.65,1,abs(p.x)));
+    float flash = 1 - smoothstep(.055,.38,age);
+    float flare = exp2(-r * 4.6) * flash;
+    float splinters = pow(saturate(.5 + .5 * sin(angle * 7 + wind * 2.1 + s.Data.y)),8) * ring;
+    float heat = saturate(.32 + flare * .83 + ring * .38 + lobe * .35 + splinters * .29);
+    float opacity = saturate(plume * .72 + ring * .58 + flare * 1.03);
+    return Composite(heat,opacity,flare * .72 + ring * flash * .26 + splinters * .21,s.Tint.a) * shell;
+}
+
+technique Cut { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 CutPS(); } }
+technique SwordWave { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 SwordWavePS(); } }
+technique SwordWaveWake { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 SwordWaveWakePS(); } }
+technique BladeRim { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 BladeRimPS(); } }
+technique BladeOverflow { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 BladeOverflowPS(); } }
+technique Thrust { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 ThrustPS(); } }
+technique CoronaBlade { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 CoronaBladePS(); } }
+technique Burst { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 BurstPS(); } }
+technique Aura { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 AuraPS(); } }
+technique MeteorWake { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 MeteorWakePS(); } }
+technique MeteorBody { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 MeteorBodyPS(); } }
+technique StarTrail { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 StarTrailPS(); } }
+technique Starlight { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 StarlightPS(); } }
+technique Eruption { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 EruptionPS(); } }
+technique MeteorLaunch { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 MeteorLaunchPS(); } }
+technique MeteorBlast { pass P { VertexShader = compile vs_3_0 Transform(); PixelShader = compile ps_3_0 MeteorBlastPS(); } }

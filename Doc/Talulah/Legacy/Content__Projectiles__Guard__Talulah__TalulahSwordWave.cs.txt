@@ -1,0 +1,331 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace ArknightsMod.Content.Projectiles.Guard.Talulah;
+
+public sealed class TalulahSwordWave : ModProjectile
+{
+    internal const float LaunchSpeed = 5.5f;
+    internal const int Updates = 15;
+    internal const int Lifetime = 450;
+    internal const float CinderLaunchSpeed = 16f;
+    internal const float EmberReleaseDistance = 200f;
+    internal const int CinderFlightFlag = 1;
+    internal const int CoronaFlag = 2;
+    private const float CoronaScale = 1.35f;
+    private const int RehitTicks = 5 * Updates;
+    private const int GrowthUpdates = 200;
+    internal const int FirstEmberTick = 85;
+    internal const int SecondEmberTick = 170;
+    private Dictionary<int, int> nextHitByTarget;
+    private bool embersReleased;
+    private Vector2 lastCenter;
+    private float distanceFlown;
+
+    public override string Texture => "Terraria/Images/MagicPixel";
+
+    private Vector2 Forward => Projectile.velocity.SafeNormalize(Vector2.UnitX);
+    private bool UsesCinderFlight => ((int)Projectile.ai[2] & CinderFlightFlag) != 0;
+    private bool Corona => ((int)Projectile.ai[2] & CoronaFlag) != 0;
+    private int Age => Lifetime - Projectile.timeLeft;
+    private float WaveScale => (Projectile.ai[0] > 0f ? Projectile.ai[0] : 1f) * (Corona ? CoronaScale : 1f);
+    private float Size => (.0875f + .0026f * Math.Min(Age + 1, GrowthUpdates)) * WaveScale;
+    private float HitRadius => (10f + .4525f * Math.Min(Age + 1, GrowthUpdates)) * WaveScale;
+    private Vector2 Shape
+    {
+        get
+        {
+            float stretch = Math.Clamp(Projectile.timeLeft / 300f, 0f, 1f);
+            return new Vector2(1f + .45f * stretch, 1f - .20f * stretch) * Size;
+        }
+    }
+
+    public override void SetStaticDefaults()
+    {
+        ProjectileID.Sets.TrailCacheLength[Type] = 8 * Updates;
+        ProjectileID.Sets.TrailingMode[Type] = 0;
+    }
+
+    public override void SetDefaults()
+    {
+        Projectile.width = 336;
+        Projectile.height = 274;
+        Projectile.timeLeft = Lifetime;
+        Projectile.MaxUpdates = Updates;
+        Projectile.friendly = true;
+        Projectile.DamageType = DamageClass.Melee;
+        Projectile.tileCollide = false;
+        Projectile.ignoreWater = true;
+        Projectile.penetrate = -1;
+        Projectile.usesLocalNPCImmunity = true;
+        Projectile.localNPCHitCooldown = RehitTicks;
+    }
+
+    public override void AI()
+    {
+        if (UsesCinderFlight)
+            UpdateCinderFlight();
+        else
+        {
+            Projectile.velocity *= SpeedMultiplier(Age);
+            if (Projectile.owner == Main.myPlayer && Age is FirstEmberTick or SecondEmberTick)
+                ShedJudgementEmbers();
+        }
+        if (!Main.dedServ && Projectile.numUpdates == 0 && TalulahVisuals.Visible(Projectile.Center, 190f))
+        {
+            if (Projectile.timeLeft % 3 == 0)
+            {
+                Vector2 point = ArcPoint(Projectile.Center, Forward, Shape, Main.rand.NextFloat(-.85f, .85f));
+                TalulahVisuals.Sparks(point, -Forward, 2, .64f);
+            }
+            Lighting.AddLight(Projectile.Center, .42f, .09f, .028f);
+        }
+    }
+
+    private void UpdateCinderFlight()
+    {
+        int update = Age;
+        float ticks = update / (float)Updates;
+        float angle = Projectile.velocity.ToRotation();
+        if (update > 0)
+        {
+            // Apply only this update's part of the easing from the current heading.
+            float previous = TurnEase(ticks - 1f / Updates);
+            float current = TurnEase(ticks);
+            float turn = previous < 1f ? (current - previous) / (1f - previous) : 1f;
+            angle = angle.AngleLerp(Projectile.ai[1], Math.Clamp(turn, 0f, 1f));
+        }
+        Projectile.velocity = angle.ToRotationVector2() * (CinderSpeed(ticks) / Updates);
+
+        if (Projectile.owner != Main.myPlayer || embersReleased)
+            return;
+
+        if (update > 0)
+            distanceFlown += Vector2.Distance(lastCenter, Projectile.Center);
+        lastCenter = Projectile.Center;
+        if (distanceFlown >= EmberReleaseDistance)
+            ReleaseCinderEmbers();
+    }
+
+    private static float TurnEase(float ticks) => MathHelper.SmoothStep(0f, 1f, Math.Clamp(ticks / 5f, 0f, 1f));
+
+    internal static float CinderSpeed(float ticks)
+    {
+        float rise = Math.Clamp(ticks / 7f, 0f, 1f);
+        float settle = Math.Clamp((ticks - 23f) / 7f, 0f, 1f);
+        return MathHelper.SmoothStep(CinderLaunchSpeed, 36f, rise) - MathHelper.SmoothStep(0f, 23f, settle);
+    }
+
+    internal static float SpeedMultiplier(int age) => age switch
+    {
+        0 => .90f * .995f,
+        < GrowthUpdates => .995f,
+        _ => .975f
+    };
+
+    private void ShedJudgementEmbers()
+    {
+        SpawnBackwardEmber(Projectile.velocity.Length() * 3f, Main.rand.Next(11, 19));
+        if (Corona)
+            SpawnBackwardEmber(Projectile.velocity.Length() * 3f, Main.rand.Next(11, 19));
+    }
+
+    private void SpawnBackwardEmber(float speed, int scatterTicks)
+    {
+        Vector2 start = Projectile.Center - Projectile.velocity * 2f
+            + Main.rand.NextVector2Circular(HitRadius * .8f, HitRadius * .8f);
+        Vector2 velocity = (-Forward).RotatedBy(Main.rand.NextFloat(-.9f, .9f)) * speed;
+        Projectile.NewProjectile(Projectile.GetSource_FromThis(), start, velocity,
+            ModContent.ProjectileType<TalulahSwordEmber>(), Math.Max(1, (int)(Projectile.damage * .36f)),
+            .55f, Projectile.owner, 0f, scatterTicks, Corona ? 1f : 0f);
+    }
+
+    private void ReleaseCinderEmbers()
+    {
+        if (embersReleased)
+            return;
+        embersReleased = true;
+
+        Span<int> delays = stackalloc int[] { 11, 12, 13, 14, 15, 16, 17, 18 };
+        int count = Corona ? 4 : 2;
+        for (int i = 0; i < count; i++)
+        {
+            int index = Main.rand.Next(delays.Length - i);
+            SpawnBackwardEmber(Main.rand.NextFloat(9f, 11f), delays[index]);
+            delays[index] = delays[delays.Length - i - 1];
+        }
+        TalulahImpact.Spawn(Projectile.GetSource_FromThis(), Projectile.Center, Projectile.owner, TalulahImpactKind.EmberRelease);
+    }
+
+    internal static Vector2 ArcPoint(Vector2 center, Vector2 forward, Vector2 shape, float span)
+    {
+        Vector2 side = new(-forward.Y, forward.X);
+        return center + forward * ((137f - 233f * span * span) * shape.X) + side * (168f * shape.Y * span);
+    }
+
+    internal static float ArcDepth(Vector2 shape, float span) => (12f + 61f * (1f - span * span)) * shape.X;
+
+    private bool Intersects(Rectangle box, Vector2 center) =>
+        Vector2.DistanceSquared(box.ClosestPointInRect(center), center) <= HitRadius * HitRadius;
+
+    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
+        Intersects(targetHitbox, Projectile.Center);
+
+    // The owner deals the weapon hit, but the server sees the moving arc a few frames later.
+    internal bool RecentContact(Rectangle box)
+    {
+        box.Inflate(12, 12);
+        if (Intersects(box, Projectile.Center))
+            return true;
+
+        for (int i = 0; i < Projectile.oldPos.Length; i += 5)
+            if (Projectile.oldPos[i] != Vector2.Zero && Intersects(box, Projectile.oldPos[i] + Projectile.Size * .5f))
+                return true;
+        return false;
+    }
+
+    public override bool? CanHitNPC(NPC target)
+    {
+        int root = TalulahTarget.Root(target).whoAmI;
+        if (nextHitByTarget != null && nextHitByTarget.TryGetValue(root, out int nextHit) && Age < nextHit)
+            return false;
+        return Collision.CanHitLine(Projectile.Center, 1, 1,
+            target.position, target.width, target.height) ? null : false;
+    }
+
+    public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) =>
+        modifiers.SourceDamage *= MathF.Pow(.95f, Projectile.numHits);
+
+    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+    {
+        if (Projectile.owner != Main.myPlayer)
+            return;
+
+        if (UsesCinderFlight)
+            ReleaseCinderEmbers();
+
+        int root = TalulahTarget.Root(target).whoAmI;
+        nextHitByTarget ??= new();
+        if (!nextHitByTarget.ContainsKey(root))
+            TalulahHitNet.Report(Projectile, target);
+        nextHitByTarget[root] = Age + RehitTicks;
+        Vector2 contact = target.Hitbox.ClosestPointInRect(ArcPoint(Projectile.Center, Forward, Shape, 0f));
+        TalulahImpact.Spawn(Projectile.GetSource_FromThis(), contact, Projectile.owner, TalulahImpactKind.WaveCut,
+            volley: Forward.ToRotation());
+    }
+
+    internal void DrawFlame()
+    {
+        float fade = Math.Clamp(Projectile.timeLeft / 180f, 0f, 1f);
+        TalulahVisuals.SwordWaveWake(Projectile.Center, Forward, Shape, fade, Projectile.identity, 192f);
+        TalulahVisuals.SwordWave(Projectile.Center, Forward, Shape, fade, Projectile.identity);
+    }
+
+    public override bool PreDraw(ref Color lightColor) => false;
+}
+
+public sealed class TalulahSwordEmber : ModProjectile
+{
+    private const int Lifetime = 96;
+
+    public override string Texture => "Terraria/Images/MagicPixel";
+    private int Age => Lifetime - Projectile.timeLeft;
+    private int ScatterTicks => Math.Clamp((int)Projectile.ai[1], 11, 18);
+    private bool Corona => Projectile.ai[2] > 0f;
+    private float SearchRadius => Corona ? 960f : 690f;
+
+    public override void SetStaticDefaults()
+    {
+        ProjectileID.Sets.CultistIsResistantTo[Type] = true;
+        ProjectileID.Sets.TrailCacheLength[Type] = 15;
+        ProjectileID.Sets.TrailingMode[Type] = 0;
+    }
+
+    public override void SetDefaults()
+    {
+        Projectile.width = Projectile.height = 16;
+        Projectile.timeLeft = Lifetime;
+        Projectile.friendly = true;
+        Projectile.DamageType = DamageClass.Melee;
+        Projectile.tileCollide = false;
+        Projectile.ignoreWater = true;
+        Projectile.penetrate = 1;
+    }
+
+    public override bool? CanDamage() => Age >= ScatterTicks ? null : false;
+
+    public override void AI()
+    {
+        if (Age < ScatterTicks)
+        {
+            Projectile.velocity *= .948f;
+            return;
+        }
+
+        int index = (int)Projectile.ai[0] - 1;
+        NPC target = (uint)index < Main.maxNPCs && IsTarget(Main.npc[index]) ? Main.npc[index] : null;
+        if (target == null && (Age == ScatterTicks || Age % (Corona ? 4 : 7) == 0) && Projectile.owner == Main.myPlayer)
+        {
+            target = FindTarget();
+            if (target != null)
+            {
+                Projectile.ai[0] = target.whoAmI + 1;
+                Projectile.netUpdate = true;
+            }
+        }
+
+        float homingSpeed = Corona ? 30f : 23.5f;
+        float speed = MathHelper.Lerp(Projectile.velocity.Length(), target != null ? homingSpeed : 11f, Corona && target != null ? .28f : .19f);
+        Vector2 forward = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+        if (target != null)
+        {
+            Vector2 difference = target.Center - Projectile.Center;
+            Vector2 intercept = difference + target.velocity * Math.Min(7f, difference.Length() / (Corona ? homingSpeed : 23f));
+            float turn = (difference.LengthSquared() < 95f * 95f ? .39f : .23f) * (Corona ? 1.5f : 1f);
+            forward = forward.ToRotation().AngleTowards(intercept.ToRotation(), turn).ToRotationVector2();
+        }
+        Projectile.velocity = forward * speed;
+        if (!Main.dedServ && (Projectile.identity + Age) % 4 == 0 && TalulahVisuals.Visible(Projectile.Center, 100f))
+        {
+            Lighting.AddLight(Projectile.Center, .60f, .075f, .11f);
+            Vector2 side = new(-forward.Y, forward.X);
+            TalulahVisuals.Sparks(Projectile.Center - forward * 13f + side * Main.rand.NextFloat(-9f, 9f), -forward, 1, .57f);
+        }
+    }
+
+    private bool IsTarget(NPC npc) => npc.CanBeChasedBy(Projectile)
+        && Vector2.DistanceSquared(npc.Center, Projectile.Center) < SearchRadius * SearchRadius;
+
+    private NPC FindTarget()
+    {
+        NPC best = null;
+        float distance = SearchRadius * SearchRadius;
+        foreach (NPC target in Main.ActiveNPCs)
+        {
+            float candidate = Vector2.DistanceSquared(target.Center, Projectile.Center);
+            if (candidate >= distance || !IsTarget(target))
+                continue;
+            best = target;
+            distance = candidate;
+        }
+        return best;
+    }
+
+    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+    {
+        if (Projectile.owner == Main.myPlayer)
+            TalulahImpact.Spawn(Projectile.GetSource_FromThis(), Projectile.Center, Projectile.owner,
+                TalulahImpactKind.StarFlare, volley: Projectile.velocity.ToRotation());
+    }
+
+    internal void DrawFlame() => TalulahVisuals.Starlight(Projectile.Center, Projectile.velocity.SafeNormalize(Vector2.UnitX),
+        Projectile.oldPos, Projectile.Size * .5f, Projectile.identity, Age,
+        Math.Clamp(Projectile.timeLeft / 12f, 0f, 1f) * Math.Clamp((Age + 1f) / 5f, 0f, 1f),
+        Age >= ScatterTicks);
+
+    public override bool PreDraw(ref Color lightColor) => false;
+}
