@@ -42,9 +42,9 @@ public abstract class ArtsMasterDrone : ModNPC
     {
         NPC.width = IsSweep ? 40 : 34;
         NPC.height = IsSweep ? 34 : 30;
-        NPC.lifeMax = 260;
-        NPC.damage = 26;
-        NPC.defense = 7;
+        NPC.lifeMax = 104;
+        NPC.damage = 10;
+        NPC.defense = 2;
         NPC.knockBackResist = .45f;
         NPC.value = Item.buyPrice(silver: 2);
         NPC.noGravity = true;

@@ -24,9 +24,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.ThroughChapter4
 		}
 
 		public override void SetDefaults() {
-			NPC.lifeMax = 45;
+			NPC.lifeMax = 18;
 			NPC.damage = 0;
-			NPC.defense = 5;
+			NPC.defense = 2;
 			NPC.knockBackResist = 0.5f;//击退抗性，0f为最高，1f为最低
 			NPC.width = 32;
 			NPC.height = 56;

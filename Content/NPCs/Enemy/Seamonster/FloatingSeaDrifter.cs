@@ -56,9 +56,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.Seamonster
 		{
 			NPC.width = 84;
 			NPC.height = 56;
-			NPC.damage = 22;
-			NPC.defense = 20;
-			NPC.lifeMax = 140;
+			NPC.damage = 8;
+			NPC.defense = 8;
+			NPC.lifeMax = 56;
 			NPC.HitSound = SoundID.NPCHit2;
 			NPC.DeathSound = SoundID.NPCDeath1;
 			NPC.value = 1800;
@@ -72,7 +72,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.Seamonster
 			NPC.friendly = false;
 			NPC.noGravity = true;
 			if (Main.expertMode){
-				NPC.damage = 19;
+				NPC.damage = 7;
 			}
 			var genreNPC = NPC.GetGlobalNPC<DamageCategoryNPC>();
 			genreNPC.artsResistance = 0.2f;

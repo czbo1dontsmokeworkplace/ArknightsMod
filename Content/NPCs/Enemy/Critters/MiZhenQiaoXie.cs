@@ -42,9 +42,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.Critters
 		public override void SetDefaults() {
 			NPC.width = 30;
 			NPC.height = 38;
-			NPC.damage = 35;
-			NPC.defense = 27;
-			NPC.lifeMax = 400;
+			NPC.damage = 14;
+			NPC.defense = 10;
+			NPC.lifeMax = 160;
 			NPC.HitSound = SoundID.NPCHit1;
 			NPC.DeathSound = SoundID.NPCDeath1;
 			NPC.value = 500f;

@@ -20,9 +20,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.Seamonster
 		public override void SetDefaults() {
 			NPC.width = 80;
 			NPC.height = 118;
-			NPC.damage = 50;
-			NPC.defense = 80;
-			NPC.lifeMax = 1000;
+			NPC.damage = 20;
+			NPC.defense = 32;
+			NPC.lifeMax = 400;
 			NPC.HitSound = SoundID.NPCHit2;
 			NPC.DeathSound = SoundID.NPCDeath1;
 			NPC.value = 32000;
@@ -142,7 +142,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.Seamonster
 			if (awake) {
 				blooding++;
 				waketime++;
-				NPC.damage = 50;
+				NPC.damage = 20;
 				if (blooding == 5 && NPC.life >= 20) {
 					NPC.life -= 6;
 					blooding = 0;

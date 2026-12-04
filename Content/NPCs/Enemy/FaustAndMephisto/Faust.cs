@@ -40,7 +40,7 @@ public sealed class Faust : ModNPC
         participants = new bool[Main.maxPlayers];
         NPC.width = 32; NPC.height = 52; NPC.aiStyle = -1;
         NPC.lifeMax = DuoRules.Life(DuoRules.FaustMasterLife, false, false);
-        NPC.damage = 0; NPC.defense = 20; NPC.boss = true; NPC.dontTakeDamage = true;
+        NPC.damage = 0; NPC.defense = 8; NPC.boss = true; NPC.dontTakeDamage = true;
         NPC.knockBackResist = 0; NPC.npcSlots = 10; NPC.netAlways = true;
         NPC.value = Item.buyPrice(gold: 4); NPC.HitSound = SoundID.NPCHit1; NPC.DeathSound = SoundID.NPCDeath1;
         if (!Main.dedServ) Music = MusicID.Boss2;

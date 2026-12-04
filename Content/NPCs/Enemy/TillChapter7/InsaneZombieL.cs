@@ -109,9 +109,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.TillChapter7
 		public override void SetDefaults() {
 			NPC.width = 25;
 			NPC.height = 50;
-			NPC.lifeMax = 2250;
-			NPC.damage = AttackDamage / 2;
-			NPC.defense = 23;
+			NPC.lifeMax = 900;
+			NPC.damage = 26;
+			NPC.defense = 9;
 			NPC.knockBackResist = 0.2f;
 			NPC.scale = 1f;
 			NPC.value = 10000f;
@@ -265,7 +265,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.TillChapter7
 					if (attackCD >= FrameSpeed * (AttackEndFrame - AttackStartFrame + 1)) {
 						InMove = true;
 						Inattack = false;
-						NPC.damage = AttackDamage / 2;// 恢复伤害
+						NPC.damage = 26;// 恢复伤害
 						attackCD = 0; // 重置攻击冷却
 					}
 					blooding2++;

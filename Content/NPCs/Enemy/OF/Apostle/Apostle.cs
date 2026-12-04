@@ -1,10 +1,12 @@
 using System;
 using ArknightsMod.Common.Networking;
+using ArknightsMod.Systems;
 using ArknightsMod.Systems.Gameplay.Damage;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.ModLoader.Utilities;
 using DecaySeedNPC = ArknightsMod.Content.NPCs.Enemy.OF.Decay_Seed.Decay_Seed;
 
 namespace ArknightsMod.Content.NPCs.Enemy.OF.Apostle;
@@ -42,9 +44,9 @@ public class Apostle : ModNPC
     public override void SetDefaults() {
         NPC.width = 32;
         NPC.height = 90;
-        NPC.lifeMax = 1500;
-        NPC.defense = 12;
-        NPC.damage = 25;
+        NPC.lifeMax = 600;
+        NPC.defense = 4;
+        NPC.damage = 10;
         NPC.knockBackResist = 0.3f;
         NPC.HitSound = SoundID.NPCHit2;
         NPC.DeathSound = SoundID.NPCDeath1;
@@ -184,4 +186,12 @@ public class Apostle : ModNPC
 
     public override bool? CanFallThroughPlatforms()
         => HasTargetInRange && NPC.velocity.Y > 0f;
+
+    private const float NaturalSpawnWeight = 0.05f;
+    public override float SpawnChance(NPCSpawnInfo spawnInfo) {
+	    if (!NPC.downedFishron) return 0f;
+
+	    return (SpawnCondition.OverworldDaySlime.Chance + SpawnCondition.OverworldNightMonster.Chance)
+	           * NaturalSpawnWeight;
+    }
 }

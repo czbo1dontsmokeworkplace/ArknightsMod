@@ -14,8 +14,8 @@ internal enum ArtilleryPattern { None, RocketRelay, WalkingBarrage, Crossfire }
 // All times are game ticks. Projectile values are engine base damage (before difficulty/defence).
 internal static class MaterialistRules
 {
-    internal const int Life = 72000;
-    internal const int Defence = 38;
+    internal const int Life = 28800;
+    internal const int Defence = 15;
     internal const int HazardCap = 192;
     internal const int TransitionTicks = 150;
     internal const int ArrivalTicks = 210;
@@ -78,7 +78,7 @@ internal static class MaterialistRules
         DroneShot.ScoutPulse => 30, DroneShot.ArtsOrb => 33, DroneShot.PincerBeam => 26, DroneShot.SaucerRound => 30, DroneShot.RaptorRocket => 38, _ => 0
     };
     internal static int WingLife(WingRole role) => role switch {
-        WingRole.Drone or WingRole.Bomber => 1120, WingRole.MkII => 1440, WingRole.ArtsA1 => 3300,
-        WingRole.ArtsA2 => 4200, WingRole.Raptor or WingRole.Frost => 9600, _ => 1120
+        WingRole.Drone or WingRole.Bomber => 448, WingRole.MkII => 576, WingRole.ArtsA1 => 1320,
+        WingRole.ArtsA2 => 1680, WingRole.Raptor or WingRole.Frost => 3840, _ => 448
     };
 }

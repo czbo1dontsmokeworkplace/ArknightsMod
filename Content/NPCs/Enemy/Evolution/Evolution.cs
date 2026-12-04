@@ -53,7 +53,7 @@ public sealed partial class Evolution : ModNPC
     public override void SetDefaults()
     {
         NPC.width = 132; NPC.height = 158;
-        NPC.lifeMax = 52000; NPC.defense = 26; NPC.damage = EvolutionDamageCockpit.BossContactDamage(3, true);
+        NPC.lifeMax = 20800; NPC.defense = 10; NPC.damage = EvolutionDamageCockpit.BossContactDamage(3, true);
         NPC.boss = true; NPC.noGravity = NPC.noTileCollide = true;
         NPC.aiStyle = -1; NPC.knockBackResist = 0; NPC.npcSlots = 12;
         NPC.value = Item.buyPrice(gold: 15);

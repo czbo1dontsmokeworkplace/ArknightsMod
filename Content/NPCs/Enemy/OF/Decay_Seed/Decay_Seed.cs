@@ -45,9 +45,9 @@ public partial class Decay_Seed : ModNPC
         // 移动和冲刺均放慢，降低接触伤害；关闭重力，在空中追踪目标。
         NPC.width = Player.defaultWidth;
         NPC.height = Player.defaultHeight;
-        NPC.damage = 37;
+        NPC.damage = 14;
         NPC.defense = 0;
-        NPC.lifeMax = 60;
+        NPC.lifeMax = 24;
         NPC.HitSound = SoundID.NPCHit2;
         NPC.DeathSound = SoundID.NPCDeath1;
         NPC.value = 32000;

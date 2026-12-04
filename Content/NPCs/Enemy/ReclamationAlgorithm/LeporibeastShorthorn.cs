@@ -49,8 +49,8 @@ namespace ArknightsMod.Content.NPCs.Enemy.ReclamationAlgorithm
 			NPC.width = 40;
 			NPC.height = 30;
 			NPC.damage = 0;
-			NPC.defense = 30;
-			NPC.lifeMax = 750;
+			NPC.defense = 12;
+			NPC.lifeMax = 300;
 
 			NPC.HitSound = SoundID.NPCHit1;
 			NPC.DeathSound = SoundID.NPCDeath1;

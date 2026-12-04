@@ -7,7 +7,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.FaustAndMephisto;
 // All unspecified timings and support-unit numbers are tuning values, not additions to the move set.
 internal static class DuoRules
 {
-    internal const int MephistoMasterLife = 6000, FaustMasterLife = 4000, MasterAttack = 200;
+    internal const int MephistoMasterLife = 2400, FaustMasterLife = 1600, MasterAttack = 200;
     internal const int HealInterval = 180, HostInterval = 600, TurretInterval = 480;
     internal const int TurretShotInterval = 300, HiddenAimTicks = 30, RetreatTicks = 90;
     internal const int DustDuration = 180, DustInterval = 15, DustDamage = 5;

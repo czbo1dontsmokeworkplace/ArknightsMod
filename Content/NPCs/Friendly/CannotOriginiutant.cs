@@ -17,9 +17,9 @@ public sealed class CannotOriginiutant : ModNPC
     public override void SetDefaults() {
         NPC.width = 42;
         NPC.height = 58;
-        NPC.lifeMax = 1800;
-        NPC.damage = 45;
-        NPC.defense = 20;
+        NPC.lifeMax = 720;
+        NPC.damage = 18;
+        NPC.defense = 8;
         NPC.knockBackResist = .15f;
         NPC.aiStyle = -1;
         NPC.HitSound = SoundID.NPCHit1;

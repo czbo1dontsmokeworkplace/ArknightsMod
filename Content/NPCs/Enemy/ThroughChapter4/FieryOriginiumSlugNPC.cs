@@ -32,8 +32,8 @@ namespace ArknightsMod.Content.NPCs.Enemy.ThroughChapter4
 		{
 			NPC.width = 46;
 			NPC.height = 36;
-			NPC.defense = 3;
-			NPC.lifeMax = 72;
+			NPC.defense = 1;
+			NPC.lifeMax = 28;
 			NPC.knockBackResist = 0.5f;
 			NPC.value = 50f;
 			NPC.aiStyle = NPCAIStyleID.Snail;
@@ -41,9 +41,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.ThroughChapter4
 			NPC.DeathSound = SoundID.NPCDeath1;
 
 			if (Main.masterMode)
-				NPC.damage = 5;
-			else
 				NPC.damage = 2;
+			else
+				NPC.damage = 0;
 		}
 
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) => 0f;

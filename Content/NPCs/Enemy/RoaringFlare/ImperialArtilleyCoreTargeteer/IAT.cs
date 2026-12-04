@@ -20,9 +20,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.RoaringFlare.ImperialArtilleyCoreTarge
 		}
 
 		public override void SetDefaults() {
-			NPC.lifeMax = 8000;
-			NPC.damage = 40;
-			NPC.defense = 80;
+			NPC.lifeMax = 3200;
+			NPC.damage = 16;
+			NPC.defense = 32;
 			NPC.knockBackResist = 0f;//击退抗性，0f为最高，1f为最低
 			NPC.width = 164;
 			NPC.height = 70;
@@ -424,13 +424,13 @@ namespace ArknightsMod.Content.NPCs.Enemy.RoaringFlare.ImperialArtilleyCoreTarge
 
 			if (NPC.life <= NPC.lifeMax * expertHealthFrac)//两个阶段更改伤害值和护盾
 			{
-				NPC.defense = 15;
-				NPC.damage = 72;
+				NPC.defense = 6;
+				NPC.damage = 28;
 			}
 			else//一阶段
 			{
-				NPC.defense = 30;
-				NPC.damage = 48;
+				NPC.defense = 12;
+				NPC.damage = 19;
 			}
 
 			//移动锚点
@@ -833,7 +833,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.RoaringFlare.ImperialArtilleyCoreTarge
 		}
 
 		public override void SetDefaults() {
-			NPC.lifeMax = 1000;
+			NPC.lifeMax = 400;
 			NPC.damage = 0;
 			NPC.defense = 0;
 			NPC.knockBackResist = 0f;//击退抗性，0f为最高，1f为最低

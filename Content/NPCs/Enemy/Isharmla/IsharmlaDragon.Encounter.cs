@@ -36,7 +36,7 @@ public sealed partial class IsharmlaDragon
         NPC.life = Math.Max(Math.Max(1, floor), NPC.life);
         NPC.dontTakeDamage = boss.Transition > 0 || !IsharmlaRules.DragonVulnerable(boss.Stage) ||
             floor > 0 && NPC.life <= floor || Visibility < .65f;
-        NPC.damage = boss.Stage == TideStage.LastTide ? 260 : 220;
+        NPC.damage = boss.Stage == TideStage.LastTide ? 104 : 88;
         ContactActive = false; Charge = 0;
         if (boss.Stage == TideStage.LastTide && NPC.life <= 1)
         {

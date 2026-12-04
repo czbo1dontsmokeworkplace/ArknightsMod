@@ -27,7 +27,7 @@ public sealed class IsharmlaDrifter : ModNPC
         OwnerIndex = boss.NPC.whoAmI; Encounter = boss.Encounter; Identity = unchecked(++nextIdentity);
         CurveSide = curveSide < 0 ? -1 : 1; NPC.velocity = velocity; NPC.target = boss.NPC.target;
         bool fierce = boss.Stage is TideStage.LastSong or TideStage.LastTide;
-        CruiseSpeed = fierce ? 15 : 13.8f; NPC.damage = fierce ? 110 : 95; NPC.netUpdate = true;
+        CruiseSpeed = fierce ? 15 : 13.8f; NPC.damage = fierce ? 44 : 38; NPC.netUpdate = true;
     }
     public override void SetStaticDefaults()
     {
@@ -36,7 +36,7 @@ public sealed class IsharmlaDrifter : ModNPC
     }
     public override void SetDefaults()
     {
-        NPC.width = 32; NPC.height = 24; NPC.lifeMax = 850; NPC.defense = 18; NPC.damage = 95;
+        NPC.width = 32; NPC.height = 24; NPC.lifeMax = 340; NPC.defense = 7; NPC.damage = 38;
         NPC.aiStyle = -1; NPC.noGravity = true; NPC.noTileCollide = true; NPC.knockBackResist = .1f;
         NPC.npcSlots = 0; NPC.value = 0; NPC.netAlways = true; NPC.scale = 1.25f;
         NPC.HitSound = SoundID.NPCHit2; NPC.DeathSound = SoundID.NPCDeath19;
@@ -53,7 +53,7 @@ public sealed class IsharmlaDrifter : ModNPC
         if (boss == null || boss.Transition > 0 || boss.Stage == TideStage.Finale || ++Age > Lifetime)
         { if (Authority) IsharmlaWorld.Deactivate(NPC); return; }
         NPC.timeLeft = 1800;
-        NPC.damage = CruiseSpeed > 14 ? 110 : 95;
+        NPC.damage = CruiseSpeed > 14 ? 44 : 38;
         Player target = Main.player[boss.NPC.target];
         if (!target.active || target.dead)
         { if (Authority) IsharmlaWorld.Deactivate(NPC); return; }

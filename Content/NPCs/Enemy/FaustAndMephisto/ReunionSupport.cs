@@ -24,14 +24,14 @@ public abstract class ReunionSupport : ModNPC
     {
         NPC.width = 34; NPC.height = 50; NPC.aiStyle = -1;
         NPC.lifeMax = DuoRules.Life(MasterLife, false, false);
-        NPC.damage = MasterDamage / 2; NPC.defense = 10; NPC.knockBackResist = .25f;
+        NPC.damage = MasterDamage / 2; NPC.defense = 4; NPC.knockBackResist = .25f;
         NPC.npcSlots = 1; NPC.HitSound = SoundID.NPCHit1; NPC.DeathSound = SoundID.NPCDeath1;
         NPC.value = 0;
     }
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
     {
         NPC.lifeMax = DuoRules.Life(MasterLife, Main.expertMode, Main.masterMode);
-        NPC.damage = DuoRules.Life(MasterDamage, Main.expertMode, Main.masterMode);
+        NPC.damage = MasterDamage == 0 ? 0 : DuoRules.Life(MasterDamage, Main.expertMode, Main.masterMode);
     }
     public override void SetBestiary(BestiaryDatabase database, BestiaryEntry entry) =>
         entry.Info.Add(new FlavorTextBestiaryInfoElement("Mods.ArknightsMod.FaustAndMephisto.SupportBestiary"));
@@ -102,21 +102,21 @@ public abstract class ReunionSupport : ModNPC
 }
 public sealed class ReunionCrusher : ReunionSupport
 {
-    protected override int MasterLife => 1400;
-    protected override int MasterDamage => 120;
+    protected override int MasterLife => 560;
+    protected override int MasterDamage => 48;
     protected override Color Tint => new(139, 128, 116);
-    public override void SetDefaults() { base.SetDefaults(); NPC.defense = 18; NPC.width = 42; NPC.knockBackResist = .1f; }
+    public override void SetDefaults() { base.SetDefaults(); NPC.defense = 7; NPC.width = 42; NPC.knockBackResist = .1f; }
 }
 public sealed class ReunionCaster : ReunionSupport
 {
-    protected override int MasterLife => 700;
+    protected override int MasterLife => 280;
     protected override int MasterDamage => 0;
     protected override Color Tint => new(161, 127, 171);
 }
 public sealed class ReunionHost : ReunionSupport
 {
-    protected override int MasterLife => 900;
-    protected override int MasterDamage => 100;
+    protected override int MasterLife => 360;
+    protected override int MasterDamage => 40;
     protected override Color Tint => new(183, 114, 114);
     public override void UpdateLifeRegen(ref int damage)
     {
@@ -126,8 +126,8 @@ public sealed class ReunionHost : ReunionSupport
 }
 public sealed class ReunionBallista : ReunionSupport
 {
-    protected override int MasterLife => 650;
+    protected override int MasterLife => 260;
     protected override int MasterDamage => 0;
     protected override Color Tint => new(158, 139, 178);
-    public override void SetDefaults() { base.SetDefaults(); NPC.defense = 8; NPC.height = 40; NPC.knockBackResist = 0; NPC.noGravity = true; }
+    public override void SetDefaults() { base.SetDefaults(); NPC.defense = 3; NPC.height = 40; NPC.knockBackResist = 0; NPC.noGravity = true; }
 }

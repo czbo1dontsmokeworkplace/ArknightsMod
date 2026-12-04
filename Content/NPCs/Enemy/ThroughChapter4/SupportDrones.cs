@@ -28,8 +28,8 @@ public abstract class SupportDrone : ModNPC
     {
         NPC.width = 40;
         NPC.height = 28;
-        NPC.lifeMax = 240;
-        NPC.defense = 8;
+        NPC.lifeMax = 96;
+        NPC.defense = 3;
         NPC.damage = 0;
         NPC.value = Item.buyPrice(silver: 2);
         NPC.knockBackResist = .35f;
@@ -265,7 +265,7 @@ public sealed class BomberDrone : SupportDrone
     public override void SetDefaults()
     {
         base.SetDefaults();
-        NPC.lifeMax = 320;
+        NPC.lifeMax = 128;
         NPC.height = 32;
         NPC.value = Item.buyPrice(silver: 3);
         NPC.lavaImmune = true;

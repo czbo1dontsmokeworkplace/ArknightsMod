@@ -96,10 +96,10 @@ namespace ArknightsMod.Content.NPCs.Enemy.ThroughChapter4
 			NPC.ai[0] = (float)AIState.Idle; // 强制初始状态为 Idle
 			StateTimer = 60;                // 给它 1 秒的出生缓冲时间，防止瞬间发动技能
 			Main.npcFrameCount[NPC.type] = 56;
-			NPC.lifeMax = 4200;
+			NPC.lifeMax = 1680;
 			NPC.boss = true;
-			NPC.damage = 40;
-			NPC.defense = 10;
+			NPC.damage = 16;
+			NPC.defense = 4;
 			NPC.width = MoveDefaultHitboxWidth;
 			NPC.height = 64;
 			NPC.HitSound = SoundID.NPCHit1;

@@ -21,7 +21,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.ThroughChapter4
 		// 战斗常量
 		private const int AttackCooldown = 180; // 3秒
 		private const int AttackDamage = 60;
-		private const int NormalDamage = 30;
+		private const int NormalDamage = 12;
 		private const float StrongKnockback = 15f;
 		private const float WeakKnockback = 5f;
 
@@ -49,8 +49,8 @@ namespace ArknightsMod.Content.NPCs.Enemy.ThroughChapter4
 			NPC.width = DefaultWidth;
 			NPC.height = DefaultHeight;
 			NPC.damage = NormalDamage;
-			NPC.defense = 80;
-			NPC.lifeMax = 300;
+			NPC.defense = 32;
+			NPC.lifeMax = 120;
 			NPC.HitSound = SoundID.NPCHit4;
 			NPC.DeathSound = SoundID.NPCDeath6;
 			NPC.value = 1000f;

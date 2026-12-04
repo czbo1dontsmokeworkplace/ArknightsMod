@@ -70,9 +70,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.ThroughChapter4
 			NPC.height = 20;
 
 			// Drone 数值
-			NPC.lifeMax = 60;
-			NPC.damage = 20;
-			NPC.defense = 5;
+			NPC.lifeMax = 24;
+			NPC.damage = 8;
+			NPC.defense = 2;
 			NPC.value = 50f;
 
 			NPC.HitSound = SoundID.NPCHit4;

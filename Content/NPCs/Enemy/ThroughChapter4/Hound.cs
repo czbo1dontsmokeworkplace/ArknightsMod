@@ -20,11 +20,11 @@ namespace ArknightsMod.Content.NPCs.Enemy.ThroughChapter4 //记得把BakaMod改�
 		}
 		public override void SetDefaults() {
 			NPC.aiStyle = -1; //战士ai类型 //蛇蜥怪ai
-			NPC.damage = 20; //伤害
+			NPC.damage = 8; //伤害
 			NPC.width = 46; //宽度，我不会填，照着灾厄的血犬填的
 			NPC.height = 30; //高度，我不会填，照着灾厄的血犬填的
-			NPC.defense = 5; //防御力
-			NPC.lifeMax = 55; //最大生命
+			NPC.defense = 2; //防御力
+			NPC.lifeMax = 22; //最大生命
 			NPC.knockBackResist = 0.8f; //击退抗性
 			NPC.value = Item.buyPrice(0, 0, 1, 0); //掉的钱
 			NPC.HitSound = SoundID.NPCHit1; //受击音效

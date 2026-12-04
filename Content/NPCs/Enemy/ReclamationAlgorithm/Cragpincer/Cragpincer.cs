@@ -41,9 +41,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.ReclamationAlgorithm.Cragpincer
 			_state = State.Common;
 			NPC.width = 46;
 			NPC.height = 30;
-			NPC.damage = 40;
-			NPC.lifeMax = 150;
-			NPC.defense = 80;
+			NPC.damage = 16;
+			NPC.lifeMax = 60;
+			NPC.defense = 32;
 			NPC.friendly = true;
 			NPC.knockBackResist = 0f;
 			NPC.aiStyle = -1;

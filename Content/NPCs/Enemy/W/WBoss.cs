@@ -176,9 +176,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.W
 		public override void SetDefaults() {
 			NPC.width = 30;
 			NPC.height = 48;
-			NPC.lifeMax = 2000;
-			NPC.defense = 10;      //全难度通用
-			NPC.damage = 60;
+			NPC.lifeMax = 800;
+			NPC.defense = 4;      //全难度通用
+			NPC.damage = 24;
 			NPC.knockBackResist = 0f;
 			NPC.boss = true;
 			NPC.aiStyle = -1;

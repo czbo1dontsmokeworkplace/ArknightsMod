@@ -1,9 +1,11 @@
-﻿using ArknightsMod.Systems.Gameplay.Damage;
+﻿using ArknightsMod.Systems;
+using ArknightsMod.Systems.Gameplay.Damage;
 using Terraria;
 using Microsoft.Xna.Framework;
 using System;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.ModLoader.Utilities;
 
 namespace ArknightsMod.Content.NPCs.Enemy.OF.Mudstone_Colossus;
 
@@ -42,12 +44,13 @@ public partial class Mudstone_Colossus : ModNPC
 
 	public override void SetStaticDefaults() => Main.npcFrameCount[NPC.type] = AttackFrames + MoveFrames + DeadFrames;
 
+	private const float NaturalSpawnWeight = 0.05f;
 	public override void SetDefaults() {
 		NPC.width = 60; // 主体碰撞体积；挥出的手臂使用攻击判定。
 		NPC.height = 80;
-		NPC.damage = 150;
-		NPC.defense = 35;
-		NPC.lifeMax = 5000;
+		NPC.damage = 60;
+		NPC.defense = 14;
+		NPC.lifeMax = 2000;
 		NPC.HitSound = SoundID.NPCHit2;
 		NPC.DeathSound = SoundID.NPCDeath1;
 		NPC.value = 32000;
@@ -71,6 +74,13 @@ public partial class Mudstone_Colossus : ModNPC
 		}
 		var genreNPC = NPC.GetGlobalNPC<DamageCategoryNPC>();
 		genreNPC.artsResistance = 0.25f;
+	}
+	public override float SpawnChance(NPCSpawnInfo spawnInfo) {
+		bool anyBossDowned =  NPC.downedPlantBoss;
+		if (!anyBossDowned) return 0f;
+
+		return (SpawnCondition.OverworldDaySlime.Chance + SpawnCondition.OverworldNightMonster.Chance)
+		       * NaturalSpawnWeight;
 	}
 
 	public override void FindFrame(int frameHeight)

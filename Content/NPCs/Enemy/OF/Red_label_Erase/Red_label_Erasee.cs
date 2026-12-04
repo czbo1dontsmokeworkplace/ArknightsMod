@@ -1,8 +1,10 @@
+using ArknightsMod.Systems;
 using ArknightsMod.Systems.Gameplay.Damage;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.ModLoader.Utilities;
 
 namespace ArknightsMod.Content.NPCs.Enemy.OF.Red_label_Erase;
 
@@ -31,12 +33,14 @@ public class Red_label_Erasee : RedLabelEnemy
     protected override int MeleeHitEnd => 5; // 第 35 帧收势，不再伤害。
     protected override int MeleeReach => 40;
     protected override int MeleeCooldown => 30;
+
+    private const float NaturalSpawnWeight = 0.05f;
     public override void SetDefaults() {
 	    NPC.width = Player.defaultWidth;
 	    NPC.height = Player.defaultHeight;
-	    NPC.damage = 75;
-	    NPC.defense = 15;
-	    NPC.lifeMax = 250;
+	    NPC.damage = 30;
+	    NPC.defense = 6;
+	    NPC.lifeMax = 100;
 	    NPC.HitSound = SoundID.NPCHit2;
 	    NPC.DeathSound = SoundID.NPCDeath1;
 	    NPC.value = 32000;
@@ -59,5 +63,12 @@ public class Red_label_Erasee : RedLabelEnemy
 	    }
 	    var genreNPC = NPC.GetGlobalNPC<DamageCategoryNPC>();
 	    genreNPC.artsResistance = 0.25f;
+    }
+    public override float SpawnChance(NPCSpawnInfo spawnInfo) {
+	    bool anyBossDowned =  NPC.downedPlantBoss;
+	    if (!anyBossDowned) return 0f;
+
+	    return (SpawnCondition.OverworldDaySlime.Chance + SpawnCondition.OverworldNightMonster.Chance)
+	           * NaturalSpawnWeight;
     }
 }

@@ -54,9 +54,9 @@ public abstract partial class RedLabelEnemy : ModNPC
         // 基础数值暂沿用暴徒；动画和攻击类型由两个红标 NPC 分别配置。
         NPC.width = Player.defaultWidth;
         NPC.height = Player.defaultHeight;
-        NPC.damage = 12;
-        NPC.defense = 2;
-        NPC.lifeMax = 85;
+        NPC.damage = 4;
+        NPC.defense = 0;
+        NPC.lifeMax = 34;
         NPC.HitSound = SoundID.NPCHit2;
         NPC.DeathSound = SoundID.NPCDeath1;
         NPC.value = 32000;

@@ -79,9 +79,9 @@ public partial class RaptorDrone : ModNPC
 	{
 		NPC.width = 64;
 		NPC.height = 32;
-		NPC.lifeMax = 1500;
-		NPC.damage = 33;
-		NPC.defense = 8;
+		NPC.lifeMax = 600;
+		NPC.damage = 13;
+		NPC.defense = 3;
 		NPC.knockBackResist = 0.35f;
 		NPC.value = Item.buyPrice(0, 0, 5, 0);
 		NPC.npcSlots = 1f;

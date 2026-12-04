@@ -47,7 +47,7 @@ public sealed partial class IsharmlaDragon : ModNPC
     }
     public override void SetDefaults()
     {
-        NPC.width = 180; NPC.height = 160; NPC.lifeMax = 364000; NPC.defense = 80; NPC.damage = 180;
+        NPC.width = 180; NPC.height = 160; NPC.lifeMax = 145600; NPC.defense = 32; NPC.damage = 72;
         NPC.boss = NPC.noGravity = NPC.noTileCollide = NPC.netAlways = true;
         NPC.aiStyle = -1; NPC.knockBackResist = 0; NPC.npcSlots = 10; NPC.value = 0;
         NPC.HitSound = SoundID.NPCHit4; NPC.DeathSound = SoundID.NPCDeath14;
@@ -155,7 +155,7 @@ public sealed class IsharmlaSegment : ModNPC
     public override void SetStaticDefaults() => NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers { Hide = true });
     public override void SetDefaults()
     {
-        NPC.width = 120; NPC.height = 106; NPC.lifeMax = 364000; NPC.defense = 80; NPC.damage = 145;
+        NPC.width = 120; NPC.height = 106; NPC.lifeMax = 145600; NPC.defense = 32; NPC.damage = 58;
         NPC.noGravity = NPC.noTileCollide = NPC.netAlways = true; NPC.aiStyle = -1; NPC.knockBackResist = 0;
         NPC.npcSlots = 0; NPC.dontCountMe = true; NPC.HitSound = SoundID.NPCHit4;
     }
@@ -200,7 +200,7 @@ public sealed class IsharmlaSegment : ModNPC
         if (head == null || PreviousIndex < 0 || PreviousIndex >= Main.maxNPCs || !Main.npc[PreviousIndex].active)
         { if (Main.netMode != NetmodeID.MultiplayerClient) IsharmlaWorld.Deactivate(NPC); return; }
         NPC.realLife = HeadIndex; NPC.timeLeft = 1800; NPC.dontTakeDamage = head.NPC.dontTakeDamage;
-        NPC.damage = Math.Max(0, head.NPC.damage - 30);
+        NPC.damage = Math.Max(0, head.NPC.damage - 12);
         NPC.life = Math.Max(1, head.NPC.life); NPC.lifeMax = head.NPC.lifeMax;
         Follow(head);
         SegmentWater(head);

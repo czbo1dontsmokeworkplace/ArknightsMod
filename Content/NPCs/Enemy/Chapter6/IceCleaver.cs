@@ -24,9 +24,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.Chapter6
 		public override void SetDefaults() {
 			NPC.width = 35;
 			NPC.height = 60;
-			NPC.damage = 38;
-			NPC.defense = 50;
-			NPC.lifeMax = 1600;
+			NPC.damage = 15;
+			NPC.defense = 20;
+			NPC.lifeMax = 640;
 			NPC.HitSound = SoundID.NPCHit1;
 			NPC.DeathSound = SoundID.NPCDeath3;
 			NPC.value = 100f;
@@ -197,7 +197,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.Chapter6
 			if (attack == true) {
 				NPC.velocity.X = 0;
 				AttackCD++;
-				NPC.damage = 76;
+				NPC.damage = 30;
 				if (AttackCD == 25) {
 					if (NPC.spriteDirection < 0) {
 						global::ArknightsMod.Common.Networking.EnemyAuthority.NewProjectile(NPC.GetSource_FromThis(), new Vector2(NPC.Center.X + 60, NPC.Center.Y + 40), new Vector2(0, 0), ModContent.ProjectileType<Icebreak>(), 38, 0.8f);
@@ -213,7 +213,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.Chapter6
 					attack = false;
 					walk = true;
 					AttackCD = 0;
-					NPC.damage = 38;
+					NPC.damage = 15;
 				}
 			}
 		}

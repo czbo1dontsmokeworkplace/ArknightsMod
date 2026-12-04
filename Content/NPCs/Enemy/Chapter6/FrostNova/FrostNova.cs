@@ -40,8 +40,8 @@ namespace ArknightsMod.Content.NPCs.Enemy.Chapter6.FrostNova
 			NPC.width = 40;
 			NPC.height = 58;
 			NPC.damage = 0;
-			NPC.defense = 10;
-			NPC.lifeMax = 20000;
+			NPC.defense = 4;
+			NPC.lifeMax = 8000;
 			NPC.HitSound = SoundID.NPCHit1;
 			NPC.DeathSound = SoundID.DoubleJump;
 			NPC.knockBackResist = 0f;

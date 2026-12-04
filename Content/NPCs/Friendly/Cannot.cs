@@ -159,8 +159,8 @@ namespace ArknightsMod.Content.NPCs.Friendly
 			NPC.height = 40;
 			NPC.aiStyle = NPCAIStyleID.Passive;
 			NPC.damage = 0;
-			NPC.defense = 99;
-			NPC.lifeMax = 1000;
+			NPC.defense = 39;
+			NPC.lifeMax = 400;
 			NPC.npcSlots = 7f;
 			NPC.HitSound = SoundID.NPCHit1;
 			NPC.DeathSound = SoundID.NPCDeath1;

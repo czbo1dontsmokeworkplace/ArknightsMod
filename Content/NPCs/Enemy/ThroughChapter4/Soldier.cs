@@ -23,9 +23,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.ThroughChapter4
 		public override void SetDefaults() {
 			NPC.width = 9;
 			NPC.height = 20;
-			NPC.damage = 16;
-			NPC.defense = 5;
-			NPC.lifeMax = 105;
+			NPC.damage = 6;
+			NPC.defense = 2;
+			NPC.lifeMax = 42;
 			NPC.HitSound = SoundID.NPCHit1;
 			NPC.value = 60f;
 			NPC.knockBackResist = 0.5f;

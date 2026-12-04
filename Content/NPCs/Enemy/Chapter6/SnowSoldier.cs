@@ -20,9 +20,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.Chapter6
 		public override void SetDefaults() {
 			NPC.width = 20;
 			NPC.height = 40;
-			NPC.damage = 18;
-			NPC.defense = 10;
-			NPC.lifeMax = 340;
+			NPC.damage = 7;
+			NPC.defense = 4;
+			NPC.lifeMax = 136;
 			NPC.HitSound = SoundID.NPCHit1;
 			NPC.DeathSound = SoundID.NPCDeath3;
 			NPC.value = 100f;
@@ -130,12 +130,12 @@ namespace ArknightsMod.Content.NPCs.Enemy.Chapter6
 			if (attack == true) {
 				NPC.velocity.X = 0;
 				AttackCD++;
-				NPC.damage = 36;
+				NPC.damage = 14;
 				if (AttackCD > 54) {
 					attack = false;
 					walk = true;
 					AttackCD = 0;
-					NPC.damage = 18;
+					NPC.damage = 7;
 				}
 			}
 		}

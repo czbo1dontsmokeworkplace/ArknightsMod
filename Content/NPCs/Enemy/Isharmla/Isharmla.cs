@@ -47,7 +47,7 @@ public sealed partial class Isharmla : ModNPC
     }
     public override void SetDefaults()
     {
-        NPC.width = 82; NPC.height = 92; NPC.lifeMax = 81000; NPC.defense = 65; NPC.damage = 130;
+        NPC.width = 82; NPC.height = 92; NPC.lifeMax = 32400; NPC.defense = 26; NPC.damage = 52;
         NPC.boss = NPC.noGravity = NPC.noTileCollide = NPC.netAlways = true;
         NPC.aiStyle = -1; NPC.knockBackResist = 0; NPC.npcSlots = 12; NPC.value = Item.buyPrice(gold: 45);
         NPC.HitSound = SoundID.NPCHit5; NPC.DeathSound = SoundID.NPCDeath7;
@@ -121,7 +121,7 @@ public sealed partial class Isharmla : ModNPC
         int floor = IsharmlaRules.HumanFloor(NPC.lifeMax, Stage);
         NPC.life = Math.Max(floor, NPC.life);
         NPC.dontTakeDamage = Transition > 0 || !IsharmlaRules.HumanVulnerable(Stage) || NPC.life <= floor;
-        NPC.damage = Stage == TideStage.LastSong ? 160 : 130;
+        NPC.damage = Stage == TideStage.LastSong ? 64 : 52;
         NPC.rotation = 0; NPC.spriteDirection = p.Center.X >= NPC.Center.X ? 1 : -1;
         if (Transition > 0) { RunTransition(p); return; }
         switch (Stage)

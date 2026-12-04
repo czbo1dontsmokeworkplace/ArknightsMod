@@ -21,7 +21,7 @@ public sealed class IsharmlaSeaborn : ModNPC
     public override void SetStaticDefaults() => NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers { Hide = true });
     public override void SetDefaults()
     {
-        NPC.width = 42; NPC.height = 54; NPC.lifeMax = 1900; NPC.defense = 35; NPC.damage = 100;
+        NPC.width = 42; NPC.height = 54; NPC.lifeMax = 760; NPC.defense = 14; NPC.damage = 40;
         NPC.aiStyle = -1; NPC.noGravity = true; NPC.noTileCollide = true; NPC.knockBackResist = .2f; NPC.npcSlots = 0;
         NPC.HitSound = SoundID.NPCHit13; NPC.DeathSound = SoundID.NPCDeath19; NPC.netAlways = true;
     }

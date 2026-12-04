@@ -35,7 +35,7 @@ public sealed partial class MaterialistWing
             if (!otherAlive) { FrostExposed = true; npc.netUpdate = true; }
         }
         // Exposure is permanent for this airframe, even if a later Bomber sortie enters the fight.
-        npc.defense = FrostExposed ? 0 : 22;
+        npc.defense = FrostExposed ? 0 : 8;
     }
 
     private void UpdateFrostShieldVisual(MaterialistAntagonizer boss)
@@ -121,6 +121,6 @@ public sealed partial class MaterialistWing
     {
         FrostCycleTick = reader.ReadInt32(); FrostExposed = reader.ReadBoolean(); frostTransferReady = reader.ReadBoolean();
         frostTransferStart = reader.ReadVector2(); frostTransferEnd = reader.ReadVector2();
-        npc.defense = FrostExposed ? 0 : 22;
+        npc.defense = FrostExposed ? 0 : 8;
     }
 }

@@ -66,11 +66,11 @@ internal static class EvolutionDamageCockpit
         (0, "初始化",             "Initialization",      0),
         (1, "初生形态：100%～80%", "Newborn",             0),
         (2, "第一次无敌转场",     "First Transition",    0),
-        (3, "进化形态：80%～40%",  "Evolved",           155),
+        (3, "进化形态：80%～40%",  "Evolved",           62),
         (4, "第二次无敌转场",     "Second Transition",   0),
-        (5, "完美形态：40%～8%",   "Perfect",           170),
+        (5, "完美形态：40%～8%",   "Perfect",           68),
         (6, "死亡演出",           "Death Animation",     0),
-        (7, "最后狂暴：8%以下",    "Desperate",         180),
+        (7, "最后狂暴：8%以下",    "Desperate",         72),
     };
 
     // ==================== 仆从碰撞伤害 ====================
@@ -79,12 +79,12 @@ internal static class EvolutionDamageCockpit
     // 第三阶段独立辅助光球不碰撞伤人。
     internal static readonly (EvolutionBrood Kind, string ChineseName, string EnglishName, int Damage)[] BroodContactDamages =
     {
-        (EvolutionBrood.Spider,      "变异岩蛛",   "Mutant Rock Spider",       55),
-        (EvolutionBrood.GiantSpider, "变异巨岩蛛", "Mutant Giant Rock Spider", 60),
-        (EvolutionBrood.Puppet,      "畸变体傀儡", "Abomination Puppet",       50),
-        (EvolutionBrood.Abomination, "源石畸变体", "Originium Abomination",    65),
-        (EvolutionBrood.Tumor,       "恶性瘤",     "Tumor",                    35),
-        (EvolutionBrood.Bomb,        "畸变赘生物", "Aberrant Excrescence",      38),
+        (EvolutionBrood.Spider,      "变异岩蛛",   "Mutant Rock Spider",       22),
+        (EvolutionBrood.GiantSpider, "变异巨岩蛛", "Mutant Giant Rock Spider", 24),
+        (EvolutionBrood.Puppet,      "畸变体傀儡", "Abomination Puppet",       20),
+        (EvolutionBrood.Abomination, "源石畸变体", "Originium Abomination",    26),
+        (EvolutionBrood.Tumor,       "恶性瘤",     "Tumor",                    14),
+        (EvolutionBrood.Bomb,        "畸变赘生物", "Aberrant Excrescence",      15),
     };
 
     // 以下是统一读取接口，通常无需修改；查不到类型时明确报错，避免漏配后悄悄使用其他伤害。

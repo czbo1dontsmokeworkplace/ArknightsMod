@@ -24,7 +24,7 @@ public sealed partial class Mephisto : global::ArknightsMod.Common.Networking.Le
     {
         NPC.width = 32; NPC.height = 52; NPC.aiStyle = -1;
         NPC.lifeMax = DuoRules.Life(DuoRules.MephistoMasterLife, false, false);
-        NPC.damage = 0; NPC.defense = 10; NPC.boss = true; NPC.knockBackResist = 0;
+        NPC.damage = 0; NPC.defense = 4; NPC.boss = true; NPC.knockBackResist = 0;
         NPC.npcSlots = 10; NPC.netAlways = true; NPC.value = Item.buyPrice(gold: 3);
         NPC.HitSound = SoundID.NPCHit1; NPC.DeathSound = SoundID.NPCDeath6;
         if (!Main.dedServ) Music = MusicID.Boss2;

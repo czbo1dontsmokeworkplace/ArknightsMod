@@ -34,8 +34,8 @@ public abstract partial class EvolutionBroodNPC : ModNPC
     {
         NPC.width = Kind == EvolutionBrood.Abomination ? 86 : 40;
         NPC.height = Kind == EvolutionBrood.Abomination ? 58 : 36;
-        NPC.lifeMax = Kind switch { EvolutionBrood.Spider => 380, EvolutionBrood.GiantSpider => 1500, EvolutionBrood.Puppet => 800, EvolutionBrood.Abomination => 2300, _ => 450 };
-        NPC.defense = Kind == EvolutionBrood.GiantSpider ? 24 : 10;
+        NPC.lifeMax = Kind switch { EvolutionBrood.Spider => 152, EvolutionBrood.GiantSpider => 600, EvolutionBrood.Puppet => 320, EvolutionBrood.Abomination => 920, _ => 180 };
+        NPC.defense = Kind == EvolutionBrood.GiantSpider ? 9 : 4;
         NPC.damage = 0;
         NPC.knockBackResist = Kind == EvolutionBrood.Spider ? .35f : .1f;
         NPC.aiStyle = -1;

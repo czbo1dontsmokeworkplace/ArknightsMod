@@ -61,7 +61,7 @@ public sealed partial class MaterialistWing
             MaterialistTactics.Spinning(boss.Pattern, t, Slot, cap));
         npc.rotation = spinning ? ((scout ? MaterialistScoutPlanner.LocalBeat(boss, Slot) - 58 : beat - 66) / 42f * MathHelper.TwoPi) :
             MathHelper.Lerp(MathHelper.WrapAngle(npc.rotation), MathHelper.Clamp(npc.velocity.X * .018f, -.45f, .45f), .2f);
-        npc.damage = dive ? 80 : 0;
+        npc.damage = dive ? 32 : 0;
         if (!scout && !raptor && !boss.ArtilleryActive && (duty != WingDuty.Precision || beat <= 52 + Slot % 2 * 12))
         {
             Player target = Main.player[boss.NPC.target];

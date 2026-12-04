@@ -37,7 +37,7 @@ public partial class AACT : ModNPC
     }
     public override void SetDefaults()
     {
-        NPC.width = 180; NPC.height = 80; NPC.lifeMax = 32000; NPC.defense = 42; NPC.damage = 0;
+        NPC.width = 180; NPC.height = 80; NPC.lifeMax = 12800; NPC.defense = 16; NPC.damage = 0;
         NPC.boss = true; NPC.noGravity = NPC.noTileCollide = NPC.lavaImmune = true;
         NPC.knockBackResist = 0; NPC.aiStyle = -1; NPC.npcSlots = 10;
         NPC.HitSound = SoundID.NPCHit4; NPC.DeathSound = SoundID.NPCDeath14;
@@ -132,7 +132,7 @@ public partial class AACT : ModNPC
             return;
         }
         NPC.dontTakeDamage = false;
-        NPC.defense = Phase == 1 ? 42 : Phase == 2 ? 32 : 22;
+        NPC.defense = Phase == 1 ? 16 : Phase == 2 ? 12 : 8;
         NPC.ai[1]++;
         float t = Clock / 60f;
         Vector2 offset = Pattern switch {

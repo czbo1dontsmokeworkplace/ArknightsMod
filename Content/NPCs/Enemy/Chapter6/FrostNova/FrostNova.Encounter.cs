@@ -138,7 +138,7 @@ public sealed class FrostNovaOwnedNPC : GlobalNPC
         FrostNovaOwnedProjectile.FromSource(source, out Host, out Token);
         if (Token == 0) return;
         npc.damage = Math.Min(npc.damage, 24);
-        if (npc.ModNPC is IceCrystalAltar) { npc.lifeMax = npc.life = 1600; npc.defense = 8; }
+        if (npc.ModNPC is IceCrystalAltar) { npc.lifeMax = npc.life = 640; npc.defense = 3; }
         npc.netUpdate = true;
     }
     public override bool PreAI(NPC npc) {

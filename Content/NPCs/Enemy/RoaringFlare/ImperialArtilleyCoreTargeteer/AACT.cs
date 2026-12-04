@@ -459,7 +459,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.RoaringFlare.ImperialArtilleyCoreTarge
 			NPC.width = 1;
 			NPC.height = 1;
 			NPC.aiStyle = 0;
-			NPC.defense = 2147483647;
+			NPC.defense = 858993458;
 			NPC.alpha = 0;
 			NPC.damage = 0;
 			NPC.friendly = false;
@@ -474,7 +474,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.RoaringFlare.ImperialArtilleyCoreTarge
 			get {
 				if (!ishealthget) {
 					ishealthget = true;
-					lasthealth = Main.masterMode ? Main.rand.Next(16, 21) : (Main.expertMode ? Main.rand.Next(12, 17) : Main.rand.Next(8, 13));
+					lasthealth = Main.masterMode ? Main.rand.Next(6, 9) : (Main.expertMode ? Main.rand.Next(4, 7) : Main.rand.Next(3, 5));
 					usehealth = lasthealth;
 				}
 				return lasthealth;

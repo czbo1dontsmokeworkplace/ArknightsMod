@@ -1,8 +1,10 @@
+using ArknightsMod.Systems;
 using ArknightsMod.Systems.Gameplay.Damage;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.ModLoader.Utilities;
 
 namespace ArknightsMod.Content.NPCs.Enemy.OF.Red_Label_Penetration;
 
@@ -23,12 +25,14 @@ public class Red_Label_Penetration : RedLabelEnemy
     protected override int ShotDamage => 6;
     protected override int ShotProjectileType => ModContent.ProjectileType<RedLabelPenetrationProjectile>();
     protected override int ShotCooldown => 60;
+
+    private const float NaturalSpawnWeight = 0.05f;
     public override void SetDefaults() {
 	    NPC.width = Player.defaultWidth;
 	    NPC.height = Player.defaultHeight;
-	    NPC.damage = 20;
-	    NPC.defense = 25;
-	    NPC.lifeMax = 300;
+	    NPC.damage = 8;
+	    NPC.defense = 10;
+	    NPC.lifeMax = 120;
 	    NPC.HitSound = SoundID.NPCHit2;
 	    NPC.DeathSound = SoundID.NPCDeath1;
 	    NPC.value = 32000;
@@ -51,5 +55,12 @@ public class Red_Label_Penetration : RedLabelEnemy
 	    }
 	    var genreNPC = NPC.GetGlobalNPC<DamageCategoryNPC>();
 	    genreNPC.artsResistance = 0.25f;
+    }
+    public override float SpawnChance(NPCSpawnInfo spawnInfo) {
+	    bool anyBossDowned =  NPC.downedPlantBoss;
+	    if (!anyBossDowned) return 0f;
+
+	    return (SpawnCondition.OverworldDaySlime.Chance + SpawnCondition.OverworldNightMonster.Chance)
+	           * NaturalSpawnWeight;
     }
 }

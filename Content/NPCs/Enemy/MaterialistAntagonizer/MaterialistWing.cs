@@ -49,7 +49,7 @@ public sealed partial class MaterialistWing : GlobalNPC
         OwnerIndex = boss.NPC.whoAmI; Encounter = boss.Encounter; Slot = slot;
         ScaledLife = (int)(MaterialistRules.WingLife(Role(npc)) * MathF.Sqrt(boss.NPC.lifeMax / (float)MaterialistRules.Life));
         npc.life = npc.lifeMax = ScaledLife;
-        npc.damage = 0; npc.defense = 22; npc.value = 0;
+        npc.damage = 0; npc.defense = 8; npc.value = 0;
         npc.knockBackResist = 0; npc.noGravity = npc.noTileCollide = true;
         npc.dontTakeDamage = true; npc.netAlways = true;
         npc.ai[0] = npc.ai[1] = npc.ai[2] = npc.ai[3] = 0;
@@ -59,7 +59,7 @@ public sealed partial class MaterialistWing : GlobalNPC
     {
         if (!Bound) return true;
         npc.damage = 0; npc.noGravity = npc.noTileCollide = true;
-        npc.value = 0; npc.defense = 22; npc.knockBackResist = 0;
+        npc.value = 0; npc.defense = 8; npc.knockBackResist = 0;
         npc.lifeMax = ScaledLife; npc.timeLeft = 1800;
         Age++;
         var boss = MaterialistAntagonizer.Owner(OwnerIndex, Encounter);

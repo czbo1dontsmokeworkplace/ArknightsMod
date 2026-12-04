@@ -54,9 +54,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.ThroughChapter4
 		public override void SetDefaults() {
 			NPC.width = 20;
 			NPC.height = 40;
-			NPC.lifeMax = 150;
-			NPC.damage = AttackDamage/2;
-			NPC.defense = 10;
+			NPC.lifeMax = 60;
+			NPC.damage = 5;
+			NPC.defense = 4;
 			NPC.knockBackResist = 0.5f;
 			NPC.scale = 2f;
 			NPC.value = 200f;
@@ -155,7 +155,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.ThroughChapter4
 					if (attackCD >= FrameSpeed * (AttackEndFrame - AttackStartFrame + 1)) {
 						InMove = true;
 						Inattack = false;
-						NPC.damage = AttackDamage / 2;// 恢复伤害
+						NPC.damage = 5;// 恢复伤害
 						attackCD = 0; // 重置攻击冷却
 					}
 				}

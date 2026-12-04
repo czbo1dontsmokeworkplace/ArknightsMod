@@ -99,10 +99,10 @@ namespace ArknightsMod.Content.NPCs.Enemy.Chapter6.FrostNova
 		public override void SetDefaults() {
 			NPC.width = AltarNpcWidth;
 			NPC.height = AltarNpcHeight;
-			NPC.lifeMax = 3000;
-			NPC.life = 3000;
+			NPC.lifeMax = 1200;
+			NPC.life = NPC.lifeMax;
 			NPC.damage = 0;
-			NPC.defense = 12;
+			NPC.defense = 4;
 			NPC.HitSound = SoundID.Tink;
 			NPC.DeathSound = SoundID.Shatter;
 			NPC.knockBackResist = 0.1f;

@@ -88,9 +88,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.OF.Pmp
         {
             NPC.width = 176;
             NPC.height = 154;
-            NPC.lifeMax = 4000;
-            NPC.defense = 15;
-            NPC.damage = 80;
+            NPC.lifeMax = 1600;
+            NPC.defense = 6;
+            NPC.damage = 32;
             NPC.knockBackResist = 0f;
             NPC.boss = true;
             NPC.lavaImmune = false;

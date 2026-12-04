@@ -59,9 +59,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.Seamonster
         {
             NPC.width = 60;
             NPC.height = 30;
-            NPC.damage = 24;
+            NPC.damage = 9;
             NPC.defense = 0;
-            NPC.lifeMax = 135;
+            NPC.lifeMax = 54;
             NPC.HitSound = SoundID.NPCHit2;
             NPC.DeathSound = SoundID.NPCDeath1;
             NPC.value = 1000;

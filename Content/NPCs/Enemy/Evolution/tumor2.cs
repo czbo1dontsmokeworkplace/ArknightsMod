@@ -19,9 +19,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.Evolution
 			NPC.width = 11;
 			NPC.height = 11;
 			NPC.scale = 1.8f;
-			NPC.damage = 22;
+			NPC.damage = 8;
 			NPC.defense = 0;
-			NPC.lifeMax = 120;
+			NPC.lifeMax = 48;
 			NPC.HitSound = SoundID.NPCHit8;
 			NPC.DeathSound = SoundID.NPCDeath1;
 			NPC.value = 25f;

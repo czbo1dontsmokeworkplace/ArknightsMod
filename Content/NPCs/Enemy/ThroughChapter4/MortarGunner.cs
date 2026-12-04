@@ -23,8 +23,8 @@ namespace ArknightsMod.Content.NPCs.Enemy.ThroughChapter4
 			NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, value);
 		}
 		public override void SetDefaults() {
-			NPC.lifeMax = 160;
-			NPC.defense = 15;
+			NPC.lifeMax = 64;
+			NPC.defense = 6;
 			NPC.width = 16;
 			NPC.height = 20;
 			NPC.HitSound = SoundID.NPCHit1;
@@ -33,7 +33,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.ThroughChapter4
 			NPC.aiStyle = -1;
 			NPC.scale = 1f;
 			NPC.npcSlots = 2;
-			NPC.damage = 6;
+			NPC.damage = 2;
 
 			var genreNPC = NPC.GetGlobalNPC<DamageCategoryNPC>();
 			genreNPC.artsResistance = 0.95f;
