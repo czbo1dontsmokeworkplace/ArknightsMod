@@ -2,8 +2,11 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Terraria;
+using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
 
 namespace ArknightsMod.Content.ElementalImpairment.Effect
 {
@@ -107,6 +110,13 @@ namespace ArknightsMod.Content.ElementalImpairment.Effect
 			CurrentValue = 0;
 			State = AfflictionState.Idle;
 		}
+
+		internal void RestoreProgress(AfflictionState state, int value, int cooldown) {
+			State = state;
+			CurrentValue = value;
+			CooldownTimer = cooldown;
+			cachedCooldownTicks = CooldownTicks;
+		}
 	}
 
 	public class AfflictionContainer
@@ -169,6 +179,11 @@ namespace ArknightsMod.Content.ElementalImpairment.Effect
 			UpdateSuppression();
 
 			foreach (var aff in Afflictions) {
+				if (Main.netMode == NetmodeID.MultiplayerClient && aff is BurnImpairment) {
+					if (aff.State == AfflictionState.Cooldown)
+						aff.Update();
+					continue;
+				}
 				var result = aff.Update();
 				if (result == UpdateResult.Burst) {
 					string mainTex = aff.BurstFlashMainMask;
@@ -193,15 +208,64 @@ namespace ArknightsMod.Content.ElementalImpairment.Effect
 
 	public class AfflictionGlobalNPC : GlobalNPC
 	{
+		private AfflictionState sentBurnState;
+		private int sentBurnValue;
 		public override bool InstancePerEntity => true;
 		public AfflictionContainer Container { get; private set; }
+		private BurnImpairment VisibleBurn => Container?.Afflictions.Find(a =>
+			a is BurnImpairment && !a.IsSuppressed && a.State != AfflictionState.Idle) as BurnImpairment;
 
 		public override void SetDefaults(NPC npc) {
 			Container = new AfflictionContainer(npc);
+			sentBurnState = AfflictionState.Idle;
+			sentBurnValue = 0;
 		}
 
 		public override void PostAI(NPC npc) {
 			Container?.Update();
+			if (Main.netMode != NetmodeID.Server)
+				return;
+
+			var burn = VisibleBurn;
+			var state = burn?.State ?? AfflictionState.Idle;
+			int value = state == AfflictionState.Accumulating ? burn.CurrentValue : 0;
+			if (state == sentBurnState && value == sentBurnValue)
+				return;
+			sentBurnState = state;
+			sentBurnValue = value;
+			npc.netUpdate = true;
+		}
+
+		public override void SendExtraAI(NPC npc, BitWriter bits, BinaryWriter writer) {
+			var burn = VisibleBurn;
+			bits.WriteBit(burn != null);
+			if (burn == null)
+				return;
+			writer.Write((byte)burn.State);
+			writer.Write((ushort)Math.Min(burn.CurrentValue, burn.MaxValue));
+			writer.Write((ushort)burn.CooldownTimer);
+		}
+
+		public override void ReceiveExtraAI(NPC npc, BitReader bits, BinaryReader reader) {
+			if (!bits.ReadBit()) {
+				Container?.Afflictions.Find(a => a is BurnImpairment)?.ClearAccumulation();
+				npc.GetGlobalNPC<VulnerableGlobalNPC>().vulnerableTimer = 0;
+				return;
+			}
+
+			var state = (AfflictionState)reader.ReadByte();
+			int value = reader.ReadUInt16();
+			int cooldown = reader.ReadUInt16();
+			var burn = Container.GetOrAdd<BurnImpairment>();
+			bool wasBurst = burn.State is AfflictionState.Burst or AfflictionState.Cooldown;
+			burn.RestoreProgress(state, value, cooldown);
+			burn.IsSuppressed = false;
+			if (state is AfflictionState.Burst or AfflictionState.Cooldown) {
+				npc.GetGlobalNPC<VulnerableGlobalNPC>().vulnerableTimer = state == AfflictionState.Burst ? burn.CooldownTicks : cooldown;
+				if (!wasBurst && (state == AfflictionState.Burst || cooldown >= burn.CooldownTicks - 10))
+					BurstFlashEffect.Play(npc, burn.GetFlashPosition(npc), burn.BurstFlashMainMask, burn.BurstFlashFeatherMask,
+						burn.BurstFlashMainColor, burn.BurstFlashFeatherColor);
+			}
 		}
 
 		public override void PostDraw(NPC npc, SpriteBatch spriteBatch, Vector2 screenPos, Color lightColor) {

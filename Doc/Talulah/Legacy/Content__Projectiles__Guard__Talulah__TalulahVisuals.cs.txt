@@ -1,0 +1,557 @@
+using System;
+using System.Runtime.InteropServices;
+using ArknightsMod.Content.Items.Weapons.Guard.Talulah;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.GameContent;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace ArknightsMod.Content.Projectiles.Guard.Talulah;
+
+public sealed class TalulahVisuals : ModSystem
+{
+    internal const string BladeTexture = "ArknightsMod/Content/Items/Weapons/Guard/Talulah/TalulahSword";
+    internal const float BladeLightRoot = .30f;
+    private static readonly Mesh Cuts = new();
+    private static readonly Mesh BladeRims = new();
+    private static readonly Mesh CoronaBlades = new();
+    private static readonly Mesh SwordWaves = new();
+    private static readonly Mesh SwordWaveWakes = new();
+    private static readonly Mesh Thrusts = new();
+    private static readonly Mesh MeteorBodies = new();
+    private static readonly Mesh MeteorWakes = new();
+    private static readonly Mesh MeteorLaunches = new();
+    private static readonly Mesh MeteorBlasts = new();
+    private static readonly Mesh BladeOverflows = new();
+    private static readonly Mesh StarTrails = new();
+    private static readonly Mesh Stars = new();
+    private static readonly Mesh Eruptions = new();
+    private static readonly Mesh Bursts = new();
+    private static readonly Mesh Auras = new();
+    private static Asset<Texture2D> blade;
+    private static Asset<Texture2D> edge;
+    private Effect material;
+
+    private static void ClearMeshes()
+    {
+        Cuts.Clear();
+        BladeRims.Clear();
+        CoronaBlades.Clear();
+        SwordWaves.Clear();
+        SwordWaveWakes.Clear();
+        Thrusts.Clear();
+        MeteorBodies.Clear();
+        MeteorWakes.Clear();
+        MeteorLaunches.Clear();
+        MeteorBlasts.Clear();
+        BladeOverflows.Clear();
+        StarTrails.Clear();
+        Stars.Clear();
+        Eruptions.Clear();
+        Bursts.Clear();
+        Auras.Clear();
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly struct Vertex(Vector2 position, Color tint, Vector2 uv, Vector2 data) : IVertexType
+    {
+        private readonly Vector2 Position = position;
+        private readonly Color Tint = tint;
+        private readonly Vector2 UV = uv;
+        private readonly Vector2 Data = data;
+        private static readonly VertexDeclaration Layout = new(
+            new VertexElement(0, VertexElementFormat.Vector2, VertexElementUsage.Position, 0),
+            new VertexElement(8, VertexElementFormat.Color, VertexElementUsage.Color, 0),
+            new VertexElement(12, VertexElementFormat.Vector2, VertexElementUsage.TextureCoordinate, 0),
+            new VertexElement(20, VertexElementFormat.Vector2, VertexElementUsage.TextureCoordinate, 1));
+        public VertexDeclaration VertexDeclaration => Layout;
+    }
+
+    private sealed class Mesh
+    {
+        private Vertex[] vertices = new Vertex[1024];
+        internal int Count { get; private set; }
+
+        internal void Clear() => Count = 0;
+
+        internal void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color tint,
+            Vector2 data, float u0 = 0f, float u1 = 1f)
+        {
+            if (Count + 6 > vertices.Length)
+                Array.Resize(ref vertices, vertices.Length * 2);
+
+            Vertex v0 = new(a, tint, new Vector2(u0, 0), data);
+            Vertex v1 = new(b, tint, new Vector2(u1, 0), data);
+            Vertex v2 = new(c, tint, new Vector2(u0, 1), data);
+            Vertex v3 = new(d, tint, new Vector2(u1, 1), data);
+            vertices[Count++] = v0;
+            vertices[Count++] = v1;
+            vertices[Count++] = v2;
+            vertices[Count++] = v2;
+            vertices[Count++] = v1;
+            vertices[Count++] = v3;
+        }
+
+        internal void Draw(GraphicsDevice device, Effect effect, string technique)
+        {
+            if (Count == 0)
+                return;
+            effect.CurrentTechnique = effect.Techniques[technique];
+            effect.CurrentTechnique.Passes[0].Apply();
+            device.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, Count / 3);
+        }
+    }
+
+    public override void PostDrawTiles()
+    {
+        if (Main.gameMenu || Main.dedServ)
+            return;
+
+        ClearMeshes();
+        foreach (Projectile p in Main.ActiveProjectiles)
+        {
+            float padding = p.ModProjectile switch
+            {
+                TalulahCinder or TalulahMeteorAfterglow => 750f,
+                TalulahSwordEmber or TalulahSwordWave => 400f,
+                _ => 245f
+            };
+            if (!Visible(p.Center, padding))
+                continue;
+            switch (p.ModProjectile)
+            {
+                case TalulahSwing swing: swing.DrawArc(); break;
+                case TalulahThrownBlade thrown: thrown.DrawFlame(); break;
+                case TalulahSwordWave wave: wave.DrawFlame(); break;
+                case TalulahSwordEmber ember: ember.DrawFlame(); break;
+                case TalulahCinder cinder: cinder.DrawFlame(); break;
+                case TalulahMeteorAfterglow afterglow: afterglow.DrawFlame(); break;
+                case TalulahImpact impact: impact.DrawFlame(); break;
+                case TalulahChannel channel: channel.DrawAura(); break;
+            }
+        }
+        if (Cuts.Count + BladeRims.Count + CoronaBlades.Count + SwordWaves.Count + SwordWaveWakes.Count + Thrusts.Count + MeteorBodies.Count + MeteorLaunches.Count
+            + MeteorBlasts.Count + BladeOverflows.Count + Stars.Count + StarTrails.Count + Eruptions.Count + Bursts.Count + Auras.Count == 0)
+            return;
+
+        material ??= ModContent.Request<Effect>("ArknightsMod/Assets/Effects/TalulahFire", AssetRequestMode.ImmediateLoad).Value;
+        var device = Main.instance.GraphicsDevice;
+        BlendState blend = device.BlendState;
+        DepthStencilState depth = device.DepthStencilState;
+        RasterizerState raster = device.RasterizerState;
+        Texture texture = device.Textures[0];
+        SamplerState sampler = device.SamplerStates[0];
+        try
+        {
+            device.BlendState = BlendState.AlphaBlend;
+            device.DepthStencilState = DepthStencilState.None;
+            device.RasterizerState = RasterizerState.CullNone;
+            material.Parameters["WorldToClip"].SetValue(Main.GameViewMatrix.TransformationMatrix
+                * Matrix.CreateOrthographicOffCenter(0, device.Viewport.Width, device.Viewport.Height, 0, -1, 1));
+            material.Parameters["Time"].SetValue(Main.GlobalTimeWrappedHourly);
+            Auras.Draw(device, material, "Aura");
+            Cuts.Draw(device, material, "Cut");
+            SwordWaveWakes.Draw(device, material, "SwordWaveWake");
+            SwordWaves.Draw(device, material, "SwordWave");
+            Thrusts.Draw(device, material, "Thrust");
+            MeteorLaunches.Draw(device, material, "MeteorLaunch");
+            MeteorWakes.Draw(device, material, "MeteorWake");
+            MeteorBodies.Draw(device, material, "MeteorBody");
+            StarTrails.Draw(device, material, "StarTrail");
+            Stars.Draw(device, material, "Starlight");
+            Bursts.Draw(device, material, "Burst");
+            MeteorBlasts.Draw(device, material, "MeteorBlast");
+            BladeOverflows.Draw(device, material, "BladeOverflow");
+            Eruptions.Draw(device, material, "Eruption");
+            CoronaBlades.Draw(device, material, "CoronaBlade");
+            if (BladeRims.Count != 0)
+            {
+                blade ??= ModContent.Request<Texture2D>(BladeTexture, AssetRequestMode.ImmediateLoad);
+                material.Parameters["BladeMask"].SetValue(blade.Value);
+                BladeRims.Draw(device, material, "BladeRim");
+            }
+        }
+        finally
+        {
+            Main.pixelShader.CurrentTechnique.Passes[0].Apply();
+            device.BlendState = blend;
+            device.DepthStencilState = depth;
+            device.RasterizerState = raster;
+            device.Textures[0] = texture;
+            device.SamplerStates[0] = sampler;
+        }
+    }
+
+    public override void Unload()
+    {
+        blade = edge = null;
+        material = null;
+        ClearMeshes();
+    }
+
+    internal static bool Visible(Vector2 center, float padding)
+    {
+        Vector2 screen = center - Main.screenPosition - new Vector2(Main.screenWidth, Main.screenHeight) * .5f;
+        Vector2 zoom = Main.GameViewMatrix.Zoom;
+        return MathF.Abs(screen.X * zoom.X) < Main.screenWidth * .5f + padding
+            && MathF.Abs(screen.Y * zoom.Y) < Main.screenHeight * .5f + padding;
+    }
+
+    internal static void Blade(Vector2 grip, float angle, float reach, bool left, float heat, Color light)
+    {
+        MakeBlade(grip - Main.screenPosition, angle, reach, left, heat, light, out DrawData body, out DrawData glow);
+        Main.EntitySpriteDraw(body);
+        Main.EntitySpriteDraw(glow);
+    }
+
+    internal static void MakeBlade(Vector2 position, float angle, float reach, bool left, float heat, Color light,
+        out DrawData baseBlade, out DrawData emissive)
+    {
+        blade ??= ModContent.Request<Texture2D>(BladeTexture, AssetRequestMode.ImmediateLoad);
+        edge ??= ModContent.Request<Texture2D>(BladeTexture + "Edge", AssetRequestMode.ImmediateLoad);
+        Vector2 origin = left ? new(53, 52) : new(11, 52);
+        Vector2 textureAxis = left ? new(-51, -51) : new(51, -51);
+        float rotation = angle - textureAxis.ToRotation();
+        float scale = reach / textureAxis.Length();
+        SpriteEffects flip = left ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+        baseBlade = new DrawData(blade.Value, position, null, Color.Lerp(light, new Color(255, 216, 196), .19f),
+            rotation, origin, scale, flip);
+        Color tint = Color.Lerp(new Color(167, 32, 9), new Color(255, 242, 204), heat);
+        float glow = .19f + heat * .78f;
+        emissive = new DrawData(edge.Value, position, null, new Color(tint.R, tint.G, tint.B, (byte)0) * glow,
+            rotation, origin, scale, flip);
+    }
+
+    internal static void BladeRim(Vector2 grip, float angle, float reach, bool left, float intensity)
+    {
+        Vector2 origin = left ? new(53, 52) : new(11, 52);
+        Vector2 axis = left ? new(-51, -51) : new(51, -51);
+        float rotation = angle - axis.ToRotation();
+        float scale = reach / axis.Length();
+        Vector2 position = grip - Main.screenPosition;
+        Vector2 Corner(float x, float y) => position + (new Vector2(left ? 64f - x : x, y) - origin).RotatedBy(rotation) * scale;
+        BladeRims.Quad(Corner(-5, -5), Corner(69, -5), Corner(-5, 69), Corner(69, 69), Color.White * intensity, Vector2.Zero);
+    }
+
+    internal static float BladeLightEnd(float surge, bool corona, float growth) => corona
+        ? MathHelper.Lerp(BladeLightRoot, 1.95f, growth)
+        : MathHelper.Lerp(BladeLightRoot, 1.56f, surge);
+
+    internal static void CoronaBlade(Vector2 grip, float angle, float reach, float surge, bool corona, float growth)
+    {
+        if (corona ? growth <= 0f : surge <= 0f)
+            return;
+
+        Vector2 axis = angle.ToRotationVector2();
+        Vector2 normal = new(-axis.Y, axis.X);
+        Vector2 position = grip - Main.screenPosition;
+        Vector2 root = position + axis * (reach * BladeLightRoot);
+        Vector2 end = position + axis * (reach * BladeLightEnd(surge, corona, growth));
+        float intensity = corona ? growth : surge;
+        Vector2 side = normal * (reach * (.123f + .030f * intensity));
+        CoronaBlades.Quad(root - side, end - side, root + side, end + side,
+            Color.White * (.76f + .24f * intensity), new Vector2(intensity, 0f));
+    }
+
+    internal static void Arc(Vector2 grip, float angle, Func<float, float> motion, float progress,
+        float windup, float end, float reach, bool heavy, bool whiteNight)
+    {
+        if (progress <= windup || progress >= end + .21f)
+            return;
+
+        float head = Math.Min(progress, end);
+        float tail = Math.Max(windup, head - (heavy ? .22f : .145f));
+        float intensity = MathHelper.Clamp((progress - windup) * 20f, 0, 1)
+            * MathHelper.Clamp(1f - (progress - end) / .21f, 0f, 1f);
+        Color tint = Color.White * (intensity * (heavy || whiteNight ? .93f : .65f));
+        Vector2 center = grip - Main.screenPosition;
+        Vector2 data = new(angle * 3f, heavy ? 1f : whiteNight ? .55f : 0f);
+
+        const int slices = 24;
+        for (int i = 0; i < slices; i++)
+        {
+            float a = i / (float)slices, b = (i + 1) / (float)slices;
+            Vector2 first = motion(MathHelper.Lerp(head, tail, a)).ToRotationVector2();
+            Vector2 next = motion(MathHelper.Lerp(head, tail, b)).ToRotationVector2();
+            float insideA = MathHelper.Lerp(heavy ? .48f : .67f, .90f, a);
+            float insideB = MathHelper.Lerp(heavy ? .48f : .67f, .90f, b);
+            Cuts.Quad(center + first * (reach + 4f), center + next * (reach + 4f),
+                center + first * reach * insideA, center + next * reach * insideB, tint, data, a, b);
+        }
+    }
+
+    internal static void SwordWave(Vector2 center, Vector2 forward, Vector2 size, float fade, int identity)
+    {
+        center -= Main.screenPosition;
+        Vector2 data = new((identity % 17) * .61f, size.Y);
+        Color tint = Color.White * fade;
+        const int slices = 22;
+        for (int i = 0; i < slices; i++)
+        {
+            float u0 = i / (float)slices;
+            float u1 = (i + 1) / (float)slices;
+            float span0 = u0 * 2f - 1f, span1 = u1 * 2f - 1f;
+            Vector2 edge0 = TalulahSwordWave.ArcPoint(center, forward, size, span0);
+            Vector2 edge1 = TalulahSwordWave.ArcPoint(center, forward, size, span1);
+            SwordWaves.Quad(edge0, edge1,
+                edge0 - forward * TalulahSwordWave.ArcDepth(size, span0),
+                edge1 - forward * TalulahSwordWave.ArcDepth(size, span1), tint, data, u0, u1);
+        }
+    }
+
+    internal static void SwordWaveWake(Vector2 center, Vector2 forward, Vector2 size, float fade, int identity, float length)
+    {
+        center -= Main.screenPosition;
+        Vector2 side = new(-forward.Y, forward.X);
+        Color tint = Color.White * (fade * .88f);
+        Vector2 data = new((identity % 31) * .47f, size.Y);
+        const int slices = 18;
+        for (int i = 0; i < slices; i++)
+        {
+            float u0 = i / (float)slices, u1 = (i + 1) / (float)slices;
+            float span0 = u0 * 2f - 1f, span1 = u1 * 2f - 1f;
+            Vector2 front0 = TalulahSwordWave.ArcPoint(center, forward, size, span0) - forward * (9f * size.X);
+            Vector2 front1 = TalulahSwordWave.ArcPoint(center, forward, size, span1) - forward * (9f * size.X);
+            float depth0 = length * size.X * (.61f + .39f * span0 * span0);
+            float depth1 = length * size.X * (.61f + .39f * span1 * span1);
+            SwordWaveWakes.Quad(front0, front1, front0 - forward * depth0 + side * (21f * span0 * size.Y),
+                front1 - forward * depth1 + side * (21f * span1 * size.Y), tint, data, u0, u1);
+        }
+    }
+
+    internal static void Thrust(Vector2 grip, Vector2 forward, float reach, float strength, int identity)
+    {
+        if (strength < .01f)
+            return;
+        Vector2 center = grip - Main.screenPosition;
+        Vector2 side = new Vector2(-forward.Y, forward.X) * (8f + 11f * strength);
+        Vector2 front = center + forward * (reach + 24f * strength);
+        Vector2 back = center + forward * (reach * .11f);
+        Thrusts.Quad(front - side, back - side, front + side, back + side,
+            Color.White * (.82f * strength), new Vector2(identity % 11, .65f));
+    }
+
+    internal static void Meteor(Vector2 center, Vector2 forward, float speed, float profile, float flightAge, int identity,
+        bool overload, float reveal, float wake, float opacity)
+    {
+        Vector2 point = center - Main.screenPosition;
+        Vector2 normal = new(-forward.Y, forward.X);
+        float scale = MathHelper.Lerp(.85f, 1.18f, profile);
+        float seed = (identity % 17) * .59f + profile * 2.5f;
+        Vector2 style = new(seed, overload ? 1f : profile * .74f);
+        float glow = (flightAge >= 0f ? 1f : MathHelper.SmoothStep(0f, .49f, reveal)) * opacity;
+        if (glow <= 0f)
+            return;
+
+        if (flightAge >= 0f && wake > 0f)
+        {
+            float length = (144f + speed * 1.7f) * scale * MathHelper.Clamp(.38f + flightAge * .31f, .38f, 1f);
+            float halfWidth = (31f + speed * .066f) * scale;
+            Vector2 tip = point + forward * (22f * scale);
+            Vector2 rear = point - forward * length;
+            Vector2 spread = normal * halfWidth;
+            MeteorWakes.Quad(tip - spread, rear - spread, tip + spread, rear + spread, Color.White * (wake * opacity), style);
+        }
+
+        Vector2 side = normal * (40f * scale);
+        Vector2 a = point - forward * (40f * scale);
+        Vector2 b = point + forward * (40f * scale);
+        MeteorBodies.Quad(a - side, b - side, a + side, b + side, Color.White * glow, style);
+    }
+
+    internal static void MeteorLaunch(Vector2 origin, Vector2 direction, int age, int identity)
+    {
+        if (age <= 0 || age >= 15)
+            return;
+        float t = age / 15f;
+        Vector2 p = origin - Main.screenPosition;
+        Vector2 side = new Vector2(-direction.Y, direction.X) * (75f + 21f * t);
+        Vector2 back = p - direction * 78f;
+        Vector2 front = p + direction * (148f + 57f * t);
+        MeteorLaunches.Quad(back - side, front - side, back + side, front + side,
+            Color.White * MathF.Pow(1f - t, .96f), new Vector2(t, (identity % 17) * .63f));
+    }
+
+    internal static void WaveContact(Vector2 center, Vector2 direction, int age, int identity)
+    {
+        float fade = Math.Clamp(1f - age / 10f, 0f, 1f);
+        if (age <= 0 || fade <= 0f)
+            return;
+        SwordWave(center + direction * (3.5f * age - 12f), direction.RotatedBy(.28f * (identity % 2 == 0 ? 1 : -1)),
+            new Vector2(.14f + age * .010f), fade, identity);
+    }
+
+    internal static void BladeOverflow(Vector2 center, Vector2 forward, int age, int identity)
+    {
+        if (age <= 0 || age >= 26)
+            return;
+
+        float t = age / 26f;
+        Vector2 origin = center - Main.screenPosition;
+        Vector2 normal = new(-forward.Y, forward.X);
+        Vector2 side = normal * (53f + 31f * t);
+        Vector2 back = origin - forward * 31f;
+        Vector2 front = origin + forward * (130f + 90f * t);
+        BladeOverflows.Quad(back - side, front - side, back + side, front + side,
+            Color.White * (1f - t), new Vector2(t, (identity % 23) * .53f));
+    }
+
+    internal static void StarContact(Vector2 center, Vector2 direction, int age, int identity)
+    {
+        float fade = Math.Clamp(1f - age / 14f, 0f, 1f);
+        if (age <= 0 || fade <= 0f)
+            return;
+        Vector2 p = center - Main.screenPosition;
+        Vector2 x = direction.RotatedBy(age * .16f) * (22f + 2.5f * age);
+        Vector2 y = x.RotatedBy(MathHelper.PiOver2);
+        Stars.Quad(p - x - y, p + x - y, p - x + y, p + x + y,
+            Color.White * fade, new Vector2(age * .8f + identity % 11, 1f));
+    }
+
+    internal static void Starlight(Vector2 center, Vector2 forward, Vector2[] history, Vector2 offset,
+        int identity, int age, float fade, bool seeking)
+    {
+        Vector2 point = center - Main.screenPosition;
+        Vector2 previous = point;
+        for (int i = 0; i < history.Length; i++)
+        {
+            if (history[i] == Vector2.Zero)
+                break;
+            Vector2 next = history[i] + offset - Main.screenPosition;
+            Vector2 difference = previous - next;
+            if (difference.LengthSquared() < .05f)
+                continue;
+            Vector2 normal = new(-difference.Y, difference.X);
+            normal = normal.SafeNormalize(Vector2.UnitY);
+            float u0 = i / (float)history.Length, u1 = (i + 1f) / history.Length;
+            float width = seeking ? 15f : 11f;
+            float a = width * (1f - u0 * .80f), b = width * (1f - u1 * .80f);
+            StarTrails.Quad(previous - normal * a, next - normal * b,
+                previous + normal * a, next + normal * b, Color.White * fade,
+                new Vector2(identity % 19, seeking ? 1f : 0f), u0, u1);
+            previous = next;
+        }
+
+        Vector2 front = forward * (seeking ? 37f : 28f);
+        Vector2 side = new Vector2(-forward.Y, forward.X) * (seeking ? 27f : 29f);
+        Stars.Quad(point - front - side, point + front - side, point - front + side, point + front + side,
+            Color.White * fade, new Vector2(age * .28f + identity % 11, seeking ? 1f : 0f));
+    }
+
+    internal static void CounterEruption(Vector2 feet, int age, int identity, int gravity)
+    {
+        if (age <= 0 || age >= 28)
+            return;
+        float time = age / 28f;
+        Vector2 root = feet - Main.screenPosition + Vector2.UnitY * (12f * gravity);
+        Vector2 top = root - Vector2.UnitY * ((42f + 174f * MathF.Sqrt(time)) * gravity);
+        Vector2 side = Vector2.UnitX * (56f + 51f * time);
+        Eruptions.Quad(root - side, root + side, top - side, top + side,
+            Color.White * MathF.Pow(1f - time, .84f), new Vector2(time, identity % 11));
+    }
+
+    internal static void Impact(Vector2 center, int age, int seed, TalulahImpactKind kind)
+    {
+        if (age <= 0 || age >= 26)
+            return;
+
+        if (kind == TalulahImpactKind.Cinder)
+        {
+            float blastAge = Math.Clamp(age / 20f, 0f, 1f);
+            Rectangle bounds = TalulahImpact.MeteorBlastBox(center);
+            Vector2 topLeft = bounds.TopLeft() - Main.screenPosition;
+            Vector2 bottomRight = bounds.BottomRight() - Main.screenPosition;
+            MeteorBlasts.Quad(topLeft, new Vector2(bottomRight.X, topLeft.Y),
+                new Vector2(topLeft.X, bottomRight.Y), bottomRight,
+                Color.White * MathF.Pow(1f - blastAge, 1.12f), new Vector2(blastAge, seed % 17));
+            return;
+        }
+
+        float t = age / 26f;
+        float alpha = MathF.Pow(1f - t, 1.6f);
+        float growth = MathF.Sqrt(t);
+        Vector2 size = kind switch
+        {
+            TalulahImpactKind.WhiteNight => new(38 + growth * 62f, 34 + growth * 40f),
+            TalulahImpactKind.Counter => new(25 + growth * 42f, 74 + growth * 34f),
+            _ => new(43 + growth * 64f, 33 + growth * 69f)
+        };
+        Vector2 p = center - Main.screenPosition;
+        if (kind == TalulahImpactKind.Counter)
+            p.Y -= size.Y * .46f;
+        Vector2 data = new(t, (int)kind + (seed % 17) * .036f);
+        Bursts.Quad(p - size, p + new Vector2(size.X, -size.Y), p + new Vector2(-size.X, size.Y), p + size,
+            Color.White * alpha, data);
+    }
+
+    internal static void Channel(Vector2 point, int age, int direction, bool overload)
+    {
+        Vector2 center = point - Main.screenPosition - new Vector2(0, 6);
+        float width = overload ? 113f : 77f;
+        float height = overload ? 23f : 17f;
+        var x = new Vector2(width * direction, 0);
+        var y = new Vector2(0, height);
+        Auras.Quad(center - x - y, center + x - y, center - x + y, center + x + y,
+            Color.White * MathHelper.Clamp(age / 18f, 0f, 1f), new Vector2(age / 60f, overload ? 1f : 0f));
+    }
+
+    internal static void Sparks(Vector2 point, Vector2 axis, int count, float strength)
+    {
+        if (Main.dedServ || !Visible(point, 170f))
+            return;
+        axis = axis.SafeNormalize(-Vector2.UnitY);
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 speed = axis.RotatedBy(Main.rand.NextFloat(-.9f, .9f))
+                * Main.rand.NextFloat(1.3f, 5.7f) * strength;
+            int dust = Dust.NewDust(point - new Vector2(2), 4, 4, i % 4 == 0 ? DustID.Torch : DustID.OrangeTorch,
+                0, 0, 0, default, Main.rand.NextFloat(.75f, 1.30f) * strength);
+            Main.dust[dust].velocity = speed;
+            Main.dust[dust].noGravity = i % 3 != 0;
+        }
+    }
+
+    internal static void Meter(SpriteBatch batch, Vector2 center, float width, float fraction, bool cooldown, float flash)
+    {
+        Texture2D pixel = TextureAssets.MagicPixel.Value;
+        Rectangle fill = new(0, 0, 1, 1);
+        Vector2 origin = new(.5f);
+        batch.Draw(pixel, center + Vector2.UnitY, fill, new Color(14, 7, 13, 225), 0, origin, new Vector2(width + 4, 8), SpriteEffects.None, 0);
+        batch.Draw(pixel, center, fill, new Color(82, 25, 23, 215), 0, origin, new Vector2(width, 4), SpriteEffects.None, 0);
+
+        float length = width * MathHelper.Clamp(fraction, 0, 1);
+        if (length <= .5f)
+            return;
+        Color body = cooldown ? new(187, 66, 27) : Color.Lerp(new Color(181, 39, 25), new Color(255, 158, 67), fraction);
+        body = Color.Lerp(body, new Color(255, 247, 219), flash);
+        Vector2 start = center - new Vector2(width * .5f, 0);
+        batch.Draw(pixel, start, fill, body, 0, new Vector2(0, .5f), new Vector2(length, 4), SpriteEffects.None, 0);
+        batch.Draw(pixel, start - Vector2.UnitY, fill, new Color(255, 225, 171) * (.57f + flash * .42f),
+            0, new Vector2(0, .5f), new Vector2(length, 1), SpriteEffects.None, 0);
+    }
+}
+
+public sealed class TalulahIdleBladeLayer : PlayerDrawLayer
+{
+    public override Position GetDefaultPosition() => new AfterParent(PlayerDrawLayers.HeldItem);
+
+    public override bool GetDefaultVisibility(PlayerDrawSet drawInfo) =>
+        drawInfo.shadow == 0f && TalulahSword.IdleBlade(drawInfo.drawPlayer);
+
+    protected override void Draw(ref PlayerDrawSet drawInfo)
+    {
+        Player player = drawInfo.drawPlayer;
+        float angle = TalulahSword.IdleAngle(player);
+        Vector2 grip = player.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, angle - MathHelper.PiOver2);
+        Vector2 drawPosition = grip - player.position + drawInfo.Position - Main.screenPosition;
+        float heat = player.GetModPlayer<TalulahCombatPlayer>().HeatFraction;
+        TalulahVisuals.MakeBlade(drawPosition, angle, TalulahSword.IdleReach, player.direction < 0, heat, drawInfo.colorArmorBody,
+            out DrawData body, out DrawData glow);
+        drawInfo.DrawDataCache.Add(body);
+        drawInfo.DrawDataCache.Add(glow);
+    }
+}

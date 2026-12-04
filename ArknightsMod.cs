@@ -234,6 +234,9 @@ namespace ArknightsMod
                 case ArkMessageID.DefenderRouteHit:
                     global::ArknightsMod.Content.Projectiles.Defender.DefenderRouteCombatNet.Receive(reader, whoAmI);
                     break;
+                case ArkMessageID.TalulahHit:
+                    global::ArknightsMod.Content.Projectiles.Guard.Talulah.TalulahHitNet.Receive(reader, whoAmI);
+                    break;
                 case ArkMessageID.EvolutionCrashCapture:
                     global::ArknightsMod.Content.NPCs.Enemy.Evolution.EvolutionCrashPlayer.ReceiveCapture(reader, whoAmI);
                     break;
@@ -428,6 +431,7 @@ namespace ArknightsMod
             SeabornContact,
             SR25TargetState,
             SaintBellFrostSource,
+            TalulahHit,
 		}
 	}
 	//public class Ex : GlobalNPC

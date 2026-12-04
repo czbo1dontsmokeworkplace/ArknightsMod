@@ -1,0 +1,44 @@
+Items: {
+	TalulahSword: {
+		DisplayName: 焚锋长剑【塔露拉】
+		Tooltip:
+			'''
+			挥剑放出剑气与追踪红星，第四式和刀身命中均可召来陨石
+			右键重掷长剑，扎入敌人后持续召来陨石
+			'''
+	}
+}
+
+BranchTraits.PrimalGuard: 本源近卫：攻击累积元素损伤，蓄满后引发元素爆发
+Talulah.SkillHint: 一、二技能自动触发，按 [{0}] 开启或结束三技能
+
+Projectiles: {
+	TalulahChannel.DisplayName: 日冕重烈
+	TalulahCinder.DisplayName: 簇火
+	TalulahMeteorAfterglow.DisplayName: 簇火余烬
+	TalulahImpact.DisplayName: 塔露拉的烈焰
+	TalulahSwing.DisplayName: 焚锋长剑
+	TalulahThrownBlade.DisplayName: 投掷的焚锋长剑
+	TalulahSwordWave.DisplayName: 焚锋剑气
+	TalulahSwordEmber.DisplayName: 追迹星火
+	TalulahMeteorShower.DisplayName: 簇火陨阵
+}
+
+Skills: {
+	TalulahSword: {
+		1: {
+			Label: 照霎白夜
+			Desc: 下次挥击命中时灼烧周围的地面敌人，并短暂驱散其中易受控制的敌人
+		}
+
+		2: {
+			Label: 阂断骤雪
+			Desc: 受击时获得庇护，反击并回复生命。反击后短暂提高攻防，最多叠加3层
+		}
+
+		3: {
+			Label: 日冕重烈
+			Desc: 延长剑锋的火光。每次挥剑召来陨石群，扩大剑气，强化红星追踪并增加数量。过载时陨石加速
+		}
+	}
+}

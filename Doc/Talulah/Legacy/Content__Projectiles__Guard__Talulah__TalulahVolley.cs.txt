@@ -1,0 +1,481 @@
+using System;
+using System.IO;
+using ArknightsMod.Content.Items.Weapons.Guard.Talulah;
+using ArknightsMod.Players;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.Audio;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace ArknightsMod.Content.Projectiles.Guard.Talulah;
+
+public sealed class TalulahMeteorShower : ModProjectile
+{
+    internal const int MinCount = 10;
+    internal const int MaxCount = 15;
+    internal const int SkyStrikeCount = 3;
+    internal const float TargetHalfWidth = 7 * 16f;
+    private Terraria.Utilities.UnifiedRandom pattern;
+    private Vector2 origin;
+    private Vector2 cursor;
+    private int remaining;
+    private int emitted;
+    private int delay;
+    private int age;
+    private int lastLaunch;
+
+    public override string Texture => "Terraria/Images/MagicPixel";
+
+    internal static void Spawn(Projectile swing, Player owner, Vector2 aim, int mode)
+    {
+        Vector2 origin = owner.MountedCenter;
+        Vector2 cursor = Main.MouseWorld;
+        Vector2 ray = (cursor - origin).SafeNormalize(aim);
+        float damage = mode == 2 ? .57f : mode == 1 ? .49f : .42f;
+        Projectile marker = Projectile.NewProjectileDirect(swing.GetSource_FromThis(), origin, ray, ModContent.ProjectileType<TalulahMeteorShower>(),
+            Math.Max(1, (int)(swing.damage * damage)), 1.15f, owner.whoAmI,
+            mode, Main.rand.Next(MinCount, MaxCount + 1), Main.rand.Next(1, 1 << 22));
+        if (marker.ModProjectile is TalulahMeteorShower shower)
+        {
+            shower.origin = origin;
+            shower.cursor = cursor;
+        }
+    }
+
+    internal static Vector2 RearAnchor(Vector2 origin, Vector2 ray) => origin - ray * 302f;
+
+    internal static Vector2 KeepInView(Vector2 point, Vector2 center, Vector2 halfView)
+    {
+        Vector2 extent = Vector2.Max(Vector2.Zero, halfView - new Vector2(63f));
+        return Vector2.Clamp(point, center - extent, center + extent);
+    }
+
+    internal static void SpawnSkyMeteors(Projectile source, NPC target, int mode, int count = SkyStrikeCount)
+    {
+        int volley = Main.rand.Next(1, 1 << 22);
+        int damage = Math.Max(1, (int)(source.damage * (count == 1 ? .50f : .42f)));
+        bool thrown = source.ModProjectile is TalulahThrownBlade;
+        int flags = mode | TalulahCinder.SkyFlag | (thrown ? TalulahCinder.ThrowFlag : 0);
+        for (int i = 0; i < count; i++)
+        {
+            var shot = NextSkyMeteor(Main.rand, target.Center, i, count);
+            Vector2 heading = (target.Center - shot.Origin).SafeNormalize(Vector2.UnitY);
+            Projectile.NewProjectile(source.GetSource_FromThis(), shot.Origin, heading, ModContent.ProjectileType<TalulahCinder>(),
+                damage, 1.15f, source.owner, volley, TalulahCinder.WithMidpoint(
+                    TalulahCinder.Encode(flags, shot.Launch, shot.Profile), Vector2.Distance(shot.Origin, target.Center)),
+                target.whoAmI + 1);
+        }
+    }
+
+    internal static (Vector2 Origin, int Profile, int Launch) NextSkyMeteor(
+        Terraria.Utilities.UnifiedRandom pattern, Vector2 target, int index, int count)
+    {
+        float lateral = (index - (count - 1) * .5f) * 106f + pattern.NextFloat(-48f, 48f);
+        return (target + new Vector2(lateral, -pattern.NextFloat(285f, 393f)), pattern.Next(64), 5 + index * 6 + pattern.Next(3));
+    }
+
+    public override void SetDefaults()
+    {
+        Projectile.width = Projectile.height = 2;
+        Projectile.tileCollide = false;
+        Projectile.hide = true;
+        Projectile.timeLeft = 90;
+    }
+
+    public override bool ShouldUpdatePosition() => false;
+
+    public override void AI()
+    {
+        if (Projectile.owner != Main.myPlayer)
+            return;
+        int now = age++;
+        if (pattern == null)
+        {
+            pattern = new Terraria.Utilities.UnifiedRandom((int)Projectile.ai[2]);
+            remaining = Math.Clamp((int)Projectile.ai[1], MinCount, MaxCount);
+        }
+        if (remaining == 0 || delay-- > 0)
+            return;
+
+        Vector2 ray = Projectile.velocity;
+        Vector2 anchor = RearAnchor(Main.player[Projectile.owner].MountedCenter, ray);
+        var shot = NextMeteor(pattern, anchor, ray, emitted, now, lastLaunch);
+        Vector2 screenHalf = new(Main.screenWidth * .5f, Main.screenHeight * .5f);
+        Vector2 zoom = Main.GameViewMatrix?.Zoom ?? Vector2.One;
+        Vector2 viewHalf = screenHalf / Vector2.Max(new Vector2(.25f), zoom);
+        Vector2 start = KeepInView(shot.Origin, Main.screenPosition + screenHalf, viewHalf);
+        NPC target = FindTarget(origin, cursor, ray);
+        Vector2 fallback = cursor + pattern.NextVector2Circular(57f, 49f);
+        Vector2 heading = (fallback - start).SafeNormalize(ray);
+        Projectile.NewProjectile(Projectile.GetSource_FromThis(), start, heading,
+            ModContent.ProjectileType<TalulahCinder>(), Projectile.damage, Projectile.knockBack,
+            Projectile.owner, Projectile.ai[2], TalulahCinder.WithMidpoint(
+                TalulahCinder.Encode((int)Projectile.ai[0], shot.Launch - now, shot.Profile),
+                Vector2.Distance(start, target?.Center ?? fallback)),
+            target == null ? 0 : target.whoAmI + 1);
+        emitted++;
+        remaining--;
+        delay = shot.Gap - 1;
+        lastLaunch = shot.Launch;
+    }
+
+    internal static (Vector2 Origin, int Profile, int Gap, int Launch) NextMeteor(
+        Terraria.Utilities.UnifiedRandom pattern, Vector2 anchor, Vector2 ray, int index, int now, int previousLaunch)
+    {
+        Vector2 side = new(-ray.Y, ray.X);
+        Vector2 origin = anchor + ray * pattern.NextFloat(-59f, 46f) + side * pattern.NextFloat(-112f, 106f);
+        int profile = pattern.Next(64);
+        int gap = pattern.Next(1, 4) + (index % 3 == 2 ? pattern.Next(1, 4) : 0);
+        int launch = Math.Max(now + pattern.Next(9, 20), previousLaunch + pattern.Next(1, 4));
+        return (origin, profile, gap, launch);
+    }
+
+    internal static bool InsideRay(Vector2 origin, Vector2 ray, Vector2 point)
+    {
+        Vector2 offset = point - origin;
+        return Vector2.Dot(offset, ray) >= 0f &&
+            MathF.Abs(offset.X * ray.Y - offset.Y * ray.X) <= TargetHalfWidth;
+    }
+
+    internal static NPC FindTarget(Vector2 origin, Vector2 cursor, Vector2 ray)
+    {
+        NPC best = null;
+        float distance = float.PositiveInfinity;
+        foreach (NPC npc in Main.ActiveNPCs)
+        {
+            if (!npc.CanBeChasedBy() || !InsideRay(origin, ray, npc.Center))
+                continue;
+            float candidate = Vector2.DistanceSquared(npc.Center, cursor);
+            if (candidate < distance)
+            {
+                best = npc;
+                distance = candidate;
+            }
+        }
+        return best;
+    }
+}
+
+public sealed class TalulahChannel : ModProjectile
+{
+    private int age;
+    private bool announced;
+    public override string Texture => "Terraria/Images/MagicPixel";
+    private Player Player => Main.player[Projectile.owner];
+    private bool Overload => age >= Projectile.ai[0] * .5f;
+
+    public override void SetDefaults()
+    {
+        Projectile.width = Projectile.height = 2;
+        Projectile.tileCollide = false;
+        Projectile.netImportant = true;
+        Projectile.timeLeft = 900;
+    }
+
+    public override bool ShouldUpdatePosition() => false;
+    public override bool? CanDamage() => false;
+
+    public override void AI()
+    {
+        bool owner = Projectile.owner == Main.myPlayer;
+        var combat = Player.GetModPlayer<TalulahCombatPlayer>();
+        if (!Player.active || Player.dead || Player.HeldItem.ModItem is not TalulahSword
+            || (owner && !combat.CoronaActive))
+        {
+            Projectile.Kill();
+            return;
+        }
+
+        age = owner ? Player.GetModPlayer<WeaponPlayer>().SkillTimer : age + 1;
+        Projectile.Center = Player.MountedCenter;
+        if (Overload && !announced)
+        {
+            announced = true;
+            if (!Main.dedServ)
+            {
+                SoundEngine.PlaySound(SoundID.DD2_BetsyFireballShot with { Volume = .68f, Pitch = -.47f }, Projectile.Center);
+                TalulahVisuals.Sparks(Projectile.Center, -Vector2.UnitY * Player.gravDir, 16, 1.12f);
+            }
+            if (owner)
+                Projectile.netUpdate = true;
+        }
+        if (age > Projectile.ai[0] + 30)
+            Projectile.Kill();
+    }
+
+    public override void SendExtraAI(BinaryWriter writer) => writer.Write((short)age);
+    public override void ReceiveExtraAI(BinaryReader reader) => age = Math.Max(age, reader.ReadInt16());
+
+    internal void DrawAura()
+    {
+        Player player = Player;
+        TalulahVisuals.Channel(player.Center + new Vector2(0, player.height * .46f * player.gravDir + player.gfxOffY),
+            age, player.direction, Overload);
+        if (!TalulahSword.IdleBlade(player))
+            return;
+
+        float angle = TalulahSword.IdleAngle(player);
+        Vector2 grip = player.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, angle - MathHelper.PiOver2)
+            + new Vector2(0f, player.gfxOffY);
+        TalulahVisuals.CoronaBlade(grip, angle, TalulahSword.IdleReach, 1f, true,
+            player.GetModPlayer<TalulahCombatPlayer>().CoronaBladeGrowth);
+    }
+
+    public override bool PreDraw(ref Color lightColor) => false;
+}
+
+public sealed class TalulahCinder : ModProjectile
+{
+    internal const int Updates = 3;
+    internal const int SkyFlag = 4;
+    internal const int ThrowFlag = 8;
+    private const int Lifetime = 96 * Updates;
+    private const int FlightLifetime = 22 * Updates;
+    private bool Spent => Projectile.ai[2] < 0f;
+    private int Packed => (int)Projectile.ai[1];
+    private int Mode => (Packed >> 12) & 3;
+    private bool Sky => ((Packed >> 12) & SkyFlag) != 0;
+    private bool Thrown => ((Packed >> 12) & ThrowFlag) != 0;
+    internal bool Overload => Mode == 2;
+    private float Profile => (Packed & 63) / 63f;
+    private int Windup => (Packed >> 6) & 63;
+    private float Age => (Lifetime - Projectile.timeLeft) / (float)Updates;
+    private float FlightAge => (FlightLifetime - Projectile.timeLeft) / (float)Updates;
+    private float Radius => MathHelper.Lerp(18f, 25f, Profile);
+    private Vector2 sweepStart;
+    private Vector2 flightOrigin;
+    private int firstTarget;
+    private bool launched;
+    public override string Texture => "Terraria/Images/MagicPixel";
+
+    public override void SetDefaults()
+    {
+        Projectile.width = Projectile.height = 52;
+        Projectile.MaxUpdates = Updates;
+        Projectile.timeLeft = Lifetime;
+        Projectile.tileCollide = false;
+        Projectile.ignoreWater = true;
+        Projectile.friendly = true;
+        Projectile.DamageType = DamageClass.Melee;
+        Projectile.penetrate = 1;
+    }
+
+    internal static int Encode(int mode, int windup, int profile) => (mode << 12) | (Math.Clamp(windup, 1, 63) << 6) | (profile & 63);
+    internal static int WithMidpoint(int packed, float distance) =>
+        (packed & 0xffff) | (Math.Clamp((int)MathF.Round(distance / 16f), 1, 255) << 16);
+
+    internal static float WakeStrength(float distancePastMidpoint) =>
+        MathHelper.SmoothStep(0f, 1f, Math.Clamp(distancePastMidpoint / 100f, 0f, 1f));
+
+    private float WakeDistance(Vector2 point) => Vector2.Distance(flightOrigin, point) - (Packed >> 16) * 8f;
+
+    internal static float FlightSpeed(float profile, bool overload) =>
+        .80f * (MathHelper.Lerp(232f, 264f, profile) + (overload ? 24f : 0f));
+
+    internal static float SkySpeed(float profile, bool overload, float age) => Math.Min(
+        MathHelper.Lerp(81f, 105f, profile) + (overload ? 12f : 0f),
+        MathHelper.Lerp(17f, 26f, profile) + age * MathHelper.Lerp(6.5f, 10.5f, profile));
+
+    public override bool? CanDamage() => Spent || !launched ? false : null;
+    public override bool ShouldUpdatePosition() => !Spent && launched;
+
+    internal static bool SweepContact(Rectangle box, Vector2 from, Vector2 to, float radius, out float distance)
+    {
+        distance = 0f;
+        if (Vector2.DistanceSquared(box.ClosestPointInRect(from), from) <= radius * radius)
+            return true;
+        return Collision.CheckAABBvLineCollision(box.TopLeft(), box.Size(), from, to, radius * 2f, ref distance);
+    }
+
+    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
+        launched && SweepContact(targetHitbox, sweepStart, Projectile.Center, Radius, out _);
+
+    public override bool? CanHitNPC(NPC target)
+    {
+        if (!launched || Spent)
+            return false;
+
+        if (firstTarget == -2)
+        {
+            firstTarget = -1;
+            float nearest = float.PositiveInfinity;
+            foreach (NPC candidate in Main.ActiveNPCs)
+            {
+                if (candidate.friendly || candidate.dontTakeDamage || candidate.immortal ||
+                    !Main.player[Projectile.owner].CanNPCBeHitByPlayerOrPlayerProjectile(candidate, Projectile))
+                    continue;
+
+                Rectangle box = candidate.Hitbox;
+                box.Offset(candidate.netOffset.ToPoint());
+                if (SweepContact(box, sweepStart, Projectile.Center, Radius, out float distance) && distance < nearest)
+                {
+                    nearest = distance;
+                    firstTarget = candidate.whoAmI;
+                }
+            }
+        }
+        return firstTarget == target.whoAmI ? null : false;
+    }
+
+    internal bool RecentContact(Rectangle target)
+    {
+        target.Inflate(12, 12);
+        Vector2 travel = Projectile.velocity * (8 * Updates);
+        float distance = 0;
+        return Collision.CheckAABBvLineCollision(target.TopLeft(), target.Size(),
+            Projectile.Center - travel, Projectile.Center + travel * .16f, Radius * 2f, ref distance);
+    }
+
+    public override void AI()
+    {
+        if (Spent)
+            return;
+
+        sweepStart = Projectile.Center;
+        firstTarget = -2;
+        if (!launched)
+        {
+            if (Age < Windup)
+                return;
+            launched = true;
+            flightOrigin = Projectile.Center;
+            float speed = Sky ? FallingSpeed(0f) : FlightSpeed(Profile, Overload);
+            Vector2 direction = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+            int index = (int)Projectile.ai[2] - 1;
+            if ((uint)index < Main.maxNPCs && Main.npc[index].CanBeChasedBy(Projectile))
+            {
+                NPC target = Main.npc[index];
+                float lead = Math.Min(17f, Vector2.Distance(target.Center, Projectile.Center) / (Sky ? 52f : speed));
+                Vector2 side = new(-direction.Y, direction.X);
+                Vector2 strike = target.Center + target.velocity * lead + side * ((Profile - .5f) * 24f);
+                direction = (strike - Projectile.Center).SafeNormalize(direction);
+                if (Projectile.owner == Main.myPlayer)
+                    Projectile.ai[1] = WithMidpoint(Packed, Vector2.Distance(flightOrigin, strike));
+            }
+            Projectile.velocity = direction * (speed / Updates);
+            Projectile.timeLeft = FlightLifetime;
+            if (Sky && !Main.dedServ && TalulahVisuals.Visible(Projectile.Center, 220f))
+                SoundEngine.PlaySound(SoundID.Item60 with { Volume = .22f, Pitch = -.30f, PitchVariance = .24f, MaxInstances = 2 }, Projectile.Center);
+            if (Projectile.owner == Main.myPlayer)
+            {
+                Projectile.netUpdate = true;
+                if (!Sky)
+                    TalulahImpact.Spawn(Projectile.GetSource_FromThis(), sweepStart, Projectile.owner,
+                        TalulahImpactKind.MeteorLaunch, volley: direction.ToRotation());
+            }
+        }
+        else if (Sky)
+            Projectile.velocity = Projectile.velocity.SafeNormalize(Vector2.UnitY) * (FallingSpeed(FlightAge) / Updates);
+
+        if (Main.dedServ || Projectile.numUpdates != 0 || !TalulahVisuals.Visible(Projectile.Center, 420f))
+            return;
+
+        Vector2 forward = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+        int tick = (int)FlightAge;
+        if ((Thrown || WakeDistance(Projectile.Center) > 0f) && (Projectile.identity + tick) % 3 == 0)
+        {
+            Vector2 side = new(-forward.Y, forward.X);
+            Vector2 point = Projectile.Center - forward * (24f + Main.rand.NextFloat(38f))
+                + side * Main.rand.NextFloat(-14f, 14f);
+            TalulahVisuals.Sparks(point, -forward, 1, .59f);
+        }
+        if (Projectile.identity % 3 == 0)
+            Lighting.AddLight(Projectile.Center, .58f, .17f, .064f);
+    }
+
+    private float FallingSpeed(float age) => SkySpeed(Profile, Overload, age) * (Thrown ? 1f : .80f);
+
+    public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
+    {
+        var status = TalulahTarget.For(target);
+        if (status.VolleySeen(Projectile))
+            modifiers.SourceDamage *= .18f;
+        if (Mode > 0 && status.Burning)
+            modifiers.ArmorPenetration += 55;
+    }
+
+    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+    {
+        if (Projectile.owner != Main.myPlayer || Spent)
+            return;
+
+        TalulahHitNet.Report(Projectile, target);
+        Projectile.ai[2] = -1f;
+        Vector2 travel = Projectile.Center - sweepStart;
+        SweepContact(target.Hitbox, sweepStart, Projectile.Center, Radius, out float distance);
+        Vector2 direction = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+        Vector2 edge = sweepStart + direction * Math.Clamp(distance, 0f, travel.Length());
+        Vector2 contact = target.Hitbox.ClosestPointInRect(edge);
+        TalulahImpact.Spawn(Projectile.GetSource_FromThis(), contact, Projectile.owner,
+            TalulahImpactKind.Cinder, Math.Max(1, (int)(Projectile.damage * .48f)),
+            TalulahTarget.Root(target).whoAmI, (int)Projectile.ai[0]);
+        float wakeSpeed = Math.Clamp(Projectile.velocity.Length() * Updates * .13f, 5f, 22f);
+        Projectile.NewProjectile(Projectile.GetSource_FromThis(), edge, direction * wakeSpeed,
+            ModContent.ProjectileType<TalulahMeteorAfterglow>(), 0, 0f, Projectile.owner,
+            Profile, ((Projectile.identity % 17) << 1) | (Overload ? 1 : 0), Thrown ? 1f : WakeStrength(WakeDistance(edge)));
+    }
+
+    public override void SendExtraAI(BinaryWriter writer)
+    {
+        writer.Write(launched);
+        if (launched)
+        {
+            writer.Write((byte)Projectile.timeLeft);
+            writer.Write(flightOrigin.X);
+            writer.Write(flightOrigin.Y);
+        }
+    }
+
+    public override void ReceiveExtraAI(BinaryReader reader)
+    {
+        if (reader.ReadBoolean())
+        {
+            launched = true;
+            Projectile.timeLeft = Math.Clamp((int)reader.ReadByte(), 1, FlightLifetime);
+            flightOrigin = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+            sweepStart = Projectile.Center;
+            firstTarget = -2;
+        }
+    }
+
+    internal void DrawFlame()
+    {
+        if (!Spent)
+        {
+            float wakeDistance = WakeDistance(Projectile.Center);
+            TalulahVisuals.Meteor(Projectile.Center, Projectile.velocity.SafeNormalize(Vector2.UnitX),
+                Sky ? FallingSpeed(launched ? FlightAge : 0f) : FlightSpeed(Profile, Overload),
+                Profile, launched ? FlightAge : Age - Windup, Projectile.identity, Overload,
+                launched ? 1f : Math.Clamp(Age / Math.Max(1, Windup), 0f, 1f),
+                Thrown ? 1f : WakeStrength(wakeDistance), 1f);
+        }
+    }
+
+    public override bool PreDraw(ref Color lightColor) => false;
+}
+
+public sealed class TalulahMeteorAfterglow : ModProjectile
+{
+    internal const int Duration = 11;
+    public override string Texture => "Terraria/Images/MagicPixel";
+
+    public override void SetDefaults()
+    {
+        Projectile.width = Projectile.height = 2;
+        Projectile.timeLeft = Duration;
+        Projectile.tileCollide = false;
+        Projectile.ignoreWater = true;
+    }
+
+    public override bool? CanDamage() => false;
+    // Velocity supplies the last heading to the renderer while the remnant stays at the hit point.
+    public override bool ShouldUpdatePosition() => false;
+    internal static float Fade(int timeLeft) => MathHelper.SmoothStep(0f, 1f, timeLeft / (float)Duration);
+
+    internal void DrawFlame() => TalulahVisuals.Meteor(Projectile.Center, Projectile.velocity.SafeNormalize(Vector2.UnitX),
+        Projectile.velocity.Length(), Projectile.ai[0], 1f, (int)Projectile.ai[1] >> 1, ((int)Projectile.ai[1] & 1) != 0, 1f,
+        Projectile.ai[2] * .60f, Fade(Projectile.timeLeft));
+
+    public override bool PreDraw(ref Color lightColor) => false;
+}

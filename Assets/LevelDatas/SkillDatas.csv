@@ -58,6 +58,9 @@ HazeMagicBook,1,2,1,0,1,0,
 SurtrLaevatain,0,1,0,1,1,0,
 SurtrLaevatain,1,2,1,0,1,0,
 SurtrLaevatain,2,3,1,0,1,0,,1,
+TalulahSword,0,1,1,1,1,0,0,0,0
+TalulahSword,1,2,1,1,1,0,0,0,0
+TalulahSword,2,3,1,0,1,0,0,0,0
 ValarqvinWeapon,0,1,1,1,1,0,
 ValarqvinWeapon,1,2,1,0,1,0,
 DN_Weapon,0,1,1,0,1,0,

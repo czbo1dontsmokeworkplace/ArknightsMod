@@ -1,0 +1,287 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using ArknightsMod.Content.ElementalImpairment.Effect;
+using ArknightsMod.Content.Items.Armor;
+using ArknightsMod.Content.Items.Weapons.Guard.Talulah;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Terraria;
+using Terraria.GameContent;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+
+namespace ArknightsMod.Content.Projectiles.Guard.Talulah;
+
+internal static class TalulahHitNet
+{
+    internal static void Report(Projectile projectile, NPC target, int damage = 0)
+    {
+        if (Main.netMode == NetmodeID.Server || projectile.owner != Main.myPlayer)
+            return;
+
+        var status = TalulahTarget.For(target);
+        status.PredictVolley(projectile);
+        if (Main.netMode == NetmodeID.SinglePlayer)
+        {
+            TalulahTarget.For(target).Apply(projectile, TalulahTarget.Root(target), damage);
+            return;
+        }
+
+        var packet = ModContent.GetInstance<global::ArknightsMod.ArknightsMod>().GetPacket();
+        packet.Write((short)global::ArknightsMod.ArknightsMod.ArkMessageID.TalulahHit);
+        packet.Write(projectile.identity);
+        packet.Write((short)target.whoAmI);
+        packet.Write((ushort)Math.Clamp(damage, 0, ushort.MaxValue));
+        packet.Send();
+    }
+
+    internal static void Receive(BinaryReader reader, int sender)
+    {
+        int identity = reader.ReadInt32();
+        int targetIndex = reader.ReadInt16();
+        int damage = reader.ReadUInt16();
+        if (Main.netMode != NetmodeID.Server || (uint)sender >= Main.maxPlayers || (uint)targetIndex >= Main.maxNPCs)
+            return;
+
+        Player owner = Main.player[sender];
+        NPC target = Main.npc[targetIndex];
+        if (!owner.active || owner.dead || !target.active || target.friendly || target.dontTakeDamage || target.immortal)
+            return;
+
+        foreach (Projectile projectile in Main.ActiveProjectiles)
+        {
+            if (projectile.owner != sender || projectile.identity != identity)
+                continue;
+
+            bool plausible = projectile.ModProjectile switch
+            {
+                TalulahSwing => owner.HeldItem.ModItem is TalulahSword
+                    && Vector2.DistanceSquared(owner.MountedCenter, target.Hitbox.ClosestPointInRect(owner.MountedCenter)) < 204f * 204f
+                    && Collision.CanHitLine(owner.Center, 1, 1, target.position, target.width, target.height),
+                TalulahSwordWave wave => wave.RecentContact(target.Hitbox),
+                TalulahThrownBlade thrown => thrown.RecentContact(target),
+                TalulahImpact impact when impact.Kind is TalulahImpactKind.Cinder or TalulahImpactKind.WhiteNight or TalulahImpactKind.Counter
+                    => impact.Colliding(projectile.Hitbox, target.Hitbox) == true && impact.CanHitNPC(target) != false,
+                TalulahCinder meteor => meteor.RecentContact(target.Hitbox),
+                _ => false
+            };
+            if (plausible)
+                TalulahTarget.For(target).Apply(projectile, TalulahTarget.Root(target), damage);
+            return;
+        }
+    }
+}
+
+public sealed class TalulahTarget : GlobalNPC
+{
+    private Dictionary<long, uint> contacts;
+    private Dictionary<long, uint> predictedVolleys;
+    private Dictionary<long, uint> appliedVolleys;
+    private long nextPrune;
+    private byte displayedAmount;
+    private ushort burningTime;
+    private byte fear;
+    private sbyte fleeDirection;
+    private float displayFraction;
+
+    public override bool InstancePerEntity => true;
+    internal bool Burning => burningTime > 0;
+
+    internal static NPC Root(NPC target) =>
+        (uint)target.realLife < Main.maxNPCs && Main.npc[target.realLife].active
+        ? Main.npc[target.realLife] : target;
+
+    internal static TalulahTarget For(NPC target) => Root(target).GetGlobalNPC<TalulahTarget>();
+
+    public override void SetDefaults(NPC npc)
+    {
+        contacts = predictedVolleys = appliedVolleys = null;
+        nextPrune = 0;
+        displayedAmount = fear = 0;
+        burningTime = 0;
+        fleeDirection = 0;
+        displayFraction = 0;
+    }
+
+    private static long Key(Projectile p, int identity) => ((long)p.owner << 32) | (uint)identity;
+
+    private static bool VolleyKey(Projectile p, out long key)
+    {
+        key = Key(p, p.ModProjectile is TalulahCinder ? (int)p.ai[0] : (int)p.ai[2]);
+        return p.ModProjectile is TalulahCinder or TalulahImpact { Kind: TalulahImpactKind.Cinder };
+    }
+
+    private static bool HasRecent(Dictionary<long, uint> ledger, long key) =>
+        ledger != null && ledger.TryGetValue(key, out uint time) && Main.GameUpdateCount - time <= 130;
+
+    internal bool VolleySeen(Projectile p) => VolleyKey(p, out long key) && HasRecent(predictedVolleys, key);
+
+    internal void PredictVolley(Projectile p)
+    {
+        if (VolleyKey(p, out long key))
+            (predictedVolleys ??= new())[key] = Main.GameUpdateCount;
+    }
+
+    internal void Apply(Projectile p, NPC target, int reportedDamage)
+    {
+        if (!target.active || target.friendly || target.dontTakeDamage || target.immortal)
+            return;
+        long contact = Key(p, p.identity);
+        if (HasRecent(contacts, contact))
+            return;
+        (contacts ??= new())[contact] = Main.GameUpdateCount;
+
+        int buildup;
+        switch (p.ModProjectile)
+        {
+            case TalulahSwing:
+                buildup = ((int)p.ai[0] & TalulahSwing.HeavyFlag) != 0 ? 57 : 30;
+                break;
+            case TalulahSwordWave:
+                buildup = 12;
+                break;
+            case TalulahThrownBlade:
+                buildup = 30;
+                break;
+            case TalulahCinder meteor:
+                buildup = meteor.Overload ? 32 : 19;
+                break;
+            case TalulahImpact { Kind: TalulahImpactKind.Cinder }:
+                buildup = 15;
+                break;
+            case TalulahImpact { Kind: TalulahImpactKind.WhiteNight }:
+                buildup = 34;
+                if (!target.boss && target.realLife < 0 && !target.noGravity && target.knockBackResist > .25f
+                    && target.aiStyle == NPCAIStyleID.Fighter)
+                {
+                    fear = 74;
+                    fleeDirection = (sbyte)(target.Center.X >= Main.player[p.owner].Center.X ? 1 : -1);
+                    target.netUpdate = true;
+                }
+                break;
+            case TalulahImpact { Kind: TalulahImpactKind.Counter } counter:
+                buildup = 37;
+                if (counter.TakeCounterHeal())
+                {
+                    int heal = Math.Clamp(Math.Min(reportedDamage, p.damage) / 15, 0, 38);
+                    OperatorSkillHealHelper.ApplyHeal(Main.player[p.owner], heal, Main.player[p.owner]);
+                }
+                break;
+            default:
+                return;
+        }
+
+        if (VolleyKey(p, out long volley))
+        {
+            if (HasRecent(appliedVolleys, volley))
+                return;
+            (appliedVolleys ??= new())[volley] = Main.GameUpdateCount;
+        }
+        if (target.boss || target.realLife >= 0)
+            buildup = (int)(buildup * .8f);
+
+        var container = target.GetGlobalNPC<AfflictionGlobalNPC>().Container;
+        if (container != null && container.TryAddAfflictionValue(buildup, out BurnImpairment burn))
+        {
+            int weaponDamage = Main.player[p.owner].GetWeaponDamage(Main.player[p.owner].HeldItem);
+            if (Main.player[p.owner].HeldItem.ModItem is not TalulahSword)
+                weaponDamage = p.damage;
+            burn.TalulahBurstDamage = Math.Clamp((int)(weaponDamage * 1.75f), 1, 1600);
+        }
+    }
+
+    public override void PostAI(NPC npc)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            if (burningTime > 0)
+                burningTime--;
+        }
+        else
+        {
+            var afflictions = npc.GetGlobalNPC<AfflictionGlobalNPC>().Container?.Afflictions;
+            var burn = afflictions?.Find(a => a is BurnImpairment) as BurnImpairment;
+            byte oldAmount = displayedAmount;
+            ushort oldBurn = burningTime;
+            bool show = burn is { TalulahBurstDamage: > 0, IsSuppressed: false };
+            displayedAmount = show && burn.State == AfflictionState.Accumulating
+                ? (byte)Math.Clamp(burn.CurrentValue, 0, burn.MaxValue) : (byte)0;
+            burningTime = show && burn.State is AfflictionState.Burst or AfflictionState.Cooldown
+                ? (ushort)(burn.State == AfflictionState.Burst ? burn.CooldownTicks : burn.CooldownTimer) : (ushort)0;
+            if (oldAmount != displayedAmount || (oldBurn == 0) != (burningTime == 0))
+                npc.netUpdate = true;
+        }
+
+        if (fear > 0)
+        {
+            fear--;
+            if (!npc.boss && npc.realLife < 0 && !npc.noGravity && npc.aiStyle == NPCAIStyleID.Fighter
+                && npc.knockBackResist > .25f)
+            {
+                npc.velocity.X = MathHelper.Lerp(npc.velocity.X, fleeDirection * 2.85f, .26f);
+                npc.direction = fleeDirection;
+            }
+        }
+
+        if (Main.GameUpdateCount < nextPrune || (contacts == null && predictedVolleys == null && appliedVolleys == null))
+            return;
+        nextPrune = Main.GameUpdateCount + 180L;
+        Prune(contacts);
+        Prune(predictedVolleys);
+        Prune(appliedVolleys);
+    }
+
+    private static void Prune(Dictionary<long, uint> ledger)
+    {
+        if (ledger == null)
+            return;
+        foreach (var entry in ledger)
+            if (Main.GameUpdateCount - entry.Value > 130)
+                ledger.Remove(entry.Key);
+    }
+
+    public override void SendExtraAI(NPC npc, BitWriter bits, BinaryWriter writer)
+    {
+        bool visible = displayedAmount > 0 || burningTime > 0 || fear > 0;
+        bits.WriteBit(visible);
+        if (!visible)
+            return;
+        writer.Write(displayedAmount);
+        writer.Write(burningTime);
+        writer.Write(fear);
+        writer.Write(fleeDirection);
+    }
+
+    public override void ReceiveExtraAI(NPC npc, BitReader bits, BinaryReader reader)
+    {
+        bool visible = bits.ReadBit();
+        displayedAmount = visible ? reader.ReadByte() : (byte)0;
+        burningTime = visible ? reader.ReadUInt16() : (ushort)0;
+        fear = visible ? reader.ReadByte() : (byte)0;
+        fleeDirection = visible ? reader.ReadSByte() : (sbyte)0;
+    }
+
+    public override void PostDraw(NPC npc, SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+    {
+        if (displayedAmount == 0 && burningTime == 0 && fear == 0)
+        {
+            displayFraction = 0;
+            return;
+        }
+
+        Vector2 top = npc.Top - screenPos - new Vector2(0, 15);
+        if (displayedAmount > 0 || burningTime > 0)
+        {
+            displayFraction = MathHelper.Lerp(displayFraction, Burning ? burningTime / 600f : displayedAmount / 200f, .32f);
+            float flash = Burning ? MathHelper.Clamp((burningTime - 577f) / 23f, 0, 1) : 0;
+            float width = Math.Clamp(npc.width * .78f, 29f, 62f);
+            TalulahVisuals.Meter(spriteBatch, top, width, displayFraction, Burning, flash);
+        }
+        if (fear > 0)
+            spriteBatch.Draw(TextureAssets.MagicPixel.Value, top - new Vector2(0, 9), new Rectangle(0, 0, 1, 1),
+                new Color(216, 133, 248) * MathHelper.Clamp(fear / 15f, 0, 1), MathHelper.PiOver4,
+                new Vector2(.5f), new Vector2(5, 5), SpriteEffects.None, 0);
+    }
+}
