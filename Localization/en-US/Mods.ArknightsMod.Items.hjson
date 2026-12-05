@@ -4077,5 +4077,6 @@ ArchettoBow: {
 
 RosmontisSwordShield: {
 	DisplayName: Rosmontis's Sword and Shield
-	Tooltip: A sword and shield used by Rosmontis
+	Tooltip: Launches tactical swords from above that create shockwaves on impact.
+	ActivationHint: Activate Skills 2 and 3 with {0} or right-click.
 }

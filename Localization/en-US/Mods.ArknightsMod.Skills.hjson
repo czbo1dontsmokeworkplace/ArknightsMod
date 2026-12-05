@@ -1394,16 +1394,16 @@ ArchettoBow: {
 RosmontisSwordShield: {
 	1: {
 		Label: Expanding Mind
-		Desc: Skill effect not implemented yet
+		Desc: Attacks restore SP. Once charged, the next attack automatically launches a sword at double speed for 180% damage and a wider ground shockwave.
 	}
 
 	2: {
 		Label: Terminal Blockade
-		Desc: Skill effect not implemented yet
+		Desc: Attack speed is halved. Attacks drop a pair of swords above the cursor for 150% damage. Their ground shockwave stuns enemies for 1 second.
 	}
 
 	3: {
 		Label: As You Wish
-		Desc: Skill effect not implemented yet
+		Desc: Attack speed increases by 50% and regular attacks deal 175% damage. Press the skill key or right-click again to fire a marking sword for 300% damage. Up to two marking swords can be deployed. Enhanced attacks and their ground shockwaves detonate marked enemies. Marking swords return when the skill ends.
 	}
 }

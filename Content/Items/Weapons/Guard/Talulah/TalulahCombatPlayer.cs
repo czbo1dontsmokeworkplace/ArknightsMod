@@ -56,10 +56,9 @@ public sealed class TalulahCombatPlayer : ModPlayer
         Skills.DelStockCount();
         Skills.SkillTimer = 0;
         Vector2 aim = (Main.MouseWorld - Player.MountedCenter).SafeNormalize(Vector2.UnitX * Player.direction);
-        float facing = aim.X < -.08f ? -1 : aim.X > .08f ? 1 : Player.direction;
         float time = Skills.CurrentSkill.CurrentLevelData.ActiveTime * 60f * WeaponPlayer.ActiveDurationMultiplier;
         Projectile.NewProjectile(Player.GetSource_ItemUse(Player.HeldItem), Player.MountedCenter,
-            new Vector2(facing, 0), ModContent.ProjectileType<TalulahChannel>(),
+            aim, ModContent.ProjectileType<TalulahChannel>(),
             Player.GetWeaponDamage(Player.HeldItem), Player.GetWeaponKnockback(Player.HeldItem),
             Player.whoAmI, time);
     }

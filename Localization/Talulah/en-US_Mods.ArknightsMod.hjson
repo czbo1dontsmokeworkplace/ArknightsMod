@@ -29,7 +29,7 @@ Skills: {
 
 		3: {
 			Label: Raging Corona
-			Desc: Stop swinging and send rows of cinders in the chosen direction. Overload adds rows and fires them faster
+			Desc: Stop swinging and aim the blade with the cursor. Launch parallel cinders from behind you. Overload adds rows and fires them faster
 		}
 	}
 }
