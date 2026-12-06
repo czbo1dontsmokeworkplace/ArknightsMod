@@ -12,7 +12,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Pramanix
 		public const int TierMax = 3;
 
 		public static readonly int[] HitBudgetMax = [0, 15, 30, 50];
-		public static readonly float[] RadiusByTier = [0f, 280f, 380f, 480f];
+		public static readonly float[] RadiusByTier = [0f, 52.5f, 71.25f, 90f];
 		public static readonly float[] DamageMultByTier = [0f, 0.15f, 0.25f, 0.40f];
 		public static readonly int[] TickIntervalByTier = [0, 90, 75, 60];
 		public const int MinAttackInterval = 60;

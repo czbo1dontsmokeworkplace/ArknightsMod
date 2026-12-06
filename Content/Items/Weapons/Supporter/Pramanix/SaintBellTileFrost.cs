@@ -4,15 +4,15 @@ using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.Enums;
 using Terraria.GameContent;
-using Terraria.GameContent.Drawing;
 using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Items.Weapons.Supporter.Pramanix;
 
-// 冰雪仅是客户端外观。不改动世界方块数据，也不参与寒域伤害计算。
+// 积雪仅是客户端外观。不改动世界方块数据，也不参与寒域伤害计算。
+// 雪层按 16×16 的格子在寒域圆形范围内由近及远蔓延；空气格同样结雪，不再依附方块。
+// 填充用原版雪块贴图，不透明度表示 1~3 级；外缘是对齐 2×2 美术像素的像素画描边。
 public sealed class SaintBellTileFrost : ModSystem
 {
     private const int StepTicks = 5;
@@ -20,19 +20,28 @@ public sealed class SaintBellTileFrost : ModSystem
     private const int TravelTicksPerTile = 48;
     private const int LayerInterval = 360;
     private const int MeltLayerTicks = 720;
-    private const int MaxCells = 8192;
-    private const int MaxSnow = 80;
-    private const int SnowRecovery = 6;
-    private const int LayerCost = 2;
-    private const int StyleCount = 4;
-    private const int SnowflakeStyle = StyleCount;
+    // 空气格也结雪后，格数从「范围内的实心方块」变成「整个圆」（技能三 45 格半径约 6400 格），
+    // 积雪上限、恢复速度和格数上限按面积放大，否则圆要几十秒才能铺满。
+    private const int MaxCells = 20000;
+    private const int MaxSnow = 600;
+    private const int SnowRecovery = 24;
+    private const int LayerCost = 1;
     private const int CellSize = 16;
-    private const byte FrostAbove = 1, FrostBelow = 2, FrostLeft = 4, FrostRight = 8;
-    private const byte FrostAllSides = FrostAbove | FrostBelow | FrostLeft | FrostRight;
-    // 第一层保证泥土等高对比底纹上看得见冰裂纹；后两层轻叠，避免高级材质发白。
-    private static readonly float[] IceLayerOpacity = [0.32f, 0.14f, 0.12f];
+    private const int ArtPixel = 2;                    // 泰拉的一个美术像素 = 2×2 屏幕像素
+    private const int ArtCells = CellSize / ArtPixel;  // 一格 8×8 美术像素
+    private const int OutlineArtPixels = 2;            // 描边厚度（美术像素）：2 → 4 屏幕像素
+    private const int CornerChamfer = 2;               // 外凸角削圆：削掉 x+y 小于该值的角上像素
+    // 1/2/3 级雪块贴图的不透明度。
+    private static readonly float[] TierOpacity = [0.30f, 0.50f, 0.72f];
+    private const float OutlineOpacity = 0.95f;
+    private static readonly Color OutlineColor = new(222, 240, 255);
+    private const int SnowVariants = 3;                // 原版雪块贴图中间格的 3 种变体
     // 两格以内的轻微走动不重开霜域，避免原地摆动反复重置传播。
     private const float WaveRelocationDistance = 2f * CellSize;
+
+    // 八邻域位：某一侧的邻格已有可见积雪。
+    private const byte Up = 1, UpRight = 2, Right = 4, DownRight = 8, Down = 16, DownLeft = 32, Left = 64, UpLeft = 128;
+
     private static readonly Point[] Offsets = BuildOffsets();
 
     private readonly Dictionary<Point, Frost> cells = new();
@@ -42,12 +51,7 @@ public sealed class SaintBellTileFrost : ModSystem
     private readonly ulong[] sourceSeen = new ulong[Main.maxPlayers];
     private readonly int[] snowValues = new int[Main.maxPlayers];
     private readonly FrostWave[] waves = new FrostWave[Main.maxPlayers];
-    private readonly Dictionary<MaskKey, MaskRun[]> masks = new();
-    private readonly Dictionary<OutlineKey, Rectangle[]> outlines = new();
-    private readonly Dictionary<Point, byte> neighborCache = new();
-    private ReLogic.Content.Asset<Texture2D> atlas;
-    private ReLogic.Content.Asset<Texture2D> iceFill;
-    private readonly Point[] icePhase = new Point[FrostDomainLogic.TierMax];
+    private readonly Shape[] shapes = new Shape[256];
     private ulong nextWaveId;
 
     private sealed class FrostWave
@@ -57,28 +61,13 @@ public sealed class SaintBellTileFrost : ModSystem
         public readonly Dictionary<Point, Arrival> Pending = new();
     }
 
-    private readonly record struct Frost(ushort Type, byte Tier, ulong LastCovered, ulong LastLayer, ulong WaveId);
+    private readonly record struct Frost(byte Tier, ulong LastCovered, ulong LastLayer, ulong WaveId);
     private readonly record struct Arrival(ulong Due, ulong LastSeen);
     private readonly record struct DomainDraw(Vector2 Center, float Radius, byte Tier);
-    private readonly record struct MaskRun(byte X, byte Y, byte Width, byte Height, byte Alpha);
-    private readonly record struct MaskKey(Texture2D Texture, Rectangle Frame, SlopeType Slope, bool Half, SpriteEffects Effect);
-    private readonly record struct OutlineKey(MaskRun[] Mask, byte Neighbors);
+    // 一格在某种邻接情况下的外形：Inside 是雪块贴图要画的区域，Outline 是描边像素。坐标都在格内（0~15）。
+    private sealed record Shape(Rectangle[] Inside, Rectangle[] Outline);
 
-    public override void Load()
-    {
-        if (!Main.dedServ) {
-            atlas = ModContent.Request<Texture2D>("ArknightsMod/Content/Items/Weapons/Supporter/Pramanix/SaintBellTerrainFrost");
-            iceFill = ModContent.Request<Texture2D>("ArknightsMod/Content/Items/Weapons/Supporter/Pramanix/SaintBellTerrainIceFill");
-        }
-    }
-
-    public override void OnWorldLoad()
-    {
-        Clear();
-        var random = new Random(Main.worldID);
-        for (int i = 0; i < icePhase.Length; i++)
-            icePhase[i] = new Point(random.Next(24), random.Next(24));
-    }
+    public override void OnWorldLoad() => Clear();
     public override void OnWorldUnload() => Clear();
 
     private void Clear()
@@ -86,9 +75,6 @@ public sealed class SaintBellTileFrost : ModSystem
         cells.Clear();
         expired.Clear();
         visibleDomains.Clear();
-        masks.Clear();
-        outlines.Clear();
-        neighborCache.Clear();
         Array.Clear(sourceStates);
         Array.Clear(sourceSeen);
         Array.Clear(waves);
@@ -141,7 +127,7 @@ public sealed class SaintBellTileFrost : ModSystem
 
         expired.Clear();
         foreach (var (p, frost) in cells)
-            if (VisibleTier(frost, now) == 0 || !Matches(p, frost))
+            if (VisibleTier(frost, now) == 0)
                 expired.Add(p);
         foreach (Point p in expired)
             cells.Remove(p);
@@ -164,7 +150,7 @@ public sealed class SaintBellTileFrost : ModSystem
         }
     }
 
-    // 服务端只同步持有状态与强度，霜层和冰雪值在观看端模拟，无需为每块地块发包。
+    // 服务端只同步持有状态与强度，积雪和冰雪值在观看端模拟，无需为每格发包。
     private void SyncSources(ulong now)
     {
         for (int i = 0; i < sourceStates.Length; i++) {
@@ -209,12 +195,10 @@ public sealed class SaintBellTileFrost : ModSystem
             float distanceSquared = Vector2.DistanceSquared(center, p.ToWorldCoordinates());
             if (distanceSquared > radius * radius || !WorldGen.InWorld(p.X, p.Y, 1))
                 continue;
-            Tile tile = Main.tile[p.X, p.Y];
-            if (!Eligible(tile))
-                continue;
+            // 不再要求该格有方块：空气格照样结雪，雪铺满整个圆形范围。
             if (cells.TryGetValue(p, out Frost frost)) {
                 pending.Remove(p);
-                // 圆形范围可能重叠，但新一轮（或其他玩家）不能为旧一轮的冰雪续期或升阶。
+                // 圆形范围可能重叠，但新一轮（或其他玩家）不能为旧一轮的积雪续期或升阶。
                 if (frost.WaveId != wave.Id)
                     continue;
                 byte remaining = VisibleTier(frost, now);
@@ -227,7 +211,7 @@ public sealed class SaintBellTileFrost : ModSystem
                 cells[p] = frost with { LastCovered = now };
             }
             else {
-                // 每格等霜线走完距离才显现；没有每批铺设数量限制。同一距离的多个方块可以一起结霜。
+                // 每格等霜线走完距离才显现；同一距离的多个格子可以一起结雪。
                 if (!pending.TryGetValue(p, out Arrival arrival)) {
                     int travel = (int)MathF.Ceiling(MathF.Sqrt(distanceSquared) * (TravelTicksPerTile / (float)CellSize));
                     arrival = new Arrival(now + (ulong)(FrostArrivalDelay + travel), now);
@@ -235,28 +219,19 @@ public sealed class SaintBellTileFrost : ModSystem
                 if (now >= arrival.Due && snow >= LayerCost && cells.Count < MaxCells) {
                     snow -= LayerCost;
                     pending.Remove(p);
-                    cells.Add(p, new Frost(tile.TileType, 1, now, now, wave.Id));
+                    cells.Add(p, new Frost(1, now, now, wave.Id));
                 }
                 else
                     pending[p] = arrival with { LastSeen = now };
             }
         }
-        // 玩家已离开范围的待结霜格不继续计时，下次进入时重新从霜线开始。
+        // 玩家已离开范围的待结雪格不继续计时，下次进入时重新从霜线开始。
         expired.Clear();
         foreach (var (p, arrival) in pending)
             if (arrival.LastSeen != now)
                 expired.Add(p);
         foreach (Point p in expired)
             pending.Remove(p);
-    }
-
-    private static bool Eligible(Tile tile) => tile.HasUnactuatedTile
-        && (Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType] || TileID.Sets.Platforms[tile.TileType]);
-
-    private static bool Matches(Point p, Frost frost)
-    {
-        Tile tile = Main.tile[p.X, p.Y];
-        return Eligible(tile) && tile.TileType == frost.Type;
     }
 
     public override void PostDrawTiles()
@@ -278,276 +253,162 @@ public sealed class SaintBellTileFrost : ModSystem
         if (cells.Count == 0 && visibleDomains.Count == 0)
             return;
 
+        // 雪块贴图是原版资源，首次使用前要主动请求加载；没加载好的那几帧只画范围特效。
+        Main.instance.LoadTiles(TileID.SnowBlock);
+        var snowAsset = TextureAssets.Tile[TileID.SnowBlock];
+
         var batch = Main.spriteBatch;
         batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
             DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
-        Texture2D frostTexture = atlas.Value;
-        Texture2D iceTexture = iceFill.Value;
-        neighborCache.Clear();
-        foreach (var (p, frost) in cells) {
-            Vector2 world = p.ToWorldCoordinates(0, 0);
-            Vector2 delta = world - viewCenter;
-            if (Math.Abs(delta.X) > half.X + 48f || Math.Abs(delta.Y) > half.Y + 48f || !Matches(p, frost))
-                continue;
-            Tile tile = Main.tile[p.X, p.Y];
-            if (!TileDrawing.IsVisible(tile))
-                continue;
-            byte tier = VisibleTier(frost, now);
-            if (tier == 0 || !TryGetMask(p, tile, out MaskRun[] mask, out int top))
-                continue;
-            int style = GetMaterialStyle(p, tier);
-            int frameX = style * CellSize;
-            int frameY = (tier - 1) * CellSize;
-            Vector2 pos = world - Main.screenPosition + new Vector2(0, top);
-            Color light = Lighting.GetColor(p.X, p.Y);
-            byte neighbors = GetFrostNeighbors(p, now);
-            if (neighbors != FrostAllSides) {
-                foreach (MaskRun run in mask)
-                    DrawOldMaterial(batch, frostTexture, pos, frameX, frameY, run, light * MaterialCoverage(tier));
-                Color edge = light * 0.80f;
-                foreach (Rectangle run in GetOutline(mask, neighbors))
-                    batch.Draw(TextureAssets.MagicPixel.Value,
-                        new Rectangle((int)pos.X + run.X, (int)pos.Y + run.Y, run.Width, 1),
-                        new Rectangle(0, 0, 1, 1), edge);
-                continue;
-            }
+        if (cells.Count > 0 && snowAsset.IsLoaded) {
+            Texture2D snowTexture = snowAsset.Value;
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            // 屏幕偏移取整，相邻格子的贴图与描边才不会因小数位置错开 1 像素。
+            Vector2 screen = new((int)Main.screenPosition.X, (int)Main.screenPosition.Y);
+            foreach (var (p, frost) in cells) {
+                Vector2 world = p.ToWorldCoordinates(0, 0);
+                Vector2 delta = world - viewCenter;
+                if (Math.Abs(delta.X) > half.X + 48f || Math.Abs(delta.Y) > half.Y + 48f)
+                    continue;
+                byte tier = VisibleTier(frost, now);
+                if (tier == 0)
+                    continue;
 
-            byte transition = GetTransitionSides(p, now);
-            foreach (MaskRun run in mask) {
-                if (transition == 0)
-                    DrawIceLayers(batch, iceTexture, p, pos, run, tier, light, 1f);
-                else
-                    DrawTransition(batch, frostTexture, iceTexture, p, pos, frameX, frameY, run, tier, light, transition);
+                Vector2 pos = world - screen;
+                Color light = Lighting.GetColor(p.X, p.Y);
+                Color fill = light * TierOpacity[tier - 1];
+                // 取原版雪块贴图中间格（不带边缘）的 3 种变体，按坐标固定，镜头移动时不会闪变。
+                int sourceX = CellSize + 2 + GetVariant(p) * (CellSize + 2), sourceY = CellSize + 2;
+                Shape shape = GetShape(GetFrostNeighbors(p, now));
+                foreach (Rectangle run in shape.Inside)
+                    batch.Draw(snowTexture, pos + new Vector2(run.X, run.Y),
+                        new Rectangle(sourceX + run.X, sourceY + run.Y, run.Width, run.Height), fill);
+                if (shape.Outline.Length == 0)
+                    continue;
+                // 描边略提亮，黑暗处也能看清积雪的范围。
+                Color edge = OutlineColor.MultiplyRGBA(Color.Lerp(light, Color.White, 0.25f)) * OutlineOpacity;
+                foreach (Rectangle run in shape.Outline)
+                    batch.Draw(pixel, new Rectangle((int)pos.X + run.X, (int)pos.Y + run.Y, run.Width, run.Height),
+                        new Rectangle(0, 0, 1, 1), edge);
             }
         }
-        // 范围特效独立于已结霜方块，空中或霜线尚未到达时也照常显示。
+        // 范围特效独立于积雪格，霜线尚未到达时也照常显示。
         foreach (var domain in visibleDomains)
             PramanixFrostDomainVisuals.Draw(batch, domain.Center, domain.Tier, domain.Radius);
         batch.End();
     }
 
+    private bool HasVisibleFrost(Point p, ulong now)
+        => cells.TryGetValue(p, out Frost frost) && VisibleTier(frost, now) > 0;
+
     private byte GetFrostNeighbors(Point p, ulong now)
     {
-        if (neighborCache.TryGetValue(p, out byte cached))
-            return cached;
         byte mask = 0;
-        if (HasVisibleFrost(new Point(p.X, p.Y - 1), now)) mask |= FrostAbove;
-        if (HasVisibleFrost(new Point(p.X, p.Y + 1), now)) mask |= FrostBelow;
-        if (HasVisibleFrost(new Point(p.X - 1, p.Y), now)) mask |= FrostLeft;
-        if (HasVisibleFrost(new Point(p.X + 1, p.Y), now)) mask |= FrostRight;
-        neighborCache.Add(p, mask);
+        if (HasVisibleFrost(new Point(p.X, p.Y - 1), now)) mask |= Up;
+        if (HasVisibleFrost(new Point(p.X + 1, p.Y - 1), now)) mask |= UpRight;
+        if (HasVisibleFrost(new Point(p.X + 1, p.Y), now)) mask |= Right;
+        if (HasVisibleFrost(new Point(p.X + 1, p.Y + 1), now)) mask |= DownRight;
+        if (HasVisibleFrost(new Point(p.X, p.Y + 1), now)) mask |= Down;
+        if (HasVisibleFrost(new Point(p.X - 1, p.Y + 1), now)) mask |= DownLeft;
+        if (HasVisibleFrost(new Point(p.X - 1, p.Y), now)) mask |= Left;
+        if (HasVisibleFrost(new Point(p.X - 1, p.Y - 1), now)) mask |= UpLeft;
         return mask;
     }
 
-    // 当前格处于内部，若某一侧邻格已是外圈，则当前格从该侧向里过渡。
-    private byte GetTransitionSides(Point p, ulong now)
+    private Shape GetShape(byte neighbors) => shapes[neighbors] ??= BuildShape(neighbors);
+
+    // cx、cy 是相对当前格的邻格偏移（-1~1）；范围之外一律当作没有雪。
+    private static bool NeighborFrosted(byte neighbors, int cx, int cy)
     {
-        byte mask = 0;
-        if (GetFrostNeighbors(new Point(p.X, p.Y - 1), now) != FrostAllSides) mask |= FrostAbove;
-        if (GetFrostNeighbors(new Point(p.X, p.Y + 1), now) != FrostAllSides) mask |= FrostBelow;
-        if (GetFrostNeighbors(new Point(p.X - 1, p.Y), now) != FrostAllSides) mask |= FrostLeft;
-        if (GetFrostNeighbors(new Point(p.X + 1, p.Y), now) != FrostAllSides) mask |= FrostRight;
-        return mask;
+        if (cx == 0 && cy == 0)
+            return true;
+        if (cx < -1 || cx > 1 || cy < -1 || cy > 1)
+            return false;
+        int bit = (cx, cy) switch {
+            (0, -1) => Up, (1, -1) => UpRight, (1, 0) => Right, (1, 1) => DownRight,
+            (0, 1) => Down, (-1, 1) => DownLeft, (-1, 0) => Left, _ => UpLeft
+        };
+        return (neighbors & bit) != 0;
     }
 
-    private static void DrawOldMaterial(SpriteBatch batch, Texture2D texture, Vector2 pos,
-        int frameX, int frameY, MaskRun run, Color tint)
-        => batch.Draw(texture, pos + new Vector2(run.X, run.Y),
-            new Rectangle(frameX + run.X, frameY + run.Y, run.Width, run.Height), tint * (run.Alpha / 255f));
-
-    private void DrawIceLayers(SpriteBatch batch, Texture2D texture, Point tile, Vector2 pos,
-        MaskRun run, byte tier, Color light, float blend)
+    // 在 3×3 格（24×24 美术像素）的范围内先算出「哪些美术像素有雪」，再取中间格：
+    // 有雪且离「无雪像素」不超过描边厚度的就是描边。邻接情况只有 256 种，结果缓存。
+    private static Shape BuildShape(byte neighbors)
     {
-        float coverage = blend * (run.Alpha / 255f);
-        int cols = texture.Width / CellSize, rows = texture.Height / CellSize;
-        for (int layer = 0; layer < tier; layer++) {
-            Point phase = icePhase[layer];
-            // 世界坐标连续采样；偏移对齐整格，所以相邻方块读取相邻像素且无需缩放。
-            int x = ((tile.X + phase.X) % cols) * CellSize + run.X;
-            int y = ((tile.Y + phase.Y) % rows) * CellSize + run.Y;
-            batch.Draw(texture, pos + new Vector2(run.X, run.Y),
-                new Rectangle(x, y, run.Width, run.Height), light * (IceLayerOpacity[layer] * coverage));
+        const int grid = ArtCells * 3;
+        var inside = new bool[grid, grid];
+        for (int gy = 0; gy < grid; gy++)
+        for (int gx = 0; gx < grid; gx++) {
+            int cx = gx / ArtCells - 1, cy = gy / ArtCells - 1;
+            int lx = gx % ArtCells, ly = gy % ArtCells;
+            if (!NeighborFrosted(neighbors, cx, cy))
+                continue;
+            bool left = NeighborFrosted(neighbors, cx - 1, cy), right = NeighborFrosted(neighbors, cx + 1, cy);
+            bool up = NeighborFrosted(neighbors, cx, cy - 1), down = NeighborFrosted(neighbors, cx, cy + 1);
+            int far = ArtCells - 1;
+            // 外凸角削圆：某个角相邻的两侧都没有雪时，削掉角上的几个美术像素，边缘呈像素画的圆角台阶。
+            bool chamfered =
+                (!left && !up && lx + ly < CornerChamfer)
+                || (!right && !up && far - lx + ly < CornerChamfer)
+                || (!left && !down && lx + far - ly < CornerChamfer)
+                || (!right && !down && far - lx + far - ly < CornerChamfer);
+            inside[gx, gy] = !chamfered;
         }
+
+        var insideMap = new bool[ArtCells, ArtCells];
+        var outlineMap = new bool[ArtCells, ArtCells];
+        for (int ly = 0; ly < ArtCells; ly++)
+        for (int lx = 0; lx < ArtCells; lx++) {
+            int gx = ArtCells + lx, gy = ArtCells + ly;
+            if (!inside[gx, gy])
+                continue;
+            insideMap[lx, ly] = true;
+            outlineMap[lx, ly] = NearOutside(inside, gx, gy);
+        }
+        return new Shape(MergeRuns(insideMap), MergeRuns(outlineMap));
     }
 
-    private void DrawTransition(SpriteBatch batch, Texture2D edgeTexture, Texture2D iceTexture, Point tile,
-        Vector2 pos, int frameX, int frameY, MaskRun run, byte tier, Color light, byte sides)
+    // 曼哈顿距离不超过描边厚度的范围内有无雪的像素：直边上恰好是 OutlineArtPixels 像素厚，拐角自然呈台阶。
+    private static bool NearOutside(bool[,] inside, int gx, int gy)
     {
-        bool alongX = (sides & (FrostLeft | FrostRight)) != 0;
-        bool alongY = (sides & (FrostAbove | FrostBelow)) != 0;
-        int right = run.X + run.Width, bottom = run.Y + run.Height;
-        for (int y = run.Y; y < bottom;) {
-            int nextY = alongY ? Math.Min(bottom, (y | 1) + 1) : bottom;
-            for (int x = run.X; x < right;) {
-                int nextX = alongX ? Math.Min(right, (x | 1) + 1) : right;
-                float blend = GetIceBlend(x, y, sides);
-                var patch = new MaskRun((byte)x, (byte)y, (byte)(nextX - x), (byte)(nextY - y), run.Alpha);
-                if (blend < 1f)
-                    DrawOldMaterial(batch, edgeTexture, pos, frameX, frameY, patch, light * (MaterialCoverage(tier) * (1f - blend)));
-                if (blend > 0f)
-                    DrawIceLayers(batch, iceTexture, tile, pos, patch, tier, light, blend);
-                x = nextX;
+        for (int dy = -OutlineArtPixels; dy <= OutlineArtPixels; dy++) {
+            int span = OutlineArtPixels - Math.Abs(dy);
+            for (int dx = -span; dx <= span; dx++)
+                if (!inside[gx + dx, gy + dy])
+                    return true;
+        }
+        return false;
+    }
+
+    // 美术像素图 → 屏幕像素矩形；同一行连续的合并成一条，上下相邻且同列同宽的再合并，减少绘制次数。
+    private static Rectangle[] MergeRuns(bool[,] map)
+    {
+        var rects = new List<Rectangle>();
+        for (int y = 0; y < ArtCells; y++)
+        for (int x = 0; x < ArtCells; x++) {
+            if (!map[x, y])
+                continue;
+            int start = x;
+            while (x + 1 < ArtCells && map[x + 1, y])
+                x++;
+            int rowX = start * ArtPixel, rowWidth = (x - start + 1) * ArtPixel, rowY = y * ArtPixel;
+            int above = rects.FindIndex(r => r.X == rowX && r.Width == rowWidth && r.Bottom == rowY);
+            if (above >= 0) {
+                Rectangle r = rects[above];
+                rects[above] = new Rectangle(r.X, r.Y, r.Width, r.Height + ArtPixel);
             }
-            y = nextY;
+            else
+                rects.Add(new Rectangle(rowX, rowY, rowWidth, ArtPixel));
         }
+        return rects.ToArray();
     }
 
-    private static float GetIceBlend(int x, int y, byte sides)
-    {
-        int band = 7;
-        if ((sides & FrostAbove) != 0) band = Math.Min(band, y / 2);
-        if ((sides & FrostBelow) != 0) band = Math.Min(band, (15 - y) / 2);
-        if ((sides & FrostLeft) != 0) band = Math.Min(band, x / 2);
-        if ((sides & FrostRight) != 0) band = Math.Min(band, (15 - x) / 2);
-        return band / 7f;
-    }
-
-    private bool HasVisibleFrost(Point p, ulong now) => cells.TryGetValue(p, out Frost frost)
-        && VisibleTier(frost, now) > 0 && Matches(p, frost) && TileDrawing.IsVisible(Main.tile[p.X, p.Y]);
-
-    private Rectangle[] GetOutline(MaskRun[] mask, byte neighbors)
-    {
-        var key = new OutlineKey(mask, neighbors);
-        if (outlines.TryGetValue(key, out Rectangle[] outline))
-            return outline;
-
-        // 描边只看原方块的形状。即使雪纹在方块边缘透明，轮廓也保持连续。
-        Span<ushort> rows = stackalloc ushort[CellSize];
-        rows.Clear();
-        foreach (MaskRun run in mask) {
-            ushort span = (ushort)(((1 << run.Width) - 1) << run.X);
-            for (int y = run.Y; y < run.Y + run.Height; y++)
-                rows[y] |= span;
-        }
-        Span<ushort> outside = stackalloc ushort[CellSize];
-        FindExterior(rows, outside);
-        var runs = new List<Rectangle>();
-        for (int y = 0; y < CellSize; y++) {
-            int border = OutlineRow(rows, outside, y, neighbors);
-            for (int x = 0; x < CellSize; x++) {
-                if ((border & (1 << x)) == 0)
-                    continue;
-                int start = x;
-                while (x + 1 < CellSize && (border & (1 << (x + 1))) != 0)
-                    x++;
-                runs.Add(new Rectangle(start, y, x - start + 1, 1));
-            }
-        }
-        outline = runs.ToArray();
-        if (outlines.Count >= 4096)
-            outlines.Clear();
-        outlines.Add(key, outline);
-        return outline;
-    }
-
-    private static void FindExterior(ReadOnlySpan<ushort> rows, Span<ushort> outside)
-    {
-        // 只认与格子外相连的空白；方块贴图自身封闭的镂空也不描边。
-        const int sidePixels = 1 | (1 << (CellSize - 1));
-        for (int y = 0; y < CellSize; y++)
-            outside[y] = (ushort)(~rows[y] & (y == 0 || y == CellSize - 1 ? ushort.MaxValue : sidePixels));
-
-        bool changed;
-        do {
-            changed = false;
-            for (int y = 0; y < CellSize; y++) {
-                int row = outside[y];
-                int expanded = row | (row << 1) | (row >> 1);
-                if (y > 0) expanded |= outside[y - 1];
-                if (y < CellSize - 1) expanded |= outside[y + 1];
-                ushort next = (ushort)(expanded & ~rows[y]);
-                changed |= next != row;
-                outside[y] = next;
-            }
-        } while (changed);
-    }
-
-    private static ushort OutlineRow(ReadOnlySpan<ushort> rows, ReadOnlySpan<ushort> outside, int y, byte neighbors)
-    {
-        const int full = ushort.MaxValue;
-        int above = y > 0 ? outside[y - 1] : (neighbors & FrostAbove) == 0 ? full : 0;
-        int below = y < CellSize - 1 ? outside[y + 1] : (neighbors & FrostBelow) == 0 ? full : 0;
-        int left = (outside[y] << 1) | ((neighbors & FrostLeft) == 0 ? 1 : 0);
-        int right = (outside[y] >> 1) | ((neighbors & FrostRight) == 0 ? 1 << (CellSize - 1) : 0);
-        return (ushort)(rows[y] & (above | below | left | right));
-    }
-
-    private static int GetMaterialStyle(Point p, byte tier)
+    private static int GetVariant(Point p)
     {
         uint hash = unchecked((uint)p.X * 0x9e3779b1u ^ (uint)p.Y * 0x85ebca77u);
         hash ^= hash >> 16;
         hash = unchecked(hash * 0x7feb352du);
         hash ^= hash >> 15;
-        // 少量三级冰面夹有小雪花，按坐标固定，移动镜头或重新结霜时不会闪变。
-        return tier == 3 && (hash & 31u) == 0 ? SnowflakeStyle : (int)(hash >> 5) & (StyleCount - 1);
-    }
-
-    // 固定的预乘 Alpha 材质混合，透出石纹、砖缝等底材细节；只随等级切换，不随时间渐隐。
-    private static float MaterialCoverage(byte tier) => tier switch {
-        1 => 0.42f, // 霜晶本身还有镂空，不把整格染蓝。
-        2 => 0.46f,
-        3 => 0.54f, // 稍厚但仍能看到冰下的方块纹理。
-        _ => 0f
-    };
-
-    // 使用实际绘制帧的 Alpha：木平台的空隙等透明区域完全跳过。
-    // 半砖与斜坡另外和实体轮廓求交，透明像素不会被画成一个完整矩形。
-    private bool TryGetMask(Point p, Tile tile, out MaskRun[] mask, out int top)
-    {
-        short fx = tile.TileFrameX, fy = tile.TileFrameY;
-        Main.instance.TilesRenderer.GetTileDrawData(p.X, p.Y, tile, tile.TileType, ref fx, ref fy,
-            out int width, out int height, out top, out _, out int ax, out int ay, out SpriteEffects effect, out _, out _, out _);
-        Texture2D texture = Main.instance.TilesRenderer.GetTileDrawTexture(tile, p.X, p.Y, 0);
-        var frame = new Rectangle(fx + ax, fy + ay, Math.Min(width, CellSize), Math.Min(height, CellSize));
-        mask = null;
-        if (texture == null || texture.Format != SurfaceFormat.Color || frame.Width <= 0 || frame.Height <= 0
-            || frame.X < 0 || frame.Y < 0 || frame.Right > texture.Width || frame.Bottom > texture.Height)
-            return false;
-        bool halfBlock = tile.IsHalfBlock;
-        SlopeType slope = tile.Slope;
-        var key = new MaskKey(texture, frame, slope, halfBlock, effect);
-        if (masks.TryGetValue(key, out mask))
-            return true;
-        var pixels = new Color[frame.Width * frame.Height];
-        texture.GetData(0, frame, pixels, 0, pixels.Length);
-        if (masks.Count >= 2048)
-            masks.Clear();
-        if (!halfBlock && slope == SlopeType.Solid && Array.TrueForAll(pixels, pixel => pixel.A == 255)) {
-            mask = [new MaskRun(0, 0, (byte)frame.Width, (byte)frame.Height, 255)];
-            masks.Add(key, mask);
-            return true;
-        }
-        var runs = new List<MaskRun>();
-        bool flipX = (effect & SpriteEffects.FlipHorizontally) != 0;
-        bool flipY = (effect & SpriteEffects.FlipVertically) != 0;
-        int targetHeight = halfBlock ? Math.Min(frame.Height, 8) : frame.Height;
-        for (int y = 0; y < targetHeight; y++) {
-            int x = 0;
-            while (x < frame.Width) {
-                int start = x;
-                byte alpha = PixelAlpha(x++, y);
-                while (x < frame.Width && PixelAlpha(x, y) == alpha)
-                    x++;
-                if (alpha != 0)
-                    runs.Add(new MaskRun((byte)start, (byte)(y + (halfBlock ? 8 : 0)), (byte)(x - start), 1, alpha));
-            }
-        }
-        mask = runs.ToArray();
-        masks.Add(key, mask);
-        return true;
-
-        byte PixelAlpha(int x, int y)
-        {
-            bool inside = slope switch {
-                SlopeType.SlopeDownRight => y >= x,
-                SlopeType.SlopeDownLeft => y >= 15 - x,
-                SlopeType.SlopeUpRight => y <= 15 - x,
-                SlopeType.SlopeUpLeft => y <= x,
-                _ => true
-            };
-            int sx = flipX ? frame.Width - 1 - x : x;
-            int sy = flipY ? frame.Height - 1 - y : y;
-            return inside ? pixels[sy * frame.Width + sx].A : (byte)0;
-        }
+        return (int)((hash >> 5) % SnowVariants);
     }
 }
