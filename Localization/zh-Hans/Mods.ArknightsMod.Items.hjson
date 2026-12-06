@@ -4399,5 +4399,6 @@ ArchettoBow: {
 
 RosmontisSwordShield: {
 	DisplayName: 迷迭香的剑盾
-	// Tooltip: A sword and shield used by Rosmontis
+	Tooltip: 从上方投下战术大剑，砸中地面时产生余震。
+	ActivationHint: "{0} 或右键开启二、三技能"
 }

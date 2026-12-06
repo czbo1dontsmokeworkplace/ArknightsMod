@@ -446,6 +446,15 @@ internal sealed class ReaperSwarmVisualNode
             size*=new Vector2(.6f,6);color.W*=.5f;
         }
         Vector2 position=Position;
+        if (Style is { SpriteBackwardStretch: > 1f } stretch)
+        {
+            // Extend the quad behind the projectile and keep its leading edge in place.
+            float addedLength = size.Y * (stretch.SpriteBackwardStretch - 1f);
+            if (stretch.SpriteBackwardStretchLimit != null)
+                addedLength = Math.Min(addedLength, stretch.SpriteBackwardStretchLimit());
+            position -= Direction * (addedLength * .5f);
+            size.Y += addedLength;
+        }
         if(BeamLength!=null){size.Y=BeamLength();position+=Direction*size.Y*.5f;}
         position=Style?.ProjectPosition?.Invoke(position)??position;
         Vector2 drawDirection=Style?.ProjectDirection?.Invoke(Direction)??Direction;

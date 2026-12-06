@@ -18,12 +18,11 @@ public sealed class TalulahChannel : ModProjectile
     private const float CinderDamageMultiplier = 2.5f;
     private int age;
     private int lastWave;
+    private int facing;
     private bool announced;
     private Vector2 grip;
     private Player Owner => Main.player[Projectile.owner];
-    private int Facing => Projectile.velocity.X < 0f ? -1 : 1;
     private bool Overload => IsOverload(age, Projectile.ai[0]);
-    private float BladeAngle => (Facing < 0 ? MathHelper.Pi : 0f) - .94f * Facing * Owner.gravDir;
     public override string Texture => TalulahVisuals.BladeTexture;
 
     public override void SetDefaults()
@@ -59,11 +58,25 @@ public sealed class TalulahChannel : ModProjectile
         }
 
         Projectile.Center = player.MountedCenter;
-        player.ChangeDir(Facing);
+        Vector2 forward = Projectile.velocity.SafeNormalize(Vector2.UnitX * player.direction);
+        if (owned)
+        {
+            forward = (Main.MouseWorld - Projectile.Center).SafeNormalize(forward);
+            if (Vector2.DistanceSquared(forward, Projectile.velocity) > .0009f)
+            {
+                Projectile.velocity = forward;
+                Projectile.netUpdate = true;
+            }
+        }
+
+        facing = MathF.Abs(forward.X) > .02f ? Math.Sign(forward.X) : player.direction;
+        Projectile.rotation = forward.ToRotation();
+        player.ChangeDir(facing);
         player.heldProj = Projectile.whoAmI;
-        player.itemRotation = BladeAngle + (Facing < 0 ? MathHelper.Pi : 0f);
-        player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, BladeAngle - MathHelper.PiOver2);
-        grip = player.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, BladeAngle - MathHelper.PiOver2)
+        player.itemRotation = Projectile.rotation + (facing < 0 ? MathHelper.Pi : 0f);
+        float armAngle = Projectile.rotation - MathHelper.PiOver2;
+        player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, armAngle);
+        grip = player.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, armAngle)
             + new Vector2(0f, player.gfxOffY);
 
         if (Overload && !announced)
@@ -78,48 +91,61 @@ public sealed class TalulahChannel : ModProjectile
         if (owned && age - lastWave >= (Overload ? OverloadInterval : Interval))
         {
             lastWave = age;
-            EmitWave();
+            EmitWave(forward);
         }
     }
 
-    private void EmitWave()
+    private void EmitWave(Vector2 forward)
     {
-        int count = LaneCount(Overload);
+        bool overload = Overload;
+        int halfRows = LaneCount(overload) / 2;
+        Vector2 normal = new(-forward.Y, forward.X);
+        Vector2 launchCenter = FindLaunchCenter(Projectile.Center, forward, normal, halfRows);
+        Vector2 velocity = forward * (TalulahCinder.Speed / TalulahCinder.Updates);
+        var source = Projectile.GetSource_FromThis();
         int volley = Main.rand.Next(1, 1 << 22);
-        for (int row = -count / 2; row <= count / 2; row++)
+        for (int row = -halfRows; row <= halfRows; row++)
         {
-            Vector2 origin = LaneOrigin(Projectile.Center, Facing, row);
-            Projectile.NewProjectile(Projectile.GetSource_FromThis(), origin, new Vector2(Facing * TalulahCinder.Speed / TalulahCinder.Updates, 0f),
+            Vector2 origin = launchCenter + normal * (row * LaneSpacing);
+            Projectile.NewProjectile(source, origin, velocity,
                 ModContent.ProjectileType<TalulahCinder>(), (int)(Projectile.damage * CinderDamageMultiplier), 1.3f, Projectile.owner,
-                volley, Overload ? 1f : 0f);
+                volley, overload ? 1f : 0f);
         }
-        TalulahImpact.Spawn(Projectile.GetSource_FromThis(), Projectile.Center - new Vector2(Facing * 112f, 0f),
-            Projectile.owner, TalulahImpactKind.CinderLaunch, volley: Facing);
+        TalulahImpact.Spawn(source, launchCenter, Projectile.owner, TalulahImpactKind.CinderLaunch);
     }
 
-    internal static Vector2 LaneOrigin(Vector2 center, int facing, int row)
+    private static Vector2 FindLaunchCenter(Vector2 center, Vector2 forward, Vector2 normal, int halfRows)
     {
-        Vector2 lane = center + new Vector2(0f, row * LaneSpacing);
-        for (int tiles = 11; tiles >= 0; tiles--)
+        const float tileSize = 16f;
+        for (int tiles = 11; tiles > 0; tiles--)
         {
-            Vector2 point = lane - new Vector2(facing * tiles * 16f, 0f);
-            Point tile = point.ToTileCoordinates();
-            if (WorldGen.InWorld(tile.X, tile.Y) && !Collision.SolidCollision(point - new Vector2(4f), 8, 8))
-                return point;
+            Vector2 candidate = center - forward * (tiles * tileSize);
+            int row;
+            for (row = -halfRows; row <= halfRows; row++)
+            {
+                Vector2 point = candidate + normal * (row * LaneSpacing);
+                Point tile = point.ToTileCoordinates();
+                if (!WorldGen.InWorld(tile.X, tile.Y) || Collision.SolidCollision(point - new Vector2(4f), 8, 8))
+                    break;
+            }
+            if (row > halfRows)
+                return candidate;
         }
-        return lane;
+
+        // Cinders pass through tiles, so a blocked rear keeps the row together just behind the player.
+        return center - forward * tileSize;
     }
 
     public override void SendExtraAI(BinaryWriter writer) => writer.Write((short)age);
     public override void ReceiveExtraAI(BinaryReader reader) => age = Math.Max(age, reader.ReadInt16());
 
     internal void DrawAura() => TalulahVisuals.Channel(Owner.Center
-        + new Vector2(0f, Owner.height * .46f * Owner.gravDir + Owner.gfxOffY), age, Facing, Overload);
+        + new Vector2(0f, Owner.height * .46f * Owner.gravDir + Owner.gfxOffY), age, facing, Overload);
 
     public override bool PreDraw(ref Color lightColor)
     {
         if (age > 0)
-            TalulahVisuals.Blade(grip, BladeAngle, TalulahSword.IdleReach, Facing < 0, .88f, lightColor);
+            TalulahVisuals.Blade(grip, Projectile.rotation, TalulahSword.IdleReach, facing < 0, .88f, lightColor);
         return false;
     }
 }

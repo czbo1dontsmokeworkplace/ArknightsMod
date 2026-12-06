@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -10,13 +11,14 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen;
 // Independent hit and visual carrier: never changes item timers, arms or heldProj.
 public sealed class ChenSkillTwoOverlay : ModProjectile
 {
+    private const int Lifetime = 18;
     private Player afterimage;
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Guard/Chen/Skill_1_Release_Effect_2";
     public override void SetDefaults()
     {
         Projectile.width = Projectile.height = 4; Projectile.friendly = true;
         Projectile.DamageType = DamageClass.Melee; Projectile.penetrate = -1;
-        Projectile.tileCollide = false; Projectile.timeLeft = 18;
+        Projectile.tileCollide = false; Projectile.timeLeft = Lifetime;
         Projectile.usesLocalNPCImmunity = true; Projectile.localNPCHitCooldown = -1;
     }
     public override bool ShouldUpdatePosition() => false;
@@ -37,7 +39,7 @@ public sealed class ChenSkillTwoOverlay : ModProjectile
     public override bool PreDraw(ref Color lightColor)
     {
         Texture2D texture = ModContent.Request<Texture2D>(Texture).Value;
-        float t = 1 - Projectile.timeLeft / 18f;
+        float t = 1 - Projectile.timeLeft / (float)Lifetime;
         Main.EntitySpriteDraw(texture, Projectile.Center + Projectile.velocity * (110 + 160 * t) - Main.screenPosition,
             null, new Color(255, 110, 80, 0) * (1 - t), Projectile.rotation,
             texture.Size() * .5f, new Vector2(2, .8f), SpriteEffects.None);
@@ -62,17 +64,16 @@ public sealed class ChenSkillTwoOverlay : ModProjectile
         }
         Vector2 direction = Projectile.velocity.SafeNormalize(Vector2.UnitX);
         afterimage.direction = direction.X >= 0 ? 1 : -1;
-        afterimage.velocity = direction * 12;
         afterimage.skipAnimatingValuesInPlayerFrame = true;
         afterimage.PlayerFrame();
         afterimage.skipAnimatingValuesInPlayerFrame = false;
         float rotation = direction.ToRotation() - (afterimage.direction < 0 ? MathHelper.Pi : 0);
-        Vector2 center = Projectile.Center + direction * (40 + 480 * MathHelper.SmoothStep(0, 1, progress));
-        for (int i = 2; i >= 0; i--) {
-            float opacity = (1 - progress) * (i == 0 ? .85f : .22f);
-            afterimage.immuneAlpha = (int)(255 * (1 - opacity));
-            Vector2 position = center - direction * (i * 24) - afterimage.Size * .5f;
-            Main.PlayerRenderer.DrawPlayer(Main.Camera, afterimage, position, rotation, afterimage.Size * .5f, 0, 1.3f);
-        }
+
+        // The original dust started 40 pixels behind the cast and halved its 50-pixel velocity before each step.
+        int age = Lifetime - Projectile.timeLeft;
+        float offset = -40f + 50f * (1f - MathF.Pow(.5f, age));
+        Vector2 position = Projectile.Center + direction * offset - new Vector2(12, 11);
+        afterimage.immuneAlpha = (int)(255 * (1 - (1 - progress) * .85f));
+        Main.PlayerRenderer.DrawPlayer(Main.Camera, afterimage, position, rotation, new Vector2(12, 21), 0, 1.3f);
     }
 }

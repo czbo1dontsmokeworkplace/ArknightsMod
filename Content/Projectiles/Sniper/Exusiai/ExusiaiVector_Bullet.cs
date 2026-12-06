@@ -28,18 +28,17 @@ public class ExusiaiVector_Bullet : ModProjectile
         Projectile.rotation = Projectile.velocity.ToRotation();
         if (!Main.dedServ && dragonfly==null)
         {
-            var style=PhoenixFx.Original();style.SpriteStretch=new Vector2(1,2);
+            var style = PhoenixFx.Original();
+            style.SpriteStretch = new Vector2(1f, 2f);
+            style.SpriteBackwardStretch = 3f;
+            Vector2 muzzle = Projectile.Center;
+            style.SpriteBackwardStretchLimit = () => Vector2.Distance(muzzle, Projectile.Center);
             dragonfly=new PhoenixMotionFx(45,Projectile,style);
         }
         if (Projectile.numUpdates == 0)
             Lighting.AddLight(Projectile.Center, VectorArt.RoundColor.ToVector3() * .3f);
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        // Twice the longitudinal light footprint; 14px x 8 steps still travels
-        // 112px per game tick, exactly matching the previous 16px x 7.
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
     public override void OnHitNPC(NPC target,NPC.HitInfo hit,int damageDone)
     {
         contact=true;
