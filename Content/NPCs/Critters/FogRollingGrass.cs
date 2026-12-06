@@ -22,7 +22,7 @@ namespace ArknightsMod.Content.NPCs.Critters
 			NPC.aiStyle = -1;
 			NPC.damage = 0;
 			NPC.defense = 0;
-			NPC.lifeMax = 2;
+			NPC.lifeMax = 5;
 			NPC.HitSound = SoundID.NPCHit1;
 			NPC.DeathSound = SoundID.NPCDeath2;
 			NPC.value = 0f;

@@ -67,16 +67,6 @@ public abstract partial class RedLabelEnemy : ModNPC
         NPC.friendly = false;
         NPC.noGravity = false;
         NPC.noTileCollide = false;
-        if (Main.expertMode) {
-            NPC.lifeMax *= 2;
-            NPC.damage *= 2;
-            NPC.defense *= 2;
-        }
-        if (Main.masterMode) {
-            NPC.lifeMax *= 3;
-            NPC.damage *= 3;
-            NPC.defense *= 3;
-        }
         NPC.GetGlobalNPC<DamageCategoryNPC>().artsResistance = 0.25f;
     }
 

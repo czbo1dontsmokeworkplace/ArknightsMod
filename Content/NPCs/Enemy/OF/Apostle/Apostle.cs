@@ -55,17 +55,6 @@ public class Apostle : ModNPC
         NPC.noGravity = true;
         NPC.noTileCollide = false;
         NPC.npcSlots = 1f;
-        if (Main.expertMode) {
-	        NPC.lifeMax *= 2;
-	        NPC.damage *= 2;
-	        NPC.defense *= 2;
-        }
-
-        if (Main.masterMode) {
-	        NPC.lifeMax *= 3;
-	        NPC.damage *= 3;
-	        NPC.defense *= 3;
-        }
         NPC.GetGlobalNPC<DamageCategoryNPC>().artsResistance = 0.25f;
     }
 

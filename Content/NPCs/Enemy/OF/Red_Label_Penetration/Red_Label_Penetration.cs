@@ -42,17 +42,6 @@ public class Red_Label_Penetration : RedLabelEnemy
 	    NPC.npcSlots = 5;
 	    NPC.friendly = false;
 	    NPC.noGravity = false;
-	    if (Main.expertMode) {
-		    NPC.lifeMax *= 2;
-		    NPC.damage *= 2;
-		    NPC.defense *= 2;
-	    }
-
-	    if (Main.masterMode) {
-		    NPC.lifeMax *= 3;
-		    NPC.damage *= 3;
-		    NPC.defense *= 3;
-	    }
 	    var genreNPC = NPC.GetGlobalNPC<DamageCategoryNPC>();
 	    genreNPC.artsResistance = 0.25f;
     }
