@@ -16,7 +16,7 @@ using Filters = Terraria.Graphics.Effects.Filters;
 // TODO : 制作位移斩效果 具体动作为 起手式为剑朝着冲刺反方向 然后位移后剑朝着冲刺方向 制作两个效果 一个是屏幕破碎 一个是冲刺路径光效
 namespace ArknightsMod.Content.SwingHelper
 {
-    public class SwingHelper
+    public partial class SwingHelper
     {
         public SwingHelper(int index,int catmullScale,bool isBackArm = false)
         {
@@ -565,7 +565,7 @@ namespace ArknightsMod.Content.SwingHelper
 
             swordRad = GetCurrentSwingRotation(swingDir);
             swordDir = (int)swingDir;
-            SwordAHandCon(swordtohand, swordRad, texLength.Length(), handleLength.Length(), swordLength.Length());
+            ApplySwingPose(swordtohand, swordRad);
             Chargetime = MathF.Min(Chargetime+1, MaxChargetime);
             ChargeProgress = Chargetime / MaxChargetime;
             if (ChargeProgress >= 1)
@@ -614,8 +614,7 @@ namespace ArknightsMod.Content.SwingHelper
             swordRad = GetCurrentSwingRotation(swingDir);
             swordDir = (int)swingDir;
             swingAction?.Invoke();
-            SwordAHandCon(swordtohand, swordRad, texLength.Length(), handleLength.Length(), swordLength.Length(),
-                true, Player.CompositeArmStretchAmount.Full);
+            ApplySwingPose(swordtohand, swordRad, savePos: true);
             if (lagTime == 0)
 	            swingTime++;
             else
@@ -647,21 +646,32 @@ namespace ArknightsMod.Content.SwingHelper
         public virtual void SwordAHandCon(float swordToHand,float hand,float length,float handleLen,float swordlen,
 	        bool savePos = false,Player.CompositeArmStretchAmount armType = Player.CompositeArmStretchAmount.Full)
         {
-            Vector2 ScaleByAttackAxis(Vector2 vector)
+            hasProjectedSwingPose = false;
+            ApplySwordPose(swordToHand, hand, length, handleLen, swordlen, savePos, armType);
+        }
+
+        private void ApplySwordPose(float swordToHand, float hand, float length, float handleLen,
+            float swordlen, bool savePos, Player.CompositeArmStretchAmount armType)
+        {
+            Vector2 TransformOffset(Vector2 vector)
             {
+                if (hasProjectedSwingPose)
+                    return SwingProjection.ProjectByScale(vector, scale, mouseRad, ProjectionViewDistance,
+                        swingFacing, projectionTiltOverride);
                 return (vector.RotatedBy(-mouseRad) * scale).RotatedBy(mouseRad);
             }
 
             // 手臂和剑身必须共用同一变换，否则缩放后会出现手与剑方向不一致。
-            Vector2 handDirection = ScaleByAttackAxis(Vector2.UnitX.RotatedBy(hand));
+            Vector2 handDirection = TransformOffset(Vector2.UnitX.RotatedBy(hand));
             if (handDirection.LengthSquared() < 0.0001f)
                 handDirection = Vector2.UnitX.RotatedBy(hand);
             float visualHandRotation = handDirection.ToRotation();
 
             float rawSwordRotation = hand + swordToHand;
-            Vector2 swordDirection = ScaleByAttackAxis(Vector2.UnitX.RotatedBy(rawSwordRotation));
+            Vector2 rawSwordDirection = Vector2.UnitX.RotatedBy(rawSwordRotation);
+            Vector2 swordDirection = TransformOffset(rawSwordDirection);
             if (swordDirection.LengthSquared() < 0.0001f)
-                swordDirection = Vector2.UnitX.RotatedBy(rawSwordRotation);
+                swordDirection = rawSwordDirection;
             float visualSwordRotation = swordDirection.ToRotation();
 
             //复合臂旋转是从下轴测量的，适用于两种方向。
@@ -676,9 +686,21 @@ namespace ArknightsMod.Content.SwingHelper
 	            player.heldProj = proj.whoAmI;
             }
 
-            swordPos = handlePos + swordDirection * length;
-            swordEnd = handlePos + swordDirection * handleLen;
-            swordHead = handlePos + swordDirection * swordlen;
+            if (hasProjectedSwingPose)
+            {
+                swordPos = handlePos + TransformOffset(rawSwordDirection * length);
+                swordEnd = handlePos + TransformOffset(rawSwordDirection * handleLen);
+                swordHead = handlePos + TransformOffset(rawSwordDirection * swordlen);
+                projectedSwordRotation = rawSwordRotation;
+                projectedSwordLength = length;
+                SwingPlayerOcclusionSystem.Register(this);
+            }
+            else
+            {
+                swordPos = handlePos + swordDirection * length;
+                swordEnd = handlePos + swordDirection * handleLen;
+                swordHead = handlePos + swordDirection * swordlen;
+            }
             proj.Center = swordPos;
             swordRot = visualSwordRotation;
             if(savePos)
@@ -804,6 +826,12 @@ namespace ArknightsMod.Content.SwingHelper
         /// </summary>
         public virtual void DrawBlade(SpriteBatch sb, bool handPlayerDir = true)
         {
+            if (hasProjectedSwingPose)
+            {
+                DrawProjectedBlade(sb);
+                return;
+            }
+
 	        Vector2 Length = swordPos - handlePos;
 	        Vector2 handPos = handlePos + setoff.RotatedBy(swordRot);
 	        handPos -= Main.screenPosition;
