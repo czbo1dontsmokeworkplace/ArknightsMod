@@ -49,6 +49,7 @@ public sealed class LordThornsSwing : ModProjectile
 {
     private readonly Vector2[] tips = new Vector2[14];
     private bool released;
+    private BladeRouteCombat.FrostleafAttack frostleafAttack;
     private float entryOffset;
     internal int Kind => (int)Projectile.ai[0];
     internal float Progress => Projectile.localAI[0] / Math.Max(1, Projectile.ai[2]);
@@ -64,6 +65,9 @@ public sealed class LordThornsSwing : ModProjectile
     public override bool ShouldUpdatePosition() => false;
     public override void OnSpawn(IEntitySource source)
     {
+        if (Kind == 6 && Projectile.owner == Main.myPlayer)
+            frostleafAttack = new BladeRouteCombat.FrostleafAttack(Main.player[Projectile.owner]);
+
         // Carry the actual visible pose into the next stroke, including recovery.
         foreach (Projectile other in Main.ActiveProjectiles)
             if (other.whoAmI != Projectile.whoAmI && other.owner == Projectile.owner
@@ -129,7 +133,7 @@ public sealed class LordThornsSwing : ModProjectile
                             ModContent.ProjectileType<MidnightVeilImpact>(), 0, 0, Projectile.owner, 0, .45f);
                     }
                     else if (Kind == 6)
-                        FrostleafQueenWave.Spawn(Projectile, origin, aim * (clock.Sequence % 2 == 0 ? 7.5f : 9f), damage);
+                        FrostleafQueenWave.Spawn(Projectile, origin, aim * (clock.Sequence % 2 == 0 ? 7.5f : 9f), damage, frostleafAttack);
                     else
                         Projectile.NewProjectile(Projectile.GetSource_FromAI(), origin, aim * BladeRouteRules.WaveSpeed,
                             ModContent.ProjectileType<LapplandNoxShard>(), damage, Projectile.knockBack, Projectile.owner, 5);
@@ -156,7 +160,7 @@ public sealed class LordThornsSwing : ModProjectile
     }
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
-        if (Kind == 6) BladeRouteCombat.FrostleafHit(Main.player[Projectile.owner], target);
+        if (Kind == 6) BladeRouteCombat.FrostleafHit(Main.player[Projectile.owner], target, frostleafAttack);
     }
     public override bool PreDraw(ref Color lightColor)
     {

@@ -17,14 +17,18 @@ public sealed class FrostleafQueenWave : GlobalProjectile
     public override bool InstancePerEntity => true;
     public override bool AppliesToEntity(Projectile entity, bool lateInstantiation) => entity.type == ProjectileID.FrostWave;
     internal bool Bound;
+    private BladeRouteCombat.FrostleafAttack attack;
     private readonly Vector2[] trail = new Vector2[8];
     private int age;
 
-    internal static Projectile Spawn(Projectile source, Vector2 origin, Vector2 velocity, int damage)
+    internal static Projectile Spawn(Projectile source, Vector2 origin, Vector2 velocity, int damage,
+        BladeRouteCombat.FrostleafAttack attack)
     {
         var shot = Projectile.NewProjectileDirect(source.GetSource_FromAI(), origin, velocity,
             ProjectileID.FrostWave, damage, source.knockBack, source.owner);
-        shot.GetGlobalProjectile<FrostleafQueenWave>().Bound = true;
+        var wave = shot.GetGlobalProjectile<FrostleafQueenWave>();
+        wave.Bound = true;
+        wave.attack = attack;
         shot.CritChance = source.CritChance; shot.timeLeft = 360;
         Configure(shot); shot.netUpdate = true;
         return shot;
@@ -58,7 +62,7 @@ public sealed class FrostleafQueenWave : GlobalProjectile
     public override void OnHitNPC(Projectile projectile, NPC target, NPC.HitInfo hit, int damageDone)
     {
         if (Bound && Main.player[projectile.owner].HeldItem.ModItem is FrostleafAxe)
-            BladeRouteCombat.FrostleafHit(Main.player[projectile.owner], target);
+            BladeRouteCombat.FrostleafHit(Main.player[projectile.owner], target, attack);
     }
     public override bool PreDraw(Projectile projectile, ref Color lightColor)
     {

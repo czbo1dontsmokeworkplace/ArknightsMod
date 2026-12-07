@@ -1,6 +1,5 @@
 using ArknightsMod.Content.Items.Weapons;
 using ArknightsMod.Players;
-using ArknightsMod.Systems.Gameplay.Skill;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
@@ -67,7 +66,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Frostleaf
 		}
         public override bool Shoot(Player player,EntitySource_ItemUse_WithAmmo source,Vector2 position,Vector2 velocity,int type,int damage,float knockback)
         {
-            LordReworkCombat.Swing(player,source,6,damage,knockback);return false;
+            LordReworkCombat.Swing(player, source, 6, damage, knockback);
+            return false;
         }
 
 		public override void ModifyWeaponDamage(Player player, ref StatModifier damage) {
