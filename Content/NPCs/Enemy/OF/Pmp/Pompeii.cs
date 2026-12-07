@@ -66,6 +66,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.OF.Pmp
 		private const int LootOrirockCubeCount = 20;
 		private const int LootPolyesterCount = 5;
 		private const int HeightMismatchJumpTriggerFrames = 300;
+		private const float PlatformDropHeightTolerance = 8f;
 		private const float PlatformLockReleasePlayerBelow = 72f;
 		private const float PlatformLockReleasePlayerAbove = 120f;
 		private const float PlatformLockSnapTolerance = 28f;
@@ -489,6 +490,26 @@ namespace ArknightsMod.Content.NPCs.Enemy.OF.Pmp
 			_slugEggCooldown = Main.rand.Next(120, 241);
 		}
 
+        public override bool? CanFallThroughPlatforms()
+        {
+            if (_hasEnteredTailKill || _currentState == AIState.ModeJumpToPlayer || _isTeleportJumping
+                || NPC.noTileCollide || NPC.velocity.Y < 0f || !NPC.HasValidTarget)
+                return null;
+
+            return IsTargetBelow(NPC.Bottom.Y, Main.player[NPC.target]) ? true : null;
+        }
+
+        private static bool IsTargetBelow(float bottom, Player target)
+            => target.Bottom.Y > bottom + PlatformDropHeightTolerance;
+
+        private bool HasDropThroughSupport()
+        {
+            // 落地修正可能留出两像素间隙。比较两种碰撞，确认脚下是可穿平台而非实心地面。
+            Vector2 probe = new(0f, 4f);
+            return Collision.TileCollision(NPC.position, probe, NPC.width, NPC.height).Y < probe.Y
+                && Collision.TileCollision(NPC.position, probe, NPC.width, NPC.height, true, true).Y >= probe.Y;
+        }
+
 		private void UpdatePlatformLock(Player player)
 		{
 			if (!_platformLockActive || _hasEnteredTailKill)
@@ -498,6 +519,14 @@ namespace ArknightsMod.Content.NPCs.Enemy.OF.Pmp
 			if (_currentState == AIState.ModeJumpToPlayer || _isTeleportJumping)
 			{
 				_platformLockActive = false;
+				return;
+			}
+
+			if (IsTargetBelow(_platformLockBottomY, player) && HasDropThroughSupport())
+			{
+				_platformLockActive = false;
+				_heightMismatchTimer = 0;
+				NPC.netUpdate = true;
 				return;
 			}
 
