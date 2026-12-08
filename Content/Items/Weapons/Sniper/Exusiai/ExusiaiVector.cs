@@ -79,7 +79,7 @@ public class ExusiaiVector : UpgradeWeaponBase
         if (skills.Skill != 0) Magazine.ClearEmpowerment();
         if (skills.Skill == 0) skills.SkillActive = Magazine.EmpoweredShots > 0;
         bool activate = !skills.SummonMode && !skills.SkillActive && skills.StockCount > 0
-            && (skills.Skill == 2 || skills.Skill == 1 && ArknightsKeybinds.SkillActivate.JustPressed
+            && (skills.Skill == 2 || skills.Skill == 1 && ArknightsKeybinds.SkillActivateJustPressed(player)
                 || skills.Skill == 0 && !Magazine.Reloading);
         if (activate)
         {
@@ -100,19 +100,23 @@ public class ExusiaiVector : UpgradeWeaponBase
         if (!skills.SkillActive || skills.SummonMode) return 0;
         return skills.Skill == 0 ? Magazine.EmpoweredShots > 0 ? 1 : 0 : skills.Skill + 1;
     }
-    internal bool PickRound(Player player, int mode, out int damage, out float knockback, out int ammo)
+    internal bool PickRound(Player player, int mode, out int type, out float speed, out int damage, out float knockback, out int ammo)
     {
         damage = ammo = 0; knockback = 0;
         pickingAmmo = true;
         try
         {
-            if (!player.PickAmmo(Item, out _, out _, out int selectedDamage, out knockback, out ammo)) return false;
+            if (!player.PickAmmo(Item, out type, out speed, out int selectedDamage, out knockback, out ammo)) return false;
+            if (ConvertsAmmo(ammo)) type = ModContent.ProjectileType<ExusiaiVector_Bullet>();
+            if (type == ModContent.ProjectileType<ExusiaiVector_Bullet>()) speed = ExusiaiVector_Bullet.MuzzleStep;
             int currentBase = player.GetWeaponDamage(Item);
             damage = VectorBalance.Damage(currentBase, Math.Max(0, selectedDamage - currentBase), mode);
             return true;
         }
         finally { pickingAmmo = false; }
     }
+    internal static bool ConvertsAmmo(int itemType)
+        => itemType is ItemID.MusketBall or ItemID.EndlessMusketPouch or ItemID.SilverBullet or ItemID.TungstenBullet;
     public override void SaveData(TagCompound tag)
     {
         base.SaveData(tag);

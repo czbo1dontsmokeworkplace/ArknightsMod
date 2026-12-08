@@ -1,0 +1,7 @@
+OperatorTactics: {
+	Default: 自动
+	FullCharge: 蓄满三层再攻击
+	DashPriority: 优先冲锋
+	PhalanxAuto: 有敌攻击，空闲护盾
+	Defensive: 固定防守
+}

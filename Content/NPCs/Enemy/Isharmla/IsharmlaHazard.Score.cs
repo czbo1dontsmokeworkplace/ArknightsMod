@@ -13,11 +13,13 @@ public sealed partial class IsharmlaHazard
     {
         int time = Age - Delay;
         if (Age >= Delay + Duration) { Projectile.Kill(); return; }
+        if (Kind == TideShot.Stillwater) { StillwaterAI(boss); return; }
+        if (Tempest) { TempestParticles(time); return; }
         if (Kind == TideShot.EchoSinger)
         {
             if (time is 0 or 38 or 76)
             {
-                boss.Score(Origin + new Vector2(0, -22), Direction.SafeNormalize(Vector2.UnitY), 5, .65f, Direction.Length(), 1, 18);
+                boss.SingVolley(Origin + new Vector2(0, -22), Direction.SafeNormalize(Vector2.UnitY), 5, .65f, Direction.Length(), 18);
                 IsharmlaPresentation.Cue(1, Origin);
             }
             return;
@@ -72,33 +74,69 @@ public sealed partial class IsharmlaHazard
             }
             return;
         }
+        if (Kind == TideShot.ReefCutter) { MoveReefCutter(time); return; }
+        if (Kind == TideShot.PortalLance)
+        {
+            MovePortalLance(time);
+            return;
+        }
         if (time < 0) return;
         if(Kind==TideShot.Harpoon) {
-            Direction=Direction.SafeNormalize(Vector2.UnitX)*Math.Min(15,Direction.Length()+.045f);
-            Projectile.Center+=Direction;
+            // Carry the authored heading; gain speed only once the clearly visible charge releases.
+            float build = IsharmlaRules.Smooth(time / 34f);
+            Projectile.Center += Direction * MathHelper.Lerp(.76f, 1.38f, build);
         }
         else if(Kind==TideShot.TideSeed) {
-            if(time<40)Projectile.Center+=Direction*MathHelper.Lerp(1,.08f,time/40f);
-            else if(time==76){Direction=(Target-Projectile.Center).SafeNormalize(Vector2.UnitY)*8.8f;Projectile.netUpdate=Main.netMode!=NetmodeID.MultiplayerClient;}
-            if(time>=76){Direction*=1.003f;Projectile.Center+=Direction;}
+            if (time < 40)
+                Projectile.Center += Direction * MathHelper.Lerp(1, 0, IsharmlaRules.Smooth(time / 40f));
+            else if (time == 62)
+            {
+                // Lock the relaunch line before it can hurt; rendering uses this same direction.
+                Direction = Direction.SafeNormalize(Vector2.UnitY) * 10.8f;
+                if (!Main.dedServ) TidalParticles.Burst(Projectile.Center, 5);
+                Projectile.netUpdate = Main.netMode != NetmodeID.MultiplayerClient;
+            }
+            if (time >= 76)
+                Projectile.Center += Direction * MathHelper.Lerp(.66f, 1.25f, IsharmlaRules.Smooth((time - 76) / 24f));
         }
-        else if(Kind==TideShot.TideRay) {
-            if(time<42)Direction=Direction.ToRotation().AngleTowards((Target-Projectile.Center).ToRotation(),.006f).ToRotationVector2()*Direction.Length();
-            Vector2 normal=Direction.SafeNormalize(Vector2.UnitX).RotatedBy(MathHelper.PiOver2);
-            float wave=MathF.Sin(time*.065f)-MathF.Sin((time-1)*.065f);
-            Projectile.Center+=Direction+normal*wave*28;
+        else if (Kind == TideShot.TideRay)
+        {
+            // Side curtains hold their lane from warning to exit; their neighbours
+            // can be dense without eating the advertised path through the middle.
+            Projectile.Center += Direction;
+        }
+        else if (Kind == TideShot.HomingRay)
+        {
+            float heading = Direction.ToRotation();
+            Player target = (uint)Style < Main.maxPlayers ? Main.player[Style] : null;
+            if (time < 37 && target is { active: true, dead: false } && Vector2.DistanceSquared(Projectile.Center, target.Center) > 112 * 112)
+                heading = heading.AngleTowards((target.Center - Projectile.Center).ToRotation(), .021f);
+            if (time is 12 or 24 or 37 && Main.netMode != NetmodeID.MultiplayerClient) Projectile.netUpdate = true;
+            float speed = MathHelper.Lerp(7.4f, 13.2f, IsharmlaRules.Smooth(time / 42f));
+            Direction = heading.ToRotationVector2() * speed;
+            Projectile.Center += Direction;
+            if (!Main.dedServ && time % 4 == 0)
+                TidalParticles.Emit(TideParticle.Prism, Projectile.Center, -Direction * .12f,
+                    new Vector2(6, 11), new Color(142, 184, 255), 18);
         }
         else if (Kind == TideShot.Canticle)
         {
-            float speed = Math.Min(18, Direction.Length() + .065f);
+            float speed = Style == VoiceCurtainStyle ? Direction.Length() : Math.Min(18, Direction.Length() + .065f);
             float angle = Direction.ToRotation();
-            if (Style == 1 && time < 34)
-                angle = angle.AngleTowards((Target - Projectile.Center).ToRotation(), .012f);
-            else if (Style == 0 && time < 65) angle += .0028f * (Projectile.identity % 2 == 0 ? 1 : -1);
+            if (HasAim && Style == 1 && time < 34)
+                angle = angle.AngleTowards((Target - Projectile.Center).ToRotation(), .009f);
             Direction = angle.ToRotationVector2() * speed;
             Vector2 normal = Direction.SafeNormalize(Vector2.UnitX).RotatedBy(MathHelper.PiOver2);
             float sway = MathF.Sin(time * .1f) - MathF.Sin((time - 1) * .1f);
-            Projectile.Center += Direction + normal * sway * 14;
+            // Untargeted notes are the rails of a safe corridor; don't let them drift out of it.
+            Projectile.Center += Direction + normal * sway * (HasAim ? 14f : 0f);
+        }
+        else if (Kind == TideShot.ChorusWave)
+        {
+            Projectile.Center += Direction;
+            if (!Main.dedServ && Age % 10 == 0)
+                TidalParticles.Emit(TideParticle.Prism, Projectile.Center - Direction,
+                    -Direction * .07f, new Vector2(4, 7), new Color(166, 153, 255), 15);
         }
         else if (Kind == TideShot.FoamArc)
         {
@@ -108,6 +146,41 @@ public sealed partial class IsharmlaHazard
         else if (Kind == TideShot.Current) Projectile.Center += Direction;
         if (!Main.dedServ && Age % 8 == 0 && Kind != TideShot.Canticle)
             TidalParticles.Emit(TideParticle.Foam, Projectile.Center, -Direction * .06f, new Vector2(4), IsharmlaVisuals.Crest, 15);
+    }
+
+    private void MovePortalLance(int time)
+    {
+        if (!HasAim) return; // Never teleport to Vector2.Zero on an incomplete network bind.
+        Vector2 axis = Direction.SafeNormalize(Vector2.UnitX);
+        if (time < 0)
+        {
+            float preview = IsharmlaRules.Smooth(Age / (float)Math.Max(1, Delay));
+            Projectile.Center = Origin - axis * MathHelper.Lerp(125f, 0f, preview);
+            return;
+        }
+        if (time == 0)
+        {
+            Projectile.Center = Target;
+            if (!Main.dedServ)
+            {
+                TidalParticles.Burst(Origin, 12);
+                TidalParticles.Burst(Target, 15);
+                IsharmlaPresentation.Cue(6, Target);
+            }
+        }
+        // Derive position from synchronized age and endpoints, including on late client arrival.
+        // Sum the cubic smoothstep ramp over whole updates (rather than accumulating a second trajectory).
+        const int accelerationTime = 24;
+        int ramp = Math.Clamp(time - PortalGrace, 0, accelerationTime);
+        float sum2 = ramp * (ramp + 1f) * (2f * ramp + 1f) / 6f;
+        float sum1 = ramp * (ramp + 1f) * .5f;
+        float span = accelerationTime;
+        float integral = 3f * sum2 / (span * span) - 2f * sum1 * sum1 / (span * span * span);
+        float travel = .22f * time + 1.13f * (integral + Math.Max(0, time - PortalGrace - accelerationTime));
+        Projectile.Center = Target + Direction * travel;
+        if (!Main.dedServ && time % 5 == 0)
+            TidalParticles.Emit(TideParticle.Foam, Projectile.Center, -Direction * .12f,
+                new Vector2(5), IsharmlaVisuals.Crest, 18);
     }
 
     public void DrawModern() => DrawCombatArt();

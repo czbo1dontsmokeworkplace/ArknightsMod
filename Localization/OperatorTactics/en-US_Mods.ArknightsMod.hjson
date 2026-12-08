@@ -1,0 +1,7 @@
+OperatorTactics: {
+	Default: Auto
+	FullCharge: Wait for three charges
+	DashPriority: Prioritize lance charge
+	PhalanxAuto: Attack in range; shield when idle
+	Defensive: Fixed defensive
+}

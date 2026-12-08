@@ -1,4 +1,4 @@
-﻿using ArknightsMod.Common.Particle;
+using ArknightsMod.Common.Particle;
 using ArknightsMod.Common.Particle.T;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -37,12 +37,13 @@ internal static class VectorVisualEffects
     }
     internal static void Wings(Player owner,int mode,VectorWingPose pose)
     {
-        if(pose.Pieces==null||!Visible(owner.MountedCenter))return;
+        Vector2 center = owner.MountedCenter + Vector2.UnitY * owner.gfxOffY;
+        if(pose.Pieces==null||!Visible(center))return;
         foreach(var p in pose.Pieces)if(p.Active&&p.FadePower>.02f) {
             bool flash=p.Time==12 && p.Index==0&&!p.Retiring;
             for(int side=-1;side<=1;side+=2) {
-                Vector2 root=pose.World(side>0?p.Front:p.Back);
-                Vector2 tip=VectorArt.WingTip(owner.MountedCenter,side,p,pose);
+                Vector2 root = center + pose.World((side > 0 ? p.Front : p.Back) - pose.Center);
+                Vector2 tip=VectorArt.WingTip(center,side,p,pose);
                 if(flash)Emit(root,(tip-root).SafeNormalize(Vector2.UnitX)*2,new Color(255,222,144),1,14,14,opacity:p.FadePower);
                 if(p.Index!=0&&p.Index!=6)continue;
                 if(Main.GameUpdateCount%8==0)Emit(tip,new Vector2(side*.35f,-.25f),new Color(255,225,162),2,

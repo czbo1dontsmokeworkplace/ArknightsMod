@@ -62,8 +62,8 @@ public sealed class VectorMagazine
 
 public static class VectorBalance
 {
-    public const int PanelDamage = 64;
-    public const int InnateArmorPenetration = 35;
+    public const int PanelDamage = 48;
+    public const int InnateArmorPenetration = 5;
     public const float TargetRatio = 1.5f;
     public static int Lanes(int mode) => mode == 3 ? 3 : mode is 1 or 2 ? 2 : 1;
     // SHPC: centered main shot, close secondary origins and small angular divergence.

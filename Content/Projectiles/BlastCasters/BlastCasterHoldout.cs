@@ -72,7 +72,6 @@ public sealed class BlastCasterHoldout : ModProjectile
             shotClock -= owner.GetWeaponAttackSpeed(weapon.Item) * BlastCasterRules.RateMultiplier(Kind, (int)Projectile.ai[1], (int)Projectile.ai[2]);
             if (shotClock <= 0)
             {
-                // Piercing terrain includes firing with the barrel inside a block.
                 Fire(owner, weapon, muzzle, aim);
                 shotClock += Math.Max(1, weapon.Item.useTime);
             }
@@ -80,8 +79,6 @@ public sealed class BlastCasterHoldout : ModProjectile
         if (ticks % 18 == 1 && BlastCasterVisuals.Visible(muzzle))
             SoundEngine.PlaySound((Kind == BlastCasterKind.Aphrissa ? SoundID.Item93 : SoundID.Item34)
                 with { Volume = .22f, Pitch = Kind == BlastCasterKind.Ifrit ? -.15f : .12f, MaxInstances = 3 }, muzzle);
-        // Esperon's per-packet beam supplies the firing muzzle; legacy flame
-        // muzzle calls are archived with BlastCasterVisuals.Muzzle.
     }
     private void Fire(Player owner, BlastCasterWeapon weapon, Vector2 muzzle, Vector2 aim)
     {
@@ -95,7 +92,17 @@ public sealed class BlastCasterHoldout : ModProjectile
         { mode = 2; skills.DelStockCount(); }
         damage = Math.Max(1, (int)(damage * BlastCasterRules.DamageMultiplier(Kind, mode, rank)));
         var source = owner.GetSource_ItemUse_WithPotentialAmmo(weapon.Item, ammo);
-        Projectile relay = Kind == BlastCasterKind.Aphrissa ? AphrissaRelay.Find(owner) : null;
+        if (Kind == BlastCasterKind.Aphrissa)
+        {
+            Vector2 offset = muzzle - owner.MountedCenter;
+            Vector2 barrelAxis = offset.SafeNormalize(aim);
+            if (AphrissaTerrainRay.Hit(owner.MountedCenter, barrelAxis, offset.Length(), out float wall, out _))
+                muzzle = owner.MountedCenter + barrelAxis * Math.Max(0f, wall - .05f);
+            Projectile beam = Projectile.NewProjectileDirect(source, muzzle, aim * BlastCasterRules.OpticalStep,
+                ModContent.ProjectileType<AphrissaBeamPacket>(), damage, knockback, owner.whoAmI, mode);
+            beam.CritChance = owner.GetWeaponCrit(weapon.Item);
+            return;
+        }
         if (Kind == BlastCasterKind.Ifrit && mode == 3)
         {
             int size = (int)MathF.Ceiling(BlastCasterRules.FluxContactRadius * 2 * BlastCasterRules.ShotSize(Kind, mode));
@@ -103,10 +110,9 @@ public sealed class BlastCasterHoldout : ModProjectile
                 muzzle - owner.MountedCenter, size, size, true, true);
         }
         Projectile shot = Projectile.NewProjectileDirect(source, muzzle, aim * BlastCasterRules.ShotStep(Kind, mode),
-            ModContent.ProjectileType<BlastCasterFluxPacket>(), damage, knockback, owner.whoAmI,
-            mode, relay?.Center.X ?? -1, relay?.Center.Y ?? -1);
+            ModContent.ProjectileType<BlastCasterFluxPacket>(), damage, knockback, owner.whoAmI, mode, -1, -1);
         if (shot.ModProjectile is BlastCasterFluxPacket packet)
-            packet.Configure(Kind, Main.MouseWorld, relay?.identity ?? -1);
+            packet.Configure(Kind, Main.MouseWorld, -1);
         shot.CritChance = owner.GetWeaponCrit(weapon.Item);
     }
     public override bool PreDraw(ref Color lightColor)

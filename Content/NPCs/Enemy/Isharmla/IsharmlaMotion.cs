@@ -9,21 +9,16 @@ internal static class IsharmlaMotion
 {
     internal static Vector2 Swim(Vector2 velocity, Vector2 heading, Vector2 offset, float speed, float turn)
     {
-        float distance = offset.Length();
         float current = velocity.Length();
         float angle = (current > .35f ? velocity : heading).ToRotation();
         float goal = offset.SafeNormalize(heading).ToRotation();
         float error = Math.Abs(MathHelper.WrapAngle(goal - angle));
-        // Broad turns shed speed; a straightened body can build speed again, like Infernum's flying worms.
-        float alignment = IsharmlaRules.Smooth((error - .45f) / 1.85f);
-        float braking = .75f + speed * .012f;
-        float arrival = Math.Min(distance * .085f, MathF.Sqrt(2 * braking * distance));
-        float target = speed * MathHelper.Lerp(1, .60f, alignment);
-        float steering = turn * MathHelper.Lerp(1.55f, .78f, MathHelper.Clamp(current / speed, 0, 1));
-        // Keep the turning radius inside the remaining approach. Otherwise a slow orbit can sustain itself forever.
-        // A leviathan banks past waypoints instead of parking on them.
-        target = Math.Max(Math.Min(12, speed), target);
+        float turnLoad = IsharmlaRules.Smooth((error - .25f) / 1.8f);
+        float target = Math.Max(Math.Min(14f, speed), speed * MathHelper.Lerp(1, .69f, turnLoad));
+        float braking = .65f + speed * .019f;
         float next = Approach(current, target, target > current ? .28f + speed * .012f : braking);
+        // Radius is bounded even at low speed. A turn is a swim-by, not a pivot around a waypoint.
+        float steering = Math.Min(Math.Min(turn, .052f), next / 320f);
         return angle.AngleTowards(goal, steering).ToRotationVector2() * next;
     }
 
@@ -42,26 +37,26 @@ internal static class IsharmlaMotion
         return result;
     }
 
-    internal static Vector2 Rush(Vector2 velocity, Vector2 direction, float peak, int age, int duration, float turn = .14f)
+    internal static Vector2 WindUp(Vector2 velocity, Vector2 heading, Vector2 locked)
     {
-        direction = direction.SafeNormalize(Vector2.UnitX);
-        bool light = duration < 30;
-        float launchTime = light ? 3 : 14, releaseTime = light ? 5 : 18;
-        float launch = IsharmlaRules.Smooth(age / launchTime);
-        float release = IsharmlaRules.Smooth((age - duration + releaseTime) / releaseTime);
-        float target = peak * MathHelper.Lerp(.38f, 1, launch) * MathHelper.Lerp(1, .60f, release);
         float current = velocity.Length();
-        float heading = current > .35f ? velocity.ToRotation() : direction.ToRotation();
-        float speed = Approach(current, target, peak * (light ? (target > current ? .20f : .10f) : (target > current ? .065f : .05f)));
-        return heading.AngleTowards(direction.ToRotation(), turn).ToRotationVector2() * speed;
+        float angle = (current > .35f ? velocity : heading).ToRotation();
+        float speed = Approach(current, 16, 1.05f);
+        return angle.AngleTowards(locked.ToRotation(), Math.Min(.052f, speed / 300f)).ToRotationVector2() * speed;
     }
 
-    internal static Vector2 LineUp(Vector2 velocity, Vector2 direction, float speed)
+    internal static Vector2 PowerPass(Vector2 velocity, Vector2 locked, int age, float peak)
     {
-        direction = direction.SafeNormalize(Vector2.UnitY);
+        float launch = IsharmlaRules.Smooth(age / 21f);
+        float release = IsharmlaRules.Smooth((age - 33) / 23f);
+        float angle = velocity.LengthSquared() > .12f ? velocity.ToRotation() : locked.ToRotation();
+        float goal = locked.ToRotation();
+        float error = Math.Abs(MathHelper.WrapAngle(goal - angle));
+        float speed = MathHelper.Lerp(16, peak, launch) * (1 - release * .26f);
+        speed = MathHelper.Lerp(speed, 17f, IsharmlaRules.Smooth((error - .045f) / .52f));
         float current = velocity.Length();
-        float heading = current > .35f ? velocity.ToRotation() : direction.ToRotation();
-        return heading.AngleTowards(direction.ToRotation(), .135f).ToRotationVector2() * Approach(current, speed, .95f);
+        float next = Approach(current, speed, speed > current ? 3.1f : 1.7f);
+        return angle.AngleTowards(goal, Math.Min(.044f, next / 340f)).ToRotationVector2() * next;
     }
 
     internal static Vector2 Brake(Vector2 velocity, float drag, float deceleration)

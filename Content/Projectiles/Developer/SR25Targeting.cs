@@ -162,7 +162,9 @@ public sealed class SR25LockSystem : ModSystem
     {
         MarkedTargets.Clear();
         Array.Clear(scanners);
-        foreach (Player p in Main.player) p?.GetModPlayer<SR25Player>().ResetWorld();
+        // Player slots can outlive their ModPlayer arrays during save-and-quit.
+        foreach (Player p in Main.player)
+            if (p != null && p.TryGetModPlayer<SR25Player>(out var state)) state.ResetWorld();
     }
 }
 

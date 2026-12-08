@@ -12,11 +12,12 @@ namespace ArknightsMod.Content.Projectiles.BossArsenal;
 public sealed class BossArsenalHoldout : ModProjectile
 {
     internal const int MesonWaitTicks = 24, MesonFireTicks = 30;
+    internal const int CinderChargeTicks = 60, CinderFireTicks = 48, CinderCycleTicks = 126;
     private Item bound;
     internal int Kind => (int)Projectile.ai[0];
     internal int Clock => (int)Projectile.ai[1];
-    internal int Cycle => Kind == 2 ? MesonWaitTicks + MesonFireTicks : 20;
-    private Projectile sustainedBeam;
+    internal int Cycle => Kind == 2 ? MesonWaitTicks + MesonFireTicks : CinderCycleTicks;
+    private ReaperSwarmVisualNode cinderCharge;
     public override string Texture => "Terraria/Images/MagicPixel";
     public override void SetDefaults() { Projectile.width = Projectile.height = 4; Projectile.timeLeft = 2; Projectile.netImportant = true; Projectile.tileCollide = false; }
     public override bool ShouldUpdatePosition() => false;
@@ -45,27 +46,23 @@ public sealed class BossArsenalHoldout : ModProjectile
         owner.itemTime = owner.itemAnimation = 2; owner.itemRotation = (axis * owner.direction).ToRotation();
         owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, axis.ToRotation() - MathHelper.PiOver2);
         int phase = Clock % Cycle;
-        bool missingBeam = sustainedBeam == null || !sustainedBeam.active || sustainedBeam.owner != Projectile.owner
-            || sustainedBeam.ModProjectile is not BossArsenalBeam activeBeam || activeBeam.Kind != 10
-            || (int)sustainedBeam.ai[1] != Projectile.identity + 1;
-        // Pay the quiet part of every meson cycle before firing, including a new
-        // holdout. Releasing/reclicking resets the wait instead of granting a free pulse.
-        if (local && (Kind == 2 ? phase == MesonWaitTicks : missingBeam))
+        if (Kind == 10 && !Main.dedServ && phase == 0)
+            cinderCharge = ReaperSwarmVisuals.Spawn("emitter.player.weapon.74.charge.core", () => Projectile.Center,
+                () => Projectile.velocity, active: () => Projectile.active && Clock % Cycle < CinderChargeTicks,
+                style: new PhoenixFxStyle { SuppressShake = true });
+
+        // Meson still pays its charge before every pulse. Cinder fires a detached pulse,
+        // so only the aiming/charging book follows the owner while its old beam finishes.
+        if (local && phase == (Kind == 2 ? MesonWaitTicks : CinderChargeTicks))
         {
+            if (Kind == 10) cinderCharge?.Stop();
             var beam = Projectile.NewProjectileDirect(Projectile.GetSource_FromThis(), Projectile.Center, axis,
-                ModContent.ProjectileType<BossArsenalBeam>(), Projectile.damage, Projectile.knockBack, Projectile.owner, Kind,
-                Kind == 10 ? Projectile.identity + 1 : 0);
+                ModContent.ProjectileType<BossArsenalBeam>(), Projectile.damage, Projectile.knockBack, Projectile.owner, Kind);
             beam.CritChance = Projectile.CritChance;
-            if (Kind == 10) sustainedBeam = beam;
         }
         Projectile.ai[1]++;
     }
-    public override void OnKill(int timeLeft)
-    {
-        if (sustainedBeam is { active: true } && sustainedBeam.owner == Projectile.owner
-            && sustainedBeam.ModProjectile is BossArsenalBeam { Kind: 10 }
-            && (int)sustainedBeam.ai[1] == Projectile.identity + 1) sustainedBeam.Kill();
-    }
+    public override void OnKill(int timeLeft) => cinderCharge?.Stop();
     public override bool PreDraw(ref Color lightColor)
     {
         Player owner = Main.player[Projectile.owner];
@@ -83,15 +80,12 @@ public sealed class BossArsenalBeam : ModProjectile
     private PhoenixBeamFx beam;
     private ReaperSwarmVisualNode muzzle;
     private int firstTarget = -1;
-    private Vector2 visualOrigin, visualAxis;
-    private ulong dustTick;
-    private int dustHits;
-    internal const float CinderLength = 1440;
+    private const float CinderPadding = 11f;
+    // ai[2] remains empty until the first successful hit, then ties the pulse to that NPC.
+    private int CinderHitTarget => (int)Projectile.ai[2] - 1;
     internal int Kind => (int)Projectile.ai[0];
     internal float Length { get; private set; }
     internal int DamageInterval => Kind == 10 ? 10 : 8;
-    internal Vector2 VisualPosition(Vector2 point) => visualOrigin + visualAxis * point.X + new Vector2(-visualAxis.Y, visualAxis.X) * point.Y;
-    internal Vector2 VisualDirection(Vector2 direction) => visualAxis * direction.X + new Vector2(-visualAxis.Y, visualAxis.X) * direction.Y;
     public override string Texture => "Terraria/Images/MagicPixel";
     public override void SetDefaults()
     {
@@ -100,7 +94,7 @@ public sealed class BossArsenalBeam : ModProjectile
         Projectile.usesLocalNPCImmunity = true; Projectile.netImportant = true;
     }
     public override void OnSpawn(Terraria.DataStructures.IEntitySource source)
-    { Projectile.timeLeft = Kind == 10 ? 48 : BossArsenalHoldout.MesonFireTicks; Projectile.localNPCHitCooldown = DamageInterval; }
+    { Projectile.timeLeft = Kind == 10 ? BossArsenalHoldout.CinderFireTicks : BossArsenalHoldout.MesonFireTicks; Projectile.localNPCHitCooldown = DamageInterval; }
     public override bool ShouldUpdatePosition() => false;
     public override void AI()
     {
@@ -116,37 +110,24 @@ public sealed class BossArsenalBeam : ModProjectile
             }
             Projectile.Center = owner.MountedCenter + Projectile.velocity * 32;
         }
-        if (Kind == 10)
-        {
-            Projectile source = null;
-            foreach (Projectile candidate in Main.ActiveProjectiles)
-                if (candidate.owner == Projectile.owner && candidate.identity + 1 == (int)Projectile.ai[1]
-                    && candidate.ModProjectile is BossArsenalHoldout { Kind: 10 }) { source = candidate; break; }
-            if (source == null || owner.HeldItem.ModItem is not CinderTestament || owner.noItems || owner.CCed || owner.silence)
-            { Projectile.Kill(); return; }
-            Projectile.velocity = source.velocity.SafeNormalize(Vector2.UnitX * owner.direction);
-            Projectile.Center = owner.MountedCenter + Projectile.velocity * 32;
-            Projectile.timeLeft = 2;
-            Projectile.damage = source.damage; Projectile.CritChance = source.CritChance;
-        }
+        // Cinder's center and direction remain the networked spawn values.
         Vector2 axis = Projectile.velocity.SafeNormalize(Vector2.UnitX);
-        visualOrigin = Projectile.Center; visualAxis = axis;
-        Length = Kind == 10 ? CinderLength : 0;
+        Length = 0;
         int range = Kind == 2 ? 1920 : 1440;
-        for (int distance = 8; Kind != 10 && distance <= range; distance += 8)
+        for (int distance = 8; distance <= range; distance += 8)
         {
             if (Collision.SolidCollision(Projectile.Center + axis * distance - new Vector2(2), 4, 4)) break;
             Length = distance;
         }
         firstTarget = -1;
-        if (Kind == 2) {
+        if (Kind is 2 or 10) {
             // Clip against the first enemy's near face, not its center or slot order.
             float nearest = Length;
             foreach (NPC npc in Main.ActiveNPCs) {
                 // Target dummies are immortal, so CanBeChasedBy deliberately rejects
                 // them even though ordinary player weapons must be able to hit them.
                 if (!npc.CanBeChasedBy(Projectile) && npc.type != Terraria.ID.NPCID.TargetDummy) continue;
-                if (ArsenalBeamGeometry.Entry(Projectile.Center, axis, npc.Hitbox, Length, 5, out float entry)
+                if (ArsenalBeamGeometry.Entry(Projectile.Center, axis, npc.Hitbox, Length, Kind == 10 ? CinderPadding : 5f, out float entry)
                     && (firstTarget < 0 || entry < nearest)) { nearest = entry; firstTarget = npc.whoAmI; }
             }
             if (firstTarget >= 0) Length = Math.Min(Length, nearest + 2);
@@ -156,12 +137,6 @@ public sealed class BossArsenalBeam : ModProjectile
         {
             var style = Kind == 2 ? PhoenixFx.Colored(new Color(255, 30, 45), new Color(255, 170, 170)) : PhoenixFx.Original();
             style.SuppressShake = true;
-            if (Kind == 10) {
-                // Keep emitted particles in beam coordinates as well as the
-                // damage line. Turning cannot leave a stationary visual beam.
-                style.ProjectPosition = VisualPosition;
-                style.ProjectDirection = VisualDirection;
-            }
             if (Kind == 2) {
                 style.MonochromeTexture = true;
                 // Keep impact graphics, move their sound to the start of every firing pulse.
@@ -169,55 +144,43 @@ public sealed class BossArsenalBeam : ModProjectile
                 var fireStyle = PhoenixFx.Original(); fireStyle.SoundVolume = .65f; fireStyle.SuppressShake = true;
                 PhoenixFx.Burst("soundemitter.player.34.hit", Projectile.Center, axis, fireStyle);
             }
-            else PhoenixFx.Burst("soundemitter.player.74.hit", Vector2.Zero, Vector2.UnitX, style);
+            else PhoenixFx.Burst("soundemitter.player.74.hit", Projectile.Center, axis, style);
             beam = new PhoenixBeamFx(Kind == 2 ? "projectile.player.34.1" : "projectile.player.74",
-                () => Kind == 10 ? Vector2.Zero : Projectile.Center,
-                () => Kind == 10 ? Vector2.UnitX * Length : Projectile.Center + Projectile.velocity * Length,
+                () => Projectile.Center, () => Projectile.Center + Projectile.velocity * Length,
                 () => Projectile.active, range, style);
             if (Kind == 2) muzzle = ReaperSwarmVisuals.Spawn("actor.player.weapon.34.muzzle", () => Projectile.Center,
                 () => Projectile.velocity, active: () => Projectile.active, style: style);
         }
         beam.Extend(); Lighting.AddLight(Projectile.Center, BossArsenalFx.Tint(Kind).ToVector3() * .7f);
     }
-    public override bool? CanHitNPC(NPC target) => Kind == 2 && target.whoAmI != firstTarget ? false : null;
+    public override bool? CanHitNPC(NPC target)
+    {
+        if ((Kind is 2 or 10) && target.whoAmI != firstTarget) return false;
+        if (Kind == 10 && CinderHitTarget >= 0 && CinderHitTarget != target.whoAmI) return false;
+        return null;
+    }
     public override bool? Colliding(Rectangle a, Rectangle b)
     {
-        if (Kind == 2) {
+        if (Kind is 2 or 10) {
             if (firstTarget < 0) return false;
             // Use the same slab test as target selection. A vanilla line's endpoint
             // test can reject a beam visually clipped to the expanded near face.
-            return ArsenalBeamGeometry.Entry(Projectile.Center, Projectile.velocity.SafeNormalize(Vector2.UnitX), b, Length, 5, out _);
+            return ArsenalBeamGeometry.Entry(Projectile.Center, Projectile.velocity.SafeNormalize(Vector2.UnitX), b, Length, Kind == 10 ? CinderPadding : 5f, out _);
         }
         float at = 0;
         return Collision.CheckAABBvLineCollision(b.TopLeft(), b.Size(), Projectile.Center,
-            Projectile.Center + Projectile.velocity.SafeNormalize(Vector2.UnitX) * Length, Kind == 10 ? 22 : 10, ref at);
+            Projectile.Center + Projectile.velocity.SafeNormalize(Vector2.UnitX) * Length, 10, ref at);
     }
     internal Vector2 HitPosition(Vector2 target) => Projectile.Center + Projectile.velocity.SafeNormalize(Vector2.UnitX)
         * Math.Clamp(Vector2.Dot(target - Projectile.Center, Projectile.velocity.SafeNormalize(Vector2.UnitX)), 0, Length);
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
-        Vector2 point = HitPosition(target.Center);
-        if (Kind == 10) {
-            if (dustTick != Main.GameUpdateCount) { dustTick = Main.GameUpdateCount; dustHits = 0; }
-            if (dustHits++ >= 4) return; // Visual budget only; all enemies still take damage.
+        if (Kind == 10 && CinderHitTarget < 0)
+        {
+            Projectile.ai[2] = target.whoAmI + 1;
+            Projectile.netUpdate = true;
         }
-        beam?.HitAlong(Vector2.Distance(Projectile.Center, point));
-        if (Kind == 10 && !Main.dedServ) CinderImpact(point, Projectile.velocity.SafeNormalize(Vector2.UnitX));
-    }
-    internal static void CinderImpact(Vector2 point, Vector2 axis)
-    {
-        // A bounded radial scatter plus a forward eruption; pure visual particles.
-        for (int i = 0; i < 10; i++) {
-            Vector2 direction = (MathHelper.TwoPi * i / 10 + Main.rand.NextFloat(-.14f, .14f)).ToRotationVector2();
-            Dust spark = Dust.NewDustPerfect(point, Terraria.ID.DustID.Torch,
-                direction * Main.rand.NextFloat(1.6f, 4.5f), 90, default, Main.rand.NextFloat(.9f, 1.5f));
-            spark.noGravity = true;
-        }
-        for (int i = 0; i < 5; i++) {
-            Vector2 velocity = axis.RotatedByRandom(.65f) * Main.rand.NextFloat(3.5f, 7.5f) - Vector2.UnitY * 1.2f;
-            Dust flame = Dust.NewDustPerfect(point, Terraria.ID.DustID.InfernoFork, velocity, 70, default, 1.2f);
-            flame.noGravity = true;
-        }
+        beam?.HitAlong(Vector2.Distance(Projectile.Center, HitPosition(target.Center)));
     }
     public override void OnKill(int timeLeft) { beam?.Stop(); muzzle?.Stop(); }
     public override bool PreDraw(ref Color lightColor) => false;

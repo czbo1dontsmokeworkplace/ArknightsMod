@@ -1,4 +1,4 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using System.Collections.Generic;
 using System.Linq;
 using Terraria;
@@ -13,24 +13,13 @@ namespace ArknightsMod.Players
 		internal List<int> PickupOriginiumIngotEffectCount = []; // 源石锭拾取效果剩余时间计数列表
 		internal const int MaxPickupOriginiumIngotEffectCount = 5; // 最大同时显示源石锭拾取效果数
 
-		// AddStartingItems is a method you can use to add items to the player's starting inventory.
-		// It is also called when the player dies a mediumcore death
-		// Return an enumerable with the items you want to add to the inventory.
-		// This method adds an ExampleItem and 256 gold ore to the player's inventory.
-		//
-		// If you know what 'yield return' is, you can also use that here, if you prefer so.
+		// Like Calamity's starter bag, the terminal is given on character
+		// creation only; a mediumcore respawn must not create another copy.
 		public override IEnumerable<Item> AddStartingItems(bool mediumCoreDeath) {
-			return mediumCoreDeath
-				?
-				[
-					new Item(ModContent.ItemType<Content.Items.Consumables.StartBag>()),
-					new Item(ModContent.ItemType<Content.Items.Placeable.Furniture.AnniversaryWheel>())
-				]
-				:
-				[
-					new Item(ModContent.ItemType<Content.Items.Consumables.StartBag>()),
-					new Item(ModContent.ItemType<Content.Items.Placeable.Furniture.AnniversaryWheel>())
-				];
+			yield return new Item(ModContent.ItemType<Content.Items.Consumables.StartBag>());
+			yield return new Item(ModContent.ItemType<Content.Items.Placeable.Furniture.AnniversaryWheel>());
+			if (!mediumCoreDeath)
+				yield return new Item(ModContent.ItemType<Content.OperatorSupport.OperatorDispatcher>());
 		}
 
 		public override void ResetEffects() {

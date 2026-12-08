@@ -33,6 +33,12 @@ public sealed class IncomingHealingSystem : ModSystem
     }
     private static void Heal(On_Player.orig_Heal orig, Player player, int amount)
     {
+        if (amount > 0 && global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.IsSurrogate(player))
+        {
+            if (global::ArknightsMod.Content.OperatorSupport.OperatorMedicalSupport.TryGetFieldOwner(player, out Player owner))
+                global::ArknightsMod.Content.OperatorSupport.OperatorMedicalSupport.HealFieldOwner(owner, amount);
+            return;
+        }
         int finalAmount = player.GetModPlayer<IncomingHealingPlayer>().Modify(amount);
         if (amount > 0 && finalAmount == 0) return;
         orig(player, finalAmount);

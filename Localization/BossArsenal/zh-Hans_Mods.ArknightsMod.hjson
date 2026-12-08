@@ -29,11 +29,7 @@ Items: {
 
 	WinterScar: {
 		DisplayName: 冬痕
-		Tooltip:
-			'''
-			挥剑释放逐渐加速的寒霜光波
-			最多贯穿4名敌人，命中后逐渐淡出
-			'''
+		Tooltip: 命中时释放持续的液氮区域
 	}
 
 	YetiSnowGrenade: {
@@ -76,7 +72,7 @@ Items: {
 
 	CinderTestament: {
 		DisplayName: 炼狱余烬录
-		Tooltip: 按住左键持续发射固定长度的炼狱激光，跟随鼠标瞄准并无限贯穿，命中时喷发余烬
+		Tooltip: 按住左键蓄力，释放后光束固定在原地，只能命中最先挡住光束的敌人
 	}
 
 	BasaltBrood: {
@@ -209,6 +205,7 @@ Projectiles: {
 	BossArsenalMinion.DisplayName: 战利品仆从
 	HarbingerSickle.DisplayName: 邪兆镰刃
 	WinterScarBeam.DisplayName: 冬痕剑芒
+	WinterScarNitrogenZone.DisplayName: 液氮区域
 	BasaltSpark.DisplayName: 熔壳火星
 	BlackIceGroundFire.DisplayName: 黑冰地火
 	YetiCrownBeam.DisplayName: 雪祀光束
@@ -222,6 +219,7 @@ Projectiles: {
 	HarbingerOpticalBlast.DisplayName: 邪兆爆破
 	BasaltRollingMeteor.DisplayName: 熔岩滚石
 	BasaltImpactFlash.DisplayName: 熔岩爆裂
+	// FieldOperator.DisplayName: Field Operator
 }
 
 Buffs: {

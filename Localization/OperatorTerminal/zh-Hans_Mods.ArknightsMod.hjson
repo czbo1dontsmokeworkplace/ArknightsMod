@@ -1,0 +1,41 @@
+Items: {
+	OperatorDispatcher: {
+		DisplayName: 罗德岛战术终端
+		Tooltip:
+			'''
+			可装备，允许玩家派出已拥有的干员
+			使用终端或右键点击它，可打开编队列表
+			派出干员将会获得玩家召唤伤害增幅的一半
+			同一干员仅可编入1人
+			'''
+	}
+}
+
+OperatorTerminal: {
+	AttackModeApplyAll: 点击后统一设置全队。
+	CommandAttack: 指令攻击
+	DirectAttack: 直接攻击
+	CommandAttackHover: 跟随玩家，仅在玩家开始攻击时开火。
+	DirectAttackHover: 跟随玩家，发现目标即可攻击。
+	SoloCombat: 干员实战支援仅限单人模式。联机仍可招募和调整编队。
+	Title: 罗德岛战术终端
+	DeckCount: 可出战 {0} / {1}　|　已装武器 {2}
+	Empty: 空槽位
+	LockedShort: 未解锁
+	EjectHover: 将全部武器收回背包
+	Unmatched: 武器未匹配
+	Eject: 收回全部
+	Lock3: 困难模式
+	Lock4: 击败世纪之花
+	Lock5: 击败石巨人
+	Lock6: 击败月球领主
+	SlotLocked: 此槽需要：{0}。可以先取回已有武器。
+	Controls: 左键存取 / 右键收回
+	ControlsMore: Shift + 右键收回全部 ｜ 背包内 Shift＋左键或右键快捷装填
+	TerminalFull: 终端没有空余的已解锁槽位。
+	OnlyOperatorWeapons: 此处只接收单件可出战干员的对应武器。
+	SocketLocked: 本世界尚未解锁这个武器槽。
+	OperatorLocked: 本世界尚未达到该干员的解锁进度。
+	Duplicate: 同名干员或其异格已编入终端。
+	PackFull: 背包已满，剩余武器仍保存在终端里。
+}

@@ -16,7 +16,17 @@ public sealed partial class IsharmlaVisuals
         material.CurrentTechnique = material.Techniques[pass == 0 ? "ParticleBody" : pass == 1 ? "ParticleCrest" : "ParticleGlow"];
         return material;
     }
-    public static void DrawField(Vector2 center, Vector2 size, float rotation, Color color, string technique, float strength = 1)
+    private static BlendState beamAdditive;
+    internal static void LuminousBeam(Vector2 start, Vector2 axis, float length, float width, float opacity,
+        string technique = "OceanLaser", float strength = 1f)
+    {
+        if (opacity <= .005f || length < 1f) return;
+        DrawField(start + axis * length * .5f, new Vector2(length, width), axis.ToRotation(),
+            Color.White * Math.Clamp(opacity, 0f, 1f), technique, strength, lightOnly: true);
+    }
+
+    public static void DrawField(Vector2 center, Vector2 size, float rotation, Color color, string technique, float strength = 1,
+        bool lightOnly = false)
     {
         EnsureEffect(); if (material == null || color.A == 0) return;
         var batch = Main.spriteBatch;
@@ -25,7 +35,12 @@ public sealed partial class IsharmlaVisuals
         material.Parameters["uTime"].SetValue(Clock); material.Parameters["uStrength"].SetValue(strength);
         material.Parameters["uSize"].SetValue(size); material.Parameters["uDetail"].SetValue(Art("ParticleAtlasV2"));
         material.Parameters["uImage"].SetValue(pixel); material.CurrentTechnique = material.Techniques[technique];
-        batch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp,
+        // The effect already outputs premultiplied light. One/one keeps just the
+        // emissive contribution, so an alpha-painted dark core cannot obscure the sea.
+        if (lightOnly && beamAdditive == null)
+            beamAdditive = new BlendState { ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One,
+                AlphaSourceBlend = Blend.Zero, AlphaDestinationBlend = Blend.One };
+        batch.Begin(SpriteSortMode.Immediate, lightOnly ? beamAdditive : BlendState.AlphaBlend, SamplerState.LinearClamp,
             DepthStencilState.None, RasterizerState.CullNone, material, Main.GameViewMatrix.TransformationMatrix);
         batch.Draw(pixel, center - Main.screenPosition, null, color, rotation, pixel.Size() * .5f, size / pixel.Size(), SpriteEffects.None, 0);
         Restore(batch);
@@ -93,9 +108,12 @@ public sealed partial class IsharmlaVisuals
         Orb(center, size * 1.1f, Cyan * (.3f * opacity));
         DrawField(center, size, rotation + (kind == TideShot.Rain ? -MathHelper.PiOver2 : 0), Color.White * opacity, "Lens");
     }
+    internal static bool UseHazardParticleAtlas(TideShot kind) => kind != TideShot.Lattice;
     public static void HazardParticles(IsharmlaHazard h)
     {
-        if (Main.dedServ) return;
+        // The net should read as light plus dark separation rails only. Do not
+        // spawn atlas foam, cloudy mist or the oversized three-swirl ripple.
+        if (Main.dedServ || !UseHazardParticleAtlas(h.Kind)) return;
         Vector2 axis = h.Direction.SafeNormalize(Vector2.UnitY), normal = axis.RotatedBy(MathHelper.PiOver2);
         bool ray = h.Kind is TideShot.Column or TideShot.Breath or TideShot.Gate or TideShot.Lattice;
         if (h.Age < h.Delay && ray)
@@ -168,9 +186,7 @@ public sealed partial class IsharmlaVisuals
         for (int side = -1; side <= 1; side += 2)
         {
             Vector2 position = center + normal * side * size;
-            TidalParticles.Emit(TideParticle.Wake, position, -axis * 1.4f, new Vector2(24, 5), bright ? Gold : Cyan, 34, axis.ToRotation());
-            TidalParticles.Emit(TideParticle.Bubble, position + Main.rand.NextVector2Circular(8, 8), -axis * .7f - Vector2.UnitY * .4f,
-                new Vector2(Main.rand.NextFloat(3, 6)), Cyan, 55);
+            IsharmlaWaterDebris.Wake(position, velocity, bright);
         }
     }
 }

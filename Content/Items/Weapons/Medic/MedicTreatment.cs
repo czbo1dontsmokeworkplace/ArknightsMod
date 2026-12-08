@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ArknightsMod.Content.Items.Armor.Defender.Saria;
 using ArknightsMod.Content.Items.Armor.Defender.Spot;
 using ArknightsMod.Content.Projectiles.Medic.Arts;
+using ArknightsMod.Content.OperatorSupport;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -25,6 +26,20 @@ internal static class MedicTreatment
     {
         foreach (int type in player.buffType) if (Cleanseable.Contains(type)) return true;
         return false;
+    }
+
+    internal static bool TryTreatTown(Player healer, NPC patient, int profileId, float power)
+    {
+        var profile = MedicCatalog.Get(profileId);
+        int requested = Math.Clamp((int)MathF.Round(profile.Healing * power), 1, 400);
+        if (OperatorMedicalSupport.HealTown(healer, patient, SpotHealingHelper.ModifyOutgoingHeal(healer, requested)) <= 0)
+            return false;
+        if (!Main.dedServ)
+        {
+            MedicArtsAudio.Play(patient.Center, profileId, MedicSoundCue.Treatment);
+            MedicArtsVfx.Treatment(patient.Center, profileId, 0);
+        }
+        return true;
     }
 
     internal static bool TryTreat(Player healer, Player patient, int profileId, float power, int interval)

@@ -14,10 +14,26 @@ public sealed class VanguardSpearSpark : ModProjectile
     public static void Release(Projectile source, Vector2 point, VanguardSpearKind kind, bool heavy)
     {
         if (source.owner != Main.myPlayer) return;
-        // Replace the entire spark spray with one native grenade already in
-        // its explosion phase. Retain the spray's combined base damage budget.
+        // Retain the original spark spray's combined base damage budget.
         int count = heavy ? 6 + (int)kind : Main.rand.Next(1, 4);
         int damage = Math.Max(1, (int)(source.damage * (heavy ? .1f : .18f))) * count;
+        if (kind == VanguardSpearKind.Grani)
+        {
+            // Vanilla grenades can damage their owner. A target-centered enemy impact
+            // keeps the bonus splash without hitting the charging player at point blank.
+            VanguardSpearImpact.Spawn(source, point, kind, damage, 64f);
+            return;
+        }
+        if (kind == VanguardSpearKind.Bagpipe)
+        {
+            // Bagpipe rework: no vanilla grenade. Same damage budget, delivered by her own small gun-burst.
+            Vector2 direction = source.velocity.SafeNormalize(Vector2.UnitX * Main.player[source.owner].direction);
+            Projectile burst = Projectile.NewProjectileDirect(source.GetSource_FromThis(), point, direction,
+                ModContent.ProjectileType<Bagpipe.BagpipeGunBurst>(), damage, source.knockBack * .15f, source.owner,
+                heavy ? 1f : 0f);
+            burst.CritChance = source.CritChance;
+            return;
+        }
         Projectile grenade = Projectile.NewProjectileDirect(source.GetSource_FromThis(), point, Vector2.Zero,
             ProjectileID.Grenade, damage, source.knockBack * .15f, source.owner);
         grenade.DamageType = DamageClass.Melee; grenade.CritChance = source.CritChance;

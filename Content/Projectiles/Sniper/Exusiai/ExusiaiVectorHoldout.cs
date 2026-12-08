@@ -30,6 +30,7 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
     private Item boundItem;
     private int seenSerial, remoteReload, remoteRounds = 40;
     private float flash, recoil;
+    internal bool ReleasingShot => recoil > .12f || flash > .04f;
     private bool wasReloading;
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Sniper/Exusiai/ExusiaiVector";
     private Vector2 Aim => Projectile.velocity.SafeNormalize(Vector2.UnitX);
@@ -64,7 +65,7 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
             if ((int)Projectile.ai[2] != mode) { Projectile.ai[2] = mode; Projectile.netUpdate = true; }
             if (Main.mouseLeft && ChargedOperatorWeapon.WorldInputAllowed(owner)
                 && !ArknightsKeybinds.SkillActivatePressed(owner) && gun.Magazine.CanFire
-                && gun.PickRound(owner, mode, out int damage, out float knockback, out int ammo))
+                && gun.PickRound(owner, mode, out int type, out float speed, out int damage, out float knockback, out int ammo))
             {
                 Vector2 axis = Aim, normal = axis.RotatedBy(MathHelper.PiOver2);
                 // Main stays on the aim axis; secondaries diverge slightly like SHPC's beam chains.
@@ -76,7 +77,8 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
                         desired - owner.MountedCenter, 6, 6, true, true);
                     float angle = VectorBalance.LaneAngle(mode, i, i == 0 ? 0 : Main.rand.NextFloat(-1, 1));
                     Projectile shot = Projectile.NewProjectileDirect(owner.GetSource_ItemUse_WithPotentialAmmo(owner.HeldItem, ammo),
-                        spawn, axis.RotatedBy(angle) * ExusiaiVector_Bullet.MuzzleStep, ModContent.ProjectileType<ExusiaiVector_Bullet>(), damage, knockback, owner.whoAmI, mode);
+                        spawn, axis.RotatedBy(angle) * speed, type, damage, knockback, owner.whoAmI,
+                        type == ModContent.ProjectileType<ExusiaiVector_Bullet>() ? mode : 0);
                     shot.CritChance = owner.GetWeaponCrit(owner.HeldItem);
                     shot.ArmorPenetration = owner.GetWeaponArmorPenetration(owner.HeldItem);
                 }

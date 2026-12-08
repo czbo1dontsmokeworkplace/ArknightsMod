@@ -3,6 +3,7 @@ using ArknightsMod.Content;
 using ArknightsMod.Content.Items.Weapons.Guard.Reaper;
 using ArknightsMod.Systems.Gameplay.Skill;
 using Microsoft.Xna.Framework;
+using ArknightsMod.Content.OperatorSupport;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -74,11 +75,12 @@ public sealed class ReaperPlayer : ModPlayer, IActiveSkillTimeReset
                 shared.OffensiveRecovery();
         }
 
-        if (healCooldown > 0 || Player.statLife >= Player.statLifeMax2 || Player.moonLeech)
+        Player patient = OperatorMedicalSupport.SelfRecipient(Player);
+        if (healCooldown > 0 || patient.statLife >= patient.statLifeMax2 || patient.moonLeech)
             return;
 
         int heal = Math.Clamp((int)(damage * .025f), 1, IsHumus ? 2 : 3) * healMultiplier;
-        Player.Heal(Math.Min(Player.statLifeMax2 - Player.statLife, heal));
+        Player.Heal(Math.Min(patient.statLifeMax2 - patient.statLife, heal));
         healCooldown = 12;
     }
 

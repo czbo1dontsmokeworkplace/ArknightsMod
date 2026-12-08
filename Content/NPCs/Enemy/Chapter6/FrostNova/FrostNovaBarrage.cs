@@ -175,8 +175,13 @@ public sealed class FrostNovaBarrage : ModProjectile
                 Projectile.NewProjectile(Projectile.GetSource_FromAI(),Projectile.Center,
                     (axis+i*.14f).ToRotationVector2()*7.2f,Type,Projectile.damage,0,Main.myPlayer,Projectile.ai[0],0,18);
         }
-        FrostNovaVisuals.Cast(Projectile.Center, 0, 1.2f);
-        if (phaseTwo) FrostNovaIceBurstSystem.Emit(Projectile.Center, 1.1f);
+        if (phaseTwo)
+        {
+            FrostNovaVisuals.CastWithoutAmbientMist(Projectile.Center, 0, .85f);
+            FrostNovaVisuals.Shatter(Projectile.Center, Projectile.velocity, 9);
+            FrostNovaEleumVfx.Begin(Projectile.Center, Projectile.velocity, EleumCue.BurstShard);
+        }
+        else FrostNovaVisuals.Cast(Projectile.Center, 0, 1.2f);
         if (!Main.dedServ) SoundEngine.PlaySound(SoundID.Item27 with { Volume = .48f, Pitch = -.15f }, Projectile.Center);
         Projectile.GetGlobalProjectile<FrostNovaOwnedProjectile>().Retire(Projectile);
     }

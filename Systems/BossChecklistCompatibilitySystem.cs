@@ -29,7 +29,7 @@ namespace ArknightsMod.Systems
 				progression: 6.9f,
 				downed: () => DownedBossSystem.DownedFaustAndMephisto,
 				npcIDs: new List<int> { ModContent.NPCType<Content.NPCs.Enemy.FaustAndMephisto.Mephisto>(), ModContent.NPCType<Content.NPCs.Enemy.FaustAndMephisto.Faust>() },
-				spawnItems: new List<int>()
+				spawnItems: new List<int> { ModContent.ItemType<Content.Items.Weapons.FaustAndMephisto.ReunionSignal>() }
 			);
 
 			TryLogBoss(bossChecklist,

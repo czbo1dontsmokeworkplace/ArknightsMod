@@ -1,0 +1,41 @@
+Items: {
+	OperatorDispatcher: {
+		DisplayName: Rhodes Island Tactical Terminal
+		Tooltip:
+			'''
+			Equip to deploy operators you have recruited
+			Use the terminal or right-click it to open the squad list
+			Deployed operators gain half of your summon damage bonus
+			Each operator can be assigned only once
+			'''
+	}
+}
+
+OperatorTerminal: {
+	AttackModeApplyAll: Click to apply to the entire squad.
+	CommandAttack: Command fire
+	DirectAttack: Fire at will
+	CommandAttackHover: Operators follow you and fire only once you start attacking.
+	DirectAttackHover: Operators follow you and engage targets on sight.
+	SoloCombat: Native operator combat is singleplayer only. Recruitment and squad editing stay available.
+	Title: RHODES ISLAND TACTICAL TERMINAL
+	DeckCount: Available {0} / {1}   |   Weapons slotted {2}
+	Empty: Vacant
+	LockedShort: Locked
+	EjectHover: Return all weapons to your inventory
+	Unmatched: Unrecognized weapon
+	Eject: Return all
+	Lock3: Hardmode
+	Lock4: Defeat Plantera
+	Lock5: Defeat Golem
+	Lock6: Defeat Moon Lord
+	SlotLocked: Unlock: {0}. Stored weapons may still be removed.
+	Controls: Left: equip or lift  /  Right: return
+	ControlsMore: Shift + right: return all ｜ Inventory: Shift + left / right to quick load
+	TerminalFull: No empty, unlocked terminal slots.
+	OnlyOperatorWeapons: Insert one signature weapon of a supported operator.
+	SocketLocked: This weapon slot is not unlocked in the current world.
+	OperatorLocked: This operator is not available at the current world stage.
+	Duplicate: This operator or their alternate already has a slot.
+	PackFull: Your inventory is full. Remaining weapons stayed in the terminal.
+}

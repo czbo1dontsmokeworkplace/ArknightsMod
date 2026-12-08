@@ -415,6 +415,9 @@ LinGlassShard.DisplayName: Glass Shard
 ScattergunHoldout.DisplayName: Scattergun
 ScatterPellet.DisplayName: Scatter Shot
 ChalterWaterField.DisplayName: Holiday Water Field
+ChalterSlimePool.DisplayName: Azure Night Slime
+SilverAshEagle.DisplayName: Snow Eagle
+BagpipeGunBurst.DisplayName: Siege Spear Shot
 CrownslayerDespawnGas.DisplayName: Crownslayer Despawn Gas
 CannotPortal.DisplayName: Cannot Portal
 ArtsMasterBeam.DisplayName: Arts Master Beam

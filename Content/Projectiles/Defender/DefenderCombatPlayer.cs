@@ -2,6 +2,7 @@ using System;
 using ArknightsMod.Players;
 using ArknightsMod.Content.Items.Weapons.Defender;
 using Microsoft.Xna.Framework;
+using ArknightsMod.Content.OperatorSupport;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
@@ -14,6 +15,7 @@ public sealed class DefenderCombatPlayer : ModPlayer
     private int healingCooldown, retaliationCooldown, activeItem, activeSkill = -1, age;
     private int barrier, pendingAbsorb, ammunition, shieldCharges;
     private bool consumed, initialized;
+    private int fieldRegenUnits;
     internal int DefenseStacks { get; set; }
     internal int ResonanceStacks { get; set; }
     internal int RemoteSkill = -1, RemoteTime, RemoteItem;
@@ -73,8 +75,15 @@ public sealed class DefenderCombatPlayer : ModPlayer
     internal void HealSelf(float fraction, int cooldown)
     {
         if (Player.whoAmI != Main.myPlayer || healingCooldown > 0) return;
-        int amount = Math.Min(Player.statLifeMax2 - Player.statLife, (int)(Player.statLifeMax2 * fraction));
+        bool field = OperatorMedicalSupport.TryGetFieldOwner(Player, out Player owner);
+        Player patient = field ? owner : Player;
+        int amount = Math.Min(patient.statLifeMax2 - patient.statLife, (int)(patient.statLifeMax2 * fraction));
         if (amount <= 0) return;
+        if (field)
+        {
+            if (OperatorMedicalSupport.HealFieldOwner(owner, amount) > 0) healingCooldown = cooldown;
+            return;
+        }
         Player.Heal(amount); healingCooldown = cooldown;
         if (Main.netMode == NetmodeID.MultiplayerClient)
             NetMessage.SendData(MessageID.PlayerLifeMana, -1, -1, null, Player.whoAmI);
@@ -107,10 +116,19 @@ public sealed class DefenderCombatPlayer : ModPlayer
             Clear(); return;
         }
         age++;
+        if (OperatorMedicalSupport.TryGetFieldOwner(Player, out Player recipient))
+            OperatorMedicalSupport.TickFieldRegeneration(Player,
+                (int)(recipient.statLifeMax2 * DefenderSkillRules.Stats(Player).Regen * 2f), ref fieldRegenUnits);
         // The armed single-hit skills expire only when an attack is actually made; no permanent stat carryover.
         if (Name == "HeavyrainBlade")
         {
-            if (age % 60 == 1 && activeSkill == 0 && EmergencyTarget(Player) == Player) HealSelf(.04f, 0);
+            if (age % 60 == 1 && activeSkill == 0)
+            {
+                bool field = OperatorMedicalSupport.TryGetFieldOwner(Player, out Player owner);
+                bool emergency = field ? owner.statLife < owner.statLifeMax2 / 2f && owner.DistanceSQ(Player.Center) <= 480f * 480f
+                    : EmergencyTarget(Player) == Player;
+                if (emergency) HealSelf(.04f, 0);
+            }
         }
         if (Name == "ShalemBlade" && activeSkill == 1 && age % 60 == 0)
         {
@@ -122,7 +140,7 @@ public sealed class DefenderCombatPlayer : ModPlayer
     private void Clear()
     {
         initialized = false; barrier = ammunition = shieldCharges = DefenseStacks = ResonanceStacks = 0;
-        activeItem = 0; activeSkill = -1; age = 0;
+        activeItem = 0; activeSkill = -1; age = fieldRegenUnits = 0;
     }
     public override void UpdateDead() { Clear(); RemoteSkill = -1; RemoteTime = 0; }
     public override void UpdateEquips()

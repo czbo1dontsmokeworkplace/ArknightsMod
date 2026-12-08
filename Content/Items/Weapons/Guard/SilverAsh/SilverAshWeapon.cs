@@ -106,6 +106,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 
 							modPlayer.DelStockCount();
 							player.GetModPlayer<yinhui2player>().yinhui2 = true;
+							SilverAshVfx.IceArmor(player, true);
 							Item.UseSound = SkillActive3;
 							SoundEngine.PlaySound(Item.UseSound.Value, player.Center);
 						}
@@ -113,6 +114,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 							modPlayer.SkillActive = false;
 							modPlayer.StockCount = 0;
 							player.GetModPlayer<yinhui2player>().yinhui2 = false;
+							SilverAshVfx.IceArmor(player, false);
 							Item.UseSound = SkillActive1;
 							SoundEngine.PlaySound(Item.UseSound.Value, player.Center);
 
@@ -122,6 +124,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 							modPlayer.SkillTimer = 0;
 							player.GetModPlayer<yinhui3player>().yinhui3 = true;
 							modPlayer.DelStockCount();
+							SilverAshVfx.TruesilverStart(player);
 
 							Item.UseSound = SkillActive1;
 							SoundEngine.PlaySound(Item.UseSound.Value, player.Center);
@@ -168,6 +171,11 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 		}
 		public override void HoldItem(Player player) {
 			var modPlayer = player.GetModPlayer<WeaponPlayer>();
+			if (Main.myPlayer == player.whoAmI && player.ownedProjectileCounts[ModContent.ProjectileType<SilverAshEagle>()] <= 0) {
+				// Snow eagle companion (visual only).
+				Projectile.NewProjectile(player.GetSource_ItemUse(Item), player.MountedCenter + new Vector2(0, -84), Vector2.Zero,
+					ModContent.ProjectileType<SilverAshEagle>(), 0, 0, player.whoAmI);
+			}
 			if (Main.myPlayer == player.whoAmI) {
 				if (modPlayer.Skill == 1 && modPlayer.SkillActive && Item.type == ModContent.ItemType<SilverAshWeapon>()) {
 					player.GetModPlayer<yinhui2player>().yinhui2 = true;

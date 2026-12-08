@@ -3,10 +3,14 @@ Items: {
 		DisplayName: SR25
 		Tooltip:
 			'''
-			Left click: fire at 300 RPM; convert Musket Balls, Silver Bullets and Tungsten Bullets
-			Hold right click to scope at double damage taken; equip for automatic 360-degree nearest-target radar
-			Marked enemies take 20% more damage and attract all players' moving non-summon projectiles
+			Left click for precise shots; hold right click to zoom in and scope
+			Converts basic bullets into high-speed needles
+			Scans and marks enemies while scoped
+			Marked enemies take more damage and attract projectiles
+			Equippable
 			'''
+		EquippedStatus: Currently equipped
+		EquippedScan: Automatically scans and marks nearby enemies
 		Signature: Hold your breath. The world narrows to you.
 		DeveloperNote: Developer Item
 	}
@@ -15,4 +19,5 @@ Items: {
 Projectiles: {
 	SR25Holdout.DisplayName: SR25
 	SR25Round.DisplayName: SR25 Special Round
+	SR25AscendantNeedle.DisplayName: Ascendant Spirit Needle
 }

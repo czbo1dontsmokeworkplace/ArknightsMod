@@ -43,6 +43,11 @@ public sealed class ScattergunHoldout : ModProjectile
                 with { Volume = tier == 1 ? .85f : .55f, Pitch = tier == 0 ? .25f : tier == 1 ? -.1f : 0f,
                     MaxInstances = 6 }, Projectile.Center);
             if (tier == 1) ScatterVisuals.ExecutorMuzzle(Projectile.Center + aim * 30, aim);
+            else if (tier == 2)
+            {
+                ScatterVisuals.Spray(Projectile.Center + aim * 30, aim, tier, 35, 9);
+                ChalterVfx.Muzzle(Projectile.Center + aim * 30, aim, player.GetModPlayer<ScattergunPlayer>().Mode);
+            }
             else ScatterVisuals.Spray(Projectile.Center + aim * 30, aim, tier, tier == 2 ? 35 : 22, 9);
         }
         if (++age >= Projectile.ai[1]) Projectile.Kill();
@@ -57,6 +62,16 @@ public sealed class ScattergunHoldout : ModProjectile
         var texture = TextureAssets.Item[player.HeldItem.type].Value;
         float itemScale = 56f / Math.Max(texture.Width, texture.Height);
         bool left = aim.X < 0;
+        if (tier == 2 && player.GetModPlayer<ScattergunPlayer>().Mode == 3)
+        {
+            // Holiday Storm: the gun glows violet, as in the original S3.
+            Color glow = new(170, 120, 255, 0);
+            float pulse = .55f + .25f * MathF.Sin(Main.GlobalTimeWrappedHourly * 8f);
+            for (int i = 0; i < 4; i++)
+                PhalanxVisuals.Sprite(texture, center - aim * kick + (MathHelper.PiOver2 * i).ToRotationVector2() * 2f,
+                    texture.Size() * itemScale, glow * pulse, aim.ToRotation() + (left ? MathHelper.Pi : 0),
+                    left ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
+        }
         PhalanxVisuals.Sprite(texture, center - aim * kick, texture.Size() * itemScale, lightColor,
             aim.ToRotation() + (left ? MathHelper.Pi : 0), left ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
         float flash = Math.Max(0, 1 - age / 7f);

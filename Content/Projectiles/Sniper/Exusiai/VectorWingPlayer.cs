@@ -55,9 +55,12 @@ public sealed class VectorWingLayer : PlayerDrawLayer
         Player player = drawInfo.drawPlayer;
         if (drawInfo.shadow != 0 || player.dead || player.invis) return;
         VectorWingPose pose = player.GetModPlayer<VectorWingPlayer>().Pose;
-        // Respect alternate draw positions (e.g. player previews) and the mount's graphic offset.
-        Vector2 center = player.MountedCenter + drawInfo.Position - player.position
-            + Vector2.UnitY * player.gfxOffY - Main.screenPosition;
+        // Terraria has already applied gfxOffY and the mount's horizontal draw offset to
+        // drawInfo.Position. Applying gfxOffY again doubles its step/landing correction.
+        // Snap this shared anchor once, like the torso, while leaving feather motion subpixel.
+        Vector2 center = drawInfo.Center - Main.screenPosition;
+        center = new Vector2((int)center.X, (int)center.Y);
+
         VectorArt.CollectWings(drawInfo.DrawDataCache, center, player.direction, pose);
     }
 }

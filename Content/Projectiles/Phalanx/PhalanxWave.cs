@@ -16,7 +16,8 @@ public sealed class PhalanxWave : ModProjectile
     private bool Charged => Projectile.ai[2] == 1;
     private bool Powerful => Broken || Charged;
     private bool Broken => Projectile.ai[1] == 10;
-    private float MaxRadius => (180 + Tier * 36) * (Tier == 1 ? 1.3f : Tier == 2 ? 1.7f : 1f) * (Broken ? 1.4f : Projectile.ai[1] == 1 && Tier == 0 ? 1.45f : 1);
+    internal static float BaseRadius(int tier) => (180 + tier * 36) * (tier == 1 ? 1.3f : tier == 2 ? 1.7f : 1f);
+    private float MaxRadius => BaseRadius(Tier) * (Broken ? 1.4f : Projectile.ai[1] == 1 && Tier == 0 ? 1.45f : 1);
     private float Progress => 1 - Projectile.timeLeft / 24f;
     private float Radius => MaxRadius * MathF.Sqrt(Math.Max(0, Progress));
     public override void SetDefaults()

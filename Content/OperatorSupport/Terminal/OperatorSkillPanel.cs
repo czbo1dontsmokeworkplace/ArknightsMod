@@ -1,0 +1,531 @@
+using System;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using ReLogic.Content;
+using Terraria;
+using Terraria.Audio;
+using Terraria.GameContent;
+using Terraria.GameInput;
+using Terraria.ID;
+using Terraria.Localization;
+using Terraria.ModLoader;
+
+namespace ArknightsMod.Content.OperatorSupport;
+
+/// <summary>One preference editor shared by the active squad rail and the physical terminal.</summary>
+public sealed class OperatorSkillPanel : ModSystem
+{
+    private const string Art = "ArknightsMod/Common/UI/BattleRecord/Images/";
+    private static Asset<Texture2D> panelArt, slotArt, buttonArt, closeArt;
+    private static int selected;
+    private static bool fromTerminal, hudInventory;
+    private static ulong rejectedAmmoUntil;
+    private static ulong openedAt;
+    private static ulong lastSquadTick = ulong.MaxValue;
+    private static readonly int[] cachedSquad = new int[OperatorDispatcher.SlotCount];
+    private static int cachedCount;
+    private static readonly Color White = new(247, 246, 242);
+    private static readonly Color LightBlue = new(163, 220, 255);
+
+    internal static string Text(string key, params object[] args) =>
+        Language.GetTextValue("Mods.ArknightsMod.OperatorSkillPanel." + key, args);
+
+    public override void Load()
+    {
+        if (Main.dedServ) return;
+        panelArt = ModContent.Request<Texture2D>(Art + "Panel");
+        slotArt = ModContent.Request<Texture2D>(Art + "WeaponSlot");
+        buttonArt = ModContent.Request<Texture2D>(Art + "UpgradeButton");
+        closeArt = ModContent.Request<Texture2D>(Art + "CloseButton");
+    }
+
+    public override void Unload()
+    {
+        Close();
+        panelArt = slotArt = buttonArt = closeArt = null;
+    }
+
+    public override void OnWorldUnload() { lastSquadTick = ulong.MaxValue; Close(); }
+
+    internal static bool Open(int operatorId, bool viaTerminal)
+    {
+        if (!CanShow() || !CanConfigure(operatorId)) return false;
+        selected = operatorId;
+        fromTerminal = viaTerminal;
+        hudInventory = !viaTerminal && OperatorAmmoLoadout.CanConfigure(operatorId);
+        rejectedAmmoUntil = 0;
+        // The battle portrait uses the same cursor inventory as the terminal. Open the
+        // backpack to make a real stack available; this neither equips nor consumes anything.
+        if (hudInventory) Main.playerInventory = true;
+        openedAt = Main.GameUpdateCount;
+        Main.mouseLeftRelease = false;
+        SoundEngine.PlaySound(SoundID.MenuOpen);
+        return true;
+    }
+
+    private static void Close()
+    {
+        selected = 0;
+        fromTerminal = hudInventory = false;
+        rejectedAmmoUntil = 0;
+    }
+
+    internal static void CloseTerminalPanel()
+    {
+        if (fromTerminal) Close();
+    }
+
+    private static int TacticCount(int id)
+    {
+        if (OperatorTactics.IsDefender(id)) return 0; // Attack/Defense replaces the normal orders row.
+        int count = OperatorTactics.Options(id).Count;
+        return count == 0 && OperatorTactics.Preference(null, id) != OperatorTactic.Default ? 1 : count;
+    }
+
+    internal static bool CanConfigure(int id) => OperatorCatalog.TryGet(id, out _);
+
+    private static bool CanShow() => !Main.dedServ && !Main.gameMenu && !Main.mapFullscreen &&
+        !Main.LocalPlayer.dead;
+
+    private static int GetActive(Span<int> squad)
+    {
+        if (lastSquadTick != Main.GameUpdateCount)
+        {
+            lastSquadTick = Main.GameUpdateCount;
+            Array.Clear(cachedSquad);
+            cachedCount = 0;
+            foreach (Projectile actor in Main.ActiveProjectiles)
+            {
+                if (actor.owner != Main.myPlayer || actor.ModProjectile is not FieldOperator) continue;
+                int slot = (int)actor.ai[1], id = (int)actor.ai[0];
+                if ((uint)slot >= cachedSquad.Length || cachedSquad[slot] != 0 || !OperatorCatalog.TryGet(id, out _)) continue;
+                cachedSquad[slot] = id;
+                cachedCount++;
+            }
+        }
+        cachedSquad.AsSpan().CopyTo(squad);
+        return cachedCount;
+    }
+
+    private static int PortraitTop(int width, int count) => (width - 54 * count) / 2 < 540 ? 76 : 12;
+
+    private static Rectangle PortraitBox(int rank, int count)
+    {
+        int width = (int)(Main.screenWidth / Main.UIScale);
+        const int cell = 54;
+        return new Rectangle((width - cell * count) / 2 + rank * cell + 3, PortraitTop(width, count), 48, 53);
+    }
+
+    private readonly record struct ConfigLayout(Rectangle Bounds, float Scale, int Skills, int TacticCount, bool Ammo, bool Input, bool Medic)
+    {
+        internal const int Width = 378;
+        internal int FireOrderTop => 59;
+        internal int SkillsTop => Medic ? 187 : 118;
+        internal int AfterSkills => SkillsTop + (Skills == 0 ? 0 : Skills > 4 ? 152 : 77);
+        internal int TacticsTop => AfterSkills;
+        internal int TacticRows => (TacticCount + 2) / 3;
+        internal int AfterTactics => TacticsTop + (TacticCount == 0 ? 0 : 28 + TacticRows * 32);
+        internal int InputTop => AfterTactics;
+        internal int AmmoTop => InputTop + (Input ? 59 : 0);
+        internal int Footer => AmmoTop + (Ammo ? 82 : 0) + 8;
+        internal int Height => Footer + 35;
+
+        internal Rectangle Box(int x, int y, int width, int height)
+        {
+            int left = Bounds.X + (int)MathF.Round(x * Scale);
+            int top = Bounds.Y + (int)MathF.Round(y * Scale);
+            return new Rectangle(left, top,
+                Math.Max(1, Bounds.X + (int)MathF.Round((x + width) * Scale) - left),
+                Math.Max(1, Bounds.Y + (int)MathF.Round((y + height) * Scale) - top));
+        }
+
+        internal Rectangle Choice(int i)
+        {
+            int columns = Skills > 4 ? 3 : Skills;
+            int step = (Width - 26) / Math.Max(1, columns);
+            return Box(13 + i % columns * step, SkillsTop + i / columns * 75, step - 5, 70);
+        }
+
+        internal Rectangle Tactic(int i)
+        {
+            int columns = Math.Min(3, Math.Max(1, TacticCount));
+            int step = (Width - 26) / columns;
+            return Box(13 + i % columns * step, TacticsTop + 22 + i / columns * 32, step - 5, 28);
+        }
+
+        internal Rectangle FireOrderChoice(int i) => Box(13 + i * ((Width - 26) / 2), FireOrderTop + 22, (Width - 26) / 2 - 5, 28);
+        internal Rectangle AttackInputChoice(int i) => Box(13 + i * ((Width - 26) / 2), InputTop + 22, (Width - 26) / 2 - 5, 28);
+        internal Rectangle AmmoSlot => Box(13, AmmoTop + 22, 46, 46);
+        internal Rectangle Close => Box(Width - 34, 7, 26, 28);
+    }
+
+    private static ConfigLayout GetLayout(int activeCount, int id)
+    {
+        int sw = (int)(Main.screenWidth / Main.UIScale);
+        int sh = (int)(Main.screenHeight / Main.UIScale);
+        var dimensions = new ConfigLayout(default, 1f, OptionCount(id),
+            TacticCount(id), OperatorAmmoLoadout.CanConfigure(id), OperatorSkillSettings.HasAttackInput(id), OperatorMedicalSupport.Supports(id));
+        int height = dimensions.Height;
+        float scale = Math.Min(1f, Math.Min(Math.Max(1, sw - 24) / (float)ConfigLayout.Width,
+            Math.Max(1, sh - 24) / (float)height));
+        int dockFrom = dimensions.Ammo && Main.playerInventory ? 258 : 0;
+        int preferredY = dockFrom != 0 ? dockFrom : fromTerminal ? 76 : PortraitTop(sw, activeCount) + 61;
+        if (dockFrom != 0)
+        {
+            // Keeping the player's five bag rows clear lets a real ammo stack be picked up
+            // without closing the panel, including at the game's highest UI scaling.
+            float dockScale = (sh - preferredY - 12) / (float)height;
+            scale = Math.Min(scale, Math.Max(.35f, dockScale));
+        }
+        int width = Math.Max(1, (int)MathF.Round(ConfigLayout.Width * scale));
+        int scaledHeight = Math.Max(1, (int)MathF.Round(height * scale));
+        int y = Math.Max(8, Math.Min(sh - scaledHeight - 8, preferredY));
+        return dimensions with { Bounds = new Rectangle((sw - width) / 2, y, width, scaledHeight), Scale = scale };
+    }
+
+    private static int OptionCount(int id)
+    {
+        int mask = OperatorSkillSettings.AvailableMask(id);
+        if (mask == 0) return 0;
+        int count = 1;
+        for (int skill = 1; skill <= OperatorSkillSettings.MaxSkillOptions; skill++)
+            if ((mask & (1 << (skill - 1))) != 0) count++;
+        return count;
+    }
+
+    private static bool ValidSelection(Span<int> squad)
+    {
+        if (selected == 0) return false;
+        if (fromTerminal) return OperatorTerminalPanel.ContainsOperatorForSkills(selected);
+        foreach (int id in squad) if (id == selected) return Main.playerInventory == hudInventory;
+        return false;
+    }
+
+    // This covers the inventory's separate earlier input layer too. Only occupied portrait boxes and this popup own the cursor.
+    internal static bool OwnsPointer()
+    {
+        if (!CanShow()) return false;
+        Point mouse = Main.MouseScreen.ToPoint();
+        Span<int> squad = stackalloc int[OperatorDispatcher.SlotCount];
+        int count = GetActive(squad);
+        if (ValidSelection(squad) && GetLayout(count, selected).Bounds.Contains(mouse)) return true;
+        if (Main.playerInventory) return false;
+        for (int i = 0; i < count; i++)
+            if (PortraitBox(i, count).Contains(mouse)) return true;
+        return false;
+    }
+
+    public override void UpdateUI(GameTime gameTime)
+    {
+        if (OwnsPointer()) Capture();
+    }
+
+    private static void Capture()
+    {
+        Main.LocalPlayer.mouseInterface = true;
+        PlayerInput.LockVanillaMouseScroll("ArknightsMod/OperatorSkillPanel");
+    }
+
+    internal static bool Draw()
+    {
+        if (!CanShow())
+        {
+            Close();
+            return true;
+        }
+
+        Span<int> squad = stackalloc int[OperatorDispatcher.SlotCount];
+        int count = GetActive(squad);
+        if (selected != 0 && (!ValidSelection(squad) ||
+            Main.keyState.IsKeyDown(Keys.Escape) && Main.oldKeyState.IsKeyUp(Keys.Escape)))
+            Close();
+
+        Point mouse = Main.MouseScreen.ToPoint();
+        int rank = 0;
+        foreach (int id in squad)
+        {
+            if (Main.playerInventory) break;
+            if (id == 0 || !OperatorCatalog.TryGet(id, out OperatorProfile profile)) continue;
+            Rectangle box = PortraitBox(rank++, count);
+            bool hover = box.Contains(mouse);
+            Main.spriteBatch.Draw(slotArt.Value, box, selected == id ? Color.White :
+                hover ? new Color(237, 237, 237) : new Color(199, 199, 203));
+            Rectangle icon = new(box.X + 4, box.Y + 2, box.Width - 8, 37);
+            OperatorCatalog.DrawPortrait(Main.spriteBatch, id, icon, Color.White);
+            int pref = OperatorSkillSettings.Preference(Main.LocalPlayer, id);
+            int mask = OperatorSkillSettings.AvailableMask(id);
+            string mode = mask == 0 ? Text("SettingsShort") :
+                pref == 0 ? Text("AutoShort") : Text("FixedShort", pref);
+            Fill(new Rectangle(box.X + 1, box.Bottom - 14, box.Width - 2, 13), new Color(27, 34, 42, 220));
+            Label(mode, new Rectangle(box.X + 2, box.Bottom - 15, box.Width - 4, 13), .60f, LightBlue);
+            if (!hover) continue;
+            Capture();
+            string name = Language.GetTextValue(profile.NameKey);
+            Main.instance.MouseText(Text(mask == 0 ? "SettingsHover" : "PortraitHover", name, mode));
+            if (Main.mouseLeft && Main.mouseLeftRelease) Open(id, false);
+        }
+
+        if (selected != 0 && OperatorCatalog.TryGet(selected, out OperatorProfile current))
+            DrawPopup(current, mouse, count);
+        return true;
+    }
+
+    private static void DrawPopup(OperatorProfile profile, Point mouse, int activeCount)
+    {
+        Player player = Main.LocalPlayer;
+        var layout = GetLayout(activeCount, profile.Id);
+        var box = layout.Bounds;
+        var sb = Main.spriteBatch;
+        bool hoverPane = box.Contains(mouse);
+        if (hoverPane) Capture();
+        bool left = hoverPane && Main.mouseLeft && Main.mouseLeftRelease && Main.GameUpdateCount != openedAt;
+        bool hoverClose = layout.Close.Contains(mouse);
+        if (hoverClose && left)
+        {
+            Main.mouseLeftRelease = false;
+            Close();
+            SoundEngine.PlaySound(SoundID.MenuClose);
+            return;
+        }
+
+        sb.Draw(panelArt.Value, box, Color.White);
+        Label(Text(layout.Skills == 0 ? "SettingsTitle" : "Title", Language.GetTextValue(profile.NameKey)),
+            layout.Box(15, 11, ConfigLayout.Width - 63, 22), layout.Scale, White, false);
+        sb.Draw(closeArt.Value, layout.Box(ConfigLayout.Width - 29, 11, 16, 18),
+            hoverClose ? Color.White : new Color(208, 208, 208));
+        Label(Text(layout.Skills == 0 ? "SettingsSubtitle" : "Subtitle"), layout.Box(15, 36, ConfigLayout.Width - 30, 18),
+            .69f * layout.Scale, White, false);
+
+        if (layout.Medic) DrawMedicPolicy(layout, player, profile, mouse, left);
+        else DrawFireOrder(layout, player, profile, mouse, left);
+        if (layout.Skills != 0) DrawSkills(layout, player, profile, mouse, left);
+        if (layout.TacticCount != 0) DrawTactics(layout, player, profile, mouse, left);
+        if (layout.Input) DrawAttackInput(layout, player, profile, mouse, left);
+        if (layout.Ammo) DrawAmmo(layout, player, profile, mouse, left);
+
+        Label(Text("OnlyPreference"), layout.Box(15, layout.Footer, ConfigLayout.Width - 30, 20),
+            .66f * layout.Scale, White, false);
+    }
+
+    private static void DrawMedicPolicy(ConfigLayout layout, Player player, OperatorProfile profile, Point mouse, bool left)
+    {
+        var policy = OperatorMedicSettings.Get(player, profile.Id);
+        Label(Text("MedicPriority"), layout.Box(15, layout.FireOrderTop, ConfigLayout.Width - 30, 17),
+            .76f * layout.Scale, White, false);
+        for (int i = 0; i < 4; i++)
+        {
+            bool lowest = i == 0, town = i == 2, isToggle = i >= 2;
+            bool selected = isToggle ? (town ? policy.HealTown : policy.HealEnemies) : policy.LowestLife == lowest;
+            Rectangle button = isToggle ? layout.Box(13, 114 + (i - 2) * 32, ConfigLayout.Width - 30, 28)
+                : layout.FireOrderChoice(i);
+            bool hovered = button.Contains(mouse);
+            DrawButton(button, selected, hovered);
+            if (isToggle)
+            {
+                Label(Text(town ? "MedicTown" : "MedicEnemy"),
+                    layout.Box(23, 120 + (i - 2) * 32, ConfigLayout.Width - 115, 17), .72f * layout.Scale, White, false);
+                Label(Text(selected ? "MedicEnabled" : "MedicDisabled"),
+                    layout.Box(ConfigLayout.Width - 80, 120 + (i - 2) * 32, 53, 17), .72f * layout.Scale, selected ? LightBlue : White);
+            }
+            else Label(Text(lowest ? "MedicLowest" : "MedicSelf"), Padding(button, 4, 5, 19, layout.Scale),
+                .72f * layout.Scale, selected ? LightBlue : White);
+            if (!hovered) continue;
+            Main.instance.MouseText(Text(isToggle ? (town ? "MedicTownHover" : "MedicEnemyHover") :
+                (lowest ? "MedicLowestHover" : "MedicSelfHover")));
+            if (!left || !isToggle && selected) continue;
+            Main.mouseLeftRelease = false;
+            var next = !isToggle ? policy with { LowestLife = lowest }
+                : town ? policy with { HealTown = !selected } : policy with { HealEnemies = !selected };
+            OperatorMedicSettings.Set(player, profile.Id, next);
+            SoundEngine.PlaySound(SoundID.MenuTick);
+        }
+    }
+
+    private static void DrawFireOrder(ConfigLayout layout, Player player, OperatorProfile profile, Point mouse, bool left)
+    {
+        var squadOrder = player.GetModPlayer<OperatorAttackOrderPlayer>();
+        Label(Text(profile.Defender ? "DefenderOrderTitle" : "FireOrderTitle"), layout.Box(15, layout.FireOrderTop, ConfigLayout.Width - 30, 17),
+            .76f * layout.Scale, White, false);
+        for (int i = 0; i < 2; i++)
+        {
+            bool direct = i == 1;
+            var stance = direct ? OperatorTactic.DefenderAttack : OperatorTactic.Defensive;
+            bool selected = profile.Defender ? OperatorTactics.Preference(player, profile.Id) == stance
+                : squadOrder.DirectAttackFor(profile.Id) == direct;
+            var button = layout.FireOrderChoice(i);
+            bool hovered = button.Contains(mouse);
+            DrawButton(button, selected, hovered);
+            string caption = profile.Defender ? Text(direct ? "DefenderAttack" : "DefenderDefense")
+                : OperatorTerminalPanel.Text(direct ? "DirectAttack" : "CommandAttack");
+            Label(caption,
+                Padding(button, 4, 5, 19, layout.Scale), .72f * layout.Scale, selected ? LightBlue : White);
+            if (!hovered) continue;
+            Main.instance.MouseText(profile.Defender ? Text(direct ? "DefenderAttackHover" : "DefenderDefenseHover")
+                : OperatorTerminalPanel.Text(direct ? "DirectAttackHover" : "CommandAttackHover"));
+            if (!left) continue;
+            Main.mouseLeftRelease = false;
+            if (selected) continue;
+            if (profile.Defender) OperatorTactics.SetPreference(player, profile.Id, stance);
+            else squadOrder.SetDirectAttack(profile.Id, direct);
+            SoundEngine.PlaySound(SoundID.MenuTick);
+        }
+    }
+
+    private static void DrawSkills(ConfigLayout layout, Player player, OperatorProfile profile, Point mouse, bool left)
+    {
+        Span<int> options = stackalloc int[OperatorSkillSettings.MaxSkillOptions + 1];
+        int count = 1, mask = OperatorSkillSettings.AvailableMask(profile.Id);
+        options[0] = 0;
+        for (int id = 1; id <= OperatorSkillSettings.MaxSkillOptions; id++)
+            if ((mask & (1 << (id - 1))) != 0) options[count++] = id;
+        int pref = OperatorSkillSettings.Preference(player, profile.Id);
+        for (int i = 0; i < count; i++)
+        {
+            int option = options[i];
+            var choice = layout.Choice(i);
+            bool hover = choice.Contains(mouse);
+            bool chosen = pref == option;
+            DrawButton(choice, chosen, hover);
+            string name = option == 0 ? Text("Automatic") : OperatorSkillSettings.SkillName(profile.Id, option);
+            Label(option == 0 ? Text("AutoShort") : Text("FixedShort", option),
+                Padding(choice, 3, 5, 14, layout.Scale), .68f * layout.Scale, chosen ? LightBlue : White);
+            Texture2D icon = option == 0 ? null : OperatorSkillSettings.NativeSkill(profile.Id, option)?.Icon?.Value;
+            if (icon != null)
+            {
+                int w = Math.Max(1, (int)(28 * layout.Scale)), h = Math.Max(1, (int)(26 * layout.Scale));
+                Rectangle iconBox = new(choice.Center.X - w / 2, choice.Y + (int)(20 * layout.Scale), w, h);
+                Main.spriteBatch.Draw(icon, OperatorCatalog.FitPortrait(icon.Width, icon.Height, iconBox), Color.White);
+            }
+            Label(name, Padding(choice, 3, icon != null ? 47 : 34, 17, layout.Scale), .68f * layout.Scale, White);
+            if (!hover) continue;
+            Main.instance.MouseText(option == 0 ? Text("AutoHover") : Text("FixedHover", name));
+            if (!left) continue;
+            Main.mouseLeftRelease = false;
+            if (OperatorSkillSettings.SetPreference(player, profile.Id, option))
+                SoundEngine.PlaySound(SoundID.MenuTick);
+        }
+    }
+
+    private static void DrawTactics(ConfigLayout layout, Player player, OperatorProfile profile, Point mouse, bool left)
+    {
+        var options = OperatorTactics.Options(profile.Id);
+        var selectedTactic = OperatorTactics.Preference(player, profile.Id);
+        bool fixedTactic = options.Count <= 1;
+        Label(Text("TacticsTitle"), layout.Box(15, layout.TacticsTop, ConfigLayout.Width - 30, 17), .76f * layout.Scale, White, false);
+        for (int i = 0; i < layout.TacticCount; i++)
+        {
+            var tactic = options.Count == 0 ? selectedTactic : options[i];
+            var target = layout.Tactic(i);
+            bool hover = target.Contains(mouse);
+            string caption = OperatorTactics.Label(tactic);
+            if (fixedTactic) caption = Text("FixedTactic", caption);
+            DrawButton(target, fixedTactic || tactic == selectedTactic, hover && !fixedTactic);
+            Label(caption, Padding(target, 5, 5, 19, layout.Scale), .72f * layout.Scale, White);
+            if (!hover) continue;
+            Main.instance.MouseText(Text(fixedTactic ? "FixedTacticHover" : "TacticHover", OperatorTactics.Label(tactic)));
+            if (!left || fixedTactic) continue;
+            Main.mouseLeftRelease = false;
+            if (OperatorTactics.SetPreference(player, profile.Id, tactic))
+                SoundEngine.PlaySound(SoundID.MenuTick);
+        }
+    }
+
+    private static void DrawAttackInput(ConfigLayout layout, Player player, OperatorProfile profile, Point mouse, bool left)
+    {
+        int id = profile.Id, gated = OperatorSkillSettings.AlternateSkill(id);
+        var saved = OperatorSkillSettings.AttackInput(player, id);
+        Label(Text("AttackInputTitle"), layout.Box(15, layout.InputTop, ConfigLayout.Width - 30, 17), .76f * layout.Scale, White, false);
+        for (int i = 0; i < 2; i++)
+        {
+            var option = (OperatorAttackInput)i;
+            var box = layout.AttackInputChoice(i);
+            bool hover = box.Contains(mouse);
+            string title = i == 0 ? Text("AttackLeft") : gated == 0
+                ? Text("AttackRight") : Text("AttackRightGated", gated);
+            DrawButton(box, option == saved, hover);
+            Label(title, Padding(box, 4, 5, 19, layout.Scale), .72f * layout.Scale, White);
+            if (!hover) continue;
+            Main.instance.MouseText(i == 0 ? Text("AttackLeftHover") : gated == 0 ? Text("AttackRightHover")
+                : Text("AttackRightGateHover", OperatorSkillSettings.SkillName(id, gated)));
+            if (!left) continue;
+            Main.mouseLeftRelease = false;
+            if (OperatorSkillSettings.SetAttackInput(player, id, option)) SoundEngine.PlaySound(SoundID.MenuTick);
+        }
+    }
+
+    private static void DrawAmmo(ConfigLayout layout, Player player, OperatorProfile profile, Point mouse, bool left)
+    {
+        int top = layout.AmmoTop, id = profile.Id;
+        var slot = layout.AmmoSlot;
+        bool hover = slot.Contains(mouse);
+        if (hover && left)
+        {
+            Main.mouseLeftRelease = false;
+            Item cursor = Main.mouseItem ?? new Item();
+            if (OperatorAmmoLoadout.TryExchange(player, id, ref cursor))
+            {
+                Main.mouseItem = cursor ?? new Item();
+                player.inventory[58] = Main.mouseItem;
+                rejectedAmmoUntil = 0;
+                SoundEngine.PlaySound(SoundID.Grab);
+            }
+            else if (!cursor.IsAir)
+            {
+                rejectedAmmoUntil = Main.GameUpdateCount + 180;
+                SoundEngine.PlaySound(SoundID.MenuTick);
+            }
+        }
+
+        float scale = layout.Scale;
+        Label(Text("AmmoTitle"), layout.Box(15, top, ConfigLayout.Width - 30, 17), .76f * scale, White, false);
+        Item stored = OperatorAmmoLoadout.Stored(player, id);
+        bool loaded = stored is { IsAir: false };
+        Main.spriteBatch.Draw(slotArt.Value, slot, hover ? Color.White : new Color(213, 213, 218));
+        if (loaded)
+        {
+            Main.instance.LoadItem(stored.type);
+            Texture2D art = TextureAssets.Item[stored.type].Value;
+            var animation = Main.itemAnimations[stored.type];
+            Rectangle frame = animation != null ? animation.GetFrame(art) : art.Frame();
+            Main.spriteBatch.Draw(art,
+                OperatorCatalog.FitPortrait(frame.Width, frame.Height, layout.Box(17, top + 24, 38, 35)), frame, Color.White);
+            Label(stored.stack.ToString(), layout.Box(15, top + 51, 42, 14), .68f * scale, White);
+        }
+        else
+        {
+            Label("+", layout.Box(14, top + 30, 44, 28), 1f * scale, White);
+        }
+        Label(loaded ? Text("LoadedAmmo", stored.Name, stored.stack) : Text("EmptyAmmo"),
+            layout.Box(69, top + 23, ConfigLayout.Width - 83, 20), .71f * scale, loaded ? LightBlue : White, false);
+        bool rejected = Main.GameUpdateCount < rejectedAmmoUntil;
+        Label(Text(rejected ? "AmmoRejected" : "AmmoAction"), layout.Box(69, top + 45, ConfigLayout.Width - 83, 30),
+            .67f * scale, rejected ? new Color(255, 217, 146) : White, false);
+        if (hover) Main.instance.MouseText(Text(loaded ? "AmmoLoadedHover" : "AmmoEmptyHover", loaded ? stored.Name : string.Empty));
+    }
+
+    private static void DrawButton(Rectangle bounds, bool selected, bool hover)
+    {
+        Texture2D art = buttonArt.Value;
+        Main.spriteBatch.Draw(art, bounds, new Rectangle(30, 0, art.Width - 30, art.Height),
+            selected ? Color.White : hover ? new Color(203, 224, 235) : new Color(164, 169, 185));
+        if (selected) Fill(new Rectangle(bounds.X + 1, bounds.Y + 1, Math.Max(1, bounds.Width - 2), 2), LightBlue);
+    }
+
+    private static Rectangle Padding(Rectangle choice, int pad, int y, int height, float scale)
+    {
+        int px = (int)(pad * scale);
+        return new Rectangle(choice.X + px, choice.Y + (int)(y * scale), Math.Max(1, choice.Width - px * 2), Math.Max(1, (int)(height * scale)));
+    }
+
+    private static void Fill(Rectangle box, Color color) =>
+        Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, box, new Rectangle(0, 0, 1, 1), color);
+
+    private static void Label(string text, Rectangle box, float scale, Color color, bool center = true)
+    {
+        float width = FontAssets.MouseText.Value.MeasureString(text).X;
+        if (width > 0) scale = Math.Min(scale, box.Width / width);
+        float x = center ? box.X + (box.Width - width * scale) / 2f : box.X;
+        Utils.DrawBorderString(Main.spriteBatch, text, new Vector2(x, box.Y), color, scale);
+    }
+}

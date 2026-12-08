@@ -132,7 +132,8 @@ public sealed class MagallanPlayer : ModPlayer
         var skills = Player.GetModPlayer<WeaponPlayer>();
         if (!holdingController)
         {
-            if (!skills.TrySelectSkill(controller, 0, force: true)) return;
+            if (!global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.IsSurrogate(Player) &&
+                !skills.TrySelectSkill(controller, 0, force: true)) return;
             holdingController = true;
         }
         UpdateCommand();

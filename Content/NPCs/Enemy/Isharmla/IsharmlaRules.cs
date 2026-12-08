@@ -7,14 +7,18 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 public enum TideStage { Cantor = 1, Leviathan, Covenant, LastSong, LastTide, Finale }
 public enum TideShot { Pearl, Seeker, Column, RainCloud, Rain, Wave, Breath, Gate, Lattice, Mine, Bubble, Typhoon, Tornado, Shark,
     Note, CharmNote, StormSpark, Bomb, MistField,
-    Canticle, EchoSinger, WakeMark, FoamArc, Current, TideHeart, Harpoon, TideSeed, TideRay }
+    Canticle, EchoSinger, WakeMark, FoamArc, Current, TideHeart, Harpoon, TideSeed, TideRay, PortalLance, StormVeil, StormBolt, SeaFunnel, SurgeColumn, HomingRay, ChorusWave, Stillwater, ReefCutter }
 
-public enum TideMotion { Breach, Broadside, Spiral, Gate, Undertow, AtomicBreath, LaserWall }
+public enum TideMotion { Breach, Broadside, Spiral, Gate, Undertow, AtomicBreath, LaserWall, Tempest, CloakedBarrage, FanBurst,
+    ReefTurn, RiftRelay, Counterflow, PearlCarillon, NetherCurrent, PelagicHunt, SoulFanBurst, AbyssalRise }
 
 // All progression and geometry rules are independent of rendering and networking.
 public static class IsharmlaRules
 {
-    public const int DragonSegments = 19;
+    public const int DragonSegments = 25; // 19 x 1.30 rounded to a whole segment.
+    public const int TailTipIndex = DragonSegments - 1;
+    public const int TailMidIndex = TailTipIndex - 1;
+    public const int TailBaseIndex = TailTipIndex - 2;
     public const int ArrivalWarning = 300;
     public const int TransitionTime = 150;
     public const int FinaleTime = 960;
@@ -23,7 +27,11 @@ public static class IsharmlaRules
     public static int HumanPhraseLength(bool fierce) => fierce ? 288 : 360;
     public static int MotionLength(int pattern, bool final) => pattern switch
     {
-        0 => 330, 1 => 320, 2 => 350, 3 => 360, 4 => 320, 6 => 480, _ => 360
+        0 => 320, 1 => 320, 2 => 350, 3 => 360, 4 => 320, 5 => IsharmlaDragon.FinalBreathPatternLength,
+        6 => IsharmlaDragon.LaserNetDuration(final), 7 => 465, 8 => IsharmlaDragon.CloakDuration, 9 => IsharmlaDragon.FanBurstDuration,
+        10 => 420, 11 => 375, 12 => 408, 13 => 433,
+        (int)TideMotion.NetherCurrent => 418, (int)TideMotion.PelagicHunt => 404,
+        (int)TideMotion.SoulFanBurst => IsharmlaDragon.FanBurstDuration, (int)TideMotion.AbyssalRise => 460, _ => 360
     };
     public static float Envelope(float age, float start, float end, float fade = 24) =>
         Smooth((age - start) / fade) * Smooth((end - age) / fade);
@@ -32,13 +40,24 @@ public static class IsharmlaRules
         MathHelper.Clamp(aim.Y, 500, Main.maxTilesY * 16 - 640));
     public const float BodyArtAngle = .2692f;
     public const float HeadArtAngle = .43f;
-    public const float DragonScale = .82f;
-    public static float SegmentSpan(int order) => (order >= 18 ? 231.4f : order == 17 ? 184 : order == 16 ? 206.7f : 232.4f) * DragonScale;
+    public const float DragonSizeFactor = .70f;
+    public const float DragonScale = .82f * DragonSizeFactor;
+    public static readonly Vector2 DragonMuzzleOffset = new Vector2(125, 20) * DragonSizeFactor;
+    internal static bool MirrorDragon(Vector2 facing, bool previous) =>
+        facing.X < -.16f || facing.X <= .16f && previous;
+    internal static Vector2 DragonReflection(Vector2 local, bool mirrored) => new(local.X, mirrored ? -local.Y : local.Y);
+    internal static float DragonArtTurn(float heading, float art, bool mirrored) => heading + (mirrored ? art : -art);
+    internal static Vector2 SpriteOrigin(Vector2 origin, int height, bool mirrored) =>
+        mirrored ? new Vector2(origin.X, height - origin.Y) : origin;
+    public static int DragonHitbox(int originalSide) => (int)MathF.Round(originalSide * DragonSizeFactor);
+    public static float SegmentSpan(int order) => (order >= TailTipIndex ? 231.4f :
+        order == TailMidIndex ? 184 : order == TailBaseIndex ? 206.7f : 232.4f) * DragonScale;
     public static float SegmentDistance(int order)
     {
-        float distance = 58;
-        // Match the socket solver's 42px overlap, including the portal visibility/travel clock.
-        for (int i = 1; i <= order; i++) distance += (SegmentSpan(i - 1) + SegmentSpan(i)) * .5f - 42;
+        // Sample from head travel, not the neck socket that swings when the head aims.
+        float distance = 154f * DragonSizeFactor;
+        // Scale the authored join overlap and arc-length spacing together.
+        for (int i = 1; i <= order; i++) distance += (SegmentSpan(i - 1) + SegmentSpan(i)) * .5f - 42f * DragonSizeFactor;
         return distance;
     }
     public static Vector2 BoltSize(TideShot kind) => kind switch

@@ -1,3 +1,7 @@
+using System.Collections.Generic;
+using ArknightsMod.Content.OperatorSupport;
+using Terraria.Localization;
+using Terraria.ModLoader;
 using ArknightsMod.Content.Items.Weapons.Vanguard.WildMane;
 using Terraria;
 using Terraria.ID;
@@ -10,6 +14,23 @@ public class BagpipeSpear : VanguardSpearWeapon
     public override VanguardSpearKind Kind => VanguardSpearKind.Bagpipe;
     protected override int Rarity => ItemRarityID.Yellow;
     protected override int[] EliteDamage => [116, 137, 158];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.mountType = OperatorRideCatalog.MountType(OperatorRideCatalog.Bagpipe);
+    }
+
+    // Quick Mount tests the actual mounted-slot item; weapon use keeps its ordinary spear checks.
+    public override bool CanUseItem(Player player) =>
+        ReferenceEquals(Item, player.miscEquips[3]) ? !player.dead && !player.noItems : base.CanUseItem(player);
+
+    public override void ModifyTooltips(List<TooltipLine> tooltips)
+    {
+        base.ModifyTooltips(tooltips);
+        tooltips.Add(new TooltipLine(Mod, "BagpipeAsMount",
+            Language.GetTextValue("Mods.ArknightsMod.Items.BagpipeSpear.MountTooltip")));
+    }
+
     public override void AddRecipes() => CreateRecipe().AddIngredient<WildManeLance>()
         .AddIngredient(ItemID.BeetleHusk, 6).AddIngredient(ItemID.ChlorophyteBar, 12)
         .AddIngredient(ItemID.ExplosivePowder, 20).AddTile(TileID.MythrilAnvil).Register();

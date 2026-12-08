@@ -8,6 +8,8 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
+using ArknightsMod.Content.OperatorSupport;
+
 namespace ArknightsMod.Content.Items.Weapons.Guard.Utage;
 
 public sealed class UtageCombatPlayer : ModPlayer, IActiveSkillTimeReset
@@ -98,8 +100,12 @@ public sealed class UtageCombatPlayer : ModPlayer, IActiveSkillTimeReset
 
     internal void HealOnHit()
     {
-        if (Player.whoAmI == Main.myPlayer && Holding && !Resting)
-            HealLimited(2);
+        if (Player.whoAmI != Main.myPlayer || !Holding || Resting) return;
+        const int nativeHeal = 2;
+        if (OperatorWeaponRuntime.TryGetOwner(Player.whoAmI, out Player owner))
+            OperatorMedicalSupport.HealVampiricOwner(owner, nativeHeal / 2);
+        else
+            HealLimited(nativeHeal);
     }
 
     private int HealLimited(int requested)

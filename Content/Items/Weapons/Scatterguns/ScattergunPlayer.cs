@@ -29,7 +29,7 @@ public sealed class ScattergunPlayer : ModPlayer
         keyConsumed = true;
         WeaponPlayer skills = Player.GetModPlayer<WeaponPlayer>();
         if (skills.CurrentSkill?.Key.Item != gun.Name || skills.StockCount <= 0 || skills.SkillActive
-            || skills.Skill is < 0 or > 1) return;
+            || skills.Skill < 0 || skills.Skill > (gun.Tier == 2 ? 2 : 1)) return;
         activeItem = Player.HeldItem; slot = skills.Skill;
         skills.DelStockCount(); skills.SkillActive = true; skills.SkillTimer = 0;
         SoundEngine.PlaySound(SoundID.Item37 with { Volume = .65f, Pitch = .25f }, Player.Center);

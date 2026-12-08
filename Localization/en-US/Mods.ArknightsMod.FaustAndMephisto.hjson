@@ -13,6 +13,11 @@ NPCs: {
 }
 
 Items: {
+	ReunionSignal: {
+		DisplayName: Reunion Signal
+		Tooltip: Summons Faust and Mephisto together on suitable terrain after Skeletron. Not consumed.
+	}
+
 	FaustCrossbow: {
 		DisplayName: Silent Vigil
 		Tooltip:
@@ -46,7 +51,7 @@ Projectiles: {
 Buffs: {
 	OriginiumDust: {
 		DisplayName: Originium Dust
-		Description: Lose 5 life every 0.25 seconds
+		Description: Lose 3 life every 0.25 seconds
 	}
 }
 
@@ -56,3 +61,4 @@ SupportBestiary: Reunion troops accompanying Faust and Mephisto. Possessed soldi
 Impatient: The Reunion sniper has lost his patience.
 ExecutionDeath: "{0} could not escape Faust's locked shot."
 DustDeath: "{0} succumbed to Originium dust."
+Leaving: You have left the battle area. If nobody returns, Reunion will withdraw.

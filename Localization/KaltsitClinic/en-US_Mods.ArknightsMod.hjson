@@ -1,0 +1,11 @@
+NPCs: {
+    Kaltsit: {
+        DisplayName: Kal'tsit
+        Bestiary: Rhodes Island's medical lead. Her treatments can reach the whole base, even through walls.
+        Chat: {
+            Examination: Stay nearby if you're wounded. I'll treat half of the injury first, then follow up over five seconds.
+            FieldCare: One injection now. Five follow-up doses, one second apart. You may leave once I've administered the first dose.
+            Rounds: I'll make rounds without leaving this room. Even behind a wall, an injured resident is within reach if they're still in the base.
+        }
+    }
+}

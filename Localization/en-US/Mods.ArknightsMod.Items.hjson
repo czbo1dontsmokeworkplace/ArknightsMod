@@ -80,6 +80,7 @@ Shinginzan: {
 }
 
 BagpipeSpear: {
+	MountTooltip: Can be used as a mount
 	DisplayName: Siege Lance [Bagpipe]
 	Tooltip:
 		'''
@@ -1160,6 +1161,7 @@ ExusiaiVector: {
 	Tooltip:
 		'''
 		Sprays bullets from a 40-round magazine
+		Converts Musket Balls, Endless Musket Pouch rounds, Silver Bullets, and Tungsten Bullets into Vector rounds
 		Weapons cannot be switched while replacing the magazine
 		“May my bullets ease your pain.”
 		Can be equipped in an accessory slot for wing effects
@@ -4003,7 +4005,7 @@ ExecutorShotgun: {
 
 ChalterWatergun: {
 	DisplayName: Pressure Washer [Ch'en the Holungday]
-	Tooltip: Fires a spread of water-energy orbs, each piercing up to 5 enemies
+	Tooltip: Fires a spread of high-pressure water shots, each piercing up to 5 enemies
 }
 
 MaterialistUplink: {

@@ -146,7 +146,9 @@ public sealed class FrostNovaBlackIceSpike : ModProjectile
     public override bool OnTileCollide(Vector2 oldVelocity)
     {
         if (!released) return false;
-        FrostNovaIceBurstSystem.Emit(Projectile.Bottom, 1.55f);
+        FrostNovaVisuals.CastWithoutAmbientMist(Projectile.Bottom, 2, .95f);
+        FrostNovaVisuals.Shatter(Projectile.Bottom, Vector2.Zero, 12);
+        FrostNovaEleumVfx.Begin(Projectile.Bottom, -Vector2.UnitY, EleumCue.GroundSplash);
         if (Main.netMode != NetmodeID.MultiplayerClient && !madeRegion
             && FrostNovaBlackIceRegion.IsOwnerActive((int)Projectile.ai[0], hostToken))
         {

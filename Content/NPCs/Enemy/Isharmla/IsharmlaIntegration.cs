@@ -32,7 +32,7 @@ public sealed class IsharmlaWorld : ModSystem
     public override void PostSetupContent()
     {
         if (!ModLoader.TryGetMod("BossChecklist", out Mod checklist)) return;
-        checklist.Call("LogBoss", Mod, "Isharmla", 19f, (Func<bool>)(() => Downed),
+        checklist.Call("LogBoss", Mod, "Isharmla", 17.8f, (Func<bool>)(() => Downed),
             new List<int> { ModContent.NPCType<Isharmla>(), ModContent.NPCType<IsharmlaDragon>() },
             new Dictionary<string, object> { ["spawnItems"] = new List<int> { ModContent.ItemType<CallOfTheTides>() },
                 ["spawnInfo"] = Language.GetText("Mods.ArknightsMod.IsharmlaText.SpawnInfo") });
@@ -44,32 +44,67 @@ public sealed class IsharmlaWorld : ModSystem
     }
 }
 
-public sealed class IsharmlaPlayer : ModPlayer
+public sealed partial class IsharmlaPlayer : ModPlayer
 {
-    public bool HeartEquipped;
-    public int CalmTicks;
+    public bool HeartEquipped, HeartVisual;
+    internal bool SlipstreamEquipped, SlipstreamVisual;
     public float Shake;
-    public bool Membrane => HeartEquipped && CalmTicks >= 600;
-    public override void ResetEffects() => HeartEquipped = false;
-    public override void UpdateDead() { CalmTicks = 0; Shake = 0; }
+    public override void ResetEffects() => HeartEquipped = HeartVisual = SlipstreamEquipped = SlipstreamVisual = false;
+    public override void UpdateDead() { ClearMembrane(); Shake = 0; }
     public override void PostUpdateEquips()
     {
         RestrictFlight();
-        if (!HeartEquipped) { CalmTicks = 0; return; }
-        Player.statLifeMax2 += 60; Player.GetDamage(DamageClass.Generic) += .06f;
-        CalmTicks = Math.Min(600, CalmTicks + 1);
-        if (!Main.dedServ && Membrane && Main.GameUpdateCount % 6 == 0)
-            IsharmlaVisuals.Mote(Player.Center + Main.rand.NextVector2CircularEdge(26, 38), new Vector2(0, -.4f), .65f);
+
+        if (HeartEquipped)
+        {
+            Player.statLifeMax2 += 60;
+            Player.GetDamage(DamageClass.Generic) += .06f;
+        }
     }
+    internal static bool CanSlipstream(Player player) => !player.dead && !player.mount.Active &&
+        !player.CCed && !player.tongued && player.grapCount == 0 && !player.merman;
+
+    public override void PostUpdateMiscEffects()
+    {
+        if (SlipstreamEquipped && CanSlipstream(Player))
+            Player.jumpSpeedBoost += 1.9f;
+    }
+
+    public override void PostUpdateRunSpeeds()
+    {
+        if (!SlipstreamEquipped || !CanSlipstream(Player)) return;
+        // Refill only the actual wings, immediately before the vanilla wing-movement check.
+        // Do not use the Brooch flag: it also refills rockets and adds its own acceleration.
+        if (Player.wingsLogic > 0 && Player.wingTimeMax > 0)
+            Player.wingTime = Player.wingTimeMax;
+        if (Player.wet) return;
+        Player.maxRunSpeed *= 1.30f;
+        Player.accRunSpeed *= 1.30f;
+        Player.runAcceleration *= 1.45f;
+        Player.runSlowdown *= 1.28f;
+        if (!Player.slowFall && !Player.controlJump)
+        {
+            Player.maxFallSpeed *= 1.45f;
+            if (Player.velocity.Y * Player.gravDir > 0)
+                Player.gravity *= 1.26f;
+        }
+    }
+
+    public override void PostUpdate() => UpdateMembrane();
+
     public override void ModifyHurt(ref Player.HurtModifiers modifiers)
-    { if (Membrane) modifiers.FinalDamage *= .8f; }
+    {
+        if (Membrane) modifiers.ModifyHurtInfo += ApplyMembraneReduction;
+    }
     public override void PostHurt(Player.HurtInfo info)
-    { if (HeartEquipped) { if (Membrane && !Main.dedServ) IsharmlaVisuals.Burst(Player.Center, 14); CalmTicks = 0; } }
+    {
+        if (HeartEquipped && !info.PvP && info.Damage > 0) membraneQuiet = 0;
+    }
     public override void PreUpdateMovement()
         => RestrictFlight();
     private void RestrictFlight()
     {
-        // The encounter is now designed around full post-Moon-Lord movement in every stage.
+        // Keep normal wing movement available throughout the encounter.
     }
     public static void SuppressFlight(Player player)
     {
@@ -89,30 +124,52 @@ public sealed class IsharmlaPlayer : ModPlayer
 public sealed class TidalMembraneLayer : PlayerDrawLayer
 {
     public override Position GetDefaultPosition() => new AfterParent(PlayerDrawLayers.BackAcc);
-    public override bool GetDefaultVisibility(PlayerDrawSet drawInfo) => !Main.dedServ && drawInfo.drawPlayer.GetModPlayer<IsharmlaPlayer>().Membrane;
+    public override bool GetDefaultVisibility(PlayerDrawSet drawInfo)
+    {
+        var tide = drawInfo.drawPlayer.GetModPlayer<IsharmlaPlayer>();
+        return !Main.dedServ && (tide.HeartVisual && (tide.Membrane || tide.MembraneFlash > 0) || tide.SlipstreamVisual);
+    }
+    internal static Vector2 MembraneScale(float wobble, float hit, float multiplier) =>
+        new Vector2((1.14f + wobble * .015f) * (1 + hit * .15f),
+                    (1.24f - wobble * .019f) * (1 + hit * .12f)) * multiplier;
+
+    internal static DrawData BuildMembrane(Vector2 center, float time, float opacity, float hit, float multiplier)
+    {
+        Texture2D bubble = IsharmlaVisuals.Art("MembraneBubble");
+        float wobble = MathF.Sin(time * 4.2f);
+        return new DrawData(bubble, center, null, Color.White * opacity,
+            wobble * .10f, bubble.Size() * .5f, MembraneScale(wobble, hit, multiplier), SpriteEffects.None, 0);
+    }
+
     protected override void Draw(ref PlayerDrawSet drawInfo)
     {
         var player = drawInfo.drawPlayer;
         if (player.dead || drawInfo.shadow != 0) return;
-        drawInfo.DrawDataCache.Add(new DrawData(IsharmlaVisuals.RingTexture, player.Center - Main.screenPosition,
-            null, IsharmlaVisuals.Cyan * .35f, 0, new Vector2(80), new Vector2(.40f, .58f), SpriteEffects.None, 0));
-    }
-}
-
-public sealed class TideWeaponLayer : PlayerDrawLayer
-{
-    public override Position GetDefaultPosition() => new AfterParent(PlayerDrawLayers.HeldItem);
-    protected override void Draw(ref PlayerDrawSet drawInfo)
-    {
-        Player p = drawInfo.drawPlayer;
-        if (p.dead || drawInfo.shadow != 0 || p.itemAnimation <= 0 || p.HeldItem.ModItem is not (HeavensDeluge or FinalTideFlute or TidebornStaff)) return;
-        bool cannon = p.HeldItem.ModItem is HeavensDeluge, staff = p.HeldItem.ModItem is TidebornStaff;
-        Texture2D art = IsharmlaVisuals.Art(cannon ? "Head" : staff ? "Human" : "Fin");
-        Rectangle? crop = staff ? new Rectangle(32, 4, 20, 48) : null;
-        Vector2 origin = cannon ? new Vector2(190, 220) : staff ? new Vector2(10, 35) : new Vector2(80, 60);
-        float rotation = p.itemRotation + (p.direction == -1 ? MathHelper.Pi : 0) - (cannon ? IsharmlaRules.HeadArtAngle : staff ? .8f : 0);
-        drawInfo.DrawDataCache.Add(new DrawData(art, p.MountedCenter - Main.screenPosition + new Vector2(p.direction * 15, 0), crop,
-            Lighting.GetColor((int)p.Center.X / 16, (int)p.Center.Y / 16), rotation, origin, cannon ? .17f : staff ? 1 : .22f,
-            p.direction < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None, 0));
+        var tide = player.GetModPlayer<IsharmlaPlayer>();
+        Vector2 center = player.MountedCenter - Main.screenPosition + new Vector2(0, player.gfxOffY);
+        float time = (Main.GameUpdateCount % 1440) / 60f;
+        if (tide.HeartVisual && (tide.Membrane || tide.MembraneFlash > 0))
+        {
+            Texture2D bubble = IsharmlaVisuals.Art("MembraneBubble");
+            float hit = IsharmlaRules.Smooth(tide.MembraneFlash / 16f);
+            float opacity = tide.Membrane ? MathHelper.Lerp(.52f, .88f, tide.MembraneFill) : hit * .62f;
+            float wobble = MathF.Sin(time * 4.2f);
+            Vector2 radius = MembraneScale(wobble, hit, 1f);
+            drawInfo.DrawDataCache.Add(BuildMembrane(center, time, opacity, hit, 1f));
+            if (hit > .01f)
+                drawInfo.DrawDataCache.Add(new DrawData(bubble, center, null, IsharmlaVisuals.ShotIce * (.57f * hit),
+                    wobble * -.08f, bubble.Size() * .5f, radius * (1.06f + (1 - hit) * .18f), SpriteEffects.None, 0));
+        }
+        if (!tide.SlipstreamVisual || player.wingTimeMax <= 0 || !player.controlJump || player.velocity.Y * player.gravDir >= -.55f ||
+            player.mount.Active || player.grapCount > 0) return;
+        Texture2D vane = IsharmlaVisuals.Art("TideRay");
+        Vector2 back = -player.velocity.SafeNormalize(-Vector2.UnitY * player.gravDir);
+        Vector2 normal = new(-back.Y, back.X);
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 at = center + back * (19 + 8 * i) + normal * MathF.Sin(time * 7f - i * .6f) * (9 + i);
+            drawInfo.DrawDataCache.Add(new DrawData(vane, at, null, IsharmlaVisuals.Cyan * (.60f - .105f * i),
+                (-back).ToRotation(), vane.Size() * .5f, .29f - i * .032f, SpriteEffects.None, 0));
+        }
     }
 }

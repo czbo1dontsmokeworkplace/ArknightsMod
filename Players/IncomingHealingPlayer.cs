@@ -56,12 +56,28 @@ public sealed class IncomingHealingPlayer : ModPlayer
         finally { BypassDepth--; }
     }
 
-    public void HealSilent(int amount) => Player.statLife = Math.Min(Player.statLifeMax2,
-        Player.statLife + Modify(amount));
+    public void HealSilent(int amount)
+    {
+        if (amount > 0 && global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.IsSurrogate(Player))
+        {
+            if (global::ArknightsMod.Content.OperatorSupport.OperatorMedicalSupport.TryGetFieldOwner(Player, out Player owner)
+                && global::ArknightsMod.Content.OperatorSupport.OperatorMedicalSupport.CanRecover(owner))
+                owner.GetModPlayer<IncomingHealingPlayer>().HealSilent(amount);
+            return;
+        }
+        Player.statLife = Math.Min(Player.statLifeMax2, Player.statLife + Modify(amount));
+    }
 
     // Preserve skills that restore a target HP value without applying healing bonuses.
     public void RestoreLife(int targetLife)
     {
+        if (targetLife > Player.statLife && global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.IsSurrogate(Player))
+        {
+            if (global::ArknightsMod.Content.OperatorSupport.OperatorMedicalSupport.TryGetFieldOwner(Player, out Player owner))
+                global::ArknightsMod.Content.OperatorSupport.OperatorMedicalSupport.RestoreFieldOwner(owner,
+                    (int)Math.Min((long)owner.statLife + targetLife - Player.statLife, owner.statLifeMax2));
+            return;
+        }
         if (targetLife > Player.statLife && HealingBlocked) return;
         Player.statLife = Math.Min(Player.statLifeMax2, targetLife);
     }

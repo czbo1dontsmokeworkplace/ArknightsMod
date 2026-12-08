@@ -1,0 +1,26 @@
+NPCs: {
+	Wisadel: {
+		DisplayName: Wis'adel
+		Bestiary: The Sarkaz demolitionist who runs the Contingency Contract front for Rhodes Island.
+		Buttons.Contracts: Contingency Contract
+
+		Chat: {
+			Tags: Pick your tags, Doctor. If you want a bigger payout, give me a better show.
+			Field: File it with me, then take it to the pocket arena. Clear every wave and come back for your pay.
+			Waves: They come from both sides, so try not to spend the whole fight looking one way.
+		}
+
+		TownNPCMood: {
+			Content: It's quiet. I can live with that. For a while.
+			NoHome: You expect me to set up a briefing desk out here?
+			FarFromHome: Let's talk back at my place, Doctor.
+			LoveSpace: Now this is enough room to work.
+			DislikeCrowded: Give me a little room, will you?
+			HateCrowded: If one more person crowds my door, I'm taking the door off.
+			LikeNPC_Princess: "{NPCName} can stay. She knows when to give me room."
+			Princess_LovesNPC: "{NPCName} always has a good story."
+		}
+
+		Census.SpawnCondition: Conditions unknown
+	}
+}

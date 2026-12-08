@@ -51,16 +51,17 @@ internal static class VanguardSpearVfx
     internal static void DrawSpear(Vector2 grip, Vector2 tip, VanguardSpearKind kind, Color light, bool accent, bool charging = false, float age = 0)
     {
         if (!Visible(grip) || !float.IsFinite(tip.X) || !float.IsFinite(tip.Y)) return;
-        string path = kind switch {
+        VanguardSpearKind artKind = VanguardSpearRules.SpearArtKind(kind);
+        string path = artKind switch {
             VanguardSpearKind.Vigna => "ArknightsMod/Content/Projectiles/Vanguard/Spears/VignaLongLance",
-            VanguardSpearKind.Grani => "ArknightsMod/Content/Items/Weapons/Vanguard/Fang/FangSpear",
+            VanguardSpearKind.Grani => "ArknightsMod/Content/Projectiles/Vanguard/Spears/GraniLongLance",
             VanguardSpearKind.Bagpipe => "ArknightsMod/Content/Projectiles/Vanguard/Bagpipe/BagpipeProj",
             _ => "ArknightsMod/Content/Items/Weapons/Guard/Hongdou/HongdouLance"
         };
         Texture2D texture = Art(path);
         // Measured opaque endpoints, not PNG rectangle corners (Bagpipe has transparent padding).
-        Vector2 tail = kind switch { VanguardSpearKind.Vigna => new(1, 102), VanguardSpearKind.Grani => new(0, 55), VanguardSpearKind.Bagpipe => new(0, 91), _ => new(1, 81) };
-        Vector2 head = kind switch { VanguardSpearKind.Vigna => new(98, 1), VanguardSpearKind.Grani => new(55, 0), VanguardSpearKind.Bagpipe => new(81, 12), _ => new(79, 2) };
+        Vector2 tail = artKind switch { VanguardSpearKind.Vigna => new(1, 102), VanguardSpearKind.Grani => new(1, 78), VanguardSpearKind.Bagpipe => new(0, 91), _ => new(1, 81) };
+        Vector2 head = artKind switch { VanguardSpearKind.Vigna => new(98, 1), VanguardSpearKind.Grani => new(86, 1), VanguardSpearKind.Bagpipe => new(81, 12), _ => new(79, 2) };
         Vector2 sourceGrip = Vector2.Lerp(tail, head, .22f);
         Vector2 localBlade = head - sourceGrip;
         Vector2 blade = tip - grip;
@@ -308,6 +309,7 @@ internal static class VanguardSpearVfx
     internal static void Impact(Vector2 point, Vector2 direction, VanguardSpearKind kind, bool strong)
     {
         if (!Visible(point)) return;
+        if (kind == VanguardSpearKind.Bagpipe) { Bagpipe.BagpipeVfx.Impact(point, direction, strong); return; }
         foreach (var particle in HitParticles(point, direction, kind, strong))
         {
             if (ParticleManager.activeParticles.Count >= 1400) break;

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using ArknightsMod.Content.OperatorSupport;
 using ArknightsMod.Content.Items.Armor.Defender.Saria;
 using ArknightsMod.Content.Items.Armor.Defender.Spot;
 using ArknightsMod.Content.Projectiles.Medic.Warfarin;
@@ -15,12 +16,22 @@ namespace ArknightsMod.Content.Items.Weapons.Medic;
 // grant locally and publishes the resulting life value through vanilla networking.
 internal static class MedicHealingNet
 {
-    internal static bool Allied(Player healer, Player patient) => healer.active && !healer.dead
-        && patient.active && !patient.dead && (healer.whoAmI == patient.whoAmI
-            || (!healer.hostile && !patient.hostile) || (healer.team != 0 && healer.team == patient.team));
+    internal static bool Allied(Player healer, Player patient)
+    {
+        if (OperatorWeaponRuntime.TryGetOwner(healer.whoAmI, out Player owner))
+            return OperatorMedicalSupport.IsPatient(owner, patient,
+                OperatorMedicSettings.Get(owner, OperatorWeaponRuntime.ProfileIdFor(healer)));
+        return healer.active && !healer.dead && patient.active && !patient.dead
+            && (healer.whoAmI == patient.whoAmI
+                || (!healer.hostile && !patient.hostile) || (healer.team != 0 && healer.team == patient.team));
+    }
 
     internal static int Heal(Player healer, Player patient, int requested, int interval = 60)
     {
+        // Only reroute a genuine native self-heal. Existing aimed/team heals still use
+        // their existing patient and one recipient-side cooldown/application.
+        if (ReferenceEquals(healer, patient) && OperatorMedicalSupport.TryGetFieldOwner(healer, out Player owner))
+            patient = owner;
         if (Main.netMode == NetmodeID.MultiplayerClient || !Allied(healer, patient)
             || patient.statLife >= patient.statLifeMax2) return 0;
         MedicHealingPlayer state = patient.GetModPlayer<MedicHealingPlayer>();

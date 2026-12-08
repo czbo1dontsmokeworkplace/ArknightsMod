@@ -1,4 +1,4 @@
-﻿using ArknightsMod.Content.Items.Weapons.Caster.CoreCasters;
+using ArknightsMod.Content.Items.Weapons.Caster.CoreCasters;
 using ArknightsMod.Content.Projectiles.Caster.Haze;
 using ArknightsMod.Content.Items.Material;
 using ArknightsMod.Content.Tiles.Infrastructure;
@@ -6,6 +6,7 @@ using ArknightsMod.Players;
 using ArknightsMod.Content;
 
 using Microsoft.Xna.Framework;
+using ArknightsMod.Content.OperatorSupport;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
@@ -177,8 +178,10 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Haze
             // 上一帧打的标，本帧执行
             if (_pendingHeal)
             {
-                int newLife = Player.statLife * 4;
-                Player.GetModPlayer<global::ArknightsMod.Players.IncomingHealingPlayer>().RestoreLife(newLife);
+                if (OperatorMedicalSupport.TryGetFieldOwner(Player, out Player owner))
+                    OperatorMedicalSupport.RestoreFieldOwner(owner, (int)System.Math.Min((long)owner.statLife * 4, owner.statLifeMax2));
+                else
+                    Player.GetModPlayer<global::ArknightsMod.Players.IncomingHealingPlayer>().RestoreLife(Player.statLife * 4);
                 _pendingHeal = false;
             }
 

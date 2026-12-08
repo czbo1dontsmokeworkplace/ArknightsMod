@@ -3,6 +3,7 @@ using ArknightsMod.Content;
 using ArknightsMod.Content.Items.Weapons.Charged;
 using ArknightsMod.Content.Projectiles.Charged;
 using Microsoft.Xna.Framework;
+using ArknightsMod.Content.OperatorSupport;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
@@ -43,7 +44,7 @@ public sealed class ChargedOperatorPlayer : ModPlayer, global::ArknightsMod.Play
             if (!Main.dedServ) SoundEngine.PlaySound(SoundID.Item4 with { Volume = .55f }, Player.Center);
             ChargedOperatorVfx.Burst(Player.Center, weapon.Kind, 12, 36f);
             if (weapon.Kind == ChargedOperatorKind.Matoimaru && skill == 1)
-            { Player.Heal((int)(Player.statLifeMax2 * .5f)); skills.SkillActive = false; }
+            { Player.Heal((int)(OperatorMedicalSupport.SelfRecipient(Player).statLifeMax2 * .5f)); skills.SkillActive = false; }
             if (weapon.Kind == ChargedOperatorKind.NearlRadiant && skill == 2) shields = 4;
             if (weapon.Kind == ChargedOperatorKind.NearlRadiant && skill == 3)
                 SpawnField(weapon, ClampTarget(480f), 3);

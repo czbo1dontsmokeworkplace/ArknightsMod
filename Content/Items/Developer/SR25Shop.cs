@@ -9,6 +9,6 @@ public sealed class SR25Shop : GlobalNPC
     public override void ModifyShop(NPCShop shop)
     {
         if (shop.NpcType != NPCID.ArmsDealer) return;
-        shop.Add(new Item(ModContent.ItemType<SR25>()) { shopCustomPrice = Item.buyPrice(gold: 55) }, Condition.DownedMechBossAny);
+        shop.Add(new Item(ModContent.ItemType<SR25>()) { shopCustomPrice = Item.buyPrice(gold: 55) }, Condition.DownedPlantera);
     }
 }

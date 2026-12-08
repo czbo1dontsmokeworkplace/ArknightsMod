@@ -1,0 +1,65 @@
+Items: {
+	FrostCaress: {
+		DisplayName: Frost Caress
+		Tooltip:
+			'''
+			Grants immunity to Chilled, Frostburn, and Frostbite
+			Your hits inflict Frostbite for 2.5 seconds
+			'''
+	}
+
+	CrystalTear: {
+		DisplayName: Crystal Tear
+		Tooltip: +40 maximum mana and 12% reduced mana cost
+	}
+
+	GlacialEmbrace: {
+		DisplayName: Glacial Embrace
+		Tooltip:
+			'''
+			+9 defense
+			Reduces the next hit taken by 14%, once every 9 seconds
+			'''
+	}
+
+	WinterScarKiss: {
+		DisplayName: Winter Scar's Kiss
+		Tooltip:
+			'''
+			+7 percentage points of critical strike chance
+			Critical hits heal 3 life, at most once every 1.5 seconds
+			'''
+	}
+
+	AirRaidIndicator: {
+		DisplayName: Air Raid Indicator
+		Tooltip:
+			'''
+			Hits mark one enemy for 4 seconds; your follow-up hits deal 14% more damage to it
+			6-second marking cooldown
+			'''
+	}
+
+	EvilMachineCore: {
+		DisplayName: Evil Machine Core
+		Tooltip:
+			'''
+			Every 15 seconds, multiplies all your damage by 1.75 for 5 seconds, followed by 10 seconds of recovery
+			Re-equipping preserves the cycle; the overhead gauge tracks the active window or recovery
+			'''
+	}
+
+	AdvancedMilitaryRadio: {
+		DisplayName: Advanced Military Radio
+		Tooltip: +1 maximum minion slot and +8% summon damage
+	}
+
+	SmokebaitMine: {
+		DisplayName: Smokebait Mine
+		Tooltip:
+			'''
+			Taking damage releases a smokescreen, granting 24% movement speed and reducing enemy targeting priority for 3 seconds
+			12-second cooldown
+			'''
+	}
+}

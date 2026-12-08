@@ -21,7 +21,8 @@ Items: {
 		DisplayName: Refraction Projector [Aphrissa]
 		Tooltip:
 			'''
-			Projects a terrain-piercing energy beam that inflicts Hellfire
+			Projects an energy beam that inflicts Hellfire
+			The beam bends when it touches a block or an enemy
 			Uses gel; scales with ranged damage
 			'''
 	}
@@ -38,6 +39,7 @@ Projectiles: {
 	BlastCasterHoldout.DisplayName: Blast Projector
 	BlastCasterHeat.DisplayName: Ifrit's Embers
 	BlastCasterFluxPacket.DisplayName: Blast Lightflame
+	AphrissaBeamPacket.DisplayName: Aphrissa's Refracted Beam
 	AphrissaRelay.DisplayName: Aphrissa's Relay
 	EarthshakerHeldHammer.DisplayName: Earthshaker Held Hammer
 	EarthshakerImpact.DisplayName: Earthshaker Impact

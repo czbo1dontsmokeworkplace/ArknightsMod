@@ -31,7 +31,8 @@ public sealed class ShpcEnergyVisuals : ModSystem
         if (Main.dedServ || Main.gameMenu) return;
         visible.Clear();
         foreach (Projectile p in Main.ActiveProjectiles)
-            if ((p.ModProjectile is ChalterSplitOrb || p.ModProjectile is PhalanxChargeSoul)
+            // Ch'en's ChalterSplitOrb now draws its own water look (no cyan energy streak/core).
+            if (p.ModProjectile is PhalanxChargeSoul
                 && OperatorFlightVfx.Finite(p.Center)
                 && p.Center.X > Main.screenPosition.X - 420 && p.Center.X < Main.screenPosition.X + Main.screenWidth + 420
                 && p.Center.Y > Main.screenPosition.Y - 420 && p.Center.Y < Main.screenPosition.Y + Main.screenHeight + 420)
@@ -55,9 +56,7 @@ public sealed class ShpcEnergyVisuals : ModSystem
                 * Matrix.CreateOrthographicOffCenter(0, device.Viewport.Width, device.Viewport.Height, 0, -1, 1));
             foreach (Projectile p in visible)
             {
-                if (p.ModProjectile is ChalterSplitOrb orb)
-                    DrawTrail(device, p, orb.Tint, 18, p.oldPos.Length, "SylvestaffStreak", true);
-                else if (p.ModProjectile is PhalanxChargeSoul soul)
+                if (p.ModProjectile is PhalanxChargeSoul soul)
                 {
                     DrawTrail(device, p, soul.Tint, 24 * p.scale, p.oldPos.Length, "ScarletDevilStreak", false);
                     DrawTrail(device, p, Color.Lerp(soul.Tint, Color.White, .85f), 14 * p.scale, 8, "SylvestaffStreak", false);
@@ -70,14 +69,6 @@ public sealed class ShpcEnergyVisuals : ModSystem
             device.Textures[1] = oldTexture; device.SamplerStates[1] = oldSampler;
             device.BlendState = oldBlend; device.RasterizerState = oldRaster; device.DepthStencilState = oldDepth;
         }
-        Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
-            DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-        try
-        {
-            foreach (Projectile p in visible)
-                if (p.ModProjectile is ChalterSplitOrb orb) orb.DrawCore();
-        }
-        finally { Main.spriteBatch.End(); }
     }
     private static void DrawTrail(GraphicsDevice device, Projectile p, Color tint, float width, int limit, string material, bool streak)
         => DrawRibbon(device, trail, ModContent.Request<Texture2D>(Assets + material).Value, p, tint, width, limit, streak);

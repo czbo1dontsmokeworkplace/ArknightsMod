@@ -1,4 +1,5 @@
 using System;
+using ArknightsMod.Content.OperatorSupport;
 using ArknightsMod.Content.Projectiles.Sniper.Crossbows;
 using ArknightsMod.Content.Projectiles.Sniper.Pozemka;
 using ArknightsMod.Players;
@@ -128,10 +129,18 @@ public abstract class CrossbowWeaponBase : UpgradeWeaponBase
         var skills = player.GetModPlayer<WeaponPlayer>();
         int type, damage, ammo;
         float speed, knockback;
+        bool fixedPattern = Kind == CrossbowKind.Schwarz || Kind >= CrossbowKind.Melanite;
+        bool signatureSkill = fixedPattern && (skills.SkillActive || ForcedShots > 0 ||
+            skills.Skill == 0 && skills.StockCount > 0);
+        Item previousAmmo = signatureSkill ? OperatorAmmoLoadout.PreferSignatureArrow(player) : null;
         consumingShot = true;
         bool picked;
         try { picked = player.PickAmmo(Item, out type, out speed, out damage, out knockback, out ammo); }
-        finally { consumingShot = false; }
+        finally
+        {
+            consumingShot = false;
+            if (previousAmmo != null) player.inventory[54] = previousAmmo;
+        }
         if (!picked) return false;
         if (skills.Skill == 0 && Kind != CrossbowKind.KroosAlter && !skills.SkillActive
             && ForcedShots == 0 && skills.StockCount > 0)
@@ -157,7 +166,8 @@ public abstract class CrossbowWeaponBase : UpgradeWeaponBase
         multiplier *= CrossbowBranchSkills.DamageMultiplier(Kind, skill);
 
         // 黑及新增分支统一转换；已有克洛丝/寒芒克洛丝/鸿雪保留木箭转换规则。
-        bool converted = Kind == CrossbowKind.Schwarz || Kind >= CrossbowKind.Melanite || type == ProjectileID.WoodenArrowFriendly;
+        bool converted = !OperatorAmmoLoadout.UseSelectedArrow(player, ammo) &&
+            (fixedPattern || type == ProjectileID.WoodenArrowFriendly);
         if (converted) type = ModContent.ProjectileType<CrossbowBolt>();
         var shot = Projectile.NewProjectileDirect(player.GetSource_ItemUse_WithPotentialAmmo(Item, ammo),
             muzzle, direction * speed, type, Math.Max(1, (int)(damage * multiplier)), knockback,

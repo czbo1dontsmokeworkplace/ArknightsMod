@@ -243,6 +243,9 @@ namespace ArknightsMod
                 case ArkMessageID.MedicalTreatmentState:
                     global::ArknightsMod.Content.Items.Weapons.Medic.MedicalTreatmentPlayer.Receive(reader);
                     break;
+                case ArkMessageID.KaltsitRecoveryGrant:
+                    KaltsitRecovery.Receive(reader);
+                    break;
                 case ArkMessageID.MedicHealingGrant:
                     global::ArknightsMod.Content.Items.Weapons.Medic.MedicHealingNet.Receive(reader);
                     break;
@@ -432,6 +435,7 @@ namespace ArknightsMod
             SR25TargetState,
             SaintBellFrostSource,
             TalulahHit,
+            KaltsitRecoveryGrant,
 		}
 	}
 	//public class Ex : GlobalNPC

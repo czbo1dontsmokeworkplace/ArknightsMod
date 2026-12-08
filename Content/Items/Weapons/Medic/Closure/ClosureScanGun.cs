@@ -106,6 +106,13 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.Closure
 			Item.useStyle = ItemUseStyleID.Shoot;
 		}
 
+		public override void AddRecipes() => CreateRecipe()
+			.AddIngredient<global::ArknightsMod.Content.Items.Material.Device>()
+			.AddIngredient(ItemID.Lens, 2)
+			.AddRecipeGroup(RecipeGroupID.IronBar, 8)
+			.AddTile(TileID.Anvils)
+			.Register();
+
 		public override bool AltFunctionUse(Player player) => false;
 
 		public override bool CanUseItem(Player player) {

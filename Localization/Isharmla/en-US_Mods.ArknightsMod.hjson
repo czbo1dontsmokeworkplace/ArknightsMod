@@ -15,34 +15,33 @@ Items: {
 		DisplayName: Call of the Tides
 		Tooltip:
 			'''
-			Summons Isharmla at the Ocean after defeating the Moon Lord
+			Summons Isharmla at the Ocean after defeating the Lunatic Cultist
 			Not consumed
-			A six-movement encounter of song and sea; flight and grappling remain available
 			'''
 	}
 
 	AbyssalSpine: {
-		DisplayName: Abyssal Spine
+		DisplayName: Abyssal Greatsword
 		Tooltip:
 			'''
-			Swings a flail formed from a sea dragon's bones
-			Hold left-click to spin, release to throw, and press again to recall it
+			Swings a greatsword of sea-dragon plate and launches a piercing cutter disk
+			An ingredient in the Zenith
 			'''
 	}
 
 	HeavensDeluge: {
-		DisplayName: Heaven's Deluge
+		DisplayName: Abyssal Jet
 		Tooltip: Consumes gel to spray a continuous stream of high-pressure water that pierces enemies
 	}
 
 	FinalTideFlute: {
-		DisplayName: Final Tide Flute
+		DisplayName: Echo of the Undertow
 		Tooltip: Plays a tidal melody that releases three interweaving spirals of water
 	}
 
 	TidebornStaff: {
-		DisplayName: Tideborn Staff
-		Tooltip: Summons a Tideborn Seaborn that attacks enemies with water
+		DisplayName: Tidebrood Conch
+		Tooltip: Summons a tidebrood wyrmling that attacks enemies with water
 	}
 
 	HeartOfTheTides: {
@@ -50,7 +49,26 @@ Items: {
 		Tooltip:
 			'''
 			Increases maximum life by 60 and all damage by 6%
-			After 10 seconds without taking damage, forms a membrane that reduces the next hit's damage by 20%
+			The bubble shield reduces incoming hits by 25%, spending durability on damage prevented
+			Recharges over 5 seconds after taking no damage for 10 seconds
+			'''
+	}
+
+	TideEchoCharm: {
+		DisplayName: Ebbtide Pact
+		Tooltip:
+			'''
+			Hitting a nearby enemy launches a tide harpoon toward it
+			175 base damage, 1.5-second cooldown
+			'''
+	}
+
+	SlipstreamPin: {
+		DisplayName: Slipstream Scale
+		Tooltip:
+			'''
+			Equipped wings can fly indefinitely
+			Greatly improves jumps, ascent, descent, and horizontal mobility
 			'''
 	}
 
@@ -61,10 +79,13 @@ Items: {
 }
 
 Projectiles: {
+	TideEchoHarpoon.DisplayName: Tide Echo Harpoon
 	IsharmlaHazard.DisplayName: Tide of the Deep
 	TideSpine.DisplayName: Abyssal Spine
+	TideCutterDisk.DisplayName: Tide Cutter Disk
+	TideGreatswordArc.DisplayName: Abyssal Slash
 	TideBolt.DisplayName: Tide Jet
-	TidebornMinion.DisplayName: Tideborn Seaborn
+	TidebornMinion.DisplayName: Tidebrood Wyrmling
 }
 
 Buffs: {
@@ -76,7 +97,7 @@ Buffs: {
 
 IsharmlaText: {
 	Bestiary: The song still rises from the sea. At last you realize that the immense body beneath the waves breathes in time with it.
-	SpawnInfo: Use the Call of the Tides at the Ocean after defeating the Moon Lord. Flight remains available throughout the six movements of song, sea and coordinated attacks.
+	SpawnInfo: After defeating the Lunatic Cultist, craft the Call of the Tides from the four pillar fragments and use it at the Ocean. Flight remains available throughout the six movements of song, sea and coordinated attacks.
 	Stage1: I · SONG WITHOUT WIND
 	Stage2: II · VISITOR FROM THE DEEP
 	Stage3: III · COVENANT OF SEA AND SKY

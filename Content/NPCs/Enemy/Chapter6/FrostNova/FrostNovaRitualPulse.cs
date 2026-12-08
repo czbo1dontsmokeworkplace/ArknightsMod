@@ -32,7 +32,14 @@ public sealed class FrostNovaRitualPulse : ModProjectile
             }
             Projectile.netUpdate=true;
         }
-        if(age==1||age==Warning)FrostNovaColdMistSystem.Begin(Projectile.Center);
+        if(age==1) FrostNovaColdMistSystem.Begin(Projectile.Center);
+        if(age==Warning && prepared)
+        {
+            // The first release of the rare relocation ritual gets the unscaled
+            // reference area. No extra damage, volleys, warnings or tile changes.
+            Vector2 axis=(lockedAim-Projectile.Center).SafeNormalize(Vector2.UnitX);
+            FrostNovaNitrogenArea.Begin(Projectile.Center,axis*12f);
+        }
     }
     public override bool? Colliding(Rectangle projectileHitbox,Rectangle targetHitbox)=>false;
     public override bool PreDraw(ref Color lightColor)=>false;

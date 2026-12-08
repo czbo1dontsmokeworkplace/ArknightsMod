@@ -13,6 +13,11 @@ NPCs: {
 }
 
 Items: {
+	ReunionSignal: {
+		DisplayName: 整合运动信标
+		Tooltip: 击败骷髅王后，在有足够落脚点的地形同时召唤浮士德和梅菲斯特。使用后不会消耗。
+	}
+
 	FaustCrossbow: {
 		DisplayName: 无声守望
 		Tooltip:
@@ -46,7 +51,7 @@ Projectiles: {
 Buffs: {
 	OriginiumDust: {
 		DisplayName: 源石粉尘
-		Description: 每 0.25 秒失去 5 点生命
+		Description: 每 0.25 秒损失 3 点生命
 	}
 }
 
@@ -56,3 +61,4 @@ SupportBestiary: 随浮士德与梅菲斯特一同行动的整合运动部队。
 Impatient: 整合运动的狙击手失去了耐心
 ExecutionDeath: "{0} 没能逃过浮士德的锁定狙击。"
 DustDeath: "{0} 被源石粉尘吞没了。"
+Leaving: 你已离开交战范围。无人返回时，整合运动将撤退。

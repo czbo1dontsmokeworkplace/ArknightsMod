@@ -1298,6 +1298,11 @@ ChalterWatergun: {
 	}
 
 	2: {
+		Label: Azure Night
+		Desc: For 14 seconds: +35% damage. The muzzle bursts with a white water ring and hits leave a pale-cyan slime for 5 seconds that slows ground enemies, up to 4 pools. The slime deals no damage.
+	}
+
+	3: {
 		Label: Holiday Storm
 		Desc: For 16 seconds: +35% damage and hits create slowing water fields lasting 3 seconds, up to 3 fields. Fields deal 20% damage every 30 frames; overlapping fields do not stack.
 	}

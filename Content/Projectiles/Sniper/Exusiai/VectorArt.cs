@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Terraria;
 using Terraria.DataStructures;
 
 namespace ArknightsMod.Content.Projectiles.Sniper.Exusiai;
@@ -24,6 +25,16 @@ public static class VectorArt
     private static void Glow(SpriteBatch batch,Vector2 at,Vector2 size,Color color,float opacity)
         => batch.Draw(bloom,at,null,Add(color,opacity),0,Size(bloom)*.5f,size/Size(bloom),SpriteEffects.None,0);
 
+    internal static void Tracer(SpriteBatch batch, Vector2 start, Vector2 end, Vector2 direction, float opacity)
+    {
+        Vector2 delta = end - start;
+        float length = Math.Clamp(delta.Length(), 1f, 132f);
+        Vector2 axis = delta.SafeNormalize(direction);
+        Rectangle profile = new(bloom.Width / 2, 0, 1, bloom.Height);
+        batch.Draw(bloom, end - axis * (length * .5f), profile, Add(Color.Lerp(RoundColor, Color.White, .72f), opacity),
+            MathF.Atan2(axis.Y, axis.X), profile.Size() * .5f, new Vector2(length, 6f / profile.Height), SpriteEffects.None, 0);
+    }
+
     public static void Round(SpriteBatch batch,Vector2 head,Vector2 direction,float travelled,int mode,float opacity=1)
     {
         if(travelled<1)return;
@@ -45,7 +56,7 @@ public static class VectorArt
     public static Vector2 WingRoot(Vector2 center,int facing,int side,float t,VectorWingPose pose)
     {
         var p=Piece(pose,t);if(p==null)return center;
-        return center+pose.World(side>0?p.Front:p.Back)-pose.World(pose.Center);
+        return center + pose.World((side > 0 ? p.Front : p.Back) - pose.Center);
     }
     private static VectorWingFeather Piece(VectorWingPose pose,float t)
     {
@@ -60,7 +71,7 @@ public static class VectorArt
     }
     public static Vector2 WingTip(Vector2 center,int side,VectorWingFeather p,VectorWingPose pose)
     {
-        Vector2 root=center+pose.World(side>0?p.Front:p.Back)-pose.World(pose.Center);
+        Vector2 root = center + pose.World((side > 0 ? p.Front : p.Back) - pose.Center);
         float angle=(side>0?p.FrontRotation:p.BackRotation)+MathF.PI/2;
         Vector2 direction=new(MathF.Cos(angle),MathF.Sin(angle)*pose.Gravity);
         return root+direction*PieceLength(p,side>0);
@@ -102,7 +113,7 @@ public static class VectorArt
             // Two coherent shoulder-anchored fans; each feather is part of the same wing.
             for(int pass=0;pass<2;pass++)foreach(var p in pose.Pieces)if(p.Active&&p.FadePower>.0001f) {
                 bool front=pass==1;int side=front?1:-1;
-                Vector2 root=center+pose.World(front?p.Front:p.Back)-pose.World(pose.Center);
+                Vector2 root = center + pose.World((front ? p.Front : p.Back) - pose.Center);
                 float angle=(front?p.FrontRotation:p.BackRotation)+MathF.PI/2;
                 Vector2 direction=new(MathF.Cos(angle),MathF.Sin(angle)*pose.Gravity);
                 Vector2 tip=root+direction*PieceLength(p,front);

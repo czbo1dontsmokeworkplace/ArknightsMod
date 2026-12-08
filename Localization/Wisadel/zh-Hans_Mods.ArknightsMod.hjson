@@ -1,0 +1,26 @@
+NPCs: {
+	Wisadel: {
+		DisplayName: 维什戴尔
+		Bestiary: 为罗德岛负责危机合约的萨卡兹爆破手。
+		Buttons.Contracts: 危机合约
+
+		Chat: {
+			Tags: 挑标签吧，博士。想多拿点报酬，总得给我点好戏看。
+			Field: 合约在我这儿办。进协议空间，把每一波都清干净，回来领钱。
+			Waves: 两边都会来人。要是你整场只盯着一头，别说我没提醒。
+		}
+
+		TownNPCMood: {
+			Content: 挺安静的。暂时还行。
+			NoHome: 你想让我在露天摆张桌子谈合约？
+			FarFromHome: 回我那儿再谈吧，博士。
+			LoveSpace: 地方够大，这下能放开手干了。
+			DislikeCrowded: 喂，给我留点地方。
+			HateCrowded: 再有人挤我门口，我就把门卸了。
+			LikeNPC_Princess: "{NPCName}可以留下。她知道什么时候该让我清静。"
+			Princess_LovesNPC: "{NPCName}总有好故事。"
+		}
+
+		// Census.SpawnCondition: Conditions unknown
+	}
+}

@@ -231,7 +231,7 @@ namespace ArknightsMod.Players
 			// 换武器后的技能槽 UI 刷新（登记于 ResetEffects，见 pendingSkillSlotRefresh 的说明）。
 			// PostUpdate 只在实际游戏中运行，此时玩家与其 ModPlayer 数组都已初始化；
 			// 同时再校一遍"确实是本地玩家本人"，避免任何非游戏内路径进到 UI 里。
-			if (pendingSkillSlotRefresh) {
+			if (pendingSkillSlotRefresh && !global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.IsSurrogate(Player)) {
 				pendingSkillSlotRefresh = false;
 				if (!Main.dedServ && !Main.gameMenu && Player.whoAmI == Main.myPlayer
 					&& Main.LocalPlayer == Player

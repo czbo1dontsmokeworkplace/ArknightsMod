@@ -16,17 +16,21 @@ public sealed partial class IsharmlaDragon
         float worldRight = Main.maxTilesX * 16 - 160;
         if (NPC.Center.X < 160 || NPC.Center.X > worldRight)
         {
-            bool left = NPC.Center.X < 160;
             NPC.Center = new Vector2(MathHelper.Clamp(NPC.Center.X, 160, worldRight), NPC.Center.Y);
             NPC.velocity.X = 0;
-            if (SweepDirection.LengthSquared() > 0) SweepDirection.X = Math.Abs(SweepDirection.X) * (left ? 1 : -1);
+        }
+        if ((uint)NPC.target >= Main.maxPlayers || !Isharmla.IsCombatTarget(Main.player[NPC.target]))
+        {
+            ContactActive = false; NPC.damage = 0; NPC.velocity *= .94f;
+            return;
         }
         Player p = Main.player[NPC.target];
-        if (PortalOpen && PortalCrossed && Spine.Travel - PortalCrossTravel > IsharmlaRules.SegmentDistance(18) + 180)
+        if (PortalOpen && PortalCrossed && Spine.Travel - PortalCrossTravel > IsharmlaRules.SegmentDistance(IsharmlaRules.TailTipIndex) + 180)
         { PortalOpen = false; if (Authority) NPC.netUpdate = true; }
         if (previousStage != boss.Stage)
         {
             previousStage = boss.Stage; LocalTimer = 0; ContactActive = false;
+            if (boss.Stage == TideStage.LastTide) finalBreathCompleted = false;
             if (!PortalCrossed) PortalOpen = false;
             if (Authority && boss.Stage != TideStage.Finale) SelectPattern(boss.Stage == TideStage.LastTide, true);
         }
@@ -41,7 +45,7 @@ public sealed partial class IsharmlaDragon
         if (boss.Stage == TideStage.LastTide && NPC.life <= 1)
         {
             NPC.dontTakeDamage = true;
-            if (Authority && boss.Timer >= 600) { CheckDead(); return; }
+            if (Authority && DefeatReady(boss)) { CheckDead(); return; }
         }
         if (boss.Transition > 0)
         {
@@ -49,37 +53,63 @@ public sealed partial class IsharmlaDragon
             if (boss.Stage == TideStage.Leviathan)
             { Navigate(boss.Portal + new Vector2(MathF.Sin(boss.Transition * .025f) * 450, 580), 16, .055f); }
             else Navigate(boss.Aim + new Vector2(AttackSide * 850, -430), 17, .05f);
-            Face(); return;
+            ContainMovement(); Face(); return;
         }
         if (boss.Stage == TideStage.LastSong)
         {
             LocalTimer++;
-            Navigate(boss.Anchor + new Vector2(MathF.Sin(LocalTimer * .004f) * 1200, 500), 13, .026f);
-            Face(); NPC.damage = 0; Jaw = MathHelper.Lerp(Jaw, 0, .08f); return;
+            Navigate(p.Center + new Vector2(MathF.Sin(LocalTimer * .004f) * 1200, 500), 20, .034f);
+            ContainMovement(); Face(); NPC.damage = 0; Jaw = MathHelper.Lerp(Jaw, 0, .08f); return;
         }
         LocalTimer++;
         bool final = boss.Stage == TideStage.LastTide;
+        if (final && Pattern == (int)TideMotion.AtomicBreath && LocalTimer >= FinalBreathEnd && !finalBreathCompleted)
+        {
+            finalBreathCompleted = true;
+            if (Authority) NPC.netUpdate = true;
+        }
         int duration = IsharmlaRules.MotionLength(Pattern, final);
         // Finish a live portal traversal before selecting a new movement.
-        bool busyPortal = Pattern == 3 && PortalOpen && (!PortalCrossed || Spine.Travel - PortalCrossTravel < IsharmlaRules.SegmentDistance(18) + 180);
+        bool busyPortal = Pattern == 3 && PortalOpen && (!PortalCrossed || Spine.Travel - PortalCrossTravel < IsharmlaRules.SegmentDistance(IsharmlaRules.TailTipIndex) + 180);
         if (LocalTimer >= duration && !busyPortal && Authority) SelectPattern(final);
         if (busyPortal && LocalTimer > 840 && Authority)
         { PortalOpen = false; SelectPattern(final); }
         switch ((TideMotion)Pattern)
         {
-            case TideMotion.Breach: HuntAssault(boss, p, final); break;
-            case TideMotion.Broadside: BroadsideAssault(boss, p, final); break;
+            case TideMotion.Breach: TidalPass(boss, p, final, false); break;
+            case TideMotion.Broadside: TidalPass(boss, p, final, false); break;
             case TideMotion.Spiral: CoilAssault(boss, p, final); break;
             case TideMotion.Gate: GateAssault(boss, p, final); break;
-            case TideMotion.Undertow: DiveAssault(boss, p, final); break;
-            case TideMotion.AtomicBreath: BreathAssault(boss, p); break;
+            case TideMotion.Undertow: TidalPass(boss, p, final, true); break;
+            case TideMotion.AtomicBreath: FinalBreathAssault(boss, p); break;
             case TideMotion.LaserWall: LaserWallAssault(boss,p); break;
+            case TideMotion.Tempest: TempestAssault(boss, p, final); break;
+            case TideMotion.CloakedBarrage: CloakAssault(boss, p, final); break;
+            case TideMotion.FanBurst or TideMotion.SoulFanBurst: FanBurstAssault(boss, p, final); break;
+            case TideMotion.NetherCurrent or TideMotion.PelagicHunt or TideMotion.AbyssalRise: BorrowedAssault(boss, p, final); break;
+            case TideMotion.ReefTurn or TideMotion.RiftRelay or TideMotion.Counterflow or TideMotion.PearlCarillon:
+                AbyssalAssault(boss, final); break;
         }
-        ContainMovement(); Face(); WaterEvents(boss);
-        PassPressure(p);
+        AddDragonPressure(boss, p, final);
+        ContainMovement();
+        if (ContactActive && Pattern is >= 0 and <= 4)
+        {
+            // World-edge braking can change velocity after a charge locks. Never leave
+            // collision active if next movement departs from the announced path.
+            Vector2 axis = Pattern == 3 ? PortalOutgoing : PassDirection;
+            Vector2 laneStart = Pattern == 3 ? PortalExit : Start;
+            Vector2 next = NPC.Center + NPC.velocity - laneStart;
+            Vector2 heading = NPC.velocity.SafeNormalize(axis);
+            float along = Vector2.Dot(next, axis);
+            float widthError = Math.Abs(next.X * axis.Y - next.Y * axis.X);
+            float advertisedLength = Pattern == 2 ? 2550 : Pattern == 3 ? 2350 : 2200;
+            ContactActive = widthError < 52 && along >= 0 && along <= advertisedLength
+                && Vector2.Dot(heading, axis) > .96f;
+        }
+        Face(); WaterEvents(boss);
+        if (!PassPattern) PassPressure(p);
         if (!Main.dedServ)
         {
-            IsharmlaVisuals.DragonWake(NPC.Center, NPC.velocity, 85, 0, final);
             IsharmlaPresentation.DragonParticles(this);
         }
         if (Authority && LocalTimer % 60 == 0) NPC.netUpdate = true;
@@ -87,11 +117,11 @@ public sealed partial class IsharmlaDragon
 
     private void SelectPattern(bool final, bool reset = false)
     {
-        if (reset) { bagPosition = 7; motionSequence = 0; }
-        int count = final ? 7 : 5;
+        if (reset) { bagPosition = patternBag.Length; motionSequence = 0; }
+        int count = final ? patternBag.Length : patternBag.Length - 1;
         if (bagPosition >= count || bagSize != count)
         {
-            for (int i = 0; i < count; i++) patternBag[i] = i;
+            for (int i = 0; i < count; i++) patternBag[i] = !final && i >= 5 ? i + 1 : i;
             for (int i = count - 1; i > 0; i--)
             { int j = Main.rand.Next(i + 1); (patternBag[i], patternBag[j]) = (patternBag[j], patternBag[i]); }
             if (patternBag[0] == previousPattern) (patternBag[0], patternBag[1]) = (patternBag[1], patternBag[0]);
@@ -100,11 +130,21 @@ public sealed partial class IsharmlaDragon
         // Put the prescribed opener into the bag rather than skipping its randomly selected entry.
         if (reset)
         {
-            int opener = final ? 6 : Boss.Stage == TideStage.Leviathan ? 0 : 1;
+            int opener = final ? 5 : Boss.Stage == TideStage.Leviathan ? 0 : 1;
+            int followUp = final ? 6 : Boss.Stage == TideStage.Leviathan ? 8 : 9;
             int index = Array.IndexOf(patternBag, opener, 0, count);
             (patternBag[0], patternBag[index]) = (patternBag[index], patternBag[0]);
+            int followIndex = Array.IndexOf(patternBag, followUp, 1, count - 1);
+            (patternBag[1], patternBag[followIndex]) = (patternBag[followIndex], patternBag[1]);
+            // Give each phase an authored third phrase without dropping anything from the bag.
+            int newcomer = final ? (int)TideMotion.PearlCarillon : Boss.Stage == TideStage.Leviathan
+                ? (int)TideMotion.ReefTurn : (int)TideMotion.RiftRelay;
+            int newIndex = Array.IndexOf(patternBag, newcomer, 2, count - 2);
+            (patternBag[2], patternBag[newIndex]) = (patternBag[newIndex], patternBag[2]);
         }
         Pattern = patternBag[bagPosition++];
+        if ((Pattern is 1 or 5 or 6 or 7 or 8 or 9 || Pattern >= (int)TideMotion.ReefTurn) && Boss is { } conductor)
+            conductor.ClearShotsForTell();
         previousPattern = Pattern; motionSequence++; LocalTimer = 0; Serial++;
         Aim = IsharmlaRules.BoundedAim(Main.player[NPC.target].Center + Main.player[NPC.target].velocity * 12);
         Start = NPC.Center; AttackSide = NPC.Center.X > Aim.X ? 1 : -1;
@@ -115,12 +155,23 @@ public sealed partial class IsharmlaDragon
     {
         destination = new Vector2(MathHelper.Clamp(destination.X, 200, Main.maxTilesX * 16 - 200),
             MathHelper.Clamp(destination.Y, 250, Main.maxTilesY * 16 - 300));
-        NPC.velocity = IsharmlaMotion.Swim(NPC.velocity, Direction, destination - NPC.Center, speed, turn);
+        Vector2 toGoal = destination - NPC.Center;
+        if (NPC.velocity.LengthSquared() > 4)
+        {
+            // Anticipate the shoreline while there is still room to bank. Never reflect the heading.
+            Vector2 heading = NPC.velocity.SafeNormalize(Direction);
+            float room = heading.X < 0 ? NPC.Center.X - 180 : Main.maxTilesX * 16 - 180 - NPC.Center.X;
+            float brink = IsharmlaRules.Smooth((980 - room) / 760f) * IsharmlaRules.Smooth(Math.Abs(heading.X) / .65f);
+            if (brink > 0)
+            {
+                float vertical = NPC.Center.Y < 850 ? 1 : NPC.Center.Y > Main.maxTilesY * 16 - 850 ? -1
+                    : Math.Abs(heading.Y) > .12f ? Math.Sign(heading.Y) : toGoal.Y >= 0 ? 1 : -1;
+                Vector2 alongShore = new(-Math.Sign(heading.X) * .30f, vertical);
+                toGoal = Vector2.Lerp(toGoal.SafeNormalize(heading), alongShore, brink);
+            }
+        }
+        NPC.velocity = IsharmlaMotion.Swim(NPC.velocity, Direction, toGoal, speed, turn);
     }
-    private void LineUp(Vector2 direction, float speed)
-        => NPC.velocity = IsharmlaMotion.LineUp(NPC.velocity, OceanHeading(direction), speed);
-    private void Rush(Vector2 direction, float speed, int age, int duration)
-        => NPC.velocity = IsharmlaMotion.Rush(NPC.velocity, OceanHeading(direction), speed, age, duration);
     private Vector2 OceanHeading(Vector2 direction)
     {
         direction = direction.SafeNormalize(Direction);
@@ -133,19 +184,25 @@ public sealed partial class IsharmlaDragon
         }
         return direction;
     }
-    private void ContainMovement()
+    private void ContainMovement() => NPC.velocity = LimitToWorld(NPC.Center, NPC.velocity);
+    private static Vector2 LimitToWorld(Vector2 at, Vector2 velocity)
     {
-        // Limit outward travel by stopping distance instead of reflecting a high-speed body in one frame.
-        float left = Math.Max(0, NPC.Center.X - 180), right = Math.Max(0, Main.maxTilesX * 16 - 180 - NPC.Center.X);
-        float limit = MathF.Sqrt(2 * 1.4f * (NPC.velocity.X < 0 ? left : right));
-        NPC.velocity.X = MathHelper.Clamp(NPC.velocity.X, -limit, limit);
+        // Brake the wall-facing component only. Never reflect travel or a published lane.
+        float left = Math.Max(0, at.X - 180), right = Math.Max(0, Main.maxTilesX * 16 - 180 - at.X);
+        float ceiling = Math.Max(0, at.Y - 240), floor = Math.Max(0, Main.maxTilesY * 16 - 280 - at.Y);
+        float x = MathF.Sqrt(2 * 1.25f * (velocity.X < 0 ? left : right));
+        float y = MathF.Sqrt(2 * 1.25f * (velocity.Y < 0 ? ceiling : floor));
+        return new Vector2(MathHelper.Clamp(velocity.X, -x, x), MathHelper.Clamp(velocity.Y, -y, y));
     }
     private void Face()
     {
-        bool breathing = Pattern == 5 && LocalTimer is >= 60 and <= 306 && Dying == 0 && Boss?.Stage != TideStage.Finale;
-        if (NPC.velocity.LengthSquared() > 1 && !breathing) Direction = NPC.velocity.SafeNormalize(Direction);
-        NPC.rotation = FacingAngle - IsharmlaRules.HeadArtAngle;
+        bool breathing = FinalBreathControlsFacing || FanBurstFacing;
+        if (NPC.velocity.LengthSquared() > 1 && !breathing)
+            Direction = FacingAngle.AngleTowards(NPC.velocity.ToRotation(), .058f).ToRotationVector2();
+        MirrorHead = FinalBreathControlsFacing && LocalTimer >= FinalBreathStart ? breathMirror : IsharmlaRules.MirrorDragon(Direction, MirrorHead);
+        NPC.rotation = IsharmlaRules.DragonArtTurn(FacingAngle, IsharmlaRules.HeadArtAngle, MirrorHead);
     }
+
     private void Lock(Player p)
     { if (Authority) { Aim = IsharmlaRules.BoundedAim(p.Center + p.velocity * 10); NPC.netUpdate = true; } }
 
@@ -158,23 +215,12 @@ public sealed partial class IsharmlaDragon
             return Math.Max(IsharmlaRules.Envelope(LocalTimer, shot - 34, shot + 8, 20),
                 IsharmlaRules.Envelope(LocalTimer, shot + 126, shot + 168, 20));
         }
-        return Pattern == 5 ? IsharmlaRules.Envelope(LocalTimer - order * 4, 92, 205, 45) : 0;
-    }
-    internal void FireSegment(IsharmlaSegment part)
-    {
-        if (!Authority || Dying > 0 || Boss is not { Transition: 0 } boss || boss.Stage == TideStage.LastSong ||
-            Pattern != 1 || part.Order >= 16 || part.Order % 3 != 1) return;
-        int time = 65 + part.Order * 4;
-        if (LocalTimer != time && LocalTimer != time + 160) return;
-        Vector2 target = Main.player[NPC.target].Center;
-        if (Vector2.DistanceSquared(target, part.NPC.Center) < 300 * 300) return;
-        Vector2 normal = (part.NPC.rotation + IsharmlaRules.BodyArtAngle + MathHelper.PiOver2).ToRotationVector2();
-        if (Vector2.Dot(normal, target - part.NPC.Center) < 0) normal = -normal;
-        for (int layer = 0; layer < (boss.Stage == TideStage.LastTide ? 3 : 2); layer++)
-            for (int i = -3; i <= 3; i++)
-                boss.SpawnShot(TideShot.FoamArc, part.NPC.Center + normal * 75,
-                    normal.RotatedBy(i * .14f + layer * .06f) * (6 + layer * 2.2f), 95, 24, duration: 190, style: layer);
-        IsharmlaPresentation.Cue(6, part.NPC.Center);
+        return Pattern switch
+        {
+            (int)TideMotion.AtomicBreath => FinalBreathSegmentCharge(order),
+            (int)TideMotion.CloakedBarrage => CloakSegmentCharge(order),
+            _ => 0
+        };
     }
     private void WaterEvents(Isharmla boss)
     {
@@ -192,6 +238,56 @@ public sealed partial class IsharmlaDragon
         }
         wasAbove = above;
     }
+    private int nextDissolvingSection = IsharmlaRules.TailTipIndex;
+    private bool ashedHead;
+
+    private const int FragmentsPerPillar = 320;
+
+    // Index by order of dissolution, from tail tip to neck. Divide each pillar's
+    // fixed total across its own sections, so the extra Solar section adds no bias.
+    internal static (int Type, int Stack) FinaleFragmentDrop(int section)
+    {
+        int order = IsharmlaRules.TailTipIndex - section;
+        int pillar = order % 4;
+        int sectionsForPillar = (IsharmlaRules.DragonSegments + 3 - pillar) / 4;
+        int stack = FragmentsPerPillar / sectionsForPillar
+            + (order / 4 < FragmentsPerPillar % sectionsForPillar ? 1 : 0);
+        return (pillar switch
+        {
+            0 => ItemID.FragmentSolar,
+            1 => ItemID.FragmentVortex,
+            2 => ItemID.FragmentNebula,
+            _ => ItemID.FragmentStardust
+        }, stack);
+    }
+
+    private void ProcessFinaleDissolves()
+    {
+        while (nextDissolvingSection >= 0 && Dying >= IsharmlaSegment.DissolveAt(nextDissolvingSection))
+        {
+            int i = nextDissolvingSection--;
+            // The spine provides the same location even when a section uses the
+            // visual-only fallback because the world's NPC slots are full.
+            var pose = IsharmlaSegment.PoseAt(this, i, ref visualMirrors[i]);
+            if (Authority)
+            {
+                var (type, stack) = FinaleFragmentDrop(i);
+                Item.NewItem(NPC.GetSource_Loot(), pose.Center, type, stack);
+            }
+            if (Main.dedServ || pose.Visibility <= .001f) continue;
+            var texture = IsharmlaVisuals.Art(IsharmlaSegment.ArtAt(i));
+            Vector2 origin = IsharmlaSegment.OriginAt(i);
+            float scale = IsharmlaRules.DragonScale;
+            IsharmlaDeathAsh.Emit(texture, texture.Bounds, scale, NPC.velocity, point =>
+                pose.Center + (IsharmlaRules.DragonReflection(point - origin, pose.Mirrored) * scale).RotatedBy(pose.Angle));
+        }
+        if (!Main.dedServ && !ashedHead && Dying >= IsharmlaPresentation.HeadAshAt)
+        {
+            ashedHead = true;
+            IsharmlaPresentation.EmitHeadAsh(this);
+        }
+    }
+
     private void FinaleMovement(Isharmla boss)
     {
         Dying++; NPC.life = 1; NPC.damage = 0; NPC.dontTakeDamage = true; ContactActive = false; Charge = 0;
@@ -199,7 +295,8 @@ public sealed partial class IsharmlaDragon
         if (t < 360) Navigate(boss.Aim + new Vector2(MathF.Sin(t * .011f) * 800, -240 + MathF.Cos(t * .011f) * 340), 22, .04f);
         else if (t < 570) Navigate(boss.Aim + new Vector2(650, -900), 18, .032f);
         else { NPC.velocity *= .97f; NPC.velocity.Y -= .025f; }
-        Face(); Jaw = MathHelper.Lerp(Jaw, 0, .04f);
+        ContainMovement(); Face(); Jaw = MathHelper.Lerp(Jaw, 0, .04f);
+        ProcessFinaleDissolves();
         if (t == 540) IsharmlaPresentation.Impact(NPC.Center, 1.8f);
         if (t >= 810 && Authority)
         { NPC.life = 0; NPC.checkDead(); NPC.netUpdate = true; }

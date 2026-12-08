@@ -21,7 +21,8 @@ public sealed class VanguardSpearPlayer : ModPlayer, global::ArknightsMod.Player
     internal VanguardLanceCharge ActiveCharge { get; set; }
     // Read the held input before movement, independently of native alternate-use timers.
     // Only the owning client reads its controls; remote charges follow projectile/player sync.
-    internal bool ChargeHeld => Player.whoAmI == Main.myPlayer && PlayerInput.Triggers.Current.MouseRight
+    internal bool ChargeHeld => global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.TryGetNativeDashHeld(Player, out bool held)
+        ? held : Player.whoAmI == Main.myPlayer && PlayerInput.Triggers.Current.MouseRight
         && !Main.gameMenu && !Main.blockMouse && !Player.mouseInterface;
     public override void PreUpdateMovement()
     {
@@ -50,6 +51,7 @@ public sealed class VanguardSpearPlayer : ModPlayer, global::ArknightsMod.Player
             VanguardSpearVfx.Ready(Player, weapon.Kind);
         }
         wasReady = Cooldown.Ready;
+        if (weapon.Kind == VanguardSpearKind.Bagpipe) global::ArknightsMod.Content.Projectiles.Vanguard.Bagpipe.BagpipeVfx.Tick(Player);
         bool pressed = ArknightsKeybinds.SkillActivatePressed(Player);
         if (pressed && !skillKeyDown && !Player.CCed && !Player.noItems)
         {
@@ -80,6 +82,7 @@ public sealed class VanguardSpearPlayer : ModPlayer, global::ArknightsMod.Player
         skills.SkillActive = true; skills.SkillTimer = 0; skills.DelStockCount();
         SoundEngine.PlaySound(SoundID.Item4 with { Volume = .5f }, Player.Center);
         VanguardSpearVfx.Ready(Player, kind);
+        if (kind == VanguardSpearKind.Bagpipe) global::ArknightsMod.Content.Projectiles.Vanguard.Bagpipe.BagpipeVfx.SkillStart(Player, skills.Skill);
     }
     public override void PostUpdateEquips()
     {

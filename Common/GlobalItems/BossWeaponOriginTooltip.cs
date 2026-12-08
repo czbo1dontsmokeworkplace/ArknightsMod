@@ -7,7 +7,7 @@ namespace ArknightsMod.Common.GlobalItems;
 
 public sealed class BossWeaponOriginTooltip : GlobalItem
 {
-    // Explicit weapon-only membership keeps bags, summons and accessories out.
+    // Explicit membership keeps bags and summons out; Isharmla's retained accessory shares the weapon origin line.
     internal static readonly Dictionary<string, string> Sources = new() {
         ["HarbingerGuillotine"] = "AACT", ["CatastropheSalvo"] = "AACT", ["ScarletMeson"] = "AACT", ["UrsusArtilleryLink"] = "AACT",
         ["WinterScar"] = "FrostNova", ["YetiSnowGrenade"] = "FrostNova", ["BlackIceCoffin"] = "FrostNova", ["YetiChime"] = "FrostNova",
@@ -15,7 +15,7 @@ public sealed class BossWeaponOriginTooltip : GlobalItem
         ["TerminusLight"] = "Evolution", ["OriginSever"] = "Evolution", ["NestOfLife"] = "Evolution", ["RushingEnd"] = "Evolution",
         ["FighterDispatchTerminal"] = "MaterialistAntagonizer", ["MiniGatling"] = "MaterialistAntagonizer", ["OrbitalLaser"] = "MaterialistAntagonizer",
         ["RotorBladeCraft"] = "MaterialistAntagonizer", ["PlasmaProjector"] = "MaterialistAntagonizer",
-        ["AbyssalSpine"] = "Isharmla", ["HeavensDeluge"] = "Isharmla", ["FinalTideFlute"] = "Isharmla", ["TidebornStaff"] = "Isharmla"
+        ["AbyssalSpine"] = "Isharmla", ["HeartOfTheTides"] = "Isharmla"
     };
     public override void ModifyTooltips(Item item, List<TooltipLine> tooltips) {
         if (item.ModItem?.Mod != Mod || !Sources.TryGetValue(item.ModItem.Name, out string boss)) return;

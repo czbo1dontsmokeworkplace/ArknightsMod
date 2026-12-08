@@ -1,0 +1,55 @@
+OperatorSkills.FallbackName: 技能 {0}
+
+OperatorSkillPanel: {
+	FireOrderTitle: 开火指令
+	DefenderOrderTitle: 重装方针
+	DefenderDefense: 防御
+	DefenderAttack: 攻击
+	DefenderDefenseHover: 举盾护住玩家。在空中会尝试截住飞向玩家的弹幕。
+	DefenderAttackHover: 跟随玩家并主动攻击，无需等待玩家开火。
+	MedicPriority: 治疗方针
+	MedicLowest: 优先最低生命值
+	MedicSelf: 优先自己
+	MedicLowestHover: 优先治疗自己和同阵营玩家中生命比例最低的人。单人时两种方针一样。
+	MedicSelfHover: 先治疗召唤者，再治疗同阵营玩家。
+	MedicTown: 允许治疗城镇 NPC
+	MedicEnemy: 允许治疗敌对玩家
+	MedicEnabled: 开启
+	MedicDisabled: 关闭
+	MedicTownHover: 允许治疗受伤的城镇居民。
+	MedicEnemyHover: 允许治疗开启 PvP 的敌对玩家。
+	AttackInputTitle: 攻击按键
+	AttackLeft: 左键
+	AttackRight: 右键
+	AttackRightGated: 右键 • 技能 {0}
+	AttackLeftHover: 使用武器原有的左键攻击。这是默认设置。
+	AttackRightHover: 使用武器原有的右键攻击。蓄力攻击只会在蓄满且看得见敌人时释放。
+	AttackRightGateHover: 「{0}」生效时用右键攻击；其余时间用普通左键。
+	Title: "{0} · 技能配置"
+	Subtitle: 选择自动决定，或指定一个原武器技能。
+	AutoShort: 自动
+	FixedShort: S{0}
+	Automatic: 自动选择
+	UnavailableShort: 无技能
+	NoSkillHover: "{0} 没有可配置的武器技能。"
+	PortraitHover: "{0} · {1}（点击配置）"
+	SkillButton: 技能：{0}
+	AutoHover: 干员自动选择适合当前情况的可用技能。
+	FixedHover: 优先使用「{0}」，仍遵守技能的充能和触发条件。
+	OnlyPreference: 只调整这名干员，不会改变玩家自己的武器或装备。
+	SettingsShort: 作战设置
+	SettingsHover: "{0}（点击打开作战设置）"
+	SettingsTitle: "{0} · 作战设置"
+	SettingsSubtitle: 这些选项仅应用于这名干员。
+	TacticsTitle: 作战方式
+	FixedTactic: "{0}（固定）"
+	FixedTacticHover: "{0}是这名干员的固有作战方式，不能切换。"
+	TacticHover: 点击切换为「{0}」。
+	AmmoTitle: 干员弹药
+	LoadedAmmo: "{0} × {1}"
+	EmptyAmmo: 使用基础弹药（未装填自选弹药）
+	AmmoAction: 拿起弹药后点击装填、交换或合并；空手点击取回。
+	AmmoRejected: 该武器不兼容这类弹药，或当前槽位已满。
+	AmmoLoadedHover: "{0} · 空手点击取回"
+	AmmoEmptyHover: 从背包拿起兼容弹药，再点击装填。
+}

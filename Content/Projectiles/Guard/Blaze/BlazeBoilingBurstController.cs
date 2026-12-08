@@ -261,8 +261,9 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 			if (damageDone > 0 && !InFinalDamageWindow) {
 				if (bloodHitsThisPulse == 0)
 					CenturionHitVisuals.SawEjecta(Projectile, EffectMuzzle, AimDirection);
-				CenturionHitVisuals.BloodSpray(target, AimDirection,
-					CenturionHitVisuals.BlazeIntensity, bloodHitsThisPulse++, CenturionHitVisuals.BlazeColor);
+				// Rework: hot metal sparks at the cut instead of a blood spray.
+				if (bloodHitsThisPulse++ < 2)
+					BlazeVisuals.SpawnContactSparks(target.Hitbox.ClosestPointInRect(EffectMuzzle), AimDirection, false);
 			}
 			if (damageDone > 0)
 				target.AddBuff(ModContent.BuffType<WeaponBleedingDebuff>(), 180);
@@ -336,6 +337,34 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 					direction, 1, 1f, Main.rand.NextFloat(7f, 13f));
 			}
 			BlazeVisuals.AddShake(Owner, 20, 12f);
+			SpawnFinalBlast();
+		}
+
+		// Rework: close-range blast of the original S3 ending. Orange-white core (6f), red shock ring (18f), scorch (60f).
+		private void SpawnFinalBlast() {
+			Vector2 c = Owner.MountedCenter;
+			global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
+				global::ArknightsMod.Common.VisualEffects.RfxKind.Bloom, c, Vector2.Zero, new Vector2(ExplosionRadius * 1.3f),
+				new Color(255, 236, 190), 6, 0f, 1f, 1.06f);
+			global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
+				global::ArknightsMod.Common.VisualEffects.RfxKind.Bloom, c, Vector2.Zero, new Vector2(ExplosionRadius * 0.8f),
+				Color.White, 5);
+			global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
+				global::ArknightsMod.Common.VisualEffects.RfxKind.Ring, c, Vector2.Zero, new Vector2(ExplosionRadius * 0.6f),
+				new Color(235, 20, 40), 18, 0f, 1f, 1.075f);
+			for (int i = 0; i < 12; i++)
+				BlazeVisuals.SpawnContactSparks(c + Main.rand.NextVector2Circular(ExplosionRadius * 0.6f, ExplosionRadius * 0.4f),
+					Main.rand.NextVector2Unit(), i % 4 == 0);
+			Vector2? ground = global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.GroundBelow(Owner.Bottom - new Vector2(0f, 8f), 6);
+			if (ground.HasValue)
+				global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
+					global::ArknightsMod.Common.VisualEffects.RfxKind.Smoke, ground.Value - new Vector2(0f, 2f), Vector2.Zero,
+					new Vector2(ExplosionRadius * 1.5f, 22f), new Color(30, 14, 10) * 0.75f, 60);
+			for (int i = 0; i < 10; i++)
+				global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
+					global::ArknightsMod.Common.VisualEffects.RfxKind.Smoke, c + Main.rand.NextVector2Circular(30f, 20f),
+					Main.rand.NextVector2Circular(2.5f, 1.5f) + new Vector2(0f, -0.6f), new Vector2(Main.rand.NextFloat(36f, 56f)),
+					new Color(70, 50, 45) * 0.45f, Main.rand.Next(40, 60), 0f, 0.95f, 1.02f, fadeIn: true);
 		}
 
 		private void PaySelfCost() {
