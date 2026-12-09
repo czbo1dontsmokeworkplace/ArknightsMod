@@ -38,7 +38,10 @@ public partial class Rioter : ModNPC
 	private bool IsAttackActive => npcType == Type.Attack
 		&& StateTimer >= 2 * TicksPerFrame && StateTimer < 4 * TicksPerFrame;
 
-	public override void SetStaticDefaults() => Main.npcFrameCount[NPC.type] = IdleFrames + MoveFrames + AttackFrames + DeadFrames;
+	public override void SetStaticDefaults() {
+		Main.npcFrameCount[NPC.type] = IdleFrames + MoveFrames + AttackFrames + DeadFrames;
+		NPCID.Sets.DontDoHardmodeScaling[NPC.type] = true;
+	}
 
 	/// <summary>世界击败首个原版或本模组 Boss 后，加入地表昼夜的自然生成池。</summary>
 	public override float SpawnChance(NPCSpawnInfo spawnInfo) {
@@ -56,6 +59,7 @@ public partial class Rioter : ModNPC
 		return (SpawnCondition.OverworldDaySlime.Chance + SpawnCondition.OverworldNightMonster.Chance)
 			* NaturalSpawnWeight;
 	}
+
 
 	public override void SetDefaults() {
 		NPC.width = Player.defaultWidth;
