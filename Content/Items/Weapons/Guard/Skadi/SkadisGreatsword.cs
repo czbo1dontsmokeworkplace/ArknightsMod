@@ -1,4 +1,5 @@
 using ArknightsMod.Players;
+using ArknightsMod.Content.OperatorSupport;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
@@ -12,6 +13,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Skadi
 		protected override int[] EliteDamage => [78, 96, 113];
 
 		private static SoundStyle SkillActiveSfx;
+		private bool fieldS3Restored;
 
 		public override void Load() {
 			SkillActiveSfx = new SoundStyle("ArknightsMod/Sounds/SkillActive1") {
@@ -78,6 +80,15 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Skadi
 		public override void HoldItem(Player player) {
 			base.HoldItem(player);
 			var mp = player.GetModPlayer<WeaponPlayer>();
+			if (OperatorMedicalSupport.TryGetFieldOwner(player, out Player owner))
+			{
+				// The wearer continuously fills the expanded S3 HP pool. A support operator
+				// transfers that restoration once per activation, not an endless refill aura.
+				bool active = mp.SkillActive && mp.Skill == 2;
+				if (active && !fieldS3Restored) OperatorMedicalSupport.RestoreFieldOwner(owner, owner.statLifeMax2);
+				fieldS3Restored = active;
+				return;
+			}
 			if (mp.SkillActive && mp.Skill == 2) {
 				player.statDefense *= 2.3f;
 				player.statLifeMax2 += (int)(player.statLifeMax * 1.3f);

@@ -60,9 +60,24 @@ internal static class SR25Visuals
         Main.EntitySpriteDraw(flash, position - Main.screenPosition, new Rectangle(0, frame * height, flash.Width, height),
             Color.White * opacity, angle, new Vector2(0, height / 2f), .36f, SpriteEffects.None);
     }
+    private static void DrawRadarHalo(Vector2 center, float time, float sweepRadius)
+    {
+        Texture2D halo = Art("RadarHalo");
+        // Larger than the sweep, but keep the upper and lower rim in view at typical zoom.
+        float visibleRadius = Main.screenHeight * .46f / Math.Max(.5f, Main.GameViewMatrix.Zoom.Y);
+        float radius = MathHelper.Clamp(visibleRadius, sweepRadius * 1.35f, sweepRadius * 1.85f);
+        float pulse = .76f + .09f * MathF.Sin(time * 2.2f);
+        // Additive contribution within the existing premultiplied AlphaBlend batch:
+        // preserve the scene luminance beneath the halo, including the other scan art.
+        var tint = new Color((int)(92 * pulse), (int)(255 * pulse), (int)(151 * pulse), 0);
+        Main.EntitySpriteDraw(halo, center - Main.screenPosition, null, tint,
+            MathHelper.TwoPi * (time % 120f) / 120f, halo.Size() / 2f, radius / (halo.Width * .445f), SpriteEffects.None);
+    }
+
     internal static void DrawPassiveRadar(Vector2 center, Vector2? target)
     {
         float time = Main.GlobalTimeWrappedHourly, radius = Math.Min(320, VisualRange * .7f);
+        DrawRadarHalo(center, time, radius);
         Main.EntitySpriteDraw(Art("RadarCircle"), center - Main.screenPosition, null, Color.White * .40f,
             0, new Vector2(256), radius / 250, SpriteEffects.None);
         Fan("RadarSweep", center, time * 1.6f, radius / 500, .30f);

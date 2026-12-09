@@ -45,7 +45,15 @@ namespace ArknightsMod.Content
 		/// </summary>
 		public static bool SkillActivatePressed(Player player) =>
 			player.whoAmI == Main.myPlayer && !global::ArknightsMod.Players.NecrosisPlayer.BlocksSkill(player)
-			&& SkillActivate.Current;
+			&& (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.IsSurrogate(player)
+                ? global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.SyntheticSkillHeld(player)
+                : SkillActivate?.Current == true);
+
+        public static bool SkillActivateJustPressed(Player player) =>
+            player.whoAmI == Main.myPlayer &&
+            (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.IsSurrogate(player)
+                ? global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.SyntheticSkillHeld(player)
+                : SkillActivate?.JustPressed == true);
 
 		public static bool ArmorSetActivatePressed(Player player) =>
 			player.whoAmI == Main.myPlayer && player.active && !player.dead

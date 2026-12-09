@@ -60,7 +60,8 @@ public abstract class Scattergun : ExpansionWeaponBase
         int count = new[] { 5, 8, 7 }[Tier];
         float fullRunSpeed = Math.Max(player.maxRunSpeed, player.accRunSpeed);
         float spread = MathHelper.ToRadians(ScattergunSpread.TotalDegrees(player.velocity.Length(), fullRunSpeed)) * .5f;
-        float power = mode == 1 ? 1.35f : mode == 2 && Tier == 2 ? 1.35f : 1f;
+        // Ch'en: skill order is now S1 / S2 "Azure Night" / S3 "Holiday Storm" (modes 1..3), all keep +35%.
+        float power = mode == 1 ? 1.35f : mode >= 2 && Tier == 2 ? 1.35f : 1f;
         for (int i = 0; i < count; i++)
         {
             float angle = MathHelper.Lerp(-spread, spread, i / (float)(count - 1));

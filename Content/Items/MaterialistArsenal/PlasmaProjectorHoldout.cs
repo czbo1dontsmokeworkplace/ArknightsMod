@@ -10,22 +10,20 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Items.MaterialistArsenal;
 
-// Reuses the former Typhon right-click plasma rendering. Both visible beams
-// each deal an independent pulse, piercing everything along a sixty-tile beam.
+// One centered plasma beam, with two independent piercing damage pulses per interval.
 public sealed class PlasmaProjectorHoldout : ModProjectile
 {
     internal const float Range = 60 * 16, Width = 28;
     internal const int DamageInterval = 8;
-    private const float BeamOffset = 11.3f;
-    private readonly PhoenixBeamFx[] beams = new PhoenixBeamFx[2];
-    private readonly ReaperSwarmVisualNode[] muzzles = new ReaperSwarmVisualNode[2];
+    private const float DamagePulseOffset = 11.3f;
+    private PhoenixBeamFx beam;
+    private ReaperSwarmVisualNode muzzle;
     private ReaperSwarmVisualNode contact;
     private Item boundItem;
     private Vector2 start, end, contactPoint;
     private bool blocked, started;
     private int damageClock;
     private Vector2 Axis => Projectile.velocity.SafeNormalize(Vector2.UnitX);
-    private Vector2 Offset(int side) => new Vector2(-Axis.Y, Axis.X) * ((side * 2 - 1) * BeamOffset);
     public override string LocalizationCategory => "Projectiles.MaterialistArsenal";
     public override string Texture => $"Terraria/Images/Item_{ItemID.LaserRifle}";
     public override void SetDefaults()
@@ -75,32 +73,31 @@ public sealed class PlasmaProjectorHoldout : ModProjectile
         damageClock = damageClock % DamageInterval + 1;
         Trace(owner);
         if (local && damageClock == 1)
+        {
+            Vector2 offset = new Vector2(-axis.Y, axis.X) * DamagePulseOffset;
             for (int side = 0; side < 2; side++)
             {
-                var pulse = Projectile.NewProjectileDirect(Projectile.GetSource_FromThis(), start + Offset(side), axis,
+                var pulse = Projectile.NewProjectileDirect(Projectile.GetSource_FromThis(), start + offset * (side == 0 ? -1 : 1), axis,
                     ModContent.ProjectileType<PlasmaProjectorPulse>(), Projectile.damage, Projectile.knockBack,
                     Projectile.owner, 0, Main.rand.Next(1 << 24));
                 pulse.CritChance = Projectile.CritChance;
             }
+        }
         if (Main.dedServ) return;
         if (!started)
         {
             started = true;
             SoundEngine.PlaySound(SoundID.Item15 with { Volume = .45f, MaxInstances = 2 }, Projectile.Center);
         }
-        for (int i = 0; i < 2; i++)
+        if (beam == null)
         {
-            int side = i;
-            if (beams[i] == null)
-            {
-                var style = PhoenixFx.Original();
-                beams[i] = new PhoenixBeamFx("projectile.player.75", () => start + Offset(side),
-                    () => end + Offset(side), () => Projectile.active, Range, style);
-                muzzles[i] = ReaperSwarmVisuals.Spawn("actor.player.weapon.75.muzzle", () => start + Offset(side),
-                    () => Axis, active: () => Projectile.active, style: style);
-            }
-            beams[i].Extend();
+            var style = PhoenixFx.Original();
+            beam = new PhoenixBeamFx("projectile.player.75", () => start, () => end,
+                () => Projectile.active, Range, style);
+            muzzle = ReaperSwarmVisuals.Spawn("actor.player.weapon.75.muzzle", () => start,
+                () => Axis, active: () => Projectile.active, style: style);
         }
+        beam.Extend();
         if (blocked && contact == null)
             contact = ReaperSwarmVisuals.Spawn("actor.player.weapon.75.impact", () => contactPoint, () => -Axis,
                 active: () => Projectile.active && blocked, style: PhoenixFx.Original());
@@ -131,8 +128,8 @@ public sealed class PlasmaProjectorHoldout : ModProjectile
     }
     public override void OnKill(int timeLeft)
     {
-        foreach (var beam in beams) beam?.Stop();
-        foreach (var muzzle in muzzles) muzzle?.Stop();
+        beam?.Stop();
+        muzzle?.Stop();
         contact?.Stop();
     }
     public override bool PreDraw(ref Color lightColor)

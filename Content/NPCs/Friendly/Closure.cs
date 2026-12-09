@@ -48,8 +48,7 @@ namespace ArknightsMod.Content.NPCs.Friendly
 		/// <summary>
 		/// 可切换页面的本地化键，下标与 <see cref="ButtonCount"/> 一一对应：
 		/// 0 帮助 / 1~5 五个等级材料商店 / 6 时装商店 / 7 剿灭作战 / 8 采集委托。
-		/// 聊天按钮的文字和「切换」菜单都从这里取名字，加/改页面只要动这一处
-		/// （注意菜单总行数 = 本表长度 + 1 行提示，别超过原版对话的 10 行上限）。
+		/// 聊天按钮的文字和「切换」菜单都从这里取名字，加/改页面只要动这一处。
 		/// </summary>
 		private static readonly string[] SwitchOptionLangKeys = [
 			"Mods.ArknightsMod.NPCs.Closure.Buttons.Help",

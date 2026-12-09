@@ -81,6 +81,7 @@ Shinginzan: {
 }
 
 BagpipeSpear: {
+	MountTooltip: 可用作坐骑
 	DisplayName: 破城矛 [风笛]
 	Tooltip:
 		'''
@@ -1180,6 +1181,7 @@ ExusiaiVector: {
 	Tooltip:
 		'''
 		安装一个40发的弹匣进行扫射
+		将火枪子弹、无尽火枪袋、银子弹和钨子弹转换为维克托弹幕
 		换弹夹期间无法切换武器
 		“愿我的弹雨能熄灭你们的苦痛”
 		可装备在配饰栏中以获得翅膀特效
@@ -4325,7 +4327,7 @@ ExecutorShotgun: {
 
 ChalterWatergun: {
 	DisplayName: 高压水枪 [假日威龙陈]
-	Tooltip: 散射水能光球，每枚可贯穿5名敌人
+	Tooltip: 散射高压水弹，每枚可贯穿5名敌人
 }
 
 MaterialistUplink: {

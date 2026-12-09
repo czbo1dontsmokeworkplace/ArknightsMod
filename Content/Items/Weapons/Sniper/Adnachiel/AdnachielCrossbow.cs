@@ -1,4 +1,5 @@
-﻿using ArknightsMod.Content.Projectiles.Sniper.Adnachiel;
+using ArknightsMod.Content.Projectiles.Sniper.Adnachiel;
+using ArknightsMod.Content.OperatorSupport;
 using ArknightsMod.Content.Tiles.Infrastructure;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
@@ -91,7 +92,9 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Adnachiel
 		}
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
-			Projectile.NewProjectile(source, position, velocity, ModContent.ProjectileType<Adnachiel_Arrow>(), damage, knockback, player.whoAmI);
+			int projectile = OperatorAmmoLoadout.UseSelectedArrow(player, source.AmmoItemIdUsed)
+				? type : ModContent.ProjectileType<Adnachiel_Arrow>();
+			Projectile.NewProjectile(source, position, velocity, projectile, damage, knockback, player.whoAmI);
 			return false;
 		}
 		public override Vector2? HoldoutOffset() {

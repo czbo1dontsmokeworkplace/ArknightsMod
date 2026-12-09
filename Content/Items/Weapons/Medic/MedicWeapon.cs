@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ArknightsMod.Content.Projectiles.Medic.Arts;
+using ArknightsMod.Content.OperatorSupport;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -80,7 +81,8 @@ public abstract class MedicWeapon : ExpansionWeaponBase
     {
         if (!ArknightsKeybinds.SkillActivatePressed(player))
             return player.GetModPlayer<MedicCastPlayer>().Cooldown == 0
-                && (Profile.Branch != MedicBranch.MultiTarget || !player.GetModPlayer<MedicCastPlayer>().AreaHoldConsumed)
+                && (Profile.Branch != MedicBranch.MultiTarget || OperatorWeaponRuntime.IsSurrogate(player)
+                    || !player.GetModPlayer<MedicCastPlayer>().AreaHoldConsumed)
                 && base.CanUseItem(player);
         player.GetModPlayer<MedicSkillPlayer>().TryActivate(this);
         return false;
@@ -120,13 +122,14 @@ public abstract class MedicWeapon : ExpansionWeaponBase
     {
         if (player.whoAmI != Main.myPlayer) return false;
         var clock = player.GetModPlayer<MedicCastPlayer>();
-        if (clock.Cooldown > 0 || (Profile.Branch == MedicBranch.MultiTarget && !payMana && clock.AreaHoldConsumed)) return false;
+        bool followerCast = OperatorWeaponRuntime.IsSurrogate(player);
+        if (clock.Cooldown > 0 || (Profile.Branch == MedicBranch.MultiTarget && !payMana && !followerCast && clock.AreaHoldConsumed)) return false;
         if (Profile.Branch == MedicBranch.MultiTarget)
             foreach (Projectile pending in Main.ActiveProjectiles)
                 if (pending.owner == player.whoAmI && pending.ModProjectile is MedicHealingField) return false;
         if (payMana && !player.CheckMana(Item, -1, true, true)) return false;
         if (!clock.TryStartCast()) return false;
-        if (Profile.Branch == MedicBranch.MultiTarget && !payMana) clock.AreaHoldConsumed = true;
+        if (Profile.Branch == MedicBranch.MultiTarget && !payMana && !followerCast) clock.AreaHoldConsumed = true;
         MedicLaunch.Cast(player, source, ProfileId, Item.shoot, HealingPower(player), payMana);
         if (payMana) {
             player.manaRegenDelay = player.maxRegenDelay;

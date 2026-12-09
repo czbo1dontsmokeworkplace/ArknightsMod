@@ -210,3 +210,108 @@ float4 LatticePixel(float4 tint:COLOR0,float2 uv:TEXCOORD0):COLOR0
     return float4(rgb*alpha,alpha);
 }
 technique Lattice {pass P0 {PixelShader=compile ps_3_0 LatticePixel();}}
+
+float TempestBell(float v) { return exp(-v * v); }
+float4 TempestContrast(float3 hue, float brightness, float shade, float opacity)
+{
+    float lit = saturate(brightness);
+    float dark = saturate(shade) * (1 - lit);
+    float3 ink = float3(.026, .050, .135);
+    return float4((hue * lit + ink * dark) * opacity, (lit + dark) * opacity);
+}
+float4 TempestFunnelPixel(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
+{
+    // Analytic envelope and spiral sampled as a continuous material on one quad.
+    float u = uv.x, x = uv.y * 2 - 1;
+    float end = smoothstep(0, .052, u) * (1 - smoothstep(.92, 1, u));
+    float radius = lerp(.24, .78, u);
+    float sway = sin(u * 20 - uTime * 7) * .10 * u;
+    float y = (x - sway) / radius;
+    float volume = 1 - smoothstep(.68, 1.06, abs(y));
+    float phase = u * 26 - uTime * 10;
+    float a = sin(phase) * .78;
+    float b = sin(phase + 2.4) * .72;
+    float band = TempestBell((y - a) * 4.9) * (.52 + .48 * cos(phase));
+    band += TempestBell((y - b) * 5.4) * (.48 + .42 * cos(phase + 2.4));
+    float mist = Noise(float2(u * 18 - uTime * 3, y * 2.2));
+    float spray = pow(saturate(1 - abs(mist - .48) * 6), 2) * .25;
+    float rim = TempestBell((abs(y) - .83) * 4.2) * (.19 + .16 * mist);
+    float light = saturate(band * .77 + spray + rim);
+    float lit = volume * (.14 + mist * .13 + light * .79);
+    float casing = (1 - smoothstep(.77, 1.19, abs(y))) * (.54 + .44 * TempestBell((abs(y) - .76) * 4.0));
+    float3 color = lerp(float3(.075,.46,.87), float3(.78,.95,1), light);
+    return TempestContrast(color, lit, casing, end * tint.a);
+}
+float4 TempestChargePixel(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
+{
+    float u = uv.x, y = (uv.y - .5) * 2;
+    float end = smoothstep(0, .11, u) * (1 - smoothstep(.79, 1, u));
+    float pocket = .56 + .44 * sin(u * 8 - uTime * 5);
+    float cloud = TempestBell(y * (2.4 + pocket));
+    float neck = TempestBell(y * 6.8) * (.12 + .22 * pocket);
+    float pulse = .45 + .55 * TempestBell((pocket - 1) * 2.0);
+    float signal = TempestBell(y * 10) * (.48 + .36 * pulse);
+    float shade = TempestBell(y * 3.9) * .92;
+    float3 color = lerp(float3(.26,.63,1), float3(.83,.95,1), .56 * pulse + signal * .35);
+    return TempestContrast(color, cloud * .27 + neck * .27 + signal * .73, shade, end * tint.a);
+}
+float4 TempestBoltPixel(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
+{
+    // Smooth analytic centre path. Tight harmonics suggest an electrical arc
+    // without hard joins or extra branches crossing the true strike corridor.
+    float u = uv.x, y = uv.y * 2 - 1;
+    float phase = uStrength * 9.73;
+    float envelope = smoothstep(0,.026,u) * (1 - smoothstep(.965,1,u));
+    float wave = sin(u * 37 + phase) * .16 + sin(u * 93 - phase * .73) * .10;
+    wave *= sin(u * 3.14159);
+    float d = abs(y - wave);
+    float core = 1 - smoothstep(.018,.069,d);
+    float corona = exp(-d * d * 27);
+    float haze = exp(-d * d * 10) * (.54 + .30 * sin(u * 26 + phase));
+    float glint = .77 + .23 * sin(u * 23 + uTime * 20);
+    float casing = TempestBell(d * 4.1) * .96;
+    float3 color = lerp(float3(.15,.57,1), float3(.91,.97,1), saturate(core * glint + corona * .34));
+    return TempestContrast(color, core * .96 + corona * .38 + haze * .06, casing, envelope * tint.a);
+}
+technique TempestFunnel { pass P0 { PixelShader = compile ps_3_0 TempestFunnelPixel(); } }
+technique TempestCharge { pass P0 { PixelShader = compile ps_3_0 TempestChargePixel(); } }
+technique TempestBolt { pass P0 { PixelShader = compile ps_3_0 TempestBoltPixel(); } }
+float4 TempestSurgePixel(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
+{
+    float x = uv.x, y = (uv.y - .5) * 2;
+    float end = smoothstep(0,.041,x) * (1 - smoothstep(.93,1,x));
+    float bend = (Noise(float2(x * 12 - uTime * 4.0, 1.5)) - .5) * .25;
+    float side = abs(y - bend);
+    float body = 1 - smoothstep(.34,.74,side);
+    float piping = TempestBell((side - .47) * 11);
+    float water = Noise(float2(x * 29 - uTime * 6.0, y * 3.2));
+    float threads = pow(saturate(1 - 6.8 * abs(water - .54)), 2);
+    float bright = body * (.25 + .57 * threads) + piping * (.48 + .22 * threads);
+    float shade = (1 - smoothstep(.53,.91,side)) * .94;
+    float3 color = lerp(float3(.078,.47,.91), float3(.79,.96,1), saturate(.12 + threads * .82 + piping * .35));
+    return TempestContrast(color, bright, shade, end * tint.a);
+}
+technique TempestSurge { pass P0 { PixelShader = compile ps_3_0 TempestSurgePixel(); } }
+float4 OceanLaserPixel(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
+{
+    // Crisp centre, compressed plasma, and an independent soft outer sheath.
+    // Only the energy texture flows; the centreline never moves off the warning.
+    float x = uv.x * uSize.x;
+    float left = x, right = uSize.x - x, endDistance = min(left, right);
+    float cap = min(62, uSize.x * .23);
+    float capShape = smoothstep(0, cap, endDistance);
+    float y = abs(uv.y * 2 - 1) / lerp(.21, 1, capShape);
+    float entry = smoothstep(0, min(11, cap * .7), endDistance);
+    float core = 1 - smoothstep(.058, .165, y);
+    float flow = Noise(float2(x * .033 - uTime * 37, y * 12 + uTime * .7));
+    float inner = TempestBell(y * 3.5);
+    float halo = TempestBell(y * 1.95) * (1 - smoothstep(.75, 1.0, y));
+    float sheath = TempestBell((y - .24) * 9.5) * (.24 + .34 * flow);
+    float pulse = .86 + .14 * sin(x * .056 - uTime * 29);
+    float lit = core * (.92 + .18 * pulse) + inner * (.40 + .19 * flow) + sheath + halo * .23;
+    float shade = (1 - smoothstep(.28,.72,y)) * .76;
+    float3 blue = lerp(float3(.060,.32,.92), float3(.28,.80,1), inner * .85);
+    float3 cold = lerp(blue, float3(.93,.98,1), saturate(core * .94 + sheath * .22));
+    return TempestContrast(cold, lit, shade, entry * tint.a);
+}
+technique OceanLaser { pass P0 { PixelShader = compile ps_3_0 OceanLaserPixel(); } }

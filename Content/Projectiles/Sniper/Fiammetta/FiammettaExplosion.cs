@@ -34,6 +34,13 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 
 		public override string Texture => "Terraria/Images/MagicPixel";
 
+		/// <summary>Plays the supernova particles without spawning a damaging explosion.</summary>
+		public static void PlaySupernovaParticles(Vector2 center, float radius)
+		{
+			if (!Main.dedServ)
+				FiammettaVisuals.SpawnExplosionParticles(center, radius, 3);
+		}
+
 		public override void SetDefaults()
 		{
 			Projectile.width = ArtilleryBlast.Diameter;

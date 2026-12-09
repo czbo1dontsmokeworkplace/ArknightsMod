@@ -386,6 +386,7 @@ internal sealed class ReaperSwarmVisualNode
         if(particle.ValueKind!=JsonValueKind.Object)return;
         float ttl=Math.Max(.001f,ReaperSwarmVisuals.Range(Data.At("particle_time_to_live"),.2f)*(Style?.ParticleLifetimeScale??1));
         if(Style?.SkyfireRing==true && Data.S("name")=="emitter.player.weapon.24.impact.shockwave")ttl=.45f;
+        bool radial = Data.S("particle_orientation") == "radial";
         Vector2 offset=Vector2.Zero;
         if(Data.At("emission_area").ValueKind==JsonValueKind.Array)
             offset=new Vector2(Main.rand.NextFloat(-.5f,.5f),Main.rand.NextFloat(-.5f,.5f))*ReaperSwarmVisuals.ParticleEmissionArea(Data,particle);
@@ -395,7 +396,11 @@ internal sealed class ReaperSwarmVisualNode
         {
             JsonElement radius=Data.At("emission_ring_radius");if(radius.ValueKind==JsonValueKind.Undefined)radius=Data.At("emission_donut_radius");
             Vector2 r=radius.ValueKind==JsonValueKind.Array?radius.V(Vector2.One):new Vector2(radius.Number());
-            offset=Vector2.UnitX.Rotate(Main.rand.NextFloat(MathHelper.TwoPi))*(r+new Vector2(Main.rand.NextFloat(-.5f,.5f)*Data.F("emission_donut_width")));
+            // Jitter inside evenly spaced sectors so a radial burst covers the full ring.
+            float angle = radial && definition.MaximumParticles > 0
+                ? (emitted + Main.rand.NextFloat(.2f, .8f)) * MathHelper.TwoPi / definition.MaximumParticles
+                : Main.rand.NextFloat(MathHelper.TwoPi);
+            offset=Vector2.UnitX.Rotate(angle)*(r+new Vector2(Main.rand.NextFloat(-.5f,.5f)*Data.F("emission_donut_width")));
         }
         else if(Data.At("emission_line_interval").ValueKind!=JsonValueKind.Undefined)
         {
@@ -405,10 +410,13 @@ internal sealed class ReaperSwarmVisualNode
             offset=new Vector2(x-length*.5f,0);
         }
         bool attached=Data.B("attached_particles",true);
-        Vector2 v=Data.V("emission_direction",Vector2.UnitY).Unit().Rotate(MathHelper.ToRadians(Main.rand.NextFloat(-.5f,.5f)*Data.F("random_angle_spread")));
+        Vector2 v = radial
+            ? offset.Unit()
+            : Data.V("emission_direction",Vector2.UnitY).Unit().Rotate(MathHelper.ToRadians(Main.rand.NextFloat(-.5f,.5f)*Data.F("random_angle_spread")));
         // Compress lateral drift with the spawn area; longitudinal motion is unchanged.
         if(Data.S("name")=="emitter.player.weapon.17.beam")v.X*=.4f;
-        float orientation=ReaperSwarmVisuals.ParticleOrientation(Data,particle);
+        float orientation = radial ? ReaperSwarmJson.Local(v, Vector2.UnitX).ToRotation()
+            : ReaperSwarmVisuals.ParticleOrientation(Data,particle);
         bool centeredCut=Style?.CenteredCut==true && Data.S("name")=="emitter.player.weapon.40.impact.streak";
         if(centeredCut){offset=Vector2.Zero;v=Vector2.Zero;}
         Vector2 particleScale=attached || Data.B("apply_emitter_scale_to_unattached_particles")?Scale:new Vector2(Style?.Scale??1);

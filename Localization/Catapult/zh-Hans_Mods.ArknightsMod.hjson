@@ -56,7 +56,7 @@ Projectiles: {
 	// OperatorScuuxunSpike.DisplayName: Operator Scuuxun Spike
 	// MysticPhotonBlast.DisplayName: Mystic Photon Blast
 	// ChenSkillTwoOverlay.DisplayName: Chen Skill Two Overlay
-	// OperatorTerraWave.DisplayName: Operator Terra Wave
+	OperatorSwordmasterWave.DisplayName: 剑豪刀光
 	// ArcherArrow.DisplayName: Archer Arrow
 	// ArcherArrowExplosion.DisplayName: Archer Arrow Explosion
 	// ArcherChargedArrow.DisplayName: Archer Charged Arrow
@@ -64,4 +64,16 @@ Projectiles: {
 	// FrostNovaRitualPulse.DisplayName: Frost Nova Ritual Pulse
 	// SnowSupportPortal.DisplayName: Snow Support Portal
 	// DreadnoughtDrawnBlade.DisplayName: Dreadnought Drawn Blade
+	// IsharmlaShadow.DisplayName: Isharmla Shadow
+	// IsharmlaBoomerang.DisplayName: Isharmla Boomerang
+	// IsharmlaFanPulse.DisplayName: Isharmla Fan Pulse
+	// IsharmlaFinalBreathRay.DisplayName: Isharmla Final Breath Ray
+	// IsharmlaBlueSouls.DisplayName: Isharmla Blue Souls
+	// IsharmlaDepthCells.DisplayName: Isharmla Depth Cells
+	// IsharmlaNetherBlade.DisplayName: Isharmla Nether Blade
+	// IsharmlaRiptideBottle.DisplayName: Isharmla Riptide Bottle
+	// IsharmlaRisingAbyss.DisplayName: Isharmla Rising Abyss
+	// IsharmlaTorpedoFish.DisplayName: Isharmla Torpedo Fish
+	// IsharmlaUnholyWave.DisplayName: Isharmla Unholy Wave
+	// IsharmlaWaterSlug.DisplayName: Isharmla Water Slug
 }

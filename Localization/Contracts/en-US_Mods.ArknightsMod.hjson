@@ -1,0 +1,114 @@
+ContractBoard: {
+	NoArenaEdits: The arena is sealed: blocks and walls cannot be placed, mined, or blasted apart.
+	PocketReturn: Withdraw from Contract
+	Generating: Constructing the Rhodes Island pocket arena…
+	PocketFailed: Could not open the pocket arena.
+	PocketOutside: Return to the main world before deploying a contract.
+	File: FILE FOR LATER
+	FileReady: File with Wis'adel, then press {0} to enter from your world.
+	DeployReady: Enter the pocket arena now, or deploy a filed plan with {0}.
+	Filed: Plan filed with Wis'adel. Press {0} in the main world to deploy.
+	VisitWisadel: Speak with Wis'adel and select Contingency Contract to file a plan.
+	FieldUnbound: the Deploy Filed Contract key in Controls
+	NativeEventName: Contingency Contract
+	Title: CONTINGENCY CONTRACT · POCKET OPERATIONS
+	Heading: Enter the pocket arena, survive, and defeat every enemy in each wave.
+	Stage0: Pre-Hardmode
+	Stage1: Pre-Plantera (Hardmode)
+	Stage2: Pre-Moon Lord (Post-Plantera)
+	Stage3: Post-Moon Lord
+	StageWaves: "{0} waves · world progression"
+	Tag0: Reinforced Armor
+	Tag1: Enemy Firepower
+	Tag2: Reinforcements
+	Tag3: Forced March
+	Tag4: Reduced Vitality
+	Tag5: Shorter Preparation
+	Preview: Risk {0}  /  {1} gold (+{2} high-health bonus)  /  {3} collectibles
+	Tier: Tier {0} accessories
+	Best: Best clear: Risk {0}
+	NotCleared: No clear at this tier
+	PoolHelp: Rewards are delivered on return. This tier prioritizes unseen collectibles.
+	Start: ENTER POCKET ARENA
+	Cancel: WITHDRAW
+	Confirm: CONFIRM WITHDRAWAL
+	ActiveHelp: Contract in progress. Risk tags are locked.
+	CancelConfirm: Withdrawal ends the contract and forfeits all rewards.
+	TagHelp: Left click raises tiers. Right click lowers them. Risk 0 is allowed.
+	SinglePlayer: This version of Contingency Contract is single-player only.
+	Journey: Contracts are not available in Journey Mode.
+	Dead: Deploy after respawning.
+	Invalid: The selected risk tags are invalid.
+	Busy: A boss, contract or invasion is already active.
+	Started: "{0} · {1} waves · Risk {2}. Defeat every attacker! Press {3} to withdraw."
+	Wave: Wave {0}: {1} attackers incoming!
+	FinalWave: Final wave ({0}): {1} attackers. Elites incoming!
+	WaveCleared: Wave {0} cleared ({1}/{2}). The next wave is preparing.
+	Reward: Contract cleared! Received {0} gold in coins and collectibles: {1}.
+	Death: Contract failed: you took a lethal hit and were extracted.
+	OtherEvent: Contract ended: another invasion began.
+	Missing: Contract ended: a unit disappeared unexpectedly. No rewards.
+	Abandon: Contract withdrawn. Returned without rewards.
+	Timeout: Contract failed: the wave's time limit ran out.
+	Tag0Tier0: Off
+	Tag0Tier1: Enemies take 10% less damage
+	Tag0Tier2: Enemies take 20% less damage
+	Tag0Tier3: Enemies take 30% less damage
+	Tag1Tier0: Off
+	Tag1Tier1: Enemy and projectile damage +12%
+	Tag1Tier2: Enemy and projectile damage +24%
+	Tag1Tier3: Enemy and projectile damage +36%
+	Tag2Tier0: Off
+	Tag2Tier1: +4 enemies per wave
+	Tag2Tier2: +8 enemies per wave
+	Tag2Tier3: +12 enemies per wave
+	Tag3Tier0: Off
+	Tag3Tier1: Enemies close on you 10% faster
+	Tag3Tier2: Enemies close on you 20% faster
+	Tag3Tier3: Enemies close on you 30% faster
+	Tag4Tier0: Off
+	Tag4Tier1: Maximum life reduced by 10%
+	Tag4Tier2: Maximum life reduced by 20%
+	Tag4Tier3: Maximum life reduced by 30%
+	Tag5Tier0: Normal · 15s
+	Tag5Tier1: Preparation lasts 11s
+	Tag5Tier2: Preparation lasts 7s
+	Tag5Tier3: Preparation lasts 3s
+}
+
+Items: {
+	ContractBoardItem: {
+		DisplayName: Contract Terminal
+		Tooltip:
+			'''
+			Enter the pocket space for a contract filed with Wis'adel
+			Use again inside the arena to withdraw without a reward
+			Single-player only; unavailable in Journey Mode
+			'''
+	}
+
+	ContractFieldKit: {
+		DisplayName: Tactical Field Kit
+		Tooltip:
+			'''
+			+5 defense and a little life regeneration
+			Taking damage below half life restores up to 22 life (32s cooldown)
+			'''
+	}
+
+	ContractRelay: {
+		DisplayName: Assault Relay
+		Tooltip: +7% generic damage and +10% movement speed
+	}
+
+	ContractCitation: {
+		DisplayName: Contingency Citation
+		Tooltip:
+			'''
+			+30 maximum life and +6% generic critical chance
+			Taking damage below 35% life grants Endurance for 6s (45s cooldown)
+			'''
+	}
+}
+
+Subworlds.ContractPocket.DisplayName: Rhodes Island · Contract Arena

@@ -208,6 +208,36 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 			}
 		}
 
+		// Rework: hard metal contact sparks for chainsaw hits. Orange-yellow stars with a few red slanted chips.
+		internal static void SpawnContactSparks(Vector2 position, Vector2 direction, bool strong) {
+			if (Main.dedServ)
+				return;
+			Vector2 dir = direction.SafeNormalize(Vector2.UnitX);
+			float k = strong ? 1.45f : 1f;
+			global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
+				global::ArknightsMod.Common.VisualEffects.RfxKind.Star, position, Vector2.Zero, new Vector2(12f, 46f) * k,
+				new Color(255, 205, 95), strong ? 10 : 8, Main.rand.NextFloat(-0.3f, 0.3f), 1f, 1.03f);
+			global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
+				global::ArknightsMod.Common.VisualEffects.RfxKind.Bloom, position, Vector2.Zero, new Vector2(44f) * k,
+				new Color(255, 240, 200) * 0.8f, 7);
+			int streaks = strong ? 16 : 9;
+			for (int i = 0; i < streaks; i++) {
+				bool chip = i % 4 == 0;
+				Vector2 velocity = (-dir).RotatedByRandom(1.25f) * Main.rand.NextFloat(4f, 10f) * k;
+				velocity.Y -= Main.rand.NextFloat(0.5f, 2.5f);
+				global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
+					global::ArknightsMod.Common.VisualEffects.RfxKind.Line, position, velocity,
+					chip ? new Vector2(9f, 3f) : new Vector2(Main.rand.NextFloat(10f, 18f), 2.2f),
+					chip ? new Color(225, 20, 40) : Color.Lerp(new Color(255, 160, 50), new Color(255, 240, 170), Main.rand.NextFloat()),
+					Main.rand.Next(10, 18), velocity.ToRotation(), 0.9f, 0.97f, 0f, 0.25f);
+			}
+			if (strong)
+				global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
+					global::ArknightsMod.Common.VisualEffects.RfxKind.Ring, position, Vector2.Zero, new Vector2(34f),
+					new Color(240, 30, 40), 14, 0f, 1f, 1.12f);
+			SpawnMetalSparks(position, -dir, strong ? 8 : 4, 0.6f, 6f);
+		}
+
 		internal static void SpawnHeatMotes(Vector2 position, int count, float heat, float radius) {
 			if (Main.dedServ)
 				return;

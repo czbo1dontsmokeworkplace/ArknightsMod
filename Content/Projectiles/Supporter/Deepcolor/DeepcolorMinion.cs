@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ArknightsMod.Common.GlobalProjectiles;
+using ArknightsMod.Content.OperatorSupport;
 using ArknightsMod.Content.Buffs.Supporter.Deepcolor;
 using ArknightsMod.Content.Items.Weapons.Supporter.Deepcolor;
 using Microsoft.Xna.Framework;
@@ -208,6 +209,7 @@ namespace ArknightsMod.Content.Projectiles.Supporter.Deepcolor
 
 		private bool TryGetClosestTarget(Player owner, out Vector2 targetCenter) {
 			targetCenter = Projectile.Center;
+			if (!OperatorWeaponRuntime.AllowsAutonomousAttack(Projectile.owner)) return false;
 			bool found = false;
 			float bestDist = 0f;
 
@@ -257,6 +259,7 @@ namespace ArknightsMod.Content.Projectiles.Supporter.Deepcolor
 		}
 
 		private void StrikeTargetsInRange() {
+			if (!OperatorWeaponRuntime.AllowsAutonomousAttack(Projectile.owner)) return;
 			if (Main.netMode == NetmodeID.MultiplayerClient)
 				return;
 			if (!Projectile.CanDealContactDamage())

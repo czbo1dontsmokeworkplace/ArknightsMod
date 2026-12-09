@@ -5,6 +5,7 @@ using ArknightsMod.Content.Items.Weapons.Vanguard.StandardBearers;
 using ArknightsMod.Content.NPCs.Friendly;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
+using ArknightsMod.Content.OperatorSupport;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -94,6 +95,13 @@ public sealed class StandardBearerSkill : ModProjectile, IActiveSkillTimeReset
     }
     private void HealLowestAlly(Player owner)
     {
+        bool field = OperatorMedicalSupport.TryGetFieldOwner(owner, out Player summoner);
+        if (field)
+        {
+            if (summoner.Distance(owner.Center) <= StandardBearerRules.AuraRange)
+                OperatorMedicalSupport.HealFieldOwner(summoner, Kind == StandardBearerKind.Myrtle ? 3 : 5);
+            return;
+        }
         Player target = null;
         foreach (Player ally in Main.ActivePlayers)
             if (StandardBearerPlayer.Allied(owner, ally) && ally.Distance(owner.Center) <= StandardBearerRules.AuraRange

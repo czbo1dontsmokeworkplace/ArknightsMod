@@ -3,6 +3,7 @@ using System.IO;
 using ArknightsMod.Content.Items.Weapons.Guard.BladeRoutes;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using ArknightsMod.Content.Projectiles.Guard.Reaper.Phoenix;
@@ -60,8 +61,8 @@ public class OperatorBladeSwing : ModProjectile
                 if (Projectile.owner == Main.myPlayer)
                 {
                     Vector2 aim = (Main.MouseWorld - player.MountedCenter).SafeNormalize(new Vector2(facing, 0));
-                    Projectile.NewProjectile(Projectile.GetSource_FromAI(), player.MountedCenter + aim * 26, aim * 18,
-                        ModContent.ProjectileType<OperatorTerraWave>(), Projectile.damage, Projectile.knockBack, Projectile.owner);
+                    Projectile.NewProjectile(Projectile.GetSource_FromAI(), player.MountedCenter + aim * 26, aim * OperatorSwordmasterWave.LaunchSpeed,
+                        ModContent.ProjectileType<OperatorSwordmasterWave>(), Projectile.damage, Projectile.knockBack, Projectile.owner, Kind);
                 }
             }
         }
@@ -298,14 +299,55 @@ public sealed class OperatorScuuxunSpike : ModProjectile
     public override void OnKill(int timeLeft)=>visual?.Stop();
 }
 
-public sealed class OperatorTerraWave : ModProjectile
+public sealed class OperatorSwordmasterWave : ModProjectile
 {
-    public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.TerraBeam;
+    internal const float LaunchSpeed = 7f;
+    private const float TopSpeed = 24f;
+    private const float Acceleration = .68f;
+    public override string Texture => "ArknightsMod/Content/Textures/OperatorVfx/LinearSpark";
+    private int Kind => (int)Projectile.ai[0];
+
+    public override void SetStaticDefaults()
+    {
+        ProjectileID.Sets.TrailCacheLength[Type] = 5;
+        ProjectileID.Sets.TrailingMode[Type] = 0;
+    }
     public override void SetDefaults()
     {
-        Projectile.CloneDefaults(ProjectileID.TerraBeam);
-        AIType = ProjectileID.TerraBeam;
+        Projectile.width = Projectile.height = 34;
+        Projectile.aiStyle = -1;
+        Projectile.friendly = true;
         Projectile.DamageType = DamageClass.Melee;
-        Projectile.usesLocalNPCImmunity = true; Projectile.localNPCHitCooldown = -1;
+        Projectile.penetrate = 3;
+        Projectile.tileCollide = true;
+        Projectile.timeLeft = 150;
+        Projectile.usesLocalNPCImmunity = true;
+        Projectile.localNPCHitCooldown = -1;
+    }
+
+    public override void AI()
+    {
+        Vector2 velocity = Projectile.velocity;
+        Projectile.velocity = velocity.SafeNormalize(Vector2.UnitX) * Math.Min(TopSpeed, velocity.Length() + Acceleration);
+        Projectile.rotation = MathHelper.WrapAngle(Projectile.rotation + .46f * (velocity.X < 0 ? -1 : 1));
+        if (Main.dedServ) return;
+        if (Projectile.localAI[0]++ == 0f)
+            SoundEngine.PlaySound(SoundID.Item60, Projectile.Center);
+        Lighting.AddLight(Projectile.Center, BladeRouteRules.Theme(Kind).ToVector3() * .42f);
+    }
+
+    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+        => BladeRouteArt.Impact(Projectile.Center, Kind);
+
+    public override bool OnTileCollide(Vector2 oldVelocity)
+    {
+        BladeRouteArt.Impact(Projectile.Center, Kind);
+        return true;
+    }
+
+    public override bool PreDraw(ref Color lightColor)
+    {
+        BladeRouteArt.SwordmasterWave(Projectile);
+        return false;
     }
 }

@@ -84,12 +84,21 @@ internal static class MedicIdentity
             art.HomingStartAge = fallTicks;
             q.netUpdate = true;
         }
-        if (Main.netMode != Terraria.ID.NetmodeID.MultiplayerClient &&
+        if (art.OperatorPatient == null && Main.netMode != Terraria.ID.NetmodeID.MultiplayerClient &&
             (art.PatientTarget < 0 || q.numUpdates == 0 && (int)art.Age % 6 == 0)) {
             int next = Patient(q, 3200)?.whoAmI ?? -1;
             if (next != art.PatientTarget) { art.PatientTarget = next; q.netUpdate = true; }
         }
-        if (!Main.player.IndexInRange(art.PatientTarget) || Main.player[art.PatientTarget] is not { active: true, dead: false } target) return;
+        Entity target = art.OperatorPatient;
+        if (target != null)
+        {
+            if (!art.ValidOperatorPatient(Main.player[q.owner])) return;
+        }
+        else
+        {
+            if (!Main.player.IndexInRange(art.PatientTarget) || Main.player[art.PatientTarget] is not { active: true, dead: false } selected) return;
+            target = selected;
+        }
         Vector2 delta = target.Center - q.Center;
         float angle = q.velocity.ToRotation();
         float nextAngle = angle.AngleTowards(delta.ToRotation(), .24f * step);

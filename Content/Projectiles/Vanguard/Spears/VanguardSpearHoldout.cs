@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using ArknightsMod.Content.Items.Weapons.Vanguard;
+using ArknightsMod.Common.VisualEffects;
+using ArknightsMod.Content.Projectiles.Vanguard.Bagpipe;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -20,6 +22,7 @@ public sealed class VanguardSpearHoldout : ModProjectile
     private bool accent, configured, soundPlayed;
     private Item boundItem;
     private Vector2 grip, tip;
+    private bool IsBagpipe => Kind == VanguardSpearKind.Bagpipe;
     public override void SetDefaults()
     {
         Projectile.width = Projectile.height = 12;
@@ -51,7 +54,8 @@ public sealed class VanguardSpearHoldout : ModProjectile
         accent = reader.ReadBoolean();
     }
     public override bool ShouldUpdatePosition() => false;
-    public override bool? CanDamage() => configured && VanguardSpearRules.Active(poseProgress) ? null : false;
+    public override bool? CanDamage() => configured && (IsBagpipe ? VanguardSpearRules.BagpipeStrikeActive(poseProgress)
+        : VanguardSpearRules.Active(poseProgress)) ? null : false;
     public override void AI()
     {
         Player owner = Main.player[Projectile.owner];
@@ -66,22 +70,45 @@ public sealed class VanguardSpearHoldout : ModProjectile
         owner.ChangeDir(Projectile.direction); owner.heldProj = Projectile.whoAmI;
         owner.itemTime = owner.itemAnimation = 2;
         owner.itemRotation = (direction * owner.direction).ToRotation();
-        float arm = direction.ToRotation() - MathHelper.PiOver2;
-        owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, arm);
         poseProgress = Projectile.ai[2] / duration;
-        MeleePose(owner, poseProgress, out grip, out tip);
-        if (VanguardSpearRules.Active(poseProgress) && !soundPlayed)
+        MeleePose(owner, poseProgress, out grip, out tip, out var stretch, out float armRotation);
+        owner.SetCompositeArmFront(true, stretch, armRotation);
+        bool release = IsBagpipe ? poseProgress >= VanguardSpearRules.BagpipeVentProgress : VanguardSpearRules.Active(poseProgress);
+        if (release && !soundPlayed)
         {
             soundPlayed = true;
             if (!Main.dedServ) SoundEngine.PlaySound(SoundID.Item1 with { Volume = .45f, Pitch = -.1f }, grip);
+            if (IsBagpipe && !Main.dedServ)
+            {
+                BagpipeVfx.Thrust(tip, direction, skill);
+                SoundEngine.PlaySound(SoundID.Item40 with { Volume = .3f, Pitch = .1f, MaxInstances = 4 }, tip);
+            }
         }
+        if (IsBagpipe && skill == 1 && VanguardSpearRules.BagpipeStrikeActive(poseProgress) && !Main.dedServ)
+            OperatorReworkVfx.Spawn(RfxKind.Bloom, tip, Vector2.Zero, new Vector2(18), BagpipeVfx.Flame * .7f, 8);
         if (++Projectile.ai[2] >= duration) Projectile.Kill();
     }
-    private void MeleePose(Player owner, float progress, out Vector2 hand, out Vector2 head)
+    private void MeleePose(Player owner, float progress, out Vector2 hand, out Vector2 head,
+        out Player.CompositeArmStretchAmount stretch, out float armRotation)
     {
-        Vector2 direction = Projectile.velocity.SafeNormalize(Vector2.UnitX);
-        Vector2 anchor = owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, direction.ToRotation() - MathHelper.PiOver2);
-        VanguardSpearRules.ThrustPose(anchor, direction, progress, VanguardSpearRules.Length(Kind) * size, out hand, out head, duration);
+        Vector2 direction = Projectile.velocity.SafeNormalize(Vector2.UnitX * owner.direction);
+        float extension = IsBagpipe ? VanguardSpearRules.BagpipeExtension(progress)
+            : VanguardSpearRules.ThrustExtension(progress * duration, duration);
+        stretch = extension switch
+        {
+            < .23f => Player.CompositeArmStretchAmount.None,
+            < .51f => Player.CompositeArmStretchAmount.Quarter,
+            < .83f => Player.CompositeArmStretchAmount.ThreeQuarters,
+            _ => Player.CompositeArmStretchAmount.Full
+        };
+        float armTravel = IsBagpipe ? VanguardSpearRules.BagpipeArmTravel(progress, extension) : .72f * (1f - extension);
+        armRotation = direction.ToRotation() + armTravel * owner.direction * owner.gravDir - MathHelper.PiOver2;
+        Vector2 anchor = owner.GetFrontHandPosition(stretch, armRotation);
+        float length = VanguardSpearRules.Length(Kind) * size;
+        if (IsBagpipe)
+            VanguardSpearRules.BagpipeThrustPose(anchor, direction, progress, length, owner.direction, owner.gravDir, out hand, out head);
+        else
+            VanguardSpearRules.ThrustPose(anchor, direction, progress, length, out hand, out head, duration);
     }
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
@@ -90,7 +117,8 @@ public sealed class VanguardSpearHoldout : ModProjectile
         for (int i = 0; i <= 4; i++)
         {
             float p = Math.Max(.2f, poseProgress - i / (4f * duration));
-            MeleePose(owner, p, out Vector2 a, out Vector2 b);
+            if (IsBagpipe && !VanguardSpearRules.BagpipeStrikeActive(p)) break;
+            MeleePose(owner, p, out Vector2 a, out Vector2 b, out _, out _);
             float point = 0;
             if (Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), a, b, 12 * size, ref point)) return true;
         }
@@ -106,18 +134,25 @@ public sealed class VanguardSpearHoldout : ModProjectile
         if (Kind == VanguardSpearKind.Bagpipe && skill is 2 or 3 && echoTargets++ < 6)
         {
             int echoes = skill == 3 ? 2 : 1;
+            // S3 Burst Fire reads as three shots ~6 ticks apart (was 4/8); S2 keeps its 4-tick extra hit.
             for (int i = 0; i < echoes; i++)
             {
                 Projectile follow = Projectile.NewProjectileDirect(Projectile.GetSource_FromThis(), impact, Vector2.Zero,
                     ModContent.ProjectileType<VanguardFollowupStrike>(), Projectile.damage, Projectile.knockBack,
-                    Projectile.owner, target.whoAmI, 4 + i * 4, target.type);
+                    Projectile.owner, target.whoAmI, skill == 3 ? 6 + i * 6 : 4, target.type);
                 follow.CritChance = Projectile.CritChance;
             }
         }
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        if (configured) VanguardSpearVfx.DrawSpear(grip, tip, Kind, lightColor, accent);
+        if (configured)
+        {
+            // Vanilla applies the owner's graphical step-up offset to a held projectile.
+            // The shader uses world positions, so carry the same visual offset to its endpoints.
+            Vector2 gfxOffset = new(0f, Projectile.gfxOffY);
+            VanguardSpearVfx.DrawSpear(grip + gfxOffset, tip + gfxOffset, Kind, lightColor, accent);
+        }
         return false;
     }
 }

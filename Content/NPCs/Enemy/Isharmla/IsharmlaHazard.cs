@@ -19,7 +19,12 @@ public sealed partial class IsharmlaHazard : ModProjectile
     public Vector2 Target;
     public int Style;
     public bool Modern => Kind >= TideShot.Canticle;
+    private bool HasAim => Target != Vector2.Zero && float.IsFinite(Target.X) && float.IsFinite(Target.Y);
+    private const int PortalGrace = 12;
+    private bool Emerging => Kind == TideShot.PortalLance && Age >= Delay && Age < Delay + PortalGrace;
     public override string Texture => "ArknightsMod/Assets/null";
+    public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 4580;
+
     public override void SetDefaults()
     {
         Projectile.width = Projectile.height = 18; Projectile.hostile = true; Projectile.penetrate = -1;
@@ -48,9 +53,9 @@ public sealed partial class IsharmlaHazard : ModProjectile
         if (Kind == TideShot.FoamArc) Projectile.width = Projectile.height = 16;
         if (Kind == TideShot.Current) { Projectile.width = 22; Projectile.height = 44; }
         if (Kind == TideShot.TideHeart) Projectile.width = Projectile.height = 100;
-        if(Kind==TideShot.Harpoon){Projectile.width=24;Projectile.height=12;}
+        if (Kind is TideShot.Harpoon or TideShot.PortalLance or TideShot.ReefCutter) { Projectile.width = 24; Projectile.height = 12; }
         if(Kind==TideShot.TideSeed)Projectile.width=Projectile.height=22;
-        if(Kind==TideShot.TideRay){Projectile.width=24;Projectile.height=18;}
+        if(Kind is TideShot.TideRay or TideShot.HomingRay){Projectile.width=24;Projectile.height=18;}
         Projectile.Center = center;
     }
     public override void SendExtraAI(BinaryWriter w)
@@ -70,17 +75,32 @@ public sealed partial class IsharmlaHazard : ModProjectile
         Main.npc[OwnerIndex].ModNPC is Isharmla b && b.Encounter == Encounter ? b : null;
     private bool Ray => IsharmlaRules.IsLineShot(Kind);
     private bool Area => Kind is TideShot.Bomb or TideShot.MistField;
-    private bool Armed => Age >= Delay + (Ray ? 6 : 0) && (!(Ray || Area || Modern) || Age < Delay + Duration - 12) &&
-        (Kind!=TideShot.TideSeed || Age>=Delay+76) &&
-        Kind is not (TideShot.RainCloud or TideShot.EchoSinger or TideShot.WakeMark);
+    private bool Armed => Tempest ? TempestArmed(Age - Delay) : Age >= Delay + (Ray ? 6 : 0) && (!(Ray || Area || Modern) || Age < Delay + Duration - 12) &&
+        (Kind != TideShot.TideSeed || Age >= Delay + 76) && !ReefCutterRest &&
+        (Kind != TideShot.PortalLance || HasAim && !Emerging) &&
+        Kind is not (TideShot.RainCloud or TideShot.EchoSinger or TideShot.WakeMark or TideShot.Stillwater);
     public override bool ShouldUpdatePosition() => false;
-    public override bool CanHitPlayer(Player target) => Armed && Boss != null;
-    public override bool? CanDamage() => Armed && Boss != null ? null : false;
+    private bool DecorativeCurrent => Kind == TideShot.Harpoon && Projectile.damage <= 0;
+    public override bool CanHitPlayer(Player target) => Projectile.damage > 0 && Armed && Boss != null;
+    public override bool? CanDamage() => Projectile.damage > 0 && Armed && Boss != null ? null : false;
     public override void AI()
+    {
+        Vector2 before = Projectile.Center;
+        RunHazardAI();
+        if (!Main.dedServ && Projectile.active && Armed && !Ray && !Area && !Tempest && Boss != null)
+        {
+            bool dense = Kind == TideShot.TideRay || Kind == TideShot.Canticle && Style == VoiceCurtainStyle ||
+                Kind == TideShot.Harpoon && Duration == 91 || Kind == TideShot.FoamArc && Style == StillwaterDropStyle;
+            IsharmlaNativeWake.Shot(Projectile.Center, Projectile.Center - before, Age - Delay, Projectile.identity, dense);
+        }
+    }
+
+    private void RunHazardAI()
     {
         var boss = Boss;
         if (boss == null) { if (Main.netMode != NetmodeID.MultiplayerClient) Projectile.Kill(); return; }
         Age++;
+        RecordArtPath();
         if (Modern) { ModernAI(boss); return; }
         if (!Main.dedServ) IsharmlaVisuals.HazardParticles(this);
         if (Kind == TideShot.Breath && boss.Dragon is { } dragon)
@@ -162,7 +182,9 @@ public sealed partial class IsharmlaHazard : ModProjectile
     }
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
-        if (!Armed) return false;
+        if (Projectile.damage <= 0 || !Armed) return false;
+        if (Tempest) return TempestCollision(targetHitbox);
+        if (Kind == TideShot.ChorusWave) return ChorusCollision(targetHitbox);
         if (Area)
         {
             Vector2 nearest = Vector2.Clamp(Projectile.Center, targetHitbox.TopLeft(), targetHitbox.BottomRight());
@@ -199,6 +221,8 @@ public sealed partial class IsharmlaHazard : ModProjectile
         {
             float u = i / 13f;
             Vector2 at = Projectile.Center + new Vector2(MathF.Sin(Age * .13f + i * .55f) * 6, (u - .5f) * 280);
+            IsharmlaVisuals.DrawShotRim(texture, frame, at - Main.screenPosition, frame.Size() * .5f, 0,
+                new Vector2(MathHelper.Lerp(120, 36, u), 45) / frame.Size(), opacity * .55f);
             Main.spriteBatch.Draw(texture, at - Main.screenPosition, frame, Color.White * opacity, 0, frame.Size() * .5f,
                 new Vector2(MathHelper.Lerp(120, 36, u), 45) / frame.Size(), SpriteEffects.None, 0);
         }

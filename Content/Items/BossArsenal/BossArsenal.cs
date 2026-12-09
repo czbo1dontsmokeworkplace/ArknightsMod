@@ -31,7 +31,12 @@ public abstract class BossArsenalWeapon : ModItem
         Item.value = Item.sellPrice(gold: Kind < 8 ? 4 : 2);
         Item.shoot = ModContent.ProjectileType<BossArsenalShot>(); Item.shootSpeed = 14;
         if (Kind == 1) Item.useTime = Item.useAnimation = 48; // 72 / 1.5: 50% more attacks per second.
-        if (Kind == 4) Item.useTime = Item.useAnimation = 38; // Half the previous 19-tick attack rate.
+        if (Kind == 4)
+        {
+            Item.useTime = Item.useAnimation = 38;
+            Item.shoot = ProjectileID.None;
+            Item.shootSpeed = 0f;
+        }
         if (Kind == 8) Item.useTime = Item.useAnimation = (int)MathF.Round(28 / .85f);
         if (Kind == 9) {
             var vanilla = new Item(ItemID.Flamethrower);
@@ -67,9 +72,6 @@ public abstract class BossArsenalWeapon : ModItem
                 Vector2 direction = (Main.MouseWorld - from).SafeNormalize(Vector2.UnitY);
                 Spawn(from, direction * Main.rand.NextFloat(18, 23), ModContent.ProjectileType<HarbingerRain>(), Main.MouseWorld.X, Main.MouseWorld.Y);
             }
-        }
-        else if (Kind == 4) {
-            Spawn(player.MountedCenter + aim * 28, aim * 12, ModContent.ProjectileType<WinterScarBeam>(), 0);
         }
         else if (Kind is 2 or 10) Spawn(player.MountedCenter, aim, type, Kind);
         else if (Kind % 4 == 3)
@@ -138,12 +140,14 @@ public abstract class BossArsenalWeapon : ModItem
             target.AddBuff(BuffID.OnFire, 180);
             return;
         }
-        if (Kind == 4) target.AddBuff(BuffID.Frostburn2, 180);
-        if (Kind == 8) target.AddBuff(BuffID.OnFire, 180);
-        var q = Projectile.NewProjectileDirect(player.GetSource_OnHit(target), target.Center, Vector2.Zero,
-            ModContent.ProjectileType<BossArsenalBurst>(), Math.Max(1, damageDone / 3), 0, player.whoAmI, Kind, Kind == 0 ? 96 : 72);
-        q.DamageType = DamageClass.Melee;
-        if (Kind == 4) q.ai[2] = (target.Center - player.Center).ToRotation();
+        if (Kind == 4 && damageDone > 0 && !target.friendly)
+        {
+            target.AddBuff(BuffID.Frostburn2, 180);
+            Vector2 axis = (target.Center - player.Center).SafeNormalize(Vector2.UnitX * player.direction);
+            Projectile.NewProjectile(player.GetSource_OnHit(target), target.Center, Vector2.Zero,
+                ModContent.ProjectileType<WinterScarNitrogenZone>(), Math.Max(1, player.GetWeaponDamage(Item) / 3),
+                0f, player.whoAmI, axis.ToRotation());
+        }
     }
 }
 

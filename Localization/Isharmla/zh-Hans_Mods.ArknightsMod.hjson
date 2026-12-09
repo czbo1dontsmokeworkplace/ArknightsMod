@@ -15,34 +15,33 @@ Items: {
 		DisplayName: 归溟之唤
 		Tooltip:
 			'''
-			在击败月亮领主后，于海洋召唤伊莎玛拉
-			不会消耗
-			以歌声与海龙共同作战；全程保留飞行与钩爪
+			击败拜月教邪教徒后，在海洋召唤伊莎玛拉
+			使用后不消耗
 			'''
 	}
 
 	AbyssalSpine: {
-		DisplayName: 溟海脊索
+		DisplayName: 溟海裁刃
 		Tooltip:
 			'''
-			挥舞海龙骨骼构成的链枷
-			按住左键旋转，松开抛出，再次按下将其收回
+			挥舞鳞骨大剑，射出贯穿前方敌人的回旋切盘
+			制作天顶剑所需的材料之一
 			'''
 	}
 
 	HeavensDeluge: {
-		DisplayName: 天洪
+		DisplayName: 深潮喷流
 		Tooltip: 消耗凝胶，持续喷射可贯穿敌人的高压水流
 	}
 
 	FinalTideFlute: {
-		DisplayName: 终潮之笛
+		DisplayName: 回潮共鸣
 		Tooltip: 吹奏潮音，释放三股交织前进的螺旋水流
 	}
 
 	TidebornStaff: {
-		DisplayName: 潮生之杖
-		Tooltip: 召唤潮生海嗣，以水流协同攻击敌人
+		DisplayName: 潮裔螺
+		Tooltip: 召唤潮裔幼龙，以水流协同攻击敌人
 	}
 
 	HeartOfTheTides: {
@@ -50,7 +49,26 @@ Items: {
 		Tooltip:
 			'''
 			增加60点生命上限与6%全职业伤害
-			连续10秒未受伤后凝聚水膜，使下一次受击伤害降低20%
+			泡泡盾使每次受击伤害降低25%，减免量会消耗护盾耐久
+			10秒未受伤后开始回充，5秒充满
+			'''
+	}
+
+	TideEchoCharm: {
+		DisplayName: 回潮之契
+		Tooltip:
+			'''
+			击中附近敌人时，向其射出一支追潮矛
+			基础伤害175，冷却1.5秒
+			'''
+	}
+
+	SlipstreamPin: {
+		DisplayName: 逐流鳞
+		Tooltip:
+			'''
+			可无限使用已装备的翅膀
+			大幅提高跳跃、升降和横向移动速度，转向更灵活
 			'''
 	}
 
@@ -61,10 +79,13 @@ Items: {
 }
 
 Projectiles: {
+	TideEchoHarpoon.DisplayName: 追潮矛
 	IsharmlaHazard.DisplayName: 归溟之潮
 	TideSpine.DisplayName: 溟海脊索
+	TideCutterDisk.DisplayName: 切潮回盘
+	TideGreatswordArc.DisplayName: 裁潮刀光
 	TideBolt.DisplayName: 潮流
-	TidebornMinion.DisplayName: 潮生海嗣
+	TidebornMinion.DisplayName: 潮裔幼龙
 }
 
 Buffs: {
@@ -76,7 +97,7 @@ Buffs: {
 
 IsharmlaText: {
 	Bestiary: 歌声仍从海面传来。你终于明白，海水之下的庞然躯体也在随之呼吸。
-	SpawnInfo: 击败月亮领主后，在海洋使用归溟之唤。歌声、破海与双体合奏构成六个乐章，全程可以飞行。
+	SpawnInfo: 击败拜月教邪教徒后，收集四种星柱碎片制作归溟之唤，并在海洋使用。歌声、破海与双体合奏构成六个乐章，全程可以飞行。
 	Stage1: 第一乐章 · 无风之歌
 	Stage2: 第二乐章 · 深海来客
 	Stage3: 第三乐章 · 天海合唱

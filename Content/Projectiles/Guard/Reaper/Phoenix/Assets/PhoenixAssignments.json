@@ -1041,28 +1041,25 @@
     "emitter.player.weapon.24.impact.shine": {
       "__kind": "emitter",
       "particle_alpha_animations": [
-        0,
-        0.3,
-        0.3,
+        0.65,
+        0.45,
         0
       ],
       "particle_alpha_animation_time_frames": [
         0,
-        0.2,
-        0.2,
+        0.3,
         1
       ],
-      "random_angle_spread": 360,
       "particle_scale_animation_time_frames": [
         0,
-        0.6
+        1
       ],
-      "max_particles": 25,
+      "max_particles": 8,
       "__source": "scripts/player_effects/player_24.lua",
       "particle_min_speed": 0,
       "time_between_each_emission": 0.001,
       "particle_acceleration": [
-        0,
+        -720,
         0
       ],
       "particle": {
@@ -1073,30 +1070,30 @@
           1
         ],
         "appearance": "appearance.particle.shine",
-        "bloom": 10
+        "bloom": 2
       },
       "attached_particles": true,
       "name": "emitter.player.weapon.24.impact.shine",
       "particle_time_to_live": [
-        0.4,
-        0
+        0.14,
+        0.02
       ],
-      "particle_orientation": "standard",
+      "particle_orientation": "radial",
       "particle_scale_animations": [
         [
-          0.3,
-          1.2
+          0.26,
+          0.2
         ],
         [
-          0.3,
-          1.4
+          0.14,
+          0.07
         ]
       ],
       "particle_speed": [
-        0,
-        0
+        170,
+        30
       ],
-      "emission_ring_radius": 30
+      "emission_ring_radius": 24
     },
     "emitter.player.weapon.24.impact.shockwave": {
       "__kind": "emitter",

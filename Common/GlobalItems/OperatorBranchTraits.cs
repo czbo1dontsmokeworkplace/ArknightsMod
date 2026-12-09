@@ -39,7 +39,7 @@ public sealed class OperatorBranchTraits : GlobalItem
         "HumusScythe" or "LaPlumaScythe" or "EntelechiaScythe" => "Reaper",
         "OddaHammer" or "ZimaFuryHammer" or "PepeHammer" => "Earthshaker",
         "PuddingStaff" or "LeiziStaff" or "PassengerConductor" => "ChainCaster",
-        "CorroserumFlamethrower" or "CinderTestament" or "AphrissaProjector" => "BlastCaster",
+        "CorroserumFlamethrower" or "AphrissaProjector" => "BlastCaster",
         "Lava_Dagger" or "GitanoOrb" or "LeonhardtStaff" or "SkyfireStaff" or "MostimaStaff" => "SplashCaster",
         "AmbrielRifle" or "AndreanaRifle" or "FirewatchRifle" => "Deadeye",
         "RangersBow" or "MeteorBow" or "PlatinumBow" or "ArchettoBow" or "TyphonBow" => "Archer",

@@ -6,6 +6,7 @@ using ArknightsMod.Content.Buffs;
 using ArknightsMod.Content.Items.Weapons.Guard.Crusher;
 using ArknightsMod.Content.Projectiles.Guard.Crusher;
 using Microsoft.Xna.Framework;
+using ArknightsMod.Content.OperatorSupport;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
@@ -23,7 +24,7 @@ public sealed class CrusherPlayer : ModPlayer, IActiveSkillTimeReset
     }
 
     internal const float TraitMultiplier = 1.3f;
-    private int regenerationRemainder;
+    private int regenerationRemainder, fieldRegenUnits;
     private int mode, remaining, duration, slot, level = 1, skillItemType, drainTicks;
     private bool keyWasDown;
     private Item activeItem;
@@ -115,6 +116,9 @@ public sealed class CrusherPlayer : ModPlayer, IActiveSkillTimeReset
             }
         }
         if (Holding && Kind == CrusherKind.Ulpianus && ActiveMode == 0 && Player.GetModPlayer<WeaponPlayer>() is { Skill: 1, StockCount: > 0 }) TryActivate();
+        if (OperatorMedicalSupport.TryGetFieldOwner(Player, out _))
+            OperatorMedicalSupport.TickFieldRegeneration(Player,
+                Kind == CrusherKind.Ulpianus && ActiveMode == 2 ? (int)L(4, 8) : 0, ref fieldRegenUnits);
         // Max life is a capacity bonus. Equipping/re-equipping never grants current life.
         if (Player.statLife > Player.statLifeMax2) Player.statLife = Player.statLifeMax2;
     }
@@ -173,7 +177,8 @@ public sealed class CrusherPlayer : ModPlayer, IActiveSkillTimeReset
     internal void MarkAttacker(NPC target) { if (Kind == CrusherKind.Hoederer && ActiveMode == 3) Mark(target); }
     private void HealFraction(float fraction)
     {
-        int heal = Math.Min(Player.statLifeMax2 - Player.statLife, (int)(Player.statLifeMax2 * fraction));
+        Player patient = OperatorMedicalSupport.SelfRecipient(Player);
+        int heal = Math.Min(patient.statLifeMax2 - patient.statLife, (int)(patient.statLifeMax2 * fraction));
         if (heal > 0) Player.Heal(heal);
     }
     private void EndSkill(bool release)

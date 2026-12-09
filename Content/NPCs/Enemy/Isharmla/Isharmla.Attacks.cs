@@ -15,7 +15,9 @@ public sealed partial class Isharmla
         int active = 0;
         foreach (Projectile p in Main.ActiveProjectiles)
             if (p.ModProjectile is IsharmlaHazard h && h.OwnerIndex == NPC.whoAmI && h.Encounter == Encounter) active++;
-        if (active >= IsharmlaRules.HazardBudget) return null;
+        int budget = kind == TideShot.Harpoon && duration == IsharmlaBoomerang.ShardDuration
+            ? Math.Max(IsharmlaRules.HazardBudget, 560) : IsharmlaRules.HazardBudget;
+        if (active >= budget) return null;
         bool line = IsharmlaRules.IsLineShot(kind);
         // Signature attacks must not disappear because of a historical projectile ratio.
         if (kind == TideShot.Breath)
@@ -39,8 +41,17 @@ public sealed partial class Isharmla
         for (int i = 0; i < count; i++)
         {
             float angle = count == 1 ? 0 : MathHelper.Lerp(-spread * .5f, spread * .5f, i / (float)(count - 1));
-            SpawnShot(TideShot.Harpoon, origin, direction.RotatedBy(angle) * speed, 105, Math.Max(18, delay), duration: 180, style: style,
-                target: Main.player[NPC.target].Center + Main.player[NPC.target].velocity * 12);
+            TideShot shot = style == 1 && i == count / 2 ? TideShot.TideRay : TideShot.Harpoon;
+            SpawnShot(shot, origin, direction.RotatedBy(angle) * speed, 105, Math.Max(18, delay), duration: 180, style: style);
+        }
+    }
+    internal void SingVolley(Vector2 origin, Vector2 axis, int count, float spread, float speed, int delay)
+    {
+        if (!Authority) return;
+        for (int i = 0; i < count; i++)
+        {
+            float angle = count == 1 ? 0 : MathHelper.Lerp(-spread * .5f, spread * .5f, i / (float)(count - 1));
+            SpawnShot(TideShot.Canticle, origin, axis.RotatedBy(angle) * speed, 104, Math.Max(18, delay), duration: 150);
         }
     }
     internal void BubbleRing(Vector2 origin, int count, float speed, float rotation)
@@ -63,7 +74,11 @@ public sealed partial class Isharmla
     private void BeginPhrase(Player p, int cycle)
     {
         if (!Authority || PhraseSerial == cycle) return;
-        PhraseSerial = cycle; NPC.ai[2] = cycle % 4;
+        PhraseSerial = cycle;
+        // Start with the established procession, then show a new solo dodge before the phase can end.
+        int phrase = cycle % IsharmlaAbyss.HumanPhrases;
+        NPC.ai[2] = phrase switch { 1 => 4, 2 => 1, 3 => 5, 4 => 2, 5 => 3, 6 => 6, 7 => 7, _ => 0 };
+        if (Attack >= 4) ClearShotsForTell();
         PhraseAnchor = Aim = IsharmlaRules.BoundedAim(p.Center + p.velocity * 12);
         PhraseSide = NPC.Center.X > p.Center.X ? 1 : -1;
         DashDirection = Vector2.Zero; NPC.netUpdate = true;
@@ -73,17 +88,26 @@ public sealed partial class Isharmla
         int duration = IsharmlaRules.HumanPhraseLength(fierce);
         Cast = Math.Max(0, Timer) % duration;
         BeginPhrase(p, Math.Max(0, Timer) / duration);
-        Lean = MathHelper.Lerp(Lean, MathHelper.Clamp(NPC.velocity.X * .014f, -.30f, .30f), .12f);
         Gesture = IsharmlaRules.Envelope(Cast, 24, fierce ? 260 : 330);
-        RunTrialScore(p,Cast,Attack,fierce,PhraseAnchor,NPC.Center);
+        // Each solo beat keeps its own dodge pattern: curtains, pincer, or fixed water pockets.
+        if (Attack is 0 or 3)
+            RunTrialScore(p, Cast, Attack, fierce, PhraseAnchor, NPC.Center);
+        else if (Attack == 1)
+            LayStillwater(Cast, fierce);
         switch (Attack)
         {
             case 0: ProcessionalSong(p, fierce); break;
             case 1: EchoChoir(p, fierce); break;
-            case 2: TideStep(p, fierce); break;
+            case 2: ShadowPincer(p, fierce); break;
             case 3: ConductTide(p, fierce); break;
+            case 4: ResonantSteps(p, fierce); break;
+            case 5: TurnoverAria(p, fierce); break;
+            case 6: UnholyScore(p, fierce); break;
+            case 7: BottleScore(p, fierce); break;
         }
+        SmoothSoloPosture(p);
     }
+
     private Vector2 Intercept(Player p, float lead = 14)
         => IsharmlaRules.BoundedAim(p.Center + Vector2.Clamp(p.velocity * lead, new Vector2(-340), new Vector2(340)));
     private void ProcessionalSong(Player p,bool fierce)
@@ -98,33 +122,6 @@ public sealed partial class Isharmla
         Hover(Intercept(p,7)+new Vector2(MathF.Cos(angle)*660,MathF.Sin(angle)*290-200),.15f,28);
         if(Cast is 48 or 172)IsharmlaPresentation.Cue(1,NPC.Center);
     }
-    private void TideStep(Player p, bool fierce)
-    {
-        int beat = Cast % (fierce ? 96 : 120);
-        if (beat < 42)
-        {
-            Hover(Intercept(p, 12) + new Vector2(PhraseSide * 650, beat < 24 ? -250 : -80), .18f, 30);
-            if (beat == 18)
-            {
-                if (Authority) { Aim = Intercept(p, 18); NPC.netUpdate = true; }
-                IsharmlaPresentation.Cue(2, NPC.Center);
-            }
-        }
-        if (beat == 42 && Authority)
-        { DashDirection = (Aim - NPC.Center).SafeNormalize(Vector2.UnitX); NPC.netUpdate = true; }
-        if (beat is >= 42 and < 72)
-        {
-            NPC.velocity = IsharmlaMotion.Rush(NPC.velocity, DashDirection, fierce ? 39 : 33, beat - 42, 30, .22f);
-            if (beat % 10 == 2) SpawnShot(TideShot.WakeMark, NPC.Center, DashDirection, 110, 50, duration: 48);
-        }
-        if (beat == 73)
-        {
-            PhraseSide *= -1; if (Authority) NPC.netUpdate = true;
-            Score(NPC.Center, (Intercept(p, 10) - NPC.Center).SafeNormalize(Vector2.UnitY), 7, 1.1f, 13, 0, 30);
-        }
-        if (beat >= 72) Hover(Intercept(p, 8) + new Vector2(PhraseSide * 580, -280), .16f, 28);
-        Lean = MathHelper.Clamp(NPC.velocity.X * .012f, -.45f, .45f);
-    }
     private void ConductTide(Player p,bool fierce)
     {
         Hover(Intercept(p,8)+new Vector2(MathF.Sin(Cast*.023f)*620,-420),.15f,27);
@@ -132,61 +129,82 @@ public sealed partial class Isharmla
     }
     private void CastTogether(Player p, IsharmlaDragon dragon)
     {
-        int t = dragon.LocalTimer; Cast = t; NPC.ai[2] = dragon.Pattern;
-        bool final = Stage == TideStage.LastTide;
-        Gesture = IsharmlaRules.Envelope(t, 40, IsharmlaRules.MotionLength(dragon.Pattern, final) - 60);
-        if (!Mounted)
+        int t = dragon.LocalTimer;
+        Cast = t; NPC.ai[2] = dragon.Pattern;
+        Gesture = 0;
+        if (dragon.Pattern is 6 or 8 || dragon.Visibility < .7f) return;
+        if (dragon.FanPattern) { Gesture = IsharmlaRules.Envelope(t, 75, 176, 29); return; }
+        if (dragon.Pattern >= (int)TideMotion.ReefTurn)
         {
-            Vector2 destination = dragon.Aim + new Vector2(-dragon.AttackSide * 510, -310 + MathF.Sin(t * .025f) * 60);
-            if (dragon.Pattern == 1) destination = dragon.Aim + new Vector2(-dragon.AttackSide * 300, -420);
-            if (dragon.Pattern == 2) destination = dragon.Aim + new Vector2(0, -350);
-            Hover(destination, .13f, 24);
+            ConductAbyssalScore(dragon, t);
+            return;
         }
-        if(dragon.Pattern==6)return; // The laser-wall sequence owns this entire window.
-        RunTrialScore(p,t,dragon.Pattern%4,final,dragon.Aim,NPC.Center);
-        if (dragon.Visibility < .7f || t < 70) return;
-        Vector2 origin = NPC.Center + new Vector2(0, -30);
-        switch (dragon.Pattern)
+        if (dragon.Pattern == (int)TideMotion.Tempest)
         {
-            case 0:
-                if (t is 170 or 218 or 266)
-                {
-                    for (int i = -5; i <= 5; i++)
-                        if (Math.Abs(i) > 1) SpawnShot(TideShot.Canticle, dragon.Aim + new Vector2(i * 125, -540),
-                            new Vector2(0, final ? 10 : 8), 90, 42, duration: 180, style: 0);
-                    IsharmlaPresentation.Cue(1, origin);
-                }
-                break;
-            case 1:
-                if (t is 84 or 244)
-                {
-                    int side = t < 200 ? dragon.AttackSide : -dragon.AttackSide;
-                    for (int i = -5; i <= 5; i++)
-                        if (Math.Abs(i) > 1) SpawnShot(TideShot.Canticle, dragon.Aim + new Vector2(-side * 680, i * 95),
-                            new Vector2(side * 9, 0), 90, 38, duration: 190, style: 1);
-                }
-                break;
-            case 2:
-                if (t is 120 or 180 or 240) BubbleRing(origin, final ? 30 : 22, 5.8f, t * .006f);
-                break;
-            case 3:
-                if (dragon.PortalCrossed && t >= dragon.PortalExitTimer + 20 && t <= dragon.PortalExitTimer + 80 && t % 12 == 0)
-                    Score(origin, -Vector2.UnitY, 3, .38f, 8, 0, 20);
-                break;
-            case 4:
-                if (t is 100 or 168 or 236)
-                    Score(origin, (dragon.Aim - origin).SafeNormalize(Vector2.UnitY), final ? 11 : 7, 1.8f, 8, 1, 24);
-                break;
-            case 5:
-                if (t is 220 or 292 or 364 && Vector2.DistanceSquared(origin, p.Center) > 300 * 300)
-                {
-                    Vector2 side = dragon.Direction.RotatedBy(MathHelper.PiOver2);
-                    for (int sign = -1; sign <= 1; sign += 2)
-                        Score(origin - dragon.Direction * 120, (-dragon.Direction + side * sign * .75f).SafeNormalize(Vector2.UnitY), 5, .55f, 7, 1, 20);
-                }
-                break;
+            Gesture = Math.Max(IsharmlaRules.Envelope(t, 22, 113, 19),
+                IsharmlaRules.Envelope(t, 271, 407, 25));
+            return;
+        }
+        if (dragon.Pattern == 1)
+        {
+            // The command, the answering echo and the dragon use one staged clock.
+            Gesture = IsharmlaRules.Envelope(dragon.PassBeat, IsharmlaDragon.PassLock,
+                IsharmlaDragon.PassLaunch + 11, 13);
+            return; // No independent barrages over the warned lanes.
+        }
+        if (dragon.Pattern == 3 && dragon.PortalCrossed)
+        {
+            int exitAge = t - dragon.PortalExitTimer;
+            Gesture = IsharmlaRules.Envelope(exitAge, 35, 112, 20);
+            if (exitAge == 58) CastPortalAnswer(dragon);
+        }
+        else if (dragon.Pattern == 2)
+        {
+            // Sing the opening of the coil, then get out of the dragon's way for the breakaway rush.
+            Gesture = IsharmlaRules.Envelope(t, 32, 93, 18);
+            if (t == 57)
+            {
+                Vector2 at = dragon.Aim - new Vector2(0, 440);
+                SingVolley(at, Vector2.UnitY, 5, .72f, 7f, 32);
+                IsharmlaPresentation.Cue(1, NPC.Center);
+            }
+        }
+        else if (dragon.Pattern == 5)
+        {
+            // The breath is the primary danger; the rider visibly channels, without firing over it.
+            Gesture = IsharmlaRules.Envelope(t, 42, 214, 40);
         }
     }
+
+    internal void PrepareMountedPass(IsharmlaDragon dragon)
+    {
+        if (!Mounted || Transition != 0 || !Authority) return;
+        Vector2 axis = dragon.PassDirection;
+        Vector2 closedSide = -dragon.PassOpenSide(axis);
+        Vector2 from = IsharmlaRules.BoundedAim(dragon.NPC.Center + axis * 1190 + closedSide * 215);
+        Vector2 to = IsharmlaRules.BoundedAim(dragon.NPC.Center - axis * 220 + closedSide * 215);
+        if (Vector2.Dot(from - to, axis) > 520)
+            IsharmlaShadow.Spawn(this, from, to, 32, Stage == TideStage.LastTide ? 110 : 90);
+    }
+
+    private void CastPortalAnswer(IsharmlaDragon dragon)
+    {
+        if (!Authority) return;
+        Vector2 axis = dragon.PortalOutgoing.SafeNormalize(Vector2.UnitX);
+        Vector2 open = dragon.PassOpenSide(axis);
+        // Parallel exits on the closed side: the opposite side remains a readable route out.
+        Vector2 leading = dragon.PortalExit + axis * 720;
+        for (int i = 0; i < 3; i++)
+        {
+            Vector2 exit = IsharmlaRules.BoundedAim(leading - open * (245 + i * 165));
+            Vector2 entrance = IsharmlaRules.BoundedAim(dragon.PortalExit - open * (150 + i * 110) - axis * 180);
+            if (i < 2 && Vector2.DistanceSquared(entrance, exit) >= 480 * 480)
+                SpawnShot(TideShot.PortalLance, entrance, axis * 13, 106, delay: 52 + i * 7, duration: 98, target: exit);
+            else if (i == 2)
+                SpawnShot(TideShot.ChorusWave, exit, axis * 10, 106, delay: 73, width: 82, duration: 112);
+        }
+    }
+
     private void RunFinale(Player p)
     {
         Cast = Timer; Gesture = IsharmlaRules.Envelope(Timer, 0, 810, 60);

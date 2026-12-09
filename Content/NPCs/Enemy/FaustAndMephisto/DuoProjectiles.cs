@@ -13,7 +13,21 @@ public abstract class DuoProjectile : ModProjectile
 {
     // ai: Faust slot + 1 / encounter token / target or shot variant.
     public override string LocalizationCategory => "FaustAndMephisto.Projectiles";
-    public override string Texture => "Terraria/Images/Projectile_1";
+    public override string Texture => DuoVisuals.Arrow;
+    private readonly Vector2[] history = new Vector2[10];
+    private int recorded;
+    protected void RecordMotion()
+    {
+        if (Main.dedServ) return;
+        recorded = Math.Min(recorded + 1, history.Length);
+        for (int i = recorded - 1; i > 0; i--) history[i] = history[i - 1];
+        history[0] = Projectile.Center;
+    }
+    protected bool DrawDrift(Color shade, bool powder)
+    {
+        DuoVisuals.Drift(Main.spriteBatch, Projectile, shade, powder, history, recorded);
+        return false;
+    }
     public override void SetDefaults()
     {
         Projectile.width = Projectile.height = 10;
@@ -27,8 +41,9 @@ public abstract class DuoProjectile : ModProjectile
     internal int FirstPlayer(Vector2 from, Vector2 to, out float contact)
     {
         int result = -1; contact = 2;
-        for (int i = 0; i < Main.maxPlayers; i++)
-            if (DuoEncounter.Alive(Main.player[i]) && DuoRules.SegmentHit(from, to, Main.player[i].Hitbox, Projectile.width * .5f, out float t) && t < contact)
+        Faust owner = DuoEncounter.Owner(Projectile.ai[0], Projectile.ai[1]);
+        for (int i = 0; owner != null && i < Main.maxPlayers; i++)
+            if (owner.InArena(Main.player[i]) && DuoRules.SegmentHit(from, to, Main.player[i].Hitbox, Projectile.width * .5f, out float t) && t < contact)
             { result = i; contact = t; }
         return result;
     }
@@ -44,7 +59,8 @@ public abstract class DuoProjectile : ModProjectile
 public class FaustBolt : DuoProjectile
 {
     private bool playedSound;
-    protected virtual Color BoltColor => Projectile.ai[2] > 0 ? new Color(209, 121, 255) : new Color(230, 128, 135);
+    protected virtual Color BoltColor => DuoVisuals.ShotColor(Projectile.ai[2] > 0);
+    protected virtual bool Powder => false;
     public override void AI()
     {
         if (!ValidateOwner(out Faust f)) return;
@@ -53,8 +69,12 @@ public class FaustBolt : DuoProjectile
             playedSound = true;
             SoundEngine.PlaySound(SoundID.Item5 with { Volume = .65f, Pitch = Projectile.ai[2] > 0 ? -.3f : .1f }, Projectile.Center);
         }
+        bool strong = Projectile.ai[2] > 0;
+        if (strong && Projectile.velocity.LengthSquared() < 28f * 28f)
+            Projectile.velocity *= 1.031f;
         int target = (int)Projectile.ai[2] - 1;
-        if (target >= 0 && target < Main.maxPlayers && DuoEncounter.Alive(Main.player[target]))
+        if (target >= 0 && target < Main.maxPlayers && f.InArena(Main.player[target]) &&
+            Projectile.timeLeft < 172 && Projectile.timeLeft > 136)
         {
             float heading = Projectile.velocity.ToRotation();
             float wanted = (Main.player[target].Center - Projectile.Center).ToRotation();
@@ -73,34 +93,32 @@ public class FaustBolt : DuoProjectile
                 Projectile.Kill(); return;
             }
         }
+        RecordMotion();
         Projectile.Center = next; Projectile.rotation = Projectile.velocity.ToRotation();
-        if (!Main.dedServ) Lighting.AddLight(Projectile.Center, BoltColor.ToVector3() * .25f);
+        if (!Main.dedServ)
+        {
+            Lighting.AddLight(Projectile.Center, BoltColor.ToVector3() * .21f);
+            if (Projectile.timeLeft % (strong ? 3 : 5) == 0)
+                Dust.NewDustPerfect(Projectile.Center - Projectile.velocity * .35f,
+                    Powder ? DustID.Cloud : strong ? DustID.GemAmethyst : DustID.Torch,
+                    -Projectile.velocity * .07f + Main.rand.NextVector2Circular(.5f, .5f), 180,
+                    BoltColor, strong ? .72f : .53f).noGravity = true;
+        }
     }
     public override void OnKill(int timeLeft) => DuoVisuals.Puff(Projectile.Center, BoltColor, 5);
-    public override bool PreDraw(ref Color lightColor)
-    {
-        Vector2 p = Projectile.Center - Main.screenPosition, direction = Projectile.velocity.SafeNormalize(Vector2.UnitX);
-        DuoVisuals.Line(Main.spriteBatch, p - direction * 70, p, BoltColor * .2f, 7);
-        DuoVisuals.Line(Main.spriteBatch, p - direction * 44, p, BoltColor, 2.5f);
-        DuoVisuals.Line(Main.spriteBatch, p - direction * 14, p, Color.White * .85f, 1);
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => DrawDrift(BoltColor, Powder);
 }
+
 public sealed class BallistaBolt : FaustBolt
 {
     protected override Color BoltColor => new(177, 163, 192);
 }
+
 public sealed class ReunionArts : FaustBolt
 {
     protected override Color BoltColor => new(187, 128, 151);
-    public override void SetDefaults() { base.SetDefaults(); Projectile.timeLeft = 210; Projectile.width = Projectile.height = 18; }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        Vector2 p = Projectile.Center - Main.screenPosition;
-        DuoVisuals.Ring(Main.spriteBatch, p, 7, BoltColor);
-        DuoVisuals.Line(Main.spriteBatch, p - Projectile.velocity * 3, p, BoltColor * .5f, 5);
-        return false;
-    }
+    protected override bool Powder => true;
+    public override void SetDefaults() { base.SetDefaults(); Projectile.timeLeft = 150; Projectile.width = Projectile.height = 18; }
 }
 
 public sealed class MephistoMedicine : DuoProjectile
@@ -118,8 +136,8 @@ public sealed class MephistoMedicine : DuoProjectile
         if (!ValidateOwner(out Faust f)) return;
         int index = (int)Projectile.ai[2] - 1;
         NPC target = index >= 0 && index < Main.maxNPCs ? Main.npc[index] : null;
-        if (target == null || !target.active || target.friendly || target.dontTakeDamage || target.life <= 0 || target.type != intendedType ||
-            (target.ModNPC is ReunionSupport && (target.ai[0] != Projectile.ai[0] || target.ai[1] != Projectile.ai[1])))
+        if (target == null || target.type != intendedType || !DuoEncounter.IsSupport(target, f) ||
+            target.friendly || target.dontTakeDamage || target.life <= 0 || target.ModNPC is ReunionBallista)
         { if (DuoEncounter.Authority) Projectile.Kill(); return; }
         Vector2 desired = (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitY) * 7;
         Projectile.velocity = Vector2.Lerp(Projectile.velocity, desired, .075f);
@@ -135,47 +153,27 @@ public sealed class MephistoMedicine : DuoProjectile
             }
             if (hitsTarget)
             {
-                int heal = Math.Min(DuoRules.Attack, target.lifeMax - target.life);
+                int heal = Math.Min(Math.Min(DuoRules.Attack + 12, target.lifeMax / 3), target.lifeMax - target.life);
                 if (heal > 0) { target.life += heal; target.HealEffect(heal, true); target.netUpdate = true; }
                 Projectile.Kill(); return;
             }
         }
+        RecordMotion();
         Projectile.Center = next;
+        Projectile.rotation += .12f;
         if (!Main.dedServ && Main.rand.NextBool(3))
             Dust.NewDustPerfect(Projectile.Center, DustID.Cloud, -Projectile.velocity * .1f, 130, Color.LightGray, .7f).noGravity = true;
     }
     public override void SendExtraAI(System.IO.BinaryWriter writer) => writer.Write(intendedType);
     public override void ReceiveExtraAI(System.IO.BinaryReader reader) => intendedType = reader.ReadInt32();
     public override void OnKill(int timeLeft) => DuoVisuals.Puff(Projectile.Center, Color.LightGray);
-    public override bool PreDraw(ref Color lightColor)
-    {
-        Vector2 point = Projectile.Center - Main.screenPosition;
-        DuoVisuals.Ring(Main.spriteBatch, point, 7, Color.LightGray * .8f, 16);
-        DuoVisuals.Line(Main.spriteBatch, point - new Vector2(4, 0), point + new Vector2(4, 0), Color.White, 2);
-        DuoVisuals.Line(Main.spriteBatch, point - new Vector2(0, 4), point + new Vector2(0, 4), Color.White, 2);
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => DrawDrift(new Color(214, 223, 185), true);
 }
 
+// Kept registered to preserve old projectile IDs; unfinished execution
+// markers in older saves cannot deal damage or persist.
 public sealed class FaustExecution : DuoProjectile
 {
-    public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 8000;
-    public override void SetDefaults() { base.SetDefaults(); Projectile.timeLeft = 16; }
-    public override void AI()
-    {
-        if (!ValidateOwner(out _)) return;
-        if (!Main.dedServ && Projectile.localAI[0]++ == 0)
-        {
-            SoundEngine.PlaySound(SoundID.Item92 with { Volume = .6f, Pitch = -.3f }, Projectile.Center + Projectile.velocity);
-            DuoVisuals.Puff(Projectile.Center + Projectile.velocity, Color.IndianRed, 12);
-        }
-    }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        Vector2 from = Projectile.Center - Main.screenPosition;
-        Color red = Color.IndianRed * (Projectile.timeLeft / 16f);
-        DuoVisuals.Line(Main.spriteBatch, from, from + Projectile.velocity, red * .3f, 14);
-        DuoVisuals.Line(Main.spriteBatch, from, from + Projectile.velocity, red, 3);
-        return false;
-    }
+    public override void SetDefaults() { base.SetDefaults(); Projectile.timeLeft = 2; }
+    public override bool PreDraw(ref Color lightColor) => false;
 }

@@ -21,7 +21,8 @@ Items: {
 		DisplayName: 折光喷射器 [谬因]
 		Tooltip:
 			'''
-			喷射穿墙能量束，命中施加狱炎
+			喷射能量束，命中施加狱炎
+			光束接触方块或敌人时会发生折射
 			消耗凝胶，受远程伤害加成
 			'''
 	}
@@ -38,6 +39,7 @@ Projectiles: {
 	BlastCasterHoldout.DisplayName: 轰击喷射器
 	BlastCasterHeat.DisplayName: 伊芙利特的余焰
 	BlastCasterFluxPacket.DisplayName: 轰击光焰
+	AphrissaBeamPacket.DisplayName: 谬因的折光光束
 	AphrissaRelay.DisplayName: 谬因的中继器
 	// EarthshakerHeldHammer.DisplayName: Earthshaker Held Hammer
 	// EarthshakerImpact.DisplayName: Earthshaker Impact

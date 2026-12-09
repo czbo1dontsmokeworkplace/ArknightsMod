@@ -85,6 +85,32 @@ internal static class BladeRouteArt
             previous = point;
         }
     }
+    internal static void SwordmasterWave(Projectile wave)
+    {
+        int kind = (int)wave.ai[0];
+        Color theme = BladeRouteRules.Theme(kind);
+        Color edge = Color.Lerp(theme, Color.White, .72f);
+        float fade = Math.Min(1f, wave.timeLeft / 14f);
+        Vector2 center = wave.Center;
+        int blades = kind == 1 ? 3 : 2;
+        float radius = kind == 2 ? 16f : 13f;
+        float width = kind == 0 ? 10f : kind == 1 ? 8f : 14f;
+        float sweep = (wave.velocity.X < 0 ? -1 : 1) * .9f;
+
+        Trail(wave, 12f, theme * (.42f * fade));
+        Sprite("OrbitSmear", center, new Vector2(50), Glow(theme, .47f * fade), wave.rotation);
+        for (int i = 0; i < blades; i++)
+        {
+            float angle = wave.rotation + MathHelper.TwoPi * i / blades;
+            Vector2 bladeCenter = center + angle.ToRotationVector2() * radius;
+            float ghost = angle - sweep * .7f;
+            Sprite("LinearSpark", center + ghost.ToRotationVector2() * radius, new Vector2(27, width),
+                Glow(theme, .26f * fade), ghost + sweep);
+            Sprite("LinearSpark", bladeCenter, new Vector2(32, width), Glow(theme, fade), angle + sweep);
+            Sprite("LinearSpark", bladeCenter, new Vector2(27, width * .38f), Glow(edge, .94f * fade), angle + sweep);
+        }
+        Sprite("StarCore", center, new Vector2(12), Glow(edge, .65f * fade), wave.rotation);
+    }
     internal static void Wave(Projectile q)
     {
         Color theme = BladeRouteRules.Theme((int)q.ai[0]);

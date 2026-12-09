@@ -24,7 +24,7 @@ public static class TidalParticles
     }
     private static readonly List<Particle> particles = new(Capacity);
     public static int Count => particles.Count;
-    public static void Clear() => particles.Clear();
+    public static void Clear() { particles.Clear(); IsharmlaWaterDebris.Clear(); }
     public static void DisposeTextures() { } // ModContent owns the atlas.
     private static int Cell(TideParticle kind) => kind switch
     {
@@ -33,51 +33,35 @@ public static class TidalParticles
         TideParticle.Lumen => 6, TideParticle.Bubble => 7, _ => 8
     };
     private static Rectangle Frame(Texture2D atlas, int cell) => new(cell % 3 * (atlas.Width / 3), cell / 3 * (atlas.Height / 3), atlas.Width / 3, atlas.Height / 3);
+    internal static (Vector2 Size, int Life) LimitSpark(TideParticle kind, Vector2 size, int life)
+    {
+        // Decorative highlights should never read as a large hostile object.
+        if (kind is not (TideParticle.Lumen or TideParticle.Prism or TideParticle.Note)) return (size, life);
+        float extent = Math.Max(size.X, size.Y);
+        float cap = kind == TideParticle.Prism ? 14f : 13f;
+        if (extent > cap) size *= cap / extent;
+        return (size, Math.Min(life, kind == TideParticle.Note ? 24 : 23));
+    }
     public static void Emit(TideParticle kind, Vector2 position, Vector2 velocity, Vector2 size, Color color, int life,
         float rotation = 0, bool impact = false)
     {
         if (Main.dedServ || particles.Count >= (impact ? Capacity : FlightCapacity)) return;
-        if (!float.IsFinite(position.X + position.Y + velocity.X + velocity.Y)) return;
+        if (!float.IsFinite(position.X + position.Y + velocity.X + velocity.Y + size.X + size.Y) || size.X <= 0 || size.Y <= 0) return;
         float speed = kind switch { TideParticle.Droplet => 1.85f, TideParticle.Prism => 2.65f, TideParticle.Foam => 1.65f,
             TideParticle.Wake => 2.1f, TideParticle.Lumen => 2.3f, TideParticle.Mist => 1.6f, _ => 1.25f };
         float expansion = kind switch { TideParticle.Mist => 1.8f, TideParticle.Foam => 1.7f, TideParticle.Wake => 1.5f, _ => 1.25f };
         if (color.R > 180 && color.G > 180 && color.B > 180) color = IsharmlaVisuals.Crest;
         int maximum = Math.Max(1, (int)(life * (kind is TideParticle.Droplet or TideParticle.Prism or TideParticle.Foam ? .70f : .9f)));
-        particles.Add(new Particle { Kind = kind, Position = position, Velocity = velocity * speed, Size = size * expansion, Color = color,
+        (size, maximum) = LimitSpark(kind, size * expansion, maximum);
+        particles.Add(new Particle { Kind = kind, Position = position, Velocity = velocity * speed, Size = size, Color = color,
             Life = maximum, Maximum = maximum, Rotation = rotation, Spin = Main.rand.NextFloat(-.055f, .055f),
             Seed = Main.rand.NextFloat(MathHelper.TwoPi), Flip = Main.rand.NextBool() && kind is TideParticle.Foam or TideParticle.Mist ? SpriteEffects.FlipHorizontally : SpriteEffects.None });
     }
-    public static void Burst(Vector2 center, int count)
-    {
-        if (Main.dedServ) return;
-        Emit(TideParticle.Ripple, center, Vector2.Zero, new Vector2(36), IsharmlaVisuals.Azure, 35, impact: true);
-        Emit(TideParticle.Lumen, center, Vector2.Zero, new Vector2(62, 32), IsharmlaVisuals.Cyan, 14, impact: true);
-        for (int i = 0; i < count; i++)
-        {
-            Vector2 velocity = Main.rand.NextVector2Circular(23, 19);
-            Emit(i % 4 == 0 ? TideParticle.Prism : i % 3 == 0 ? TideParticle.Foam : TideParticle.Droplet,
-                center, velocity, new Vector2(Main.rand.NextFloat(5, 11)), i % 4 == 0 ? IsharmlaVisuals.Gold : IsharmlaVisuals.Cyan,
-                Main.rand.Next(24, 47), impact: true);
-            if (i % 5 == 0) Emit(TideParticle.Mist, center, velocity * .32f, new Vector2(32, 25), IsharmlaVisuals.Azure, 48, impact: true);
-        }
-    }
-    public static void Splash(Vector2 point, bool entering, float power = 1)
-    {
-        if (Main.dedServ) return;
-        for (int i = 0; i < 4; i++) Emit(TideParticle.Ripple, point, Vector2.Zero,
-            new Vector2(65 + i * 28, 10 + i * 5) * power, i % 2 == 0 ? IsharmlaVisuals.Cyan : IsharmlaVisuals.Azure, 35 + i * 5, impact: true);
-        for (int i = 0; i < 90; i++)
-        {
-            Vector2 velocity = new(Main.rand.NextFloat(-21, 21) * power, Main.rand.NextFloat(entering ? -22 : -32, -5) * power);
-            Vector2 origin = point + new Vector2(Main.rand.NextFloat(-90, 90) * power, Main.rand.NextFloat(-12, 6));
-            Emit(i % 3 == 0 ? TideParticle.Foam : TideParticle.Droplet, origin, velocity, new Vector2(Main.rand.NextFloat(5, 12)),
-                i % 4 == 0 ? IsharmlaVisuals.Azure : IsharmlaVisuals.Cyan, Main.rand.Next(27, 58), impact: true);
-            if (i % 7 == 0) Emit(TideParticle.Mist, origin, velocity * .2f, new Vector2(48, 29) * power,
-                IsharmlaVisuals.Azure, Main.rand.Next(40, 67), impact: true);
-        }
-    }
+    public static void Burst(Vector2 center, int count) => IsharmlaWaterDebris.Burst(center, count);
+    public static void Splash(Vector2 point, bool entering, float power = 1) => IsharmlaWaterDebris.Splash(point, entering, power);
     public static void Update()
     {
+        IsharmlaWaterDebris.Step();
         for (int i = particles.Count - 1; i >= 0; i--)
         {
             Particle p = particles[i];

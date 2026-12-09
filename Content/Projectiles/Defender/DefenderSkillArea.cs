@@ -4,6 +4,7 @@ using System.IO;
 using ArknightsMod.Common.VisualEffects;
 using ArknightsMod.Systems.Gameplay.Damage;
 using Microsoft.Xna.Framework;
+using ArknightsMod.Content.OperatorSupport;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -139,7 +140,7 @@ public sealed class DefenderSkillArea : ModProjectile
     {
         hits.Add(target.realLife >= 0 ? target.realLife : target.whoAmI);
         if (follow && Kind == DefenderAreaKind.Arts && Owner.HeldItem.ModItem?.Name == "HoshigumaBlazingBlade")
-            Owner.GetModPlayer<DefenderCombatPlayer>().HealSelf(System.Math.Min(.04f, damageDone * .15f / System.Math.Max(1, Owner.statLifeMax2)), 30);
+            Owner.GetModPlayer<DefenderCombatPlayer>().HealSelf(System.Math.Min(.04f, damageDone * .15f / System.Math.Max(1, OperatorMedicalSupport.SelfRecipient(Owner).statLifeMax2)), 30);
     }
     public override bool PreDraw(ref Color lightColor)
     {

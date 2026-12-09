@@ -31,7 +31,11 @@ public static class VanguardSpearRules
     };
     public static float ChargeSpeed(VanguardSpearKind kind) => 24 + (int)kind * 2;
     public static float ChargeRange(VanguardSpearKind kind) => ChargeSpeed(kind) * ChargeDuration;
-    public static float Length(VanguardSpearKind kind) => 104 + (int)kind * 10;
+    // Wild Mane temporarily uses Vigna's long-lance projectile art. Keep both
+    // users on one art calibration without changing their gameplay identity.
+    internal static VanguardSpearKind SpearArtKind(VanguardSpearKind kind) =>
+        kind == VanguardSpearKind.WildMane ? VanguardSpearKind.Vigna : kind;
+    public static float Length(VanguardSpearKind kind) => 104 + (int)SpearArtKind(kind) * 10;
     // Independent random rolls control emission count, cone angle, speed and lift.
     // Even a downward/inverted-gravity thrust retains forward momentum.
     public static Vector2 SparkLaunchVelocity(Vector2 aim, float gravity, bool heavy, float angle, float speed, float lift)
@@ -65,6 +69,26 @@ public static class VanguardSpearRules
         return Math.Max(11, (previous + 1) / 2);
     }
     public static bool Active(float progress) => progress >= .2f && progress < .8f;
+    internal const float BagpipeVentProgress = .53f;
+    internal static bool BagpipeStrikeActive(float progress) => progress >= .46f && progress < .72f;
+
+    private static float BagpipeRaise(float progress) =>
+        MathHelper.SmoothStep(.15f, 1f, progress / .31f)
+        * MathHelper.SmoothStep(1f, 0f, (progress - .31f) / (BagpipeVentProgress - .31f));
+
+    internal static float BagpipeExtension(float progress) =>
+        MathHelper.SmoothStep(0f, 1f, (progress - .31f) / (BagpipeVentProgress - .31f))
+        * MathHelper.SmoothStep(1f, 0f, (progress - .67f) / .33f);
+
+    internal static float BagpipeArmTravel(float progress, float extension) =>
+        .62f * (1f - extension) - 1.08f * BagpipeRaise(progress);
+
+    internal static void BagpipeThrustPose(Vector2 hand, Vector2 aim, float progress, float length, int facing, float gravity,
+        out Vector2 grip, out Vector2 tip)
+    {
+        Vector2 bladeAxis = aim.RotatedBy(-2.25f * BagpipeRaise(progress) * facing * gravity);
+        FixedGripPose(hand, bladeAxis, length, out grip, out tip);
+    }
     public static float ThrustExtension(float age, int duration)
     {
         duration = Math.Max(11, duration);
@@ -75,13 +99,16 @@ public static class VanguardSpearRules
             / (duration - forward - ThrustHoldFrames), 0, 1);
         return 1 - retract * retract * (3 - 2 * retract);
     }
-    // Linear extension, exactly five ticks at the tip, then a smooth curved return.
+    // Preserve the old public entry point. The hand supplied by the animation is already
+    // in its extended position, so the shaft cannot slide away from it as progress changes.
     public static void ThrustPose(Vector2 hand, Vector2 aim, float progress, float length,
         out Vector2 grip, out Vector2 tip, int duration = 14)
+        => FixedGripPose(hand, aim, length, out grip, out tip);
+
+    private static void FixedGripPose(Vector2 hand, Vector2 axis, float length,
+        out Vector2 grip, out Vector2 tip)
     {
-        float p = Math.Clamp(progress, 0, 1);
-        float extension = ThrustExtension(p * duration, duration) * 52;
-        grip = hand + aim * (extension - 18);
-        tip = grip + aim * Math.Clamp(length, 60, 220) * .78f;
+        grip = hand;
+        tip = hand + axis * Math.Clamp(length, 60f, 220f) * .78f;
     }
 }

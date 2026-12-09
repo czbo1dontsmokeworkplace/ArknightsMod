@@ -1,4 +1,5 @@
 using ArknightsMod.Content.Projectiles.BossArsenal;
+using ArknightsMod.Content.Items.BossArsenal.BossKeepsakes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -14,6 +15,13 @@ internal static class BossArsenalLoot
  internal static readonly string[] Bosses={"AACT","FrostNova","Pompeii","TheFirstToTalk"};
  internal static readonly string[] Prefix={"Harbinger","FrostNova","Pompeii","FirstToTalk"};
  internal static int Item(string name)=>ModContent.GetInstance<ArknightsMod>().Find<ModItem>(name).Type;
+ internal static int[] Accessories(int group)=> group switch {
+  0 => new[]{ModContent.ItemType<AirRaidIndicator>(),ModContent.ItemType<EvilMachineCore>(),
+   ModContent.ItemType<AdvancedMilitaryRadio>(),ModContent.ItemType<SmokebaitMine>()},
+  1 => new[]{ModContent.ItemType<FrostCaress>(),ModContent.ItemType<CrystalTear>(),
+   ModContent.ItemType<GlacialEmbrace>(),ModContent.ItemType<WinterScarKiss>()},
+  _ => System.Array.Empty<int>()
+ };
  internal static int[] Weapons(int group)=>group*4 >= BossArsenalWeapon.Names.Length ? System.Array.Empty<int>() : new[]{Item(BossArsenalWeapon.Names[group*4]),Item(BossArsenalWeapon.Names[group*4+1]),Item(BossArsenalWeapon.Names[group*4+2]),Item(BossArsenalWeapon.Names[group*4+3])};
 }
 public sealed class BossArsenalDrops:GlobalNPC
@@ -25,6 +33,7 @@ public sealed class BossArsenalDrops:GlobalNPC
   var normal=new LeadingConditionRule(new Conditions.NotExpert());
   var weapons=BossArsenalLoot.Weapons(group);
   if(weapons.Length>0)normal.OnSuccess(ItemDropRule.OneFromOptions(1,weapons));
+  foreach(int type in BossArsenalLoot.Accessories(group)) normal.OnSuccess(ItemDropRule.Common(type));
   normal.OnSuccess(ItemDropRule.Common(BossArsenalLoot.Item(prefix+"Mask"),7));loot.Add(normal);
   loot.Add(ItemDropRule.BossBag(BossArsenalLoot.Item(prefix+"RewardBag")));
   loot.Add(ItemDropRule.Common(BossArsenalLoot.Item(prefix+"Trophy"),10));
@@ -41,6 +50,7 @@ public abstract class BossRewardBag:ModItem
  public override void ModifyItemLoot(ItemLoot loot)
  {
   var weapons=BossArsenalLoot.Weapons(Group);
+  foreach(int type in BossArsenalLoot.Accessories(Group)) loot.Add(ItemDropRule.Common(type));
   if(weapons.Length>0)loot.Add(ItemDropRule.OneFromOptions(1,weapons));
   loot.Add(ItemDropRule.Common(BossArsenalLoot.Item(BossArsenalLoot.Prefix[Group]+"Emblem")));
   loot.Add(ItemDropRule.Common(BossArsenalLoot.Item(BossArsenalLoot.Prefix[Group]+"Mask"),7));

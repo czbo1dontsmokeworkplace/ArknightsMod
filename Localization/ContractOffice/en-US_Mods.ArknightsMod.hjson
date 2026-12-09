@@ -1,0 +1,7 @@
+ContractBoard: {
+	RankStatus: Risk {0} available. Clear Risk {0} to unlock Risk {1}.
+	RankMax: Maximum Risk {0} is available.
+	RankLocked: The selected risk exceeds your rank. Clear the current maximum first.
+}
+
+"Keybinds.Deploy Filed Contract.DisplayName": Deploy Filed Contract

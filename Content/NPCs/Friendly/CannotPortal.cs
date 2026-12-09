@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ArknightsMod.Content.Contracts;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -38,6 +39,7 @@ namespace ArknightsMod.Content.NPCs.Friendly
 		private const int TotalTicks = 76;
 
 		private int Age => (int)Projectile.localAI[0];
+        private bool FieldOnly => Projectile.ai[0] == 0 && Projectile.ai[1] == -1;
 
 		public override void SetDefaults() {
 			Projectile.width = PortalWidth;
@@ -60,15 +62,23 @@ namespace ArknightsMod.Content.NPCs.Friendly
 			Projectile.localAI[0]++;
 			int age = Age;
 
-			float strength = GetOpenAmount(age);
+			if (FieldOnly) {
+                if (!ContractRun.Owns((int)Projectile.ai[2])) {
+                    Projectile.Kill();
+                    return;
+                }
+                Projectile.timeLeft = 2;
+            }
+
+            float strength = GetOpenAmount(age);
 			Lighting.AddLight(Projectile.Center, 0.9f * strength, 0.08f * strength, 0.08f * strength);
 
-			if (age == SpawnTick) {
+			if (!FieldOnly && age == SpawnTick) {
 				SpawnBurst();
 				SpawnMonster();
 			}
 
-			if (age >= TotalTicks)
+			if (!FieldOnly && age >= TotalTicks)
 				Projectile.Kill();
 		}
 
@@ -104,9 +114,9 @@ namespace ArknightsMod.Content.NPCs.Friendly
 		}
 
 		// 0（完全合上）~ 1（完全张开）
-		private static float GetOpenAmount(int age) {
+		private float GetOpenAmount(int age) {
 			float open = age < OpenTicks ? EaseOut(age / (float)OpenTicks) : 1f;
-			float close = age >= CloseStartTick
+			float close = !FieldOnly && age >= CloseStartTick
 				? 1f - EaseIn((age - CloseStartTick) / (float)(TotalTicks - CloseStartTick))
 				: 1f;
 			return MathHelper.Clamp(open * close, 0f, 1f);

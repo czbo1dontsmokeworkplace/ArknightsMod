@@ -131,6 +131,18 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 
 			Projectile.ai[1] = state;
 			Projectile.netUpdate = true;
+			if (state > 0.5f && !Main.dedServ) {
+				// Visual only: S2 deploys with a burst of red mechanical exhaust from the saw housing.
+				for (int i = 0; i < 8; i++)
+					global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
+						global::ArknightsMod.Common.VisualEffects.RfxKind.Smoke, handWorld + Main.rand.NextVector2Circular(8f, 8f),
+						new Vector2(-player.direction * Main.rand.NextFloat(0.5f, 2f), -Main.rand.NextFloat(0.6f, 1.8f)),
+						new Vector2(Main.rand.NextFloat(18f, 30f)), new Color(190, 60, 55) * 0.5f, Main.rand.Next(28, 40),
+						0f, 0.95f, 1.03f, fadeIn: true);
+				global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
+					global::ArknightsMod.Common.VisualEffects.RfxKind.Bloom, handWorld, Vector2.Zero, new Vector2(60f),
+					new Color(255, 60, 40) * 0.6f, 10);
+			}
 		}
 
 		private void UpdateAim(Player player) {
@@ -216,9 +228,11 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 		}
 
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
+			// Visual only: orange-yellow metal sparks at the contact point instead of the blood spray
+			// (power-strike bites add the hit ring).
 			if (damageDone > 0)
-				CenturionHitVisuals.BloodSpray(target, aimAngle.ToRotationVector2(),
-					CenturionHitVisuals.BlazeIntensity, cycleTargets.Count, CenturionHitVisuals.BlazeColor);
+				BlazeVisuals.SpawnContactSparks(target.Hitbox.ClosestPointInRect(Vector2.Lerp(handWorld, tipWorld, 0.75f)),
+					aimAngle.ToRotationVector2(), powerStrikeCycle);
 			if (damageDone > 0)
 				target.AddBuff(ModContent.BuffType<WeaponBleedingDebuff>(), 180);
 			cycleTargets.Add(target.whoAmI);
@@ -234,6 +248,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 					Extended ? 0.18f : 0.24f, powerStrikeCycle ? 1.25f : 1f);
 			}
 			if (!Main.dedServ) {
+				SoundEngine.PlaySound(SoundID.NPCHit4 with { Volume = 0.42f, Pitch = 0.1f, MaxInstances = 4 }, target.Center);
 				SoundEngine.PlaySound(SoundID.NPCHit18 with {
 					Volume = powerStrikeCycle ? 0.78f : 0.48f,
 					Pitch = powerStrikeCycle ? -0.18f : 0.08f,

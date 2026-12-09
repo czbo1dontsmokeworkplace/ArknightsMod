@@ -1,0 +1,7 @@
+ContractBoard: {
+	RankStatus: 已开放至风险 {0}。守住风险 {0}，即可开放至风险 {1}。
+	RankMax: 已开放最高风险 {0}。
+	RankLocked: 当前标签组合超过已开放风险。请先守住当前最高档。
+}
+
+"Keybinds.Deploy Filed Contract.DisplayName": 部署已备案合约

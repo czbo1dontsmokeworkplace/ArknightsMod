@@ -12,8 +12,17 @@ public sealed class SR25 : ModItem
 {
     internal const int ShotInterval = 12; // 60 * 60 / 300 RPM.
     private bool pickingAmmo;
+    internal bool ShowEquippedTooltip { get; set; }
 
     public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
+
+    public override void AddRecipes() => CreateRecipe()
+        .AddIngredient(ItemID.SniperRifle)
+        .AddIngredient(ItemID.ChlorophyteBar, 12)
+        .AddIngredient(ItemID.IllegalGunParts)
+        .AddTile(TileID.MythrilAnvil)
+        .AddCondition(Condition.DownedPlantera)
+        .Register();
 
     public override void SetDefaults()
     {
@@ -47,11 +56,23 @@ public sealed class SR25 : ModItem
 
     public override void ModifyTooltips(List<TooltipLine> tooltips)
     {
-        int lastDescription = tooltips.FindLastIndex(line => line.Mod == "Terraria" && line.Name.StartsWith("Tooltip"));
-        tooltips.Insert(lastDescription < 0 ? tooltips.Count : lastDescription + 1,
-            new TooltipLine(Mod, "SR25Signature", Language.GetTextValue("Mods.ArknightsMod.Items.SR25.Signature")));
-        tooltips.Add(new TooltipLine(Mod, "SR25DeveloperItem", Language.GetTextValue("Mods.ArknightsMod.Items.SR25.DeveloperNote"))
+        const string key = "Mods.ArknightsMod.Items.SR25.";
+        tooltips.RemoveAll(line => line.Mod == "Terraria" && line.Name == "Equipable");
+        int lastDescription = tooltips.FindLastIndex(IsDescription);
+        int insertAt = lastDescription < 0 ? tooltips.Count : lastDescription + 1;
+        if (ShowEquippedTooltip)
+        {
+            int firstDescription = tooltips.FindIndex(IsDescription);
+            tooltips.RemoveAll(IsDescription);
+            if (firstDescription >= 0) insertAt = firstDescription;
+            tooltips.Insert(insertAt++, new TooltipLine(Mod, "SR25EquippedStatus", Language.GetTextValue(key + "EquippedStatus")));
+            tooltips.Insert(insertAt++, new TooltipLine(Mod, "SR25EquippedScan", Language.GetTextValue(key + "EquippedScan")));
+        }
+        tooltips.Insert(insertAt++, new TooltipLine(Mod, "SR25Signature", Language.GetTextValue(key + "Signature")));
+        tooltips.Insert(insertAt, new TooltipLine(Mod, "SR25DeveloperItem", Language.GetTextValue(key + "DeveloperNote"))
             { OverrideColor = new Color(138, 196, 170) });
+
+        static bool IsDescription(TooltipLine line) => line.Mod == "Terraria" && line.Name.StartsWith("Tooltip");
     }
 
     public override bool PreDrawTooltipLine(DrawableTooltipLine line, ref int yOffset)
@@ -82,7 +103,7 @@ public sealed class SR25 : ModItem
         finally { pickingAmmo = false; }
         if (!picked) return false;
         // Identify the actual consumed item: silver and tungsten share a vanilla projectile.
-        if (ConvertsAmmo(ammo)) type = ModContent.ProjectileType<SR25Round>();
+        type = ResolveRoundType(ammo, type);
         Projectile shot = Projectile.NewProjectileDirect(player.GetSource_ItemUse_WithPotentialAmmo(Item, ammo),
             muzzle, aim * speed, type, damage, knockback, player.whoAmI);
         shot.CritChance = player.GetWeaponCrit(Item);
@@ -90,6 +111,9 @@ public sealed class SR25 : ModItem
         return true;
     }
 
-    internal static bool ConvertsAmmo(int itemType)
-        => itemType is ItemID.MusketBall or ItemID.SilverBullet or ItemID.TungstenBullet;
+    internal static int ResolveRoundType(int itemType, int selectedProjectile) => itemType switch
+    {
+        ItemID.MusketBall or ItemID.SilverBullet or ItemID.TungstenBullet => ModContent.ProjectileType<SR25AscendantNeedle>(),
+        _ => selectedProjectile
+    };
 }

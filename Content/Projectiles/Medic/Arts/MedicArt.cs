@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using ArknightsMod.Content.Items.Weapons.Medic;
+using ArknightsMod.Content.OperatorSupport;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -20,6 +21,15 @@ public sealed class MedicArt : ModProjectile
     private bool initialized;
     internal float HomingStartAge = -1;
     internal int PatientTarget = -1;
+    internal Entity OperatorPatient; // Native follower casts exist only in single player.
+    internal bool ValidOperatorPatient(Player healer) => OperatorPatient switch
+    {
+        Player p => OperatorMedicalSupport.CanRecover(p) && MedicHealingNet.Allied(healer, p),
+        NPC npc => OperatorMedicalSupport.IsTownPatient(npc)
+            && OperatorMedicalSupport.TryGetFieldOwner(healer, out Player owner)
+            && OperatorMedicSettings.Get(owner, OperatorWeaponRuntime.ProfileIdFor(healer)).HealTown,
+        _ => false
+    };
     internal Rectangle PatientHitbox => Utils.CenteredRectangle(Projectile.Center, new Vector2(Profile.PatientContactSize));
     internal bool CanTreatPlayers => Age > Profile.ArmingDelay;
     internal float Armed => MathHelper.Clamp((Age - Profile.ArmingDelay + 8) / 8f, 0, 1);
@@ -79,6 +89,20 @@ public sealed class MedicArt : ModProjectile
             return;
         }
         MedicIdentity.Move(this, step);
+        if (OperatorPatient is { } patient && Profile.Branch is MedicBranch.Physician or MedicBranch.Wandering &&
+            ValidOperatorPatient(Main.player[Projectile.owner]))
+        {
+            // Retain the weapon's flight and arming delay, then ease the toss onto the intended
+            // moving patient. Never phase through a wall or jump directly to contact.
+            Vector2 delta = patient.Center - Projectile.Center;
+            if (delta.LengthSquared() <= 200f * 200f &&
+                Collision.CanHitLine(Projectile.Center, 1, 1, patient.Center, 1, 1))
+            {
+                float speed = Math.Clamp(delta.Length() * .07f, .8f, MedicIdentity.Get(ProfileId).Speed);
+                Projectile.velocity = Vector2.Lerp(Projectile.velocity,
+                    delta.SafeNormalize(Vector2.Zero) * speed, .18f * step);
+            }
+        }
         Projectile.rotation = Projectile.velocity.ToRotation();
         if (Projectile.numUpdates == 0)
         {
@@ -93,6 +117,19 @@ public sealed class MedicArt : ModProjectile
         {
             foreach (NPC npc in Main.ActiveNPCs)
                 if (npc.CanBeChasedBy() && Projectile.Hitbox.Intersects(npc.Hitbox)) { DeployField(); return; }
+        }
+        if (OperatorPatient != null)
+        {
+            // A deliberate follower cast cannot be stolen by players standing along its path.
+            if (!ValidOperatorPatient(owner)) { Projectile.Kill(); return; }
+            if (PatientHitbox.Intersects(OperatorPatient.Hitbox))
+            {
+                bool treated = OperatorPatient is Player selected
+                    ? MedicTreatment.TryTreat(owner, selected, ProfileId, Projectile.ai[1], (int)Projectile.ai[2])
+                    : MedicTreatment.TryTreatTown(owner, (NPC)OperatorPatient, ProfileId, Projectile.ai[1]);
+                if (treated) Projectile.Kill();
+            }
+            return;
         }
         foreach (Player target in Main.ActivePlayers)
         {
@@ -226,6 +263,12 @@ public sealed class MedicHealingField : ModProjectile
                     if (patient.DistanceSQ(Projectile.Center) <= Profile.FieldRadius * Profile.FieldRadius)
                         MedicTreatment.TryTreat(owner, patient, ProfileId, Math.Clamp(Projectile.ai[1], 1, 3),
                             Math.Clamp((int)Math.Abs(Projectile.ai[2]), 20, 1800));
+                if (OperatorMedicalSupport.TryGetFieldOwner(owner, out Player summoner) &&
+                    OperatorMedicSettings.Get(summoner, OperatorWeaponRuntime.ProfileIdFor(owner)).HealTown)
+                    foreach (NPC npc in Main.ActiveNPCs)
+                        if (OperatorMedicalSupport.IsTownPatient(npc) &&
+                            Vector2.DistanceSquared(npc.Center, Projectile.Center) <= Profile.FieldRadius * Profile.FieldRadius)
+                            MedicTreatment.TryTreatTown(owner, npc, ProfileId, Math.Clamp(Projectile.ai[1], 1, 3));
                 Projectile.netUpdate = true;
             }
         }

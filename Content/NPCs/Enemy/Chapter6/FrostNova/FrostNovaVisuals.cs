@@ -119,10 +119,16 @@ internal static class FrostNovaVisuals
     }
 
     internal static void Cast(Vector2 center, int kind, float strength = 1)
+        => CastBody(center, kind, strength, allowAmbientMist: true);
+
+    internal static void CastWithoutAmbientMist(Vector2 center, int kind, float strength)
+        => CastBody(center, kind, strength, allowAmbientMist: false);
+
+    private static void CastBody(Vector2 center, int kind, float strength, bool allowAmbientMist)
     {
         if (!Visible(center) || !float.IsFinite(strength) || ParticleManager.activeParticles.Count >= 1900) return;
         strength = Math.Clamp(strength, .25f, 2.5f);
-        if (kind != 3) FrostNovaColdMistSystem.Begin(center);
+        if (allowAmbientMist && kind != 3) FrostNovaColdMistSystem.Begin(center);
         int count = Math.Clamp((int)((kind == 2 ? 22 : kind == 3 ? 6 : 12) * strength), 4, 44);
         for (int i = 0; i < Math.Min(10, count / 2); i++) {
             Vector2 axis = (i * MathHelper.TwoPi / Math.Max(1, count / 2)).ToRotationVector2();

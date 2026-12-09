@@ -1,4 +1,4 @@
-﻿using ArknightsMod.Content.Projectiles.Caster.Indigo;
+using ArknightsMod.Content.Projectiles.Caster.Indigo;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -11,6 +11,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Indigo;
 public sealed class IndigoStaffPlayer : ModPlayer
 {
     private int charges, chargeClock, activeMode;
+    internal bool HasFullCharge => charges >= MysticChargeRules.Capacity;
     private bool keyConsumed, justCharged;
     internal float ChargeProgress => MysticChargeRules.Progress(Player, charges, chargeClock, justCharged);
     private Item storedStaff;

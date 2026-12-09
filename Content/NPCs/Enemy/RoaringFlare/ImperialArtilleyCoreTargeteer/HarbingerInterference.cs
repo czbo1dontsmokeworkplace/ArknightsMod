@@ -1,4 +1,5 @@
 using System;
+using ArknightsMod.Content.Items.BossArsenal.BossKeepsakes;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Reflection;
@@ -236,6 +237,15 @@ public sealed class HarbingerInterference : ModSystem
                 b.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x, y, 40 + i * 9, 3 + i % 3 * 5), (i % 2 == 0 ? HarbingerVisuals.Red : HarbingerVisuals.Cyan) * (hack * .13f));
             }
             if (hack > 0) DrawHackHud(b, w, h, Current.Clock, Current.EncounterToken * 431 + Current.Pattern * 97, hack);
+        }
+        // The equipped reward borrows only the authored HUD art. It must not
+        // invoke boss text corruption, input shifts, filters or the death dialog.
+        var core = Main.LocalPlayer.GetModPlayer<BossKeepsakePlayer>();
+        if (hack <= 0 && core.CoreCosmetic)
+        {
+            int phase = core.CorePhase;
+            float fade = Math.Min(1f, Math.Min((phase + 1) / 16f, (BossKeepsakePlayer.ActiveTicks - phase) / 17f));
+            DrawHackHud(b, w, h, phase, 21771 + Main.myPlayer * 397, .72f * fade);
         }
         if (dialog) DrawError(b, w, h);
         return true;

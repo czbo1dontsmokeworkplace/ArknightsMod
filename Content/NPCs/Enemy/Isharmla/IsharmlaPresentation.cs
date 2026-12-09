@@ -77,26 +77,11 @@ public sealed class IsharmlaPresentation : ModSystem
         IsharmlaVisuals.Orb(head - new Vector2(1, 1), new Vector2(3) * scale, Color.White * (color.A / 255f * .8f));
     }
 
-    public static void DrawSinger(SpriteBatch batch, Vector2 centre, float scale, int facing, float gesture, float lean, Color tint, bool echo = false)
+    internal static void DrawSinger(SpriteBatch batch, Vector2 centre, Vector2 screen, int frame, int facing,
+        float gesture, float lean, Color tint, bool echo = false)
     {
-        Texture2D texture = IsharmlaVisuals.Art("Human");
-        var flip = facing < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+        IsharmlaHumanAnimation.Draw(batch, centre, screen, frame, facing, lean, tint);
         float time = IsharmlaVisuals.Clock;
-        // Three connected bands articulate the supplied sprite without rewriting its pixels.
-        int torso = Math.Min(22, texture.Height), hem = Math.Min(39, texture.Height);
-        float bodyAngle = lean + MathF.Sin(time * 2.1f) * .018f;
-        Vector2 top = centre - new Vector2(0, texture.Height * scale * .5f);
-        DrawBand(0, torso, top, bodyAngle - gesture * .055f * facing);
-        Vector2 waist = top + new Vector2(0, torso * scale).RotatedBy(bodyAngle);
-        DrawBand(torso, hem - torso, waist, bodyAngle);
-        Vector2 skirt = waist + new Vector2(0, (hem - torso) * scale).RotatedBy(bodyAngle);
-        DrawBand(hem, texture.Height - hem, skirt, bodyAngle + MathF.Sin(time * 3.2f) * (.035f + gesture * .035f));
-        void DrawBand(int y, int height, Vector2 at, float rotation)
-        {
-            if (height <= 0) return;
-            batch.Draw(texture, at - Main.screenPosition, new Rectangle(0, y, texture.Width, height), tint,
-                rotation, new Vector2(texture.Width * .5f, 0), scale, flip, 0);
-        }
         if (gesture > .05f)
         {
             Color water = (echo ? new Color(136, 190, 255) : IsharmlaVisuals.Crest) * (gesture * .65f * tint.A / 255f);
@@ -107,7 +92,8 @@ public sealed class IsharmlaPresentation : ModSystem
     }
     public static void DrawHuman(SpriteBatch batch, Isharmla boss, Vector2 screen)
     {
-        float visibility = boss.Stage == TideStage.Finale ? IsharmlaRules.FinaleOpacity(boss.Timer, boss.Transition) : 1;
+        float visibility = boss.Stage == TideStage.Finale ?
+            (boss.Timer >= Isharmla.HumanAshAt ? 0f : 1f - .2f * IsharmlaRules.Smooth((boss.Timer - 800) / 150f)) : 1f;
         if (boss.Mounted && boss.Dragon is { } dragon) visibility *= dragon.Visibility;
         if (visibility < .01f) return;
         Vector2 at = boss.NPC.Center;
@@ -116,43 +102,126 @@ public sealed class IsharmlaPresentation : ModSystem
         bool dash = boss.Dashing;
         if (dash)
             for (int i = 4; i > 0; i--)
-                DrawSinger(batch, at - boss.NPC.velocity * i * 1.2f, 1.7f, boss.NPC.spriteDirection, gesture, boss.Lean,
+                DrawSinger(batch, at - boss.NPC.velocity * i * 1.2f, screen, IsharmlaHumanAnimation.SingerFrame(boss, i * 2), boss.NPC.spriteDirection, 0f, boss.Lean,
                     water * (.06f * (5 - i)), true);
         Arc(at + new Vector2(0, 48), new Vector2(54, 12), IsharmlaVisuals.Clock * .25f, 5.3f, water * .45f, 2);
-        DrawSinger(batch, at, 1.7f, boss.NPC.spriteDirection, gesture, boss.Lean, Color.White * visibility);
-        if (boss.Stage == TideStage.Leviathan || boss.NPC.dontTakeDamage && boss.Stage != TideStage.Finale)
-            Arc(at, new Vector2(52, 60), -1.2f, 5f, water * .30f, 1.5f);
-        if (boss.Attack == 2 && boss.Stage is TideStage.Cantor or TideStage.LastSong && boss.StepBeat is >= 18 and < 42)
+        DrawSinger(batch, at, screen, IsharmlaHumanAnimation.SingerFrame(boss), boss.NPC.spriteDirection, gesture, boss.Lean, Color.White * visibility);
+        if (boss.SoloDashWarning)
+            DrawPincerLane(boss.Aim, boss.Aim + boss.DashDirection, IsharmlaVisuals.Crest,
+                IsharmlaDragon.DashGuideOpacity(boss.StepBeat - Isharmla.SoloDashLock, Isharmla.SoloDashStart - Isharmla.SoloDashLock), false);
+    }
+
+    internal static void DrawPincerLane(Vector2 start, Vector2 end, Color tint, float charge, bool echo)
+    {
+        if (charge > 0) DrawChargeLane(start, end, tint, 1f, echo ? 29 : 36, visibility: charge);
+    }
+
+    internal static void DrawChargeLane(Vector2 start, Vector2 end, Color tint, float charge, float halfWidth, float visibility = 1f)
+    {
+        Vector2 travel = end - start;
+        float length = travel.Length();
+        if (length < 1f) return;
+        Vector2 axis = travel / length;
+        Vector2 normal = new(-axis.Y, axis.X);
+        float angle = axis.ToRotation();
+        var strip = IsharmlaVisuals.ChargeStrip;
+        var batch = Main.spriteBatch;
+        // Double rails with a dark-to-bright wash inward and soft ends. The bright shape
+        // stays off the centreline, leaving the player silhouette readable inside the lane.
+        float opacity = MathHelper.Lerp(.56f, 1f, charge) * visibility;
+        batch.Draw(strip, start - Main.screenPosition, null, tint * opacity, angle,
+            new Vector2(0, strip.Height * .5f),
+            new Vector2(length / strip.Width, halfWidth * 2 / strip.Height), SpriteEffects.None, 0);
+
+        // Forward-flowing glints along both borders suggest direction without a row of arrowheads.
+        float phase = IsharmlaVisuals.Clock * .8f;
+        int pulses = Math.Clamp((int)(length / 460), 1, 5);
+        Vector2 glintScale = new(Math.Min(length * .27f, 200) / 64f, .12f);
+        for (int i = 0; i < pulses; i++)
         {
-            Vector2 forward = (boss.Aim - at).SafeNormalize(Vector2.UnitX);
-            IsharmlaVisuals.DrawField(at + forward * 340, new Vector2(680, 22), forward.ToRotation(), water * .25f, "Water");
+            float u = (phase + i / (float)pulses) % 1f;
+            float envelope = IsharmlaRules.Smooth(Math.Min(u, 1 - u) * 7);
+            Color glint = Color.Lerp(tint, Color.White, .54f) * (opacity * envelope * .46f);
+            Vector2 at = start + travel * u - Main.screenPosition;
+            Vector2 side = normal * (halfWidth * .88f);
+            batch.Draw(IsharmlaVisuals.Glow, at + side, null, glint, angle, new Vector2(32), glintScale, SpriteEffects.None, 0);
+            batch.Draw(IsharmlaVisuals.Glow, at - side, null, glint, angle, new Vector2(32), glintScale, SpriteEffects.None, 0);
         }
+    }
+
+    internal const int HeadAshAt = 790;
+
+    private static float DragonHeadOpacity(IsharmlaDragon dragon) => dragon.Visibility *
+        (dragon.Dying >= HeadAshAt ? 0f : 1f - .2f * IsharmlaRules.Smooth((dragon.Dying - 730) / 60f));
+
+    internal static void EmitHeadAsh(IsharmlaDragon dragon)
+    {
+        Texture2D texture = IsharmlaVisuals.Art("Head");
+        Vector2 origin = new(220, 220), hinge = new(68, 310);
+        Vector2 center = dragon.NPC.Center;
+        float scale = IsharmlaRules.DragonScale, rotation = dragon.NPC.rotation;
+        float jaw = -.035f + dragon.Jaw;
+        bool mirror = dragon.MirrorHead;
+        IsharmlaDeathAsh.Emit(texture, texture.Bounds, scale, dragon.NPC.velocity, point =>
+        {
+            int sliceX = (int)point.X / 8 * 8;
+            if (point.Y >= HeadJawSeam(sliceX, texture.Height))
+                point = hinge + (point - hinge).RotatedBy(jaw);
+            return center + (IsharmlaRules.DragonReflection(point - origin, mirror) * scale).RotatedBy(rotation);
+        });
+    }
+
+    private static int HeadJawSeam(int x, int height) => Math.Clamp((int)(300 + x * .12f), 0, height);
+
+    internal static void DrawDragonHeadRim(SpriteBatch batch, IsharmlaDragon dragon, Vector2 screen)
+    {
+        Color edge = IsharmlaDragonRim.Tint(dragon, -1, DragonHeadOpacity(dragon));
+        if (edge.A == 0) return;
+        Texture2D original = IsharmlaVisuals.Art("Head");
+        Texture2D rim = IsharmlaDragonRim.Mask(original);
+        DrawDragonHeadSlices(batch, dragon, screen, rim, original.Width, original.Height, IsharmlaDragonRim.Pad, edge);
     }
 
     public static void DrawDragonHead(SpriteBatch batch, IsharmlaDragon dragon, Vector2 screen)
     {
-        Texture2D texture = IsharmlaVisuals.Art("Head");
-        float opacity = dragon.Visibility * (dragon.Dying > 0 ? 1 - IsharmlaRules.Smooth((dragon.Dying - 730) / 100f) : 1);
+        float opacity = DragonHeadOpacity(dragon);
         if (opacity < .001f) return;
-        Vector2 origin = new(220, 220), hinge = new(68, 310);
-        float scale = IsharmlaRules.DragonScale, rotation = dragon.NPC.rotation;
-        float jaw = -.035f + dragon.Jaw;
+        Texture2D texture = IsharmlaVisuals.Art("Head");
         Color tint = Color.Lerp(Color.White, new Color(169, 222, 244), dragon.Charge * .22f) * opacity;
-        // A sloping jaw seam follows the original illustration. Both halves retain their native pixel scale.
-        for (int x = 0; x < texture.Width; x += 8)
-        {
-            int width = Math.Min(8, texture.Width - x);
-            int seam = Math.Clamp((int)(300 + x * .12f), 0, texture.Height);
-            Vector2 upper = new Vector2(x, 0);
-            batch.Draw(texture, dragon.NPC.Center - screen + ((upper - origin) * scale).RotatedBy(rotation),
-                new Rectangle(x, 0, width, seam), tint, rotation, Vector2.Zero, scale, SpriteEffects.None, 0);
-            Vector2 lower = hinge + (new Vector2(x, seam) - hinge).RotatedBy(jaw);
-            batch.Draw(texture, dragon.NPC.Center - screen + ((lower - origin) * scale).RotatedBy(rotation),
-                new Rectangle(x, seam, width, texture.Height - seam), tint, rotation + jaw, Vector2.Zero, scale, SpriteEffects.None, 0);
-        }
+        DrawDragonHeadSlices(batch, dragon, screen, texture, texture.Width, texture.Height, 0, tint);
         if (dragon.Charge > .1f)
             IsharmlaVisuals.Orb(dragon.Muzzle, new Vector2(22 + dragon.Charge * 22), IsharmlaVisuals.Crest * (dragon.Charge * .65f * opacity));
     }
+
+    private static void DrawDragonHeadSlices(SpriteBatch batch, IsharmlaDragon dragon, Vector2 screen,
+        Texture2D texture, int sourceWidth, int sourceHeight, int pad, Color tint)
+    {
+        Vector2 origin = new(220, 220), hinge = new(68, 310);
+        float scale = IsharmlaRules.DragonScale, rotation = dragon.NPC.rotation;
+        float jaw = -.035f + dragon.Jaw;
+        Vector2 position = dragon.NPC.Center - screen;
+        // Slice one continuous precomputed outline at the same moving jaw as the art.
+        // Its alpha came from the original whole head, so the slice edges cannot draw seams.
+        for (int x = 0; x < sourceWidth; x += 8)
+        {
+            int left = x == 0 ? -pad : x;
+            int right = Math.Min(x + 8, sourceWidth);
+            if (right == sourceWidth) right += pad;
+            int seam = HeadJawSeam(x, sourceHeight);
+            bool mirror = dragon.MirrorHead;
+            SpriteEffects effects = mirror ? SpriteEffects.FlipVertically : SpriteEffects.None;
+            int upperHeight = seam + pad, lowerHeight = sourceHeight + pad - seam;
+            Vector2 upper = new(left, mirror ? seam : -pad);
+            batch.Draw(texture, position + (IsharmlaRules.DragonReflection(upper - origin, mirror) * scale).RotatedBy(rotation),
+                new Rectangle(left + pad, 0, right - left, upperHeight), tint, rotation, Vector2.Zero, scale, effects, 0);
+            Vector2 lowerEdge = new(left, mirror ? sourceHeight + pad : seam);
+            Vector2 lower = hinge + (lowerEdge - hinge).RotatedBy(jaw);
+            batch.Draw(texture, position + (IsharmlaRules.DragonReflection(lower - origin, mirror) * scale).RotatedBy(rotation),
+                new Rectangle(left + pad, seam + pad, right - left, lowerHeight), tint,
+                rotation + (mirror ? -jaw : jaw), Vector2.Zero, scale, effects, 0);
+        }
+    }
+
     public static void DrawDragonTell(IsharmlaDragon dragon)
     {
         if (dragon.Boss is not { Transition: 0 } boss || dragon.Dying > 0) return;

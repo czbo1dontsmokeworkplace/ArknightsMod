@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using ArknightsMod.Content.Projectiles.Caster.Ebenholz;
 using ArknightsMod.Content.Projectiles.Caster.Harmonie;
 using ArknightsMod.Players;
@@ -13,6 +13,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Harmonie;
 public sealed class HarmonieStaffPlayer : ModPlayer
 {
     private int charges, chargeClock, activeMode;
+    internal bool HasFullCharge => charges >= MysticChargeRules.Capacity;
     private bool keyConsumed, justCharged;
     internal float ChargeProgress => MysticChargeRules.Progress(Player, charges, chargeClock, justCharged);
     private Item storedStaff;

@@ -1,0 +1,55 @@
+OperatorSkills.FallbackName: Skill {0}
+
+OperatorSkillPanel: {
+	FireOrderTitle: Fire order
+	DefenderOrderTitle: Defender stance
+	DefenderDefense: Defense
+	DefenderAttack: Attack
+	DefenderDefenseHover: Raise the shield to protect the player. In the air, try to intercept incoming shots.
+	DefenderAttackHover: Follow the player and attack without waiting for their command.
+	MedicPriority: Healing priority
+	MedicLowest: Lowest health
+	MedicSelf: Owner first
+	MedicLowestHover: Treat the owner or teammate with the lowest health percentage. Both options act the same in solo play.
+	MedicSelfHover: Treat the summoner first, then teammates.
+	MedicTown: Allow healing town NPCs
+	MedicEnemy: Allow healing enemy players
+	MedicEnabled: On
+	MedicDisabled: Off
+	MedicTownHover: Allow healing injured town residents.
+	MedicEnemyHover: Allow healing hostile PvP players.
+	AttackInputTitle: Attack input
+	AttackLeft: Left click
+	AttackRight: Right click
+	AttackRightGated: Right click • S{0}
+	AttackLeftHover: Use the weapon's normal left-click attack. This is the default.
+	AttackRightHover: Use the weapon's native right-click attack. Charged attacks release only at full charge and with a visible target.
+	AttackRightGateHover: Use the native right-click attack while {0} is active. Otherwise use the normal attack.
+	Title: "{0} · Skill setup"
+	Subtitle: Let the operator choose, or specify a native weapon skill.
+	AutoShort: Auto
+	FixedShort: S{0}
+	Automatic: Auto-select
+	UnavailableShort: No skill
+	NoSkillHover: "{0} has no configurable weapon skills."
+	PortraitHover: "{0} · {1} (click to configure)"
+	SkillButton: Skill: {0}
+	AutoHover: The operator picks an available skill to fit the situation.
+	FixedHover: Prioritize {0}, subject to the weapon's skill cost and trigger conditions.
+	OnlyPreference: This sets the operator without changing the player's weapon or equipment.
+	SettingsShort: Settings
+	SettingsHover: "{0} (click for combat settings)"
+	SettingsTitle: "{0} · Combat settings"
+	SettingsSubtitle: These options apply only to this deployed operator.
+	TacticsTitle: Combat behavior
+	FixedTactic: "{0} (fixed)"
+	FixedTacticHover: "{0} is built into this operator and cannot be changed."
+	TacticHover: Click to select {0}.
+	AmmoTitle: Operator ammo
+	LoadedAmmo: "{0} × {1}"
+	EmptyAmmo: Basic ammo (no custom stack loaded)
+	AmmoAction: Click with ammo to load, swap, or merge. Click empty-handed to take it back.
+	AmmoRejected: This weapon cannot use that ammo or there is no room to add more.
+	AmmoLoadedHover: "{0} · click empty-handed to withdraw"
+	AmmoEmptyHover: Click here with compatible ammo from the backpack.
+}

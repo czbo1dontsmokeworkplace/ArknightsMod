@@ -26,14 +26,7 @@ public sealed class IsharmlaVapor : ModSystem
         internal float Rotation, Spin, Strength;
         internal int Age, Life;
     }
-    private sealed class Wake
-    {
-        internal readonly List<Vector2> Points = new(IsharmlaVaporRules.TrailLength);
-        internal int Encounter, Seen;
-        internal float Opacity;
-    }
     private static readonly Puff[] puffs = new Puff[IsharmlaVaporRules.Capacity];
-    private static readonly Dictionary<int,Wake> wakes = new();
     private static readonly UnifiedRandom random = new(731984);
     private static readonly List<VertexPositionColorTexture> haze = new(1600), flow = new(5000), film = new(24);
     private static VertexPositionColorTexture[] upload = new VertexPositionColorTexture[8192];
@@ -42,7 +35,7 @@ public sealed class IsharmlaVapor : ModSystem
     private static bool failed;
     private static readonly Color Pearl = new(204,237,243);
     public static int Count { get { int count=0; foreach(var p in puffs) if(p.Life>0) count++; return count; } }
-    public static void Clear() { Array.Clear(puffs); wakes.Clear(); cursor=tick=emitted=0; haze.Clear(); flow.Clear(); film.Clear(); }
+    public static void Clear() { Array.Clear(puffs); cursor=tick=emitted=0; haze.Clear(); flow.Clear(); film.Clear(); }
     public static void Emit(Vector2 at, Vector2 velocity, Vector2 size, float strength=.7f, int life=75, float rotation=0)
     {
         if(Main.dedServ || emitted>=IsharmlaVaporRules.PerTick ||
@@ -79,41 +72,13 @@ public sealed class IsharmlaVapor : ModSystem
                 if(tick%14==0)
                     Emit(new Vector2(npc.Center.X+random.NextFloat(-240,240),boss.Anchor.Y+3),new Vector2(.6f,-.2f),new Vector2(170,35),.52f,105);
             }
-            else if(npc.ModNPC is IsharmlaDragon dragon && dragon.Boss!=null)
+            else if(npc.ModNPC is IsharmlaDragon dragon && dragon.Boss!=null && dragon.PortalOpen && tick%6==0)
             {
-                if(!wakes.TryGetValue(npc.whoAmI,out Wake w))wakes[npc.whoAmI]=w=new Wake();
-                if(w.Encounter!=dragon.Encounter || w.Points.Count>0 && !IsharmlaVaporRules.TrailConnects(w.Points[^1],npc.Center))w.Points.Clear();
-                w.Encounter=dragon.Encounter;w.Seen=tick;w.Opacity=dragon.Visibility*(dragon.Dying>0?Math.Max(0,1-dragon.Dying/215f):1);
-                if(w.Opacity<.25f)w.Points.Clear();
-                else if(w.Points.Count==0 || Vector2.DistanceSquared(w.Points[^1],npc.Center)>9)
-                {w.Points.Add(npc.Center);if(w.Points.Count>IsharmlaVaporRules.TrailLength)w.Points.RemoveAt(0);}
-                if(tick%5==0 && w.Opacity>.5f)
-                {
-                    Vector2 normal=dragon.Direction.RotatedBy(MathHelper.PiOver2);
-                    for(int side=-1;side<=1;side+=2)Emit(npc.Center-dragon.Direction*70+normal*side*135,
-                        -dragon.Direction*.8f+normal*side*.5f,new Vector2(135,60),.7f,65,dragon.FacingAngle);
-                }
-                if(dragon.PortalOpen && tick%6==0)
-                {
-                    PortalMist(dragon.PortalEntrance,dragon.PortalIncoming);PortalMist(dragon.PortalExit,dragon.PortalOutgoing);
-                }
-            }
-            else if(npc.ModNPC is IsharmlaSegment part && part.Visibility>.65f && part.Order%3==0 && (tick+part.Order)%12==0 && part.Head is { } head)
-            {
-                Vector2 forward=(npc.rotation+IsharmlaRules.BodyArtAngle).ToRotationVector2();
-                Vector2 normal=forward.RotatedBy(MathHelper.PiOver2);
-                for(int side=-1;side<=1;side+=2)Emit(npc.Center+normal*side*110,
-                    -forward*.65f+normal*side*.32f,new Vector2(150,65),.52f,66,forward.ToRotation());
+                PortalMist(dragon.PortalEntrance,dragon.PortalIncoming);PortalMist(dragon.PortalExit,dragon.PortalOutgoing);
             }
         }
         foreach(Projectile p in Main.ActiveProjectiles)
             if(p.ModProjectile is IsharmlaHazard h && h.Boss!=null) HazardMist(h);
-        // NPC slots can be reused after death; never connect unrelated encounters.
-        if(tick%30==0)
-        {
-            List<int> retired=new();foreach(var pair in wakes)if(tick-pair.Value.Seen>12)retired.Add(pair.Key);
-            foreach(int key in retired)wakes.Remove(key);
-        }
     }
     private static void PortalMist(Vector2 center,Vector2 direction)
     {
@@ -163,7 +128,6 @@ public sealed class IsharmlaVapor : ModSystem
         foreach(NPC npc in Main.ActiveNPCs)
         {
             if(npc.ModNPC is Isharmla b && b.Initialized)HumanCurrents(b.NPC.Center,HumanVisibility(b)*(.14f+b.Gesture*.18f));
-            if(npc.ModNPC is IsharmlaDragon d && wakes.TryGetValue(npc.whoAmI,out Wake w) && tick-w.Seen<3)DrawWake(w,d);
         }
         Flush(batch);
     }
@@ -202,21 +166,6 @@ public sealed class IsharmlaVapor : ModSystem
         }
         Ribbon(flow,path,width*1.35f,Pearl*(opacity*.42f));
         Flush(batch);
-    }
-    private static void DrawWake(Wake wake,IsharmlaDragon dragon)
-    {
-        if(wake.Points.Count<3)return;
-        for(int side=-1;side<=1;side+=2)
-        {
-            Vector2[] path=new Vector2[wake.Points.Count];
-            for(int i=0;i<path.Length;i++)
-            {
-                Vector2 direction=(wake.Points[Math.Min(path.Length-1,i+1)]-wake.Points[Math.Max(0,i-1)]).SafeNormalize(dragon.Direction);
-                float u=i/(float)(path.Length-1);
-                path[i]=wake.Points[i]+direction.RotatedBy(MathHelper.PiOver2)*(side*(135+MathF.Sin(u*4+IsharmlaVisuals.Clock)*12));
-            }
-            Ribbon(flow,path,50,Pearl*(wake.Opacity*.58f));
-        }
     }
     public static void DrawHumanFilm(SpriteBatch batch,Vector2 center,float opacity,bool foreground=false)
     {

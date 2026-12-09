@@ -1,0 +1,80 @@
+OperatorRoster: {
+	Stage1: Requires Hardmode
+	Stage2: Requires Plantera defeated in this world
+	Stage3: Requires Moon Lord defeated in this world
+
+	Operators: {
+		Fang: Fang
+		Kroos: Kroos
+		Beagle: Beagle
+		Melantha: Melantha
+		Cardigan: Cardigan
+		Texas: Texas
+		Orchid: Orchid
+		Matoimaru: Matoimaru
+		KroosAlter: Kroos the Keen Glint
+		Vulcan: Vulcan
+		Exusiai: Exusiai
+		Bagpipe: Bagpipe
+		Nian: Nian
+		Haze: Haze
+		Indigo: Indigo
+		Lava: Lava
+		Mostima: Mostima
+		Necrass: Necrass
+		Steward: Steward
+		Mudrock: Mudrock
+		Astesia: Astesia
+		Chen: Ch'en
+		Entelechia: Entelechia
+		LaPluma: La Pluma
+		Lappland: Lappland
+		Midnight: Midnight
+		Oblivionis: Oblivionis
+		Skadi: Skadi
+		Surtr: Surtr
+		Ulpianus: Ulpianus
+		Utage: Utage
+		Ansel: Ansel
+		Hibiscus: Hibiscus
+		ReedFlameShadow: Reed the Flame Shadow
+		Warfarin: Warfarin
+		Adnachiel: Adnachiel
+		Catapult: Catapult
+		Fiammetta: Fiammetta
+		Melanite: Melanite
+		Provence: Provence
+		Rosmontis: Rosmontis
+		Typhon: Typhon
+		Wisadel: Wis'adel
+		Rope: Rope
+		Deepcolor: Deepcolor
+		Tragodia: Tragodia
+		Plume: Plume
+		Vanilla: Vanilla
+		Magallan: Magallan
+		TexasAlter: Texas the Omertosa
+		Harmonie: Harmonie
+		Ebenholz: Ebenholz
+		Beeswax: Beeswax
+		Carnelian: Carnelian
+		Lin: Lin
+		Vigna: Vigna
+		Grani: Grani
+		WildMane: Wild Mane
+		Hellagur: Hellagur
+		Perfumer: Perfumer
+		Kaltsit: Kal'tsit
+		Closure: Closure
+		Ambriel: Ambriel
+		Andreana: Andreana
+		Firewatch: Firewatch
+		Meteorite: Meteorite
+		Blaze: Blaze
+		Specter: Specter
+		GavialAlter: Gavial the Invincible
+		Corroserum: Corroserum
+		Ifrit: Ifrit
+		Aphrissa: Aphrissa
+	}
+}

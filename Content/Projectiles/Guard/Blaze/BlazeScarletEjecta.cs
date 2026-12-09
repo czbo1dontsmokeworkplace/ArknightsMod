@@ -68,9 +68,10 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 				return;
 
 			if (Main.rand.NextBool(2)) {
-				Color color = Main.rand.NextBool(3)
-					? new Color(255, 178, 72)
-					: new Color(226, 12, 38);
+				// Rework: molten metal swarf, mostly orange-yellow with a few red chips.
+				Color color = Main.rand.NextBool(4)
+					? new Color(226, 12, 38)
+					: new Color(255, 178, 72);
 				var particle = new T_Streak_Particle(
 					Projectile.Center - Projectile.velocity * Main.rand.NextFloat(0.05f, 0.22f),
 					-Projectile.velocity * Main.rand.NextFloat(0.015f, 0.045f),
@@ -82,7 +83,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 
 			if (Main.rand.NextBool(7)) {
 				Dust drip = Dust.NewDustPerfect(Projectile.Center,
-					Main.rand.NextBool(4) ? DustID.Torch : DustID.Blood,
+					Main.rand.NextBool(5) ? DustID.Blood : DustID.Torch,
 					Projectile.velocity * -0.08f + Main.rand.NextVector2Circular(0.8f, 0.8f),
 					25, new Color(255, 45, 38), Main.rand.NextFloat(0.75f, 1.15f));
 				drip.noGravity = false;
@@ -115,7 +116,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 			Vector2 rebound = -incoming.SafeNormalize(-Vector2.UnitY);
 			for (int i = 0; i < 7; i++) {
 				Vector2 velocity = rebound.RotatedByRandom(1.2f) * Main.rand.NextFloat(2.4f, 7.5f);
-				Color color = i % 3 == 0 ? new Color(255, 190, 88) : new Color(232, 10, 36);
+				Color color = i % 3 == 0 ? new Color(232, 10, 36) : new Color(255, 190, 88);
 				var particle = new T_Streak_Particle(Projectile.Center, velocity, Main.rand.Next(16, 29),
 					Main.rand.NextFloat(0.32f, 0.68f) * Power, color, false) {
 					Deformation = new Vector2(0.3f, Main.rand.NextFloat(1.25f, 2.2f))
@@ -144,23 +145,21 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 			float pulse = 0.9f + MathF.Sin(Age * 0.65f) * 0.1f;
 
 			// AlphaBlend 层给弹幕真正的红黑液体轮廓；这部分即使粒子被关闭也始终存在。
-			DrawLiquidSilhouette(spriteBatch, pixel, glow, fade, pulse);
-
+			// Rework: drawn as a hot metal spark (additive only); the dark red liquid body is no longer drawn.
 			BaseHeldMeleeSupport.BeginAdditive(spriteBatch);
-			DrawLiquidHeat(spriteBatch, glow, fade, pulse);
 			for (int i = Projectile.oldPos.Length - 1; i >= 1; i--) {
 				if (Projectile.oldPos[i] == Vector2.Zero)
 					continue;
 				float strength = 1f - i / (float)Projectile.oldPos.Length;
 				Vector2 center = Projectile.oldPos[i] + Projectile.Size * 0.5f;
-				BaseHeldMeleeSupport.DrawSharpTear(center, Projectile.oldRot[i], new Color(178, 4, 30),
-					24f * Projectile.scale * Power, 7f * Projectile.scale, fade * 0.2f * strength);
+				BaseHeldMeleeSupport.DrawSharpTear(center, Projectile.oldRot[i], new Color(255, 110, 36),
+					20f * Projectile.scale * Power, 4f * Projectile.scale, fade * 0.24f * strength);
 			}
 
-			BaseHeldMeleeSupport.DrawSharpTear(Projectile.Center, Projectile.rotation, new Color(238, 12, 38),
-				38f * Projectile.scale * Power * pulse, 14f * Projectile.scale, 0.78f * fade);
-			BaseHeldMeleeSupport.DrawSharpTear(Projectile.Center, Projectile.rotation, new Color(255, 205, 112),
-				23f * Projectile.scale * Power * pulse, 4.5f * Projectile.scale, 0.76f * fade);
+			BaseHeldMeleeSupport.DrawSharpTear(Projectile.Center, Projectile.rotation, new Color(255, 120, 40),
+				30f * Projectile.scale * Power * pulse, 8f * Projectile.scale, 0.7f * fade);
+			BaseHeldMeleeSupport.DrawSharpTear(Projectile.Center, Projectile.rotation, new Color(255, 236, 170),
+				20f * Projectile.scale * Power * pulse, 3.2f * Projectile.scale, 0.9f * fade);
 			BaseHeldMeleeSupport.EndAdditive(spriteBatch);
 			return false;
 		}

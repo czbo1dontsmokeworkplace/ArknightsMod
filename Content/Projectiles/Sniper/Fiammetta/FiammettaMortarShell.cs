@@ -22,6 +22,7 @@ public class FiammettaMortarShell : ModProjectile
     protected virtual int FlightMode => Math.Clamp((int)Projectile.ai[2], 0, 3);
     protected virtual float FlightMaximumRange => FlightMode == 1 ? FiammettaHandCannon.ProvocateMaximumRange
         : FlightMode == 3 ? FiammettaHandCannon.ReponiteMaximumRange : ArtilleryBallistics.MaximumRange;
+    internal float OperatorAimRange => FlightMaximumRange;
     protected virtual Color TrailOuter => new(255, 55, 20);
     protected virtual Color TrailInner => new(255, 233, 160);
     protected virtual float TrailWidth => FlightMode == 3 ? 26 : 23;

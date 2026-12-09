@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using ArknightsMod.Content.Projectiles.Caster.Ebenholz;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
@@ -12,6 +12,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Ebenholz;
 public sealed class EbenholzStaffPlayer : ModPlayer
 {
     private int charges, chargeClock, activeMode, activeRank;
+    internal bool HasFullCharge => charges >= MysticChargeRules.Capacity;
     private bool keyConsumed, justCharged;
     internal float ChargeProgress => MysticChargeRules.Progress(Player, charges, chargeClock, justCharged);
     private Item storedStaff;

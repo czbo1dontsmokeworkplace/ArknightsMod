@@ -74,8 +74,11 @@ public sealed class VectorImpact : ModProjectile
     public override void AI()
     {
         if (Main.dedServ || Projectile.localAI[0]++ != 0) return;
+        // The imported graph also contains a shake; only a confirmed skill hit may shake the owner.
+        var style = PhoenixFx.Original();
+        style.SuppressShake = true;
         PhoenixFx.Burst("emitter.player.weapon.45.impact.sparks",Projectile.Center,
-            Projectile.velocity.SafeNormalize(Vector2.UnitX));
+            Projectile.velocity.SafeNormalize(Vector2.UnitX), style);
     }
     public override bool PreDraw(ref Color lightColor)
     {

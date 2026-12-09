@@ -3,6 +3,7 @@ using System;
 using ArknightsMod.Content.Buffs;
 using ArknightsMod.Content.Projectiles.Guard.Gavial;
 using ArknightsMod.Players;
+using ArknightsMod.Content.OperatorSupport;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.Localization;
@@ -100,10 +101,11 @@ public sealed class GavialChainsawPlayer : ModPlayer, IActiveSkillTimeReset
 
     internal void HealFromSaw(NPC target, int damageDone)
     {
+        Player patient = OperatorMedicalSupport.SelfRecipient(Player);
         if (Player.whoAmI != Main.myPlayer || ActiveMode != 1 || healCooldown > 0
             || damageDone <= 0 || target.friendly || target.lifeMax <= 5 || target.type == Terraria.ID.NPCID.TargetDummy
-            || Player.statLife >= Player.statLifeMax2) return;
-        int amount = Math.Min(Player.statLifeMax2 - Player.statLife,
+            || patient.statLife >= patient.statLifeMax2) return;
+        int amount = Math.Min(patient.statLifeMax2 - patient.statLife,
             Math.Min(GavialBalance.HealCap, Math.Max(1, (int)(damageDone * 0.04f))));
         Player.Heal(amount);
         healCooldown = GavialBalance.HealCooldownTicks;

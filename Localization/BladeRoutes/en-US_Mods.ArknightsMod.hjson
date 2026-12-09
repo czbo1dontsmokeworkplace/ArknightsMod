@@ -9,7 +9,7 @@ Items: {
 		Tooltip:
 			'''
 			Slash with the blade; hits trigger an additional cut
-			Swings release one straight Terra Blade-style beam
+			Swings launch a spinning blade that accelerates in a straight line
 			'''
 	}
 
@@ -18,7 +18,7 @@ Items: {
 		Tooltip:
 			'''
 			Slash with the blade; hits trigger an additional cut
-			Swings release one straight Terra Blade-style beam
+			Swings launch a spinning blade that accelerates in a straight line
 			'''
 	}
 
@@ -27,7 +27,7 @@ Items: {
 		Tooltip:
 			'''
 			Slash with the blade; hits trigger an additional cut
-			Swings release one straight Terra Blade-style beam
+			Swings launch a spinning blade that accelerates in a straight line
 			'''
 	}
 

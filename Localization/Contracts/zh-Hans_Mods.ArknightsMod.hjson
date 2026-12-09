@@ -1,0 +1,114 @@
+ContractBoard: {
+	NoArenaEdits: 战场地形已封锁：不能放置、挖掘或炸毁方块与背景墙。
+	PocketReturn: 撤离危机合约
+	Generating: 正在构建罗德岛协议空间……
+	PocketFailed: 未能打开协议空间。
+	PocketOutside: 请先返回主世界，再启动危机合约。
+	File: 备案，稍后部署
+	FileReady: 可先在维什戴尔处备案，再于主世界按 {0} 进入。
+	DeployReady: 可立即进入协议空间，也可按 {0} 启动已备案的合约。
+	Filed: 已向维什戴尔备案。在主世界按 {0} 进入协议空间。
+	VisitWisadel: 先和维什戴尔对话，选择「危机合约」备案。
+	FieldUnbound: 设置中的「部署已备案合约」键
+	NativeEventName: 危机合约
+	Title: 危机合约 · 协议空间
+	Heading: 进入独立战场，存活并消灭每一波的所有敌人。
+	Stage0: 困难模式前
+	Stage1: 困难模式 · 世纪之花前
+	Stage2: 世纪之花后 · 月球领主前
+	Stage3: 月亮领主后
+	StageWaves: "{0} 波 · 随世界进度"
+	Tag0: 装甲强化
+	Tag1: 敌方火力
+	Tag2: 增派敌军
+	Tag3: 急行军
+	Tag4: 生命压制
+	Tag5: 缩短整备
+	Preview: 风险 {0}  /  {1} 金币（高血量 +{2}）  /  藏品 ×{3}
+	Tier: "{0} 阶可佩戴藏品"
+	Best: 最高通关风险 {0}
+	NotCleared: 未守住过本阶段
+	PoolHelp: 返回主世界时发放奖励，优先发放同阶尚未取得的藏品。
+	Start: 进入协议空间
+	Cancel: 撤离
+	Confirm: 确认撤离
+	ActiveHelp: 合约进行中，风险标签已锁定。
+	CancelConfirm: 撤离将结束合约，并放弃所有奖励。
+	TagHelp: 左键提高标签等级，右键降低。风险 0 也可直接进入。
+	SinglePlayer: 本版本危机合约仅支持单人。
+	Journey: 旅途模式下无法启动合约。
+	Dead: 复活后才可部署。
+	Invalid: 无法识别选中的风险标签。
+	Busy: 已有首领、危机合约或入侵事件正在进行。
+	Started: "{0} · {1} 波 · 风险 {2}。击败所有来袭敌人！按 {3} 可撤离。"
+	Wave: 第 {0} 波，敌方部队 ×{1}！
+	FinalWave: 最后一波（第 {0} 波），敌军 ×{1}，精英已抵达！
+	WaveCleared: 第 {0} 波已清除（{1}/{2}）。下一波即将到来。
+	Reward: 合约完成！获得 {0} 金币及藏品：{1}。
+	Death: 合约失败：你受到致命攻击，已紧急撤离。
+	OtherEvent: 合约终止：另一场入侵开始了。
+	Missing: 合约终止：有敌人异常消失，未发放奖励。
+	Abandon: 已撤离合约，未领取奖励。
+	Timeout: 合约失败：未在时限内清除当前波次。
+	Tag0Tier0: 关闭
+	Tag0Tier1: 敌人受到的伤害 −10%
+	Tag0Tier2: 敌人受到的伤害 −20%
+	Tag0Tier3: 敌人受到的伤害 −30%
+	Tag1Tier0: 关闭
+	Tag1Tier1: 敌军与弹幕伤害 +12%
+	Tag1Tier2: 敌军与弹幕伤害 +24%
+	Tag1Tier3: 敌军与弹幕伤害 +36%
+	Tag2Tier0: 关闭
+	Tag2Tier1: 每波 +4 名敌军
+	Tag2Tier2: 每波 +8 名敌军
+	Tag2Tier3: 每波 +12 名敌军
+	Tag3Tier0: 关闭
+	Tag3Tier1: 敌人接近你的速度提高 10%
+	Tag3Tier2: 敌人接近你的速度提高 20%
+	Tag3Tier3: 敌人接近你的速度提高 30%
+	Tag4Tier0: 关闭
+	Tag4Tier1: 最大生命值降低 10%
+	Tag4Tier2: 最大生命值降低 20%
+	Tag4Tier3: 最大生命值降低 30%
+	Tag5Tier0: 正常 · 15 秒
+	Tag5Tier1: 每次整备 11 秒
+	Tag5Tier2: 每次整备 7 秒
+	Tag5Tier3: 每次整备 3 秒
+}
+
+Items: {
+	ContractBoardItem: {
+		DisplayName: 危机合约终端
+		Tooltip:
+			'''
+			进入维什戴尔处已备案的危机合约协议空间
+			在战场内再次使用可撤离，撤离不会获得奖励
+			仅限单人，旅途模式不可用
+			'''
+	}
+
+	ContractFieldKit: {
+		DisplayName: 战术急救包
+		Tooltip:
+			'''
+			+5 防御，少量提高生命再生
+			半血以下受击时恢复最多 22 生命（32 秒冷却）
+			'''
+	}
+
+	ContractRelay: {
+		DisplayName: 突击中继器
+		Tooltip: +7% 通用伤害，+10% 移动速度
+	}
+
+	ContractCitation: {
+		DisplayName: 危机行勋
+		Tooltip:
+			'''
+			+30 生命上限，+6% 通用暴击率
+			生命低于 35% 时若受到伤害，获得 6 秒耐力（45 秒冷却）
+			'''
+	}
+}
+
+Subworlds.ContractPocket.DisplayName: 罗德岛 · 危机合约战场

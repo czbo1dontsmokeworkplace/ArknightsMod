@@ -59,7 +59,11 @@ public sealed class TideBolt : ModProjectile
         Projectile.DamageType = Projectile.ai[0] == 1 ? DamageClass.Magic : Projectile.ai[0] == 2 ? DamageClass.Summon : DamageClass.Ranged;
         Vector2 axis = launch.SafeNormalize(Vector2.UnitX), perpendicular = axis.RotatedBy(MathHelper.PiOver2);
         float spiral = Projectile.ai[0] == 1 ? MathF.Sin(age * .23f + Projectile.ai[1]) * Math.Min(35, age * 2) : 0;
-        Projectile.Center = origin + launch * age + perpendicular * spiral;
+        Vector2 next = origin + launch * age + perpendicular * spiral;
+        Vector2 step = next - Projectile.Center;
+        Vector2 open = Collision.TileCollision(Projectile.position, step, Projectile.width, Projectile.height);
+        if (Vector2.DistanceSquared(open, step) > .01f) { Projectile.Kill(); return; }
+        Projectile.Center = next;
         Projectile.rotation = axis.ToRotation();
         if (!Main.dedServ && age % 3 == 0)
             TidalParticles.Emit(Projectile.ai[0] == 1 ? TideParticle.Prism : TideParticle.Droplet,
@@ -96,9 +100,10 @@ public sealed class TidebornBuff : ModBuff
 
 public sealed class TidebornMinion : ModProjectile
 {
-    public override string Texture => Isharmla.Root + "SeabornAtlas";
+    public override string Texture => Isharmla.Root + "Head";
     public override void SetStaticDefaults()
     {
+        ProjectileID.Sets.TrailCacheLength[Type] = 24; ProjectileID.Sets.TrailingMode[Type] = 0;
         Main.projPet[Type] = true; ProjectileID.Sets.MinionTargettingFeature[Type] = true;
         ProjectileID.Sets.MinionSacrificable[Type] = true; ProjectileID.Sets.CultistIsResistantTo[Type] = true;
     }
@@ -108,6 +113,7 @@ public sealed class TidebornMinion : ModProjectile
         Projectile.minionSlots = 1; Projectile.DamageType = DamageClass.Summon; Projectile.penetrate = -1;
         Projectile.tileCollide = false; Projectile.ignoreWater = true; Projectile.timeLeft = 18000;
     }
+    public override bool? CanDamage() => false;
     public override bool MinionContactDamage() => false;
     public override void AI()
     {
@@ -140,8 +146,24 @@ public sealed class TidebornMinion : ModProjectile
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        Rectangle frame = IsharmlaSeaborn.Sprite;
-        Main.spriteBatch.Draw(IsharmlaVisuals.Art("SeabornAtlas"), Projectile.Center - Main.screenPosition, frame, Color.White,
-            Projectile.velocity.X * .02f, frame.Size() * .5f, .15f, SpriteEffects.None, 0); return false;
+        Texture2D head = IsharmlaVisuals.Art("Head"), body = IsharmlaVisuals.Art("Body");
+        Vector2 center = Projectile.Size * .5f;
+        Vector2 forward = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+        for (int i = 5; i > 0; i--)
+        {
+            int index = i * 4;
+            Vector2 sample = Projectile.oldPos[index];
+            Vector2 previous = Projectile.oldPos[index - 4];
+            if (sample == Vector2.Zero || previous == Vector2.Zero || Vector2.DistanceSquared(sample, Projectile.position) > 320 * 320)
+                continue;
+            Vector2 segmentAxis = (previous - sample).SafeNormalize(forward);
+            Vector2 at = sample + center - Main.screenPosition + segmentAxis.RotatedBy(MathHelper.PiOver2) *
+                MathF.Sin(Projectile.ai[0] * .18f - i * .75f) * Math.Min(i, 3);
+            Main.EntitySpriteDraw(body, at, null, Color.White * (1f - i * .08f),
+                segmentAxis.ToRotation() - IsharmlaRules.BodyArtAngle, body.Size() * .5f, .087f - i * .007f, SpriteEffects.None);
+        }
+        Main.EntitySpriteDraw(head, Projectile.Center - Main.screenPosition, null, Color.White,
+            forward.ToRotation() - IsharmlaRules.HeadArtAngle, head.Size() * .5f, .094f, SpriteEffects.None);
+        return false;
     }
 }

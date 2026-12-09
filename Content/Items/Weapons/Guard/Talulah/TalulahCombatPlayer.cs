@@ -39,7 +39,7 @@ public sealed class TalulahCombatPlayer : ModPlayer
     public override void ProcessTriggers(TriggersSet triggersSet)
     {
         if (!Holding || Player.dead || Player.CCed || Skills.Skill != 2
-            || !ArknightsKeybinds.SkillActivatePressed(Player) || !ArknightsKeybinds.SkillActivate.JustPressed)
+            || !ArknightsKeybinds.SkillActivatePressed(Player) || !ArknightsKeybinds.SkillActivateJustPressed(Player))
             return;
 
         if (Skills.SkillActive)

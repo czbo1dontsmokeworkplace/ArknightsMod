@@ -1,6 +1,7 @@
 using ArknightsMod.Content.Projectiles.Caster.CoreCasters;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
+using ArknightsMod.Content.OperatorSupport;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
@@ -71,7 +72,8 @@ public sealed class CoreCasterPlayer : ModPlayer
     }
     internal bool ReceiveDrain()
     {
-        if (Player.dead || drainCooldown > 0 || Player.statLife >= Player.statLifeMax2) return false;
+        Player patient = OperatorMedicalSupport.SelfRecipient(Player);
+        if (Player.dead || drainCooldown > 0 || patient.statLife >= patient.statLifeMax2) return false;
         Player.Heal(3); drainCooldown = 24;
         return true;
     }

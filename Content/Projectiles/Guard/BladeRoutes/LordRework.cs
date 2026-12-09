@@ -51,6 +51,9 @@ public sealed class LordThornsSwing : ModProjectile
     private bool released;
     private BladeRouteCombat.FrostleafAttack frostleafAttack;
     private float entryOffset;
+    // SilverAsh (kind 7) rework state: S1 strong strike, S3 Truesilver Slash, S3 target cap.
+    private bool silverInit, silverStrong, silverTruesilver;
+    private int silverHits;
     internal int Kind => (int)Projectile.ai[0];
     internal float Progress => Projectile.localAI[0] / Math.Max(1, Projectile.ai[2]);
     private Vector2 tip;
@@ -102,6 +105,18 @@ public sealed class LordThornsSwing : ModProjectile
         // recovery ticks. The next stroke can take over immediately at any point.
         float blend = MathHelper.SmoothStep(0, 1, Math.Clamp(Progress / .22f, 0, 1));
         Projectile.rotation = OrbitAngle(Math.Min(1, Progress)) + entryOffset * (1 - blend);
+        if (Kind == 7 && !silverInit)
+        {
+            silverInit = true;
+            silverStrong = SilverAshVfx.S1(player);
+            silverTruesilver = SilverAshVfx.S3(player);
+            if (silverTruesilver && !Main.dedServ)
+            {
+                float a0 = OrbitAngle(0), am = OrbitAngle(.41f), a1 = OrbitAngle(.82f);
+                float sweep = MathHelper.WrapAngle(am - a0) + MathHelper.WrapAngle(a1 - am);
+                SilverAshVfx.Crescent(player, a0, sweep, TruesilverReach(player), (int)Math.Max(8, Projectile.ai[2] * .82f / .45f));
+            }
+        }
         if (Progress >= 1)
             Projectile.rotation = OrbitAngle(1).AngleLerp(OrbitAngle(0),
                 MathHelper.SmoothStep(0, 1, Math.Clamp((Projectile.localAI[0] - Projectile.ai[2]) / 6, 0, 1)));
@@ -141,7 +156,7 @@ public sealed class LordThornsSwing : ModProjectile
                 else if (Kind == 7)
                 {
                     Vector2 cursor = Main.MouseWorld; NPC target = LordReworkCombat.BirdTarget(cursor);
-                    Vector2 start = player.MountedCenter + new Vector2(-facing * 48, -320);
+                    Vector2 start = SilverAshVfx.EaglePerch(player);
                     Vector2 destination = target?.Center ?? cursor;
                     Projectile.NewProjectile(Projectile.GetSource_FromAI(), start, (destination - start).SafeNormalize(Vector2.UnitY) * 22,
                         ModContent.ProjectileType<SilverAshMacaw>(), damage, Projectile.knockBack, Projectile.owner,
@@ -153,18 +168,31 @@ public sealed class LordThornsSwing : ModProjectile
     }
     public override void SendExtraAI(BinaryWriter writer) => writer.Write(entryOffset);
     public override void ReceiveExtraAI(BinaryReader reader) => entryOffset = reader.ReadSingle();
+    // Truesilver Slash reaches the crescent's radius (original: expanded range, up to 6 targets).
+    private float TruesilverReach(Player player) => 68 * player.GetAdjustedItemScale(player.HeldItem) * 1.35f * 1.55f;
+    public override bool? CanHitNPC(NPC target) => Kind == 7 && silverTruesilver && silverHits >= 6 ? false : null;
     public override bool? Colliding(Rectangle a, Rectangle b)
     {
         float collision = 0;
+        if (Kind == 7 && silverTruesilver)
+            return Collision.CheckAABBvLineCollision(b.TopLeft(), b.Size(), Projectile.Center,
+                Projectile.Center + Projectile.rotation.ToRotationVector2() * TruesilverReach(Main.player[Projectile.owner]),
+                22 * Projectile.scale, ref collision);
         return Collision.CheckAABBvLineCollision(b.TopLeft(), b.Size(), Projectile.Center, tip, 16 * Projectile.scale, ref collision);
     }
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         if (Kind == 6) BladeRouteCombat.FrostleafHit(Main.player[Projectile.owner], target, frostleafAttack);
+        if (Kind == 7)
+        {
+            silverHits++;
+            SilverAshVfx.Hit(target, Projectile.Center, silverStrong, silverTruesilver);
+        }
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        LordThornsSlash.Draw(tips, Projectile.Center, MathF.Cos(Projectile.ai[1]) >= 0, Kind, Projectile.scale);
+        if (Kind == 7) SilverAshVfx.DrawSlash(tips, Projectile.Center, Projectile.scale, silverStrong);
+        else LordThornsSlash.Draw(tips, Projectile.Center, MathF.Cos(Projectile.ai[1]) >= 0, Kind, Projectile.scale);
         BladeRouteArt.Blade(Projectile.Center, Projectile.rotation, 76 * Projectile.scale, Kind, lightColor);
         return false;
     }
@@ -173,7 +201,8 @@ public sealed class LordThornsSwing : ModProjectile
 public sealed class SilverAshMacaw : ModProjectile
 {
     internal bool Fading => Projectile.ai[0] < 0;
-    public override string Texture => "Terraria/Images/NPC_" + NPCID.ScarletMacaw;
+    // Rework: SilverAsh's grey-white snow eagle instead of the vanilla Scarlet Macaw.
+    public override string Texture => SilverAshVfx.EagleTexture;
     public override void SetStaticDefaults()
     {
         ProjectileID.Sets.TrailCacheLength[Type] = 24; ProjectileID.Sets.TrailingMode[Type] = 2;
@@ -187,8 +216,7 @@ public sealed class SilverAshMacaw : ModProjectile
     public override void AI()
     {
         Projectile.localAI[0]++;
-        // Native NPC 671: six rows; idle row 0, flying rows 1..5, one step per 4 ticks.
-        if (++Projectile.frameCounter >= 4) { Projectile.frameCounter = 0; if (++Projectile.frame >= 6) Projectile.frame = 1; }
+        if (++Projectile.frameCounter >= 4) { Projectile.frameCounter = 0; Projectile.frame = (Projectile.frame + 1) % SilverAshVfx.EagleFrames; }
         if (Fading)
         {
             Projectile.friendly = false; Projectile.velocity *= .92f;
@@ -218,6 +246,7 @@ public sealed class SilverAshMacaw : ModProjectile
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         Fade(); // No Kill: body, flapping and the silver trail persist throughout the exit.
+        SilverAshVfx.BirdHit(target.Center);
         Projectile.velocity *= .7f;
     }
     public override bool PreDraw(ref Color lightColor)
@@ -242,12 +271,11 @@ public sealed class SilverAshMacaw : ModProjectile
                 last = point;
             }
         }
-        Main.instance.LoadNPC(NPCID.ScarletMacaw); Texture2D tex = TextureAssets.Npc[NPCID.ScarletMacaw].Value;
-        // Vanilla frame height is sheet height / npcFrameCount, never draw the whole atlas.
-        int frames = Math.Max(6, Main.npcFrameCount[NPCID.ScarletMacaw]);
-        Rectangle frame = tex.Frame(1, frames, 0, Projectile.frame);
+        Texture2D tex = ModContent.Request<Texture2D>(SilverAshVfx.EagleTexture).Value;
+        Rectangle frame = tex.Frame(1, SilverAshVfx.EagleFrames, 0, Projectile.frame % SilverAshVfx.EagleFrames);
+        // The eagle sheet faces right, the opposite of the old macaw sheet.
         Main.EntitySpriteDraw(tex, Projectile.Center - Main.screenPosition, frame, Color.White * Projectile.Opacity,
-            Projectile.rotation, frame.Size() * .5f, 1.6f, Projectile.spriteDirection > 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
+            Projectile.rotation, frame.Size() * .5f, 1.1f, Projectile.spriteDirection < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
         return false;
     }
 }

@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -38,68 +40,67 @@ public abstract class ReunionSupport : ModNPC
     public override bool CheckActive() => false;
     public override bool CanHitNPC(NPC target) => false;
     public override bool CanHitPlayer(Player target, ref int cooldownSlot) => this is not ReunionBallista && this is not ReunionCaster;
+    private Vector2 aim;
+    private int interval => this is ReunionBallista ? DuoRules.TurretShotInterval : 171;
+    private bool Ranged => this is ReunionBallista or ReunionCaster;
+    private bool Telegraph => Ranged && NPC.ai[2] >= interval - 38;
+
     public override void AI()
     {
         Faust f = DuoEncounter.Owner(NPC.ai[0], NPC.ai[1]);
         if (f == null) { DuoEncounter.Remove(NPC); return; }
-        NPC.TargetClosest();
-        if (NPC.target >= Main.maxPlayers || !DuoEncounter.Alive(Main.player[NPC.target])) return;
-        Player player = Main.player[NPC.target];
-        NPC.direction = NPC.spriteDirection = player.Center.X < NPC.Center.X ? -1 : 1;
-        NPC.ai[2]++;
-        if (this is ReunionBallista)
+        if (f.Retreating) { NPC.velocity.X *= .75f; return; }
+        if ((uint)f.NPC.target >= (uint)Main.maxPlayers || !f.InArena(Main.player[f.NPC.target])) { NPC.velocity.X *= .85f; return; }
+        Player player = Main.player[f.NPC.target];
+        NPC.target = f.NPC.target;
+        if (NPC.ai[3] > 0) NPC.ai[3]--;
+        int clock = (int)++NPC.ai[2];
+        float rally = NPC.ai[3] > 0 ? 1.24f : 1f;
+        if (this is ReunionBallista) { NPC.noGravity = true; NPC.velocity = Vector2.Zero; NPC.knockBackResist = 0; }
+        else if (!Ranged || NPC.Distance(player.Center) > 420)
+            DuoEncounter.Walk(NPC, player.Center, (this is ReunionHost ? 2.68f : this is ReunionCrusher ? 1.7f : 1.3f) * rally);
+        else NPC.velocity.X *= .81f;
+
+        if (!Ranged)
         {
-            // No gravity: the turret remains at the exact location at which it was placed.
-            NPC.noGravity = true; NPC.velocity = Vector2.Zero; NPC.knockBackResist = 0;
-            if (NPC.ai[2] >= DuoRules.TurretShotInterval)
-            {
-                NPC.ai[2] = 0;
-                if (DuoEncounter.Authority)
-                    Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center - new Vector2(0, 14),
-                        (player.Center + player.velocity * 5 - NPC.Center).SafeNormalize(Vector2.UnitX) * 32,
-                        ModContent.ProjectileType<BallistaBolt>(), DuoRules.Attack / 2, 0, Main.myPlayer, NPC.ai[0], NPC.ai[1]);
-            }
+            if (clock > 1400) NPC.ai[2] = 0;
+            return;
         }
-        else if (this is ReunionCaster)
+        if (clock <= interval - 24)
         {
-            if (NPC.Distance(player.Center) > 430) DuoEncounter.Walk(NPC, player.Center, .95f);
-            else NPC.velocity.X *= .8f;
-            if (NPC.ai[2] >= 180)
-            {
-                NPC.ai[2] = 0;
-                if (DuoEncounter.Authority)
-                    Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center - new Vector2(0, 16),
-                        (player.Center - NPC.Center).SafeNormalize(Vector2.UnitX) * 7,
-                        ModContent.ProjectileType<ReunionArts>(), DuoRules.Attack * 2 / 5, 0, Main.myPlayer, NPC.ai[0], NPC.ai[1]);
-            }
+            aim = player.Center + player.velocity * (this is ReunionBallista ? 4 : 1.5f);
+            NPC.direction = NPC.spriteDirection = aim.X < NPC.Center.X ? -1 : 1;
+            if (DuoEncounter.Authority && clock == interval - 24) NPC.netUpdate = true;
         }
-        else DuoEncounter.Walk(NPC, player.Center, this is ReunionHost ? 2.5f : 1.25f);
-        if (DuoEncounter.Authority && (int)NPC.ai[2] % 90 == 0) NPC.netUpdate = true;
+        if (clock < interval || (f.LateTell && clock < interval + 35)) return;
+        NPC.ai[2] = 0;
+        if (DuoEncounter.Authority)
+        {
+            bool turret = this is ReunionBallista;
+            Vector2 muzzle = NPC.Center - Vector2.UnitY * 11;
+            Vector2 direction = (aim - muzzle).SafeNormalize(Vector2.UnitX * NPC.direction);
+            Projectile.NewProjectile(NPC.GetSource_FromAI(), muzzle, direction * (turret ? 15.5f : 6.6f),
+                turret ? ModContent.ProjectileType<BallistaBolt>() : ModContent.ProjectileType<ReunionArts>(),
+                DuoRules.Attack * (turret ? 54 : 44) / 100, 0, Main.myPlayer, NPC.ai[0], NPC.ai[1]);
+            NPC.netUpdate = true;
+        }
     }
+
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
-        if (this is ReunionBallista)
+        if (Telegraph && this is ReunionBallista)
         {
-            Vector2 center = NPC.Center - screenPos;
-            DuoVisuals.Line(spriteBatch, center + new Vector2(-18, 20), center + new Vector2(18, 20), Tint, 7);
-            DuoVisuals.Line(spriteBatch, center + new Vector2(-15, 19), center + new Vector2(0, -14), Tint, 5);
-            DuoVisuals.Line(spriteBatch, center + new Vector2(15, 19), center + new Vector2(0, -14), Tint, 5);
-            Vector2 aim = NPC.target < Main.maxPlayers ? (Main.player[NPC.target].Center - NPC.Center).SafeNormalize(Vector2.UnitX) : Vector2.UnitX;
-            DuoVisuals.Line(spriteBatch, center - aim * 16, center + aim * 27, Color.LightGray, 4);
-            Vector2 wing = aim.RotatedBy(MathHelper.PiOver2) * 20;
-            DuoVisuals.Line(spriteBatch, center - wing, center + wing, Tint, 4);
-            if (NPC.ai[2] > DuoRules.TurretShotInterval - 45)
-                DuoVisuals.Line(spriteBatch, center, center + aim * 1100, Color.IndianRed * .45f, 1);
+            Vector2 dir = (aim - NPC.Center).SafeNormalize(Vector2.UnitX * NPC.direction);
+            DuoVisuals.AimCue(spriteBatch, aim - screenPos, dir, .5f, false);
         }
-        else
-        {
-            DuoVisuals.Person(spriteBatch, NPC, screenPos, Tint, false, this is ReunionCrusher ? 1.2f : 1);
-            if (this is ReunionCaster && NPC.ai[2] > 135)
-                DuoVisuals.Ring(spriteBatch, NPC.Center - new Vector2(0, 30) - screenPos, 9, Color.PaleVioletRed * .7f, 16);
-        }
+        DuoVisuals.Support(spriteBatch, NPC, screenPos, drawColor, Tint, Telegraph);
         return false;
     }
+
+    public override void SendExtraAI(BinaryWriter writer) => writer.WriteVector2(aim);
+    public override void ReceiveExtraAI(BinaryReader reader) => aim = reader.ReadVector2();
 }
+
 public sealed class ReunionCrusher : ReunionSupport
 {
     protected override int MasterLife => 560;

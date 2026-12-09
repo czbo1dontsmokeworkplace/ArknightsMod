@@ -26,26 +26,27 @@ public sealed class FrostNovaColdMistSystem : ModSystem
         if(emitters.Count>=2)return;
         emitters.Add(new Emitter{Center=center,Velocity=velocity});
     }
-    internal static void EmitSnowFrame(Vector2 center,int timer)
+    internal static void EmitSnowFrame(Vector2 center,int timer,float fixedSize=0f)
     {
         if(Main.dedServ)return;
         float progress=Utils.GetLerpValue(0f,50f,timer,true);
         float sizeFactor=MathHelper.Lerp(1f,2f,progress);
-        float radius=(int)(280*sizeFactor)*.5f;
+        float radius=fixedSize>0f ? fixedSize*.5f : (int)(280*sizeFactor)*.5f;
+        float artScale=fixedSize>0f ? fixedSize/280f : 1f;
         for(int i=0;i<10&&Room;i++)
             new FrostNovaMediumMist(center+Main.rand.NextVector2Circular(radius,radius),
-                new Vector2(Main.rand.NextFloat(-1.2f,1.2f),Main.rand.NextFloat(-6f,-2f)),Color.White,Color.Transparent,
-                Main.rand.NextFloat(.6f,1.1f),Main.rand.NextFloat(200f,300f)).Spawn();
+                new Vector2(Main.rand.NextFloat(-1.2f,1.2f),Main.rand.NextFloat(-6f,-2f))*artScale,Color.White,Color.Transparent,
+                Main.rand.NextFloat(.6f,1.1f)*artScale,Main.rand.NextFloat(200f,300f)).Spawn();
         if(timer%6==0)for(int i=0;i<18&&Room;i++)
         {
             float angle=MathHelper.TwoPi/18*i+timer*.03f;
-            Vector2 pos=center+angle.ToRotationVector2()*60;
-            new FrostNovaMediumMist(pos,(pos-center).SafeNormalize(Vector2.Zero)*2,Color.White,Color.Transparent,.7f,180).Spawn();
+            Vector2 pos=center+angle.ToRotationVector2()*60*artScale;
+            new FrostNovaMediumMist(pos,(pos-center).SafeNormalize(Vector2.Zero)*2*artScale,Color.White,Color.Transparent,.7f*artScale,180).Spawn();
         }
         for(int i=0;i<8&&Room;i++)
             new FrostNovaHeavySmoke(center+Main.rand.NextVector2Circular(radius*.6f,radius*.6f),
-                new Vector2(Main.rand.NextFloat(-1,1),Main.rand.NextFloat(-3.5f,-1.2f)),
-                Color.Lerp(Color.White,Color.WhiteSmoke,.3f),22,Main.rand.NextFloat(1.2f,1.8f),.55f,Main.rand.NextFloat(-0f,0f),true).Spawn();
+                new Vector2(Main.rand.NextFloat(-1,1),Main.rand.NextFloat(-3.5f,-1.2f))*artScale,
+                Color.Lerp(Color.White,Color.WhiteSmoke,.3f),22,Main.rand.NextFloat(1.2f,1.8f)*artScale,.55f,Main.rand.NextFloat(-0f,0f),true).Spawn();
     }
     internal static void Surface(Vector2 center)
     {

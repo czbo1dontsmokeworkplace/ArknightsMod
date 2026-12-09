@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
+using Terraria.GameContent;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -11,10 +12,14 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
 public static class IsharmlaRewards
 {
-    // Temporary release gate. Source and art stay available for re-enabling this set.
-    public static bool WeaponsEnabled => false;
-    public static int[] WeaponTypes => !WeaponsEnabled ? System.Array.Empty<int>() : new[] { ModContent.ItemType<AbyssalSpine>(), ModContent.ItemType<HeavensDeluge>(),
-        ModContent.ItemType<FinalTideFlute>(), ModContent.ItemType<TidebornStaff>() };
+    internal static IItemDropRule[] GuaranteedAccessories() => new[]
+    {
+        ItemDropRule.Common(ModContent.ItemType<HeartOfTheTides>())
+    };
+    internal static IItemDropRule[] GuaranteedWeapons() => new[]
+    {
+        ItemDropRule.Common(ModContent.ItemType<AbyssalSpine>())
+    };
 }
 
 public abstract class TideItem : ModItem
@@ -23,16 +28,17 @@ public abstract class TideItem : ModItem
     protected virtual string IconArt => "Head";
     protected virtual Rectangle? IconCrop => null;
     protected virtual float IconRotation => 0;
+    protected virtual Texture2D IconTexture() => IsharmlaVisuals.Art(IconArt);
     public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
     public override bool PreDrawInInventory(SpriteBatch batch, Vector2 position, Rectangle frame, Color drawColor, Color itemColor, Vector2 origin, float scale)
     {
-        Texture2D art = IsharmlaVisuals.Art(IconArt); Rectangle area = IconCrop ?? art.Bounds;
+        Texture2D art = IconTexture(); Rectangle area = IconCrop ?? art.Bounds;
         batch.Draw(art, position, area, Color.White, IconRotation, area.Size() * .5f,
             42f / System.Math.Max(area.Width, area.Height), SpriteEffects.None, 0); return false;
     }
     public override bool PreDrawInWorld(SpriteBatch batch, Color lightColor, Color alphaColor, ref float rotation, ref float scale, int whoAmI)
     {
-        Texture2D art = IsharmlaVisuals.Art(IconArt); Rectangle area = IconCrop ?? art.Bounds;
+        Texture2D art = IconTexture(); Rectangle area = IconCrop ?? art.Bounds;
         batch.Draw(art, Item.Center - Main.screenPosition, area, lightColor, IconRotation + rotation, area.Size() * .5f,
             38f / System.Math.Max(area.Width, area.Height), SpriteEffects.None, 0); return false;
     }
@@ -47,14 +53,18 @@ public abstract class TideItem : ModItem
 
 public sealed class CallOfTheTides : TideItem
 {
-    protected override string IconArt => "Fin";
+    protected override string IconArt => "TideSeed";
     public override void SetStaticDefaults() { base.SetStaticDefaults(); ItemID.Sets.SortingPriorityBossSpawns[Type] = 21; }
     public override void SetDefaults()
     {
         Item.width = 32; Item.height = 26; Item.maxStack = 1; Item.rare = ItemRarityID.Red;
+        Item.scale = .62f; // Hold up the same compact pearl used by the TideSeed projectile.
         Item.useTime = Item.useAnimation = 45; Item.useStyle = ItemUseStyleID.HoldUp; Item.consumable = false;
     }
-    public override bool CanUseItem(Player player) => NPC.downedMoonlord && player.ZoneBeach && !NPC.AnyNPCs(ModContent.NPCType<Isharmla>());
+    internal static bool MeetsSummonConditions(bool ocean, bool cultistDefeated, bool encounterActive, bool moonLordActive)
+        => ocean && cultistDefeated && !encounterActive && !moonLordActive;
+    public override bool CanUseItem(Player player) => MeetsSummonConditions(player.ZoneBeach, NPC.downedAncientCultist,
+        NPC.AnyNPCs(ModContent.NPCType<Isharmla>()), NPC.AnyNPCs(NPCID.MoonLordCore));
     public override bool? UseItem(Player player)
     {
         if (player.whoAmI != Main.myPlayer) return true;
@@ -64,28 +74,43 @@ public sealed class CallOfTheTides : TideItem
         else NPC.SpawnOnPlayer(player.whoAmI, ModContent.NPCType<Isharmla>());
         return true;
     }
-    public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.Coral, 15).AddIngredient(ItemID.Seashell, 5)
+    public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.FragmentSolar, 5).AddIngredient(ItemID.FragmentVortex, 5)
         .AddIngredient(ItemID.FragmentNebula, 5).AddIngredient(ItemID.FragmentStardust, 5)
-        .AddTile(TileID.LunarCraftingStation).AddCondition(Condition.DownedMoonLord).Register();
+        .AddTile(TileID.LunarCraftingStation).AddCondition(Condition.DownedCultist).Register();
 }
 
 public sealed class AbyssalSpine : TideItem
 {
-    public override bool IsLoadingEnabled(Mod mod) => IsharmlaRewards.WeaponsEnabled;
+    protected override string IconArt => "AbyssalGreatsword";
     public override void SetDefaults()
     {
-        Weapon(245, DamageClass.Melee, 28); Item.channel = true; Item.noUseGraphic = true;
-        Item.knockBack = 8; Item.shoot = ModContent.ProjectileType<TideSpine>(); Item.shootSpeed = 18;
+        Weapon(132, DamageClass.Melee, 28);
+        Item.width = Item.height = 64; Item.useStyle = ItemUseStyleID.Swing; Item.noMelee = false;
+        Item.knockBack = 7.5f; Item.UseSound = SoundID.Item1;
+        Item.shoot = ModContent.ProjectileType<TideCutterDisk>(); Item.shootSpeed = 15.5f;
     }
-    public override bool CanUseItem(Player player) => player.ownedProjectileCounts[Item.shoot] == 0;
+
+    public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
+        Vector2 velocity, int type, int damage, float knockback)
+    {
+        if (player.whoAmI != Main.myPlayer) return false;
+        Vector2 axis = velocity.SafeNormalize(new Vector2(player.direction, 0));
+        Projectile.NewProjectile(source, player.MountedCenter + axis * 38f, velocity, type,
+            System.Math.Max(1, (int)(damage * .72f)), knockback * .7f, player.whoAmI);
+        Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero, ModContent.ProjectileType<TideGreatswordArc>(),
+            0, 0, player.whoAmI, player.direction, System.Math.Max(1, player.itemAnimationMax));
+        return false;
+    }
 }
 
 public sealed class HeavensDeluge : TideItem
 {
-    public override bool IsLoadingEnabled(Mod mod) => IsharmlaRewards.WeaponsEnabled;
+    public override bool IsLoadingEnabled(Mod mod) => false;
+    public override string Texture => $"Terraria/Images/Item_{ItemID.AquaScepter}";
+    protected override Texture2D IconTexture() => ModContent.Request<Texture2D>(Texture).Value;
     public override void SetDefaults()
     {
-        Weapon(190, DamageClass.Ranged, 24); Item.useAmmo = AmmoID.Gel; Item.shootSpeed = 23; Item.noUseGraphic = true;
+        Weapon(113, DamageClass.Ranged, 19); Item.useAmmo = AmmoID.Gel; Item.shootSpeed = 20;
         Item.shoot = ModContent.ProjectileType<TideBolt>(); Item.UseSound = SoundID.Item85;
     }
     public override Vector2? HoldoutOffset() => new Vector2(-8, 0);
@@ -100,12 +125,12 @@ public sealed class HeavensDeluge : TideItem
 
 public sealed class FinalTideFlute : TideItem
 {
-    public override bool IsLoadingEnabled(Mod mod) => IsharmlaRewards.WeaponsEnabled;
-    protected override string IconArt => "Fin";
-    protected override float IconRotation => -.45f;
+    public override bool IsLoadingEnabled(Mod mod) => false;
+    public override string Texture => $"Terraria/Images/Item_{ItemID.MagicalHarp}";
+    protected override Texture2D IconTexture() => ModContent.Request<Texture2D>(Texture).Value;
     public override void SetDefaults()
     {
-        Weapon(135, DamageClass.Magic, 25); Item.mana = 15; Item.shootSpeed = 15; Item.UseSound = SoundID.Item26; Item.noUseGraphic = true;
+        Weapon(75, DamageClass.Magic, 32); Item.mana = 14; Item.shootSpeed = 15; Item.UseSound = SoundID.Item26;
         Item.shoot = ModContent.ProjectileType<TideBolt>();
     }
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
@@ -118,9 +143,9 @@ public sealed class FinalTideFlute : TideItem
 
 public sealed class TidebornStaff : TideItem
 {
-    public override bool IsLoadingEnabled(Mod mod) => IsharmlaRewards.WeaponsEnabled;
-    protected override string IconArt => "Human";
-    protected override Rectangle? IconCrop => new Rectangle(32, 4, 20, 48);
+    public override bool IsLoadingEnabled(Mod mod) => false;
+    public override string Texture => $"Terraria/Images/Item_{ItemID.MagicConch}";
+    protected override Texture2D IconTexture() => ModContent.Request<Texture2D>(Texture).Value;
     public override void SetStaticDefaults()
     {
         base.SetStaticDefaults(); ItemID.Sets.StaffMinionSlotsRequired[Type] = 1;
@@ -128,7 +153,7 @@ public sealed class TidebornStaff : TideItem
     }
     public override void SetDefaults()
     {
-        Weapon(105, DamageClass.Summon, 30); Item.mana = 10; Item.useStyle = ItemUseStyleID.Swing; Item.noUseGraphic = true;
+        Weapon(62, DamageClass.Summon, 30); Item.mana = 10; Item.useStyle = ItemUseStyleID.Swing;
         Item.shoot = ModContent.ProjectileType<TidebornMinion>(); Item.buffType = ModContent.BuffType<TidebornBuff>(); Item.shootSpeed = 1;
         Item.UseSound = SoundID.Item44;
     }
@@ -146,16 +171,22 @@ public sealed class TidebornStaff : TideItem
 
 public sealed class HeartOfTheTides : TideItem
 {
-    protected override string IconArt => "Body";
-    protected override Rectangle? IconCrop => new Rectangle(80, 110, 110, 110);
+    public override string Texture => $"Terraria/Images/Projectile_{ProjectileID.Bubble}";
+    protected override Texture2D IconTexture() => ModContent.Request<Texture2D>(Texture).Value;
     public override void SetDefaults()
     { Item.width = Item.height = 30; Item.accessory = true; Item.rare = ItemRarityID.Red; Item.value = Item.sellPrice(gold: 12); }
-    public override void UpdateAccessory(Player player, bool hideVisual) => player.GetModPlayer<IsharmlaPlayer>().HeartEquipped = true;
+    public override void UpdateAccessory(Player player, bool hideVisual)
+    {
+        var tide = player.GetModPlayer<IsharmlaPlayer>();
+        tide.HeartEquipped = true;
+        tide.HeartVisual |= !hideVisual;
+    }
 }
 
-public sealed class IsharmlaTreasureBag : TideItem
+public sealed class IsharmlaTreasureBag : ModItem
 {
-    protected override string IconArt => "TailBase";
+    // Borrow only the sprite. Opening this item still uses the Isharmla loot table.
+    public override string Texture => $"Terraria/Images/Item_{ItemID.KingSlimeBossBag}";
     public override void SetStaticDefaults() { Item.ResearchUnlockCount = 3; ItemID.Sets.BossBag[Type] = true; }
     public override void SetDefaults()
     {
@@ -165,9 +196,10 @@ public sealed class IsharmlaTreasureBag : TideItem
     public override bool CanRightClick() => true;
     public override void ModifyItemLoot(ItemLoot loot)
     {
-        if (IsharmlaRewards.WeaponsEnabled)
-            loot.Add(ItemDropRule.OneFromOptions(1, IsharmlaRewards.WeaponTypes));
-        loot.Add(ItemDropRule.Common(ModContent.ItemType<HeartOfTheTides>()));
+        foreach (IItemDropRule weapon in IsharmlaRewards.GuaranteedWeapons())
+            loot.Add(weapon);
+        foreach (IItemDropRule accessory in IsharmlaRewards.GuaranteedAccessories())
+            loot.Add(accessory);
         loot.Add(ItemDropRule.CoinsBasedOnNPCValue(ModContent.NPCType<Isharmla>()));
     }
 }

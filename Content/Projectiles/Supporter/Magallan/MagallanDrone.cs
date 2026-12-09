@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using ArknightsMod.Content.Buffs.Supporter.Magallan;
 using ArknightsMod.Content.Items.Weapons.Supporter.Magallan;
+using ArknightsMod.Content.OperatorSupport;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -112,6 +113,7 @@ public sealed class MagallanDrone : ModProjectile
         if (Projectile.owner != Main.myPlayer) return;
         if (cooldown > 0 && --cooldown > 0) return;
         float range = Module switch { 0 => Boosted ? 280f : 230f, 1 => MagallanLaser.MaxLength, _ => 120f * 16f };
+        if (!OperatorWeaponRuntime.AllowsAutonomousAttack(Projectile.owner)) return;
         NPC target = FindTarget(range);
         if (target == null) return;
         Projectile.spriteDirection = target.Center.X >= Projectile.Center.X ? 1 : -1;

@@ -15,7 +15,7 @@ public sealed partial class IsharmlaVisuals : ModSystem
     public static readonly Color Cyan = new(0, 158, 255), Gold = new(255, 176, 46);
     public static readonly Color Abyss = new(3, 17, 72), Azure = new(0, 72, 230), Crest = new(35, 240, 255);
     private static Effect material;
-    private static Texture2D glow, ring;
+    private static Texture2D glow, ring, chargeStrip;
     private static Texture2D shaderSurface;
     internal static Texture2D ShaderSurface => shaderSurface ??= ModContent.Request<Texture2D>(
         "ArknightsMod/Assets/null", AssetRequestMode.ImmediateLoad).Value;
@@ -59,11 +59,40 @@ public sealed partial class IsharmlaVisuals : ModSystem
             ring.SetData(pixels); return ring;
         }
     }
+    internal static Texture2D ChargeStrip
+    {
+        get
+        {
+            if (chargeStrip != null) return chargeStrip;
+            const int width = 192, height = 96;
+            Color[] pixels = new Color[width * height];
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    float u = x / (width - 1f), v = Math.Abs(y * 2f / (height - 1f) - 1f);
+                    float end = IsharmlaRules.Smooth(u * 14) * IsharmlaRules.Smooth((1 - u) * 11);
+                    float rim = MathF.Exp(-MathF.Pow((v - .87f) / .025f, 2));
+                    float casing = MathF.Exp(-MathF.Pow((v - .87f) / .075f, 2));
+                    float inner = MathF.Exp(-MathF.Pow((v - .71f) / .22f, 2));
+                    float currents = .76f + .24f * MathF.Sin(u * 22 - v * 7);
+                    float wash = (.078f + .30f * inner * currents) * (1 - IsharmlaRules.Smooth((v - .89f) / .11f));
+                    float lit = Math.Min(1, wash + .94f * rim);
+                    float dark = casing * .96f * (1 - lit);
+                    Vector3 rgb = Color.Lerp(new Color(83, 151, 235), Color.White,
+                        MathHelper.Clamp(.35f * inner + rim, 0, 1)).ToVector3() * lit + ShotInk.ToVector3() * dark;
+                    pixels[y * width + x] = new Color(new Vector4(rgb, lit + dark) * end);
+                }
+            chargeStrip = new Texture2D(Main.instance.GraphicsDevice, width, height);
+            chargeStrip.SetData(pixels);
+            return chargeStrip;
+        }
+    }
     public override void Unload()
     {
-        var fx = material; var g = glow; var r = ring; material = null; glow = ring = shaderSurface = null; failed = false; artCache.Clear(); ClockOverride = null;
+        var fx = material; var g = glow; var r = ring; var strip = chargeStrip; material = null; glow = ring = chargeStrip = shaderSurface = null; failed = false; artCache.Clear(); ClockOverride = null;
+        var beam = beamAdditive; beamAdditive = null;
         TidalParticles.Clear();
-        if (!Main.dedServ) Main.QueueMainThreadAction(() => { fx?.Dispose(); g?.Dispose(); r?.Dispose(); TidalParticles.DisposeTextures(); });
+        if (!Main.dedServ) Main.QueueMainThreadAction(() => { beam?.Dispose(); fx?.Dispose(); g?.Dispose(); r?.Dispose(); strip?.Dispose(); IsharmlaDragonRim.Unload(); ReleaseShotRims(); ReleaseVoiceMaterials(); TidalParticles.DisposeTextures(); });
     }
     public override void OnWorldUnload() => TidalParticles.Clear();
     private static void EnsureEffect()
@@ -92,13 +121,13 @@ public sealed partial class IsharmlaVisuals : ModSystem
     public static void DrawHuman(SpriteBatch batch, Isharmla boss, Vector2 screen)
         => IsharmlaPresentation.DrawHuman(batch, boss, screen);
     public static void DrawDragonPart(SpriteBatch batch, string art, Vector2 center, Vector2 origin, float rotation,
-        float scale, TideStage stage, float opacity, Vector2 screen)
+        float scale, TideStage stage, float opacity, Vector2 screen, bool mirrored = false)
     {
         Texture2D texture = Art(art);
-        DrawSpriteRim(texture, center - screen, origin, rotation, scale,
-            (stage == TideStage.LastSong ? Gold : Cyan) * (opacity * (stage >= TideStage.Covenant ? .65f : .36f)));
         Color tint = stage >= TideStage.Covenant ? Color.Lerp(Color.White, new Color(145, 238, 255), .25f) : Color.White;
-        batch.Draw(texture, center - screen, null, tint * opacity, rotation, origin, scale, SpriteEffects.None, 0);
+        var effects = mirrored ? SpriteEffects.FlipVertically : SpriteEffects.None;
+        origin = IsharmlaRules.SpriteOrigin(origin, texture.Height, mirrored);
+        batch.Draw(texture, center - screen, null, tint * opacity, rotation, origin, scale, effects, 0);
         if (stage >= TideStage.Covenant)
         {
             EnsureEffect(); if (material == null) return;
@@ -109,7 +138,7 @@ public sealed partial class IsharmlaVisuals : ModSystem
             batch.End();
             batch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None,
                 RasterizerState.CullNone, material, Main.GameViewMatrix.TransformationMatrix);
-            batch.Draw(texture, center - screen, null, (stage == TideStage.LastSong ? Gold : Cyan) * opacity, rotation, origin, scale, SpriteEffects.None, 0);
+            batch.Draw(texture, center - screen, null, (stage == TideStage.LastSong ? Gold : Cyan) * opacity, rotation, origin, scale, effects, 0);
             Restore(batch);
         }
     }
@@ -159,7 +188,7 @@ public sealed partial class IsharmlaVisuals : ModSystem
             TidalParticles.Emit(TideParticle.Prism, center + edge, -edge * .025f + edge.RotatedBy(MathHelper.PiOver2) * .014f,
                 new Vector2(7), timer % 2 == 0 ? Gold : Cyan, 38);
         }
-        if (timer % 22 == 0) TidalParticles.Emit(TideParticle.Ripple, center, Vector2.Zero, new Vector2(40, 18), Gold, 60);
+        if (timer % 22 == 0) IsharmlaWaterDebris.Burst(center, 5);
     }
     public static void Shake(float amount)
     {
@@ -170,5 +199,5 @@ public sealed partial class IsharmlaVisuals : ModSystem
         }
     }
     public override void PostUpdateEverything() { if (!Main.dedServ) TidalParticles.Update(); }
-    public override void PostDrawTiles() { if (!Main.dedServ) TidalParticles.Draw(); }
+    public override void PostDrawTiles() { if (!Main.dedServ) { TidalParticles.Draw(); IsharmlaWaterDebris.Draw(); } }
 }

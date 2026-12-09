@@ -4,6 +4,7 @@ using ArknightsMod.Content;
 using ArknightsMod.Content.Projectiles.Guard.Specter;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
+using ArknightsMod.Content.OperatorSupport;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
@@ -165,7 +166,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Specter
 		}
 
 		private void UpdatePassiveRegeneration() {
-			if (Player.whoAmI != Main.myPlayer || Player.statLife <= 0 || Player.statLife >= Player.statLifeMax2) {
+			Player patient = OperatorMedicalSupport.SelfRecipient(Player);
+			if (Player.whoAmI != Main.myPlayer || patient.statLife <= 0 || patient.statLife >= patient.statLifeMax2) {
 				passiveRegenTimer = 0;
 				return;
 			}
@@ -173,8 +175,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Specter
 			if (++passiveRegenTimer < 60)
 				return;
 			passiveRegenTimer = 0;
-			int heal = Math.Max(1, (int)MathF.Ceiling(Player.statLifeMax2 * 0.02f));
-			Player.Heal(Math.Min(heal, Player.statLifeMax2 - Player.statLife));
+			int heal = Math.Max(1, (int)MathF.Ceiling(patient.statLifeMax2 * 0.02f));
+			Player.Heal(Math.Min(heal, patient.statLifeMax2 - patient.statLife));
 		}
 
 		private void ResetState() {

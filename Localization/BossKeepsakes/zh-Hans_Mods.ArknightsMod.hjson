@@ -1,0 +1,65 @@
+Items: {
+	FrostCaress: {
+		DisplayName: 霜华轻抚
+		Tooltip:
+			'''
+			免疫冰冻减速、霜冻与强效霜冻
+			你的攻击使敌人受到 2.5 秒强效霜冻
+			'''
+	}
+
+	CrystalTear: {
+		DisplayName: 结晶之泪
+		Tooltip: 最大魔力 +40，魔力消耗降低 12%
+	}
+
+	GlacialEmbrace: {
+		DisplayName: 冰川之拥
+		Tooltip:
+			'''
+			防御力 +9
+			每 9 秒抵挡下一次所受伤害的 14%
+			'''
+	}
+
+	WinterScarKiss: {
+		DisplayName: 冬痕痛吻
+		Tooltip:
+			'''
+			暴击率 +7 个百分点
+			暴击命中敌人时回复 3 点生命，每 1.5 秒最多一次
+			'''
+	}
+
+	AirRaidIndicator: {
+		DisplayName: 空袭指示器
+		Tooltip:
+			'''
+			命中标记一名敌人 4 秒；你对标记敌人的后续伤害提高 14%
+			标记冷却 6 秒
+			'''
+	}
+
+	EvilMachineCore: {
+		DisplayName: 邪魔机械核心
+		Tooltip:
+			'''
+			每 15 秒进入一次循环；前 5 秒所有玩家伤害乘以 1.75，随后冷却 10 秒
+			卸下或重新装备不会重置周期；头顶进度条显示剩余强化或冷却进度
+			'''
+	}
+
+	AdvancedMilitaryRadio: {
+		DisplayName: 高级军用电台
+		Tooltip: 最大召唤栏位 +1，召唤伤害 +8%
+	}
+
+	SmokebaitMine: {
+		DisplayName: 烟雾诡雷
+		Tooltip:
+			'''
+			受伤后释放烟幕，3 秒内移动速度 +24%，并降低被敌人锁定的优先级
+			冷却 12 秒
+			'''
+	}
+}

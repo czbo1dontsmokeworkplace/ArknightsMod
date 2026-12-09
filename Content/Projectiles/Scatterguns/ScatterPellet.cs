@@ -99,24 +99,19 @@ public sealed class ChalterWaterField : ModProjectile
     public override void AI()
     {
         Projectile.ai[0]++;
-        if (!Main.dedServ && Main.rand.NextBool(3))
-            ScatterVisuals.Spray(Projectile.Center + Main.rand.NextVector2Circular(65, 28), -Vector2.UnitY, 2, 2, 3);
+        if (Main.dedServ) return;
+        // Holiday Storm slime: blue-violet sheet on the ground with rising bubbles and the odd splash.
+        if (Main.rand.NextBool(4)) ChalterVfx.PoolBubble(Projectile, new Color(150, 140, 255));
+        if (Main.rand.NextBool(9))
+            ScatterVisuals.Spray(new Vector2(Projectile.Center.X + Main.rand.NextFloat(-70, 70), Projectile.Bottom.Y - 6),
+                -Vector2.UnitY, 2, 2, 3);
     }
     public override bool? CanHitNPC(NPC target) => Collision.CanHitLine(Projectile.Center, 1, 1, target.Center, 1, 1) ? null : false;
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     { target.AddBuff(ModContent.BuffType<HighPressureSoak>(), 90); target.AddBuff(BuffID.Wet, 180); }
     public override bool PreDraw(ref Color lightColor)
     {
-        float fade = MathHelper.Clamp(Math.Min(Projectile.ai[0], Projectile.timeLeft) / 20f, 0, 1);
-        Color color = ScatterVisuals.ColorFor(2); color.A = 0;
-        Vector2 center = Projectile.Center - Main.screenPosition;
-        PhalanxVisuals.Glow(center, new Vector2(160, 72), color * fade * .22f);
-        for (int j = 0; j < 2; j++)
-        {
-            float phase = (Projectile.ai[0] / 60f + j * .5f) % 1f;
-            PhalanxVisuals.Shockwave(center, new Vector2(160, 72) * (.5f + phase * .5f),
-                color * fade * (1 - phase) * .28f);
-        }
+        ChalterVfx.DrawPool(Projectile, new Color(92, 70, 220), new Color(110, 200, 255), .62f, 180);
         return false;
     }
 }

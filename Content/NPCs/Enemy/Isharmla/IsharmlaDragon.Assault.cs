@@ -13,46 +13,10 @@ public sealed partial class IsharmlaDragon
         Vector2 prediction = player.velocity * lead;
         if (prediction.LengthSquared() > 420 * 420) prediction = prediction.SafeNormalize(Vector2.Zero) * 420;
         Aim = IsharmlaRules.BoundedAim(player.Center + prediction);
-        SweepDirection = (Aim - NPC.Center).SafeNormalize(Direction);
+        Start = NPC.Center;
+        SweepDirection = OceanHeading((Aim - Start).SafeNormalize(Direction));
+        LockChargeLane(38, 1.48f);
         NPC.netUpdate = true;
-    }
-    private void HuntAssault(Isharmla boss, Player p, bool final)
-    {
-        int beat = LocalTimer % 110;
-        if (beat == 1) Lock(p);
-        if (beat < 36)
-        {
-            Navigate(Aim + new Vector2(AttackSide * (LocalTimer / 110 % 2 == 0 ? 850 : -850), 360), 30, .065f);
-            Charge = IsharmlaRules.Smooth(beat / 36f);
-        }
-        if (beat == 12) Commit(p, final ? 22 : 15);
-        if (beat == 36) { SweepDirection = (Aim - NPC.Center).SafeNormalize(Direction); IsharmlaPresentation.Cue(4, Muzzle); }
-        if (beat is >= 36 and < 88)
-        {
-            Rush(SweepDirection, final ? 48 : 41, beat - 36, 52); ContactActive = true;
-            if (beat == 42) IsharmlaPresentation.Impact(Muzzle, 2.3f);
-        }
-        if (beat >= 88) Navigate(Aim + new Vector2(-AttackSide * 1050, -520), 29, .045f);
-        Jaw = MathHelper.Lerp(Jaw, ContactActive ? .3f : 0, .12f);
-    }
-    private void BroadsideAssault(Isharmla boss, Player p, bool final)
-    {
-        int beat = LocalTimer % 160;
-        int side = LocalTimer < 160 ? AttackSide : -AttackSide;
-        if (beat == 1) Lock(p);
-        if (beat < 55)
-        {
-            Navigate(Aim + new Vector2(side * 1000, -230), 31, .065f);
-            Charge = IsharmlaRules.Smooth((beat - 15) / 40f);
-        }
-        if (beat == 23) Commit(p, 12);
-        if (beat == 55) { SweepDirection = (Aim - NPC.Center).SafeNormalize(Direction); IsharmlaPresentation.Cue(4, Muzzle); }
-        if (beat is >= 55 and < 125)
-        {
-            Rush(SweepDirection, final ? 43 : 36, beat - 55, 70); ContactActive = true;
-            if (beat is 65 or 95) boss.Score(Muzzle, SweepDirection, 5, .65f, 13, 0, 24);
-        }
-        if (beat >= 125) Navigate(Aim + new Vector2(-side * 1000, -400), 31, .05f);
     }
     private void CoilAssault(Isharmla boss, Player p, bool final)
     {
@@ -63,16 +27,54 @@ public sealed partial class IsharmlaDragon
             float a = (t - 70) * .018f * AttackSide;
             float lead = a + .42f * AttackSide;
             Navigate(Aim + new Vector2(MathF.Cos(lead) * AttackSide * 850, MathF.Sin(lead) * 650), 34, .065f);
-            ContactActive = true;
-            if (t % 32 == 0) boss.Score(Muzzle, (Aim - Muzzle).SafeNormalize(Direction), 5, .6f, 12, 1, 32);
+            if (t == 96)
+            {
+                Vector2 axis = (Aim - Muzzle).SafeNormalize(Direction);
+                // Early in the coil, these tangible pearls settle and kick off along
+                // their announced spokes. They expire before the body pass can arm.
+                for (int i = -2; i <= 2; i++)
+                    boss.SpawnShot(TideShot.TideSeed, Muzzle, axis.RotatedBy(i * .27f) * 5f,
+                        final ? 122 : 103, 26, duration: 146);
+            }
+            else if (t % 32 == 0)
+                boss.Score(Muzzle, (Aim - Muzzle).SafeNormalize(Direction), 5, .6f, 12, 1, 32);
             if (t is 108 or 156) boss.SpawnDrifter(Muzzle, Aim, AttackSide);
+            if (t == 150) boss.SendHomingRay(Muzzle, p, final);
         }
         else if (t < 280)
-        { Navigate(Aim + new Vector2(-AttackSide * 900, -380), 29, .055f); Charge = (t - 242) / 38f; }
-        if (t == 242) Commit(p, 24);
-        if (t == 280) { SweepDirection = (Aim - NPC.Center).SafeNormalize(Direction); IsharmlaPresentation.Cue(4, Muzzle); }
-        if (t >= 280) { Rush(SweepDirection, final ? 50 : 43, t - 280, 70); ContactActive = true; }
+        {
+            if (t == 242) Commit(p, 24);
+            if (SweepDirection.LengthSquared() < .5f) return;
+            Charge = IsharmlaRules.Smooth((t - 242) / 38f);
+            NPC.velocity = IsharmlaMotion.WindUp(NPC.velocity, Direction, PassDirection);
+        }
+        else if (SweepDirection.LengthSquared() > .5f)
+        {
+            if (t == 280) IsharmlaPresentation.Cue(4, Muzzle);
+            NPC.velocity = IsharmlaMotion.PowerPass(NPC.velocity, PassDirection, t - 280, final ? 50 : 43);
+            ContactActive = t >= 286 && NPC.velocity.LengthSquared() > 22 * 22;
+        }
     }
+
+    private void DrawSpecialChargeGuide()
+    {
+        if (Boss is not { Transition: 0 } || Dying > 0) return;
+        if (Pattern == 5) { DrawFinalBreathCharge(); return; }
+        if (FanPattern) { DrawEarlyFanGuide(); return; }
+        if (Pattern == 8) { DrawCloakPassGuide(); return; }
+        if (Pattern == 2 && LocalTimer is >= 242 and < 280 && SweepDirection.LengthSquared() > .5f)
+            DrawDashGuide(Start, PassDirection, 2550, 55, LocalTimer - 242, 38);
+        else if (Pattern == 3)
+        {
+            if (PortalOpen && !PortalCrossed && PortalExitTimer > 0)
+                DrawDashGuide(PortalExit, PortalOutgoing, 2350, 55, LocalTimer - PortalExitTimer, PortalDashWindup);
+        }
+        else
+            IsharmlaPresentation.DrawDragonTell(this);
+    }
+
+    internal const int PortalDashWindup = 38;
+
     private void GateAssault(Isharmla boss, Player p, bool final)
     {
         int t = LocalTimer;
@@ -86,58 +88,43 @@ public sealed partial class IsharmlaDragon
             PortalIncoming = (PortalEntrance - NPC.Center).SafeNormalize(Direction);
             PortalExit = IsharmlaRules.BoundedAim(Aim + new Vector2(-AttackSide * 1100, -320));
             PortalOutgoing = (Aim - PortalExit).SafeNormalize(Vector2.UnitX);
-            PortalOpen = true; PortalCrossed = false; NPC.netUpdate = true;
+            PortalOpen = true; PortalCrossed = false; PortalExitTimer = 0; NPC.netUpdate = true;
         }
         if (!PortalOpen) { Navigate(p.Center + new Vector2(AttackSide * 1100, -400), 32, .06f); return; }
         if (!PortalCrossed)
         {
             Charge = IsharmlaRules.Smooth(t / 70f);
-            Navigate(PortalEntrance, t < 75 ? 20 : 32, .085f);
-            float remaining = Vector2.Distance(NPC.Center, PortalEntrance);
-            if (t >= 75 && remaining < Math.Max(85, NPC.velocity.Length() * 2))
+            Vector2 toEntrance = PortalEntrance - NPC.Center;
+            if (PortalExitTimer == 0 && t >= 55 && toEntrance.LengthSquared() < 165f * 165f && Authority)
             {
-                Spine.CrossPortal(NeckAt(PortalEntrance, Direction), NeckAt(PortalExit, PortalOutgoing), Direction, PortalOutgoing);
-                NPC.Center = PortalExit; Direction = PortalOutgoing; NPC.velocity = Direction * 24;
-                PortalCrossed = true; PortalExitTimer = t; PortalCrossTravel = Spine.Travel; NPC.netUpdate = Authority;
-                IsharmlaPresentation.Impact(PortalExit, 2.6f);
+                PortalExitTimer = t; // In approach this stores warning start; after crossing, exit time.
+                NPC.netUpdate = true;
+            }
+            if (PortalExitTimer == 0) Navigate(PortalEntrance, t < 75 ? 20 : 32, .085f);
+            else
+            {
+                NPC.velocity = IsharmlaMotion.Hover(NPC.velocity, toEntrance, .07f, 18f);
+                if (t >= PortalExitTimer + PortalDashWindup)
+                {
+                    Spine.CrossPortal(NPC.Center, PortalExit, NPC.velocity.SafeNormalize(Direction), PortalOutgoing);
+                    NPC.Center = PortalExit; Direction = PortalOutgoing; NPC.velocity = Direction * 24;
+                    PortalCrossed = true; PortalExitTimer = t; PortalCrossTravel = Spine.Travel; NPC.netUpdate = Authority;
+                    IsharmlaPresentation.Impact(PortalExit, 2.6f);
+                }
             }
         }
+
         else if (t < PortalExitTimer + 88)
-        { Rush(PortalOutgoing, final ? 49 : 42, t - PortalExitTimer, 88); ContactActive = t >= PortalExitTimer + 12; }
-        else Navigate(p.Center + new Vector2(AttackSide * 1100, -550), 32, .05f);
-        if (PortalCrossed && t == PortalExitTimer + 34)
-            boss.Score(PortalExit, PortalOutgoing, 9, 1.2f, 13, 1, 30);
-    }
-    private void DiveAssault(Isharmla boss, Player p, bool final)
-    {
-        int beat = LocalTimer % 160;
-        if (beat == 1) Lock(p);
-        if (beat < 55)
-        { Navigate(Aim + new Vector2(AttackSide * 750, -750), 34, .065f); Charge = IsharmlaRules.Smooth(beat / 55f); }
-        if (beat == 23) Commit(p, 20);
-        if (beat == 55) { SweepDirection = (Aim - NPC.Center).SafeNormalize(Direction); IsharmlaPresentation.Cue(4, Muzzle); }
-        if (beat is >= 55 and < 115)
         {
-            Rush(SweepDirection, final ? 47 : 40, beat - 55, 60); ContactActive = true;
-            if (beat % 18 == 0) boss.SpawnShot(TideShot.WakeMark, NPC.Center - Direction * 180, Direction, 110, 60, duration: 55);
+            int age = t - PortalExitTimer;
+            NPC.velocity = age < 58
+                ? IsharmlaMotion.PowerPass(NPC.velocity, PortalOutgoing, age, final ? 49 : 42)
+                : IsharmlaMotion.Brake(NPC.velocity, .06f, 1.7f);
+            ContactActive = age is >= 12 and < 58 && NPC.velocity.LengthSquared() > 22 * 22;
         }
-        if (beat >= 115) Navigate(Aim + new Vector2(-AttackSide * 1100, -500), 34, .05f);
-        if (beat == 120) { AttackSide *= -1; if (Authority) NPC.netUpdate = true; }
-    }
-    private void BreathAssault(Isharmla boss, Player p)
-    {
-        int t = LocalTimer;
-        // A moving firing platform: strafe across the side of the arena, never park for the beam.
-        Vector2 destination = Aim + new Vector2(AttackSide * 1000, -520 + MathF.Sin(t * .012f) * 650);
-        Navigate(destination, t < 70 ? 30 : 19, .038f);
-        if (t is >= 60 and <= 306)
-            Direction = FacingAngle.AngleTowards((p.Center - Muzzle).ToRotation(), t < 156 ? .018f : .005f).ToRotationVector2();
-        Charge = IsharmlaRules.Envelope(t, 55, 306, 55);
-        Jaw = MathHelper.Lerp(Jaw, Charge * .35f, .08f);
-        if (t == 84)
-        { boss.SpawnShot(TideShot.Breath, Muzzle, Direction, 160, 72, 2600, 70, 150); IsharmlaPresentation.Cue(5, Muzzle); }
-        if (t == 156) IsharmlaPresentation.Impact(Muzzle, 2.6f);
-        if (t > 306) { Navigate(p.Center + new Vector2(-AttackSide * 1200, -500), 35, .05f); ContactActive = true; }
+        else Navigate(p.Center + new Vector2(AttackSide * 1100, -550), 32, .05f);
+        if (PortalCrossed && !boss.Mounted && t == PortalExitTimer + 34)
+            boss.Score(PortalExit, PortalOutgoing, 9, 1.2f, 13, 1, 30);
     }
     private void PassPressure(Player player)
     {

@@ -7,6 +7,8 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
+using ArknightsMod.Content.OperatorSupport;
+
 namespace ArknightsMod.Content.Items.Weapons.Guard.Hellagur
 {
 	/// <summary>
@@ -149,18 +151,25 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Hellagur
 		}
 
 		internal int HealFromMotherBlade(ref int healedThisSwing) {
-			if (Player.dead || Player.statLife <= 0 || Player.statLife >= Player.statLifeMax2)
+			bool follower = OperatorWeaponRuntime.TryGetOwner(Player.whoAmI, out Player owner);
+			Player recipient = follower ? owner : Player;
+			if (recipient.dead || recipient.statLife <= 0 || recipient.statLife >= recipient.statLifeMax2)
 				return 0;
 
-			int healPerHit = Math.Max(2, (int)Math.Ceiling(Player.statLifeMax2 * 0.017f));
-			int healCap = Math.Max(6, (int)Math.Ceiling(Player.statLifeMax2 * 0.051f));
+			int healPerHit = Math.Max(2, (int)Math.Ceiling(recipient.statLifeMax2 * 0.017f));
+			int healCap = Math.Max(6, (int)Math.Ceiling(recipient.statLifeMax2 * 0.051f));
+			if (follower) {
+				healPerHit /= 2;
+				healCap /= 2;
+			}
 			int remainingBudget = Math.Max(0, healCap - healedThisSwing);
-			int actualHeal = Math.Min(Math.Min(healPerHit, remainingBudget), Player.statLifeMax2 - Player.statLife);
+			int actualHeal = Math.Min(Math.Min(healPerHit, remainingBudget), recipient.statLifeMax2 - recipient.statLife);
 			if (actualHeal <= 0)
 				return 0;
 
+			if (follower) actualHeal = OperatorMedicalSupport.HealVampiricOwner(recipient, actualHeal);
+			else recipient.Heal(actualHeal);
 			healedThisSwing += actualHeal;
-			Player.Heal(actualHeal);
 			return actualHeal;
 		}
 
@@ -208,7 +217,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Hellagur
 		}
 
 		private void UpdateOutOfCombatRecovery() {
-			if (Player.statLife >= Player.statLifeMax2) {
+			Player patient = OperatorMedicalSupport.SelfRecipient(Player);
+			if (patient.statLife >= patient.statLifeMax2) {
 				regenTick = 0;
 				return;
 			}
@@ -216,8 +226,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Hellagur
 			if (++regenTick < 60)
 				return;
 			regenTick = 0;
-			int heal = Math.Max(1, (int)Math.Ceiling(Player.statLifeMax2 * 0.015f));
-			Player.Heal(Math.Min(heal, Player.statLifeMax2 - Player.statLife));
+			int heal = Math.Max(1, (int)Math.Ceiling(patient.statLifeMax2 * 0.015f));
+			Player.Heal(Math.Min(heal, patient.statLifeMax2 - patient.statLife));
 		}
 
 		private void DrawLowHealthFeedback() {

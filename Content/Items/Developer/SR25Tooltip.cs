@@ -4,6 +4,8 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ModLoader;
+using Terraria.ModLoader.Default;
+using Terraria.UI;
 using Terraria.UI.Chat;
 
 namespace ArknightsMod.Content.Items.Developer;
@@ -39,5 +41,45 @@ internal static class SR25Tooltip
                 line.Rotation, line.Origin, line.BaseScale);
             x += advance;
         }
+    }
+}
+
+// The game builds tooltips from a clone. Record the real hovered slot on that clone
+// so an equipped rifle never changes the tooltip of a second rifle in the backpack.
+internal sealed class SR25TooltipSlotSystem : ModSystem
+{
+    public override void Load()
+    {
+        if (!Main.dedServ) On_ItemSlot.MouseHover_ItemArray_int_int += MarkTooltipSlot;
+    }
+
+    public override void Unload()
+    {
+        if (!Main.dedServ) On_ItemSlot.MouseHover_ItemArray_int_int -= MarkTooltipSlot;
+    }
+
+    private static void MarkTooltipSlot(On_ItemSlot.orig_MouseHover_ItemArray_int_int orig, Item[] inventory,
+        int context, int slot)
+    {
+        Item previousHover = Main.HoverItem;
+        orig(inventory, context, slot);
+        if (ReferenceEquals(previousHover, Main.HoverItem) || Main.HoverItem?.ModItem is not SR25 tooltip) return;
+        tooltip.ShowEquippedTooltip = !Main.gameMenu
+            && context is ItemSlot.Context.EquipAccessory or ItemSlot.Context.ModdedAccessorySlot
+            && IsFunctionalSlot(Main.LocalPlayer, inventory, slot);
+    }
+
+    private static bool IsFunctionalSlot(Player player, Item[] inventory, int slot)
+    {
+        if (ReferenceEquals(inventory, player.armor))
+            return slot is >= 3 and <= 9 && player.IsItemSlotUnlockedAndUsable(slot);
+
+        if (!ReferenceEquals(ModAccessorySlot.Player, player)
+            || slot < 0 || slot >= player.GetModPlayer<ModAccessorySlotPlayer>().SlotCount)
+            return false;
+
+        var loader = LoaderManager.Get<AccessorySlotLoader>();
+        return ReferenceEquals(inventory[slot], loader.Get(slot, player).FunctionalItem)
+            && loader.ModdedIsSpecificItemSlotUnlockedAndUsable(slot, player, vanity: false);
     }
 }

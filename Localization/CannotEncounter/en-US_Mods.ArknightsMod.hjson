@@ -16,6 +16,11 @@ Buffs: {
 
 	FrostNovaWhiteout: {
 	}
+
+	BagpipeOperatorRideBuff: {
+		DisplayName: Bagpipe Operator Ride Buff
+		Description: Mods.ArknightsMod.Buffs.BagpipeOperatorRideBuff.Description
+	}
 }
 
 NPCs: {

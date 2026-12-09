@@ -61,12 +61,18 @@ public sealed class FaustPlayerBolt : ModProjectile
         }
         Projectile.rotation = Projectile.velocity.ToRotation();
     }
+    private readonly Vector2[] artHistory = new Vector2[8];
+    private int historySize;
     public override bool PreDraw(ref Color lightColor)
     {
-        Color color = Projectile.ai[0] == 1 ? new Color(205, 127, 255) : new Color(164, 213, 194);
-        Vector2 p = Projectile.Center - Main.screenPosition;
-        DuoVisuals.Line(Main.spriteBatch, p - Projectile.velocity * 2.5f, p, color * .3f, 5);
-        DuoVisuals.Line(Main.spriteBatch, p - Projectile.velocity * 1.5f, p, color, 2);
+        Color color = Projectile.ai[0] == 1 ? Color.MediumPurple : new Color(220, 181, 152);
+        DuoVisuals.Drift(Main.spriteBatch, Projectile, color, false, artHistory, historySize);
+        if (historySize == 0 || Vector2.DistanceSquared(artHistory[0], Projectile.Center) > 16)
+        {
+            historySize = Math.Min(artHistory.Length, historySize + 1);
+            for (int i = historySize - 1; i > 0; i--) artHistory[i] = artHistory[i - 1];
+            artHistory[0] = Projectile.Center;
+        }
         return false;
     }
     public override void OnKill(int timeLeft) => DuoVisuals.Puff(Projectile.Center, Projectile.ai[0] == 1 ? Color.MediumPurple : Color.LightGray, 4);
@@ -120,13 +126,14 @@ public sealed class MephistoHealingDust : ModProjectile
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        float opacity = Math.Min(1, Projectile.timeLeft / 25f);
         Vector2 p = Projectile.Center - Main.screenPosition;
-        float radius = Projectile.width * .44f;
-        // Soft overlapping vanilla dust sprites are emitted above; these broken rings mark the AoE.
-        for (int i = 0; i < 3; i++)
-            DuoVisuals.Ring(Main.spriteBatch, p + (Projectile.rotation + i * 2.09f).ToRotationVector2() * radius * .15f,
-                radius * (.7f + .1f * i), new Color(210, 216, 205) * (.12f * opacity), 24);
+        float radius = Projectile.width * .5f;
+        float opacity = MathHelper.Clamp(Projectile.timeLeft / 18f, 0, 1) * .56f;
+        for (int i = 0; i < 6; i++)
+        {
+            Vector2 delta = (Projectile.rotation + i * 1.0472f).ToRotationVector2() * radius * .53f;
+            DuoVisuals.GlowAt(Main.spriteBatch, p + delta, new Color(195, 208, 173), opacity, radius * .88f);
+        }
         return false;
     }
 }
