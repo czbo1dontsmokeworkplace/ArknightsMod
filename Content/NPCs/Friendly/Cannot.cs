@@ -90,6 +90,9 @@ namespace ArknightsMod.Content.NPCs.Friendly
 		public static CannotShop Shop;
 
 		public const string ShopName = "Shop";
+        private const int PageSize = 39; // leave the last slot free for selling
+        private int nextShopPage, shopPage;
+        private static int PageCount => Math.Max(1, (NPCShopSystem.CannotShopItems.Count + PageSize - 1) / PageSize);
 
 		// ── 需要同步给客户端的状态（见 SendExtraAI）──
 		public CannotPhase Phase;
@@ -141,7 +144,8 @@ namespace ArknightsMod.Content.NPCs.Friendly
 			NPCID.Sets.AttackType[Type] = NPCID.Sets.ExtraFramesCount[NPCID.OldMan];
 			NPCID.Sets.AttackTime[Type] = NPCID.Sets.ExtraFramesCount[NPCID.OldMan];
 			NPCID.Sets.AttackAverageChance[Type] = NPCID.Sets.ExtraFramesCount[NPCID.OldMan];
-			NPCID.Sets.HatOffsetY[Type] = NPCID.Sets.ExtraFramesCount[NPCID.OldMan];
+			// The helmet starts on pixel row 6, six pixels higher than the Old Man in the same 56px frame.
+			NPCID.Sets.HatOffsetY[Type] = NPCID.Sets.HatOffsetY[NPCID.OldMan] - 6;
 			NPCID.Sets.NoTownNPCHappiness[Type] = true;
 		}
 
@@ -223,6 +227,7 @@ namespace ArknightsMod.Content.NPCs.Friendly
 			}
 
 			button = this.GetLocalizedValue("Buttons.Shop");
+            if (PageCount > 1) button += $" ({nextShopPage % PageCount + 1}/{PageCount})";
 			button2 = this.GetLocalizedValue("Buttons.Touch");
 		}
 
@@ -235,7 +240,9 @@ namespace ArknightsMod.Content.NPCs.Friendly
 				// 商店按钮；如果此时它是绿色的「听坎诺特的」，先把触碰进度清零，再照常开店。
 				if (ultimatum)
 					SendAction(CannotAction.ChooseListen);
-				shop = ShopName;
+				shopPage = nextShopPage % PageCount;
+                nextShopPage = (shopPage + 1) % PageCount;
+                shop = ShopName;
 				return;
 			}
 
@@ -707,11 +714,10 @@ namespace ArknightsMod.Content.NPCs.Friendly
 		public override void ModifyActiveShop(string shopName, Item[] items) {
 			NPCShopSystem.TryUpdateCannotShop(Mod);
 			Array.Fill(items, null);
-			// 直接克隆完整的 Item 对象,保留 shopSpecialCurrency 等所有属性
-			Item[] shopItems = [.. NPCShopSystem.CannotShopItems.Select(i => i.Clone())];
-			for (int i = 0; i < items.Length && i < shopItems.Length; i++) {
-				items[i] = shopItems[i]?.Clone();
-			}
+            int start = (shopPage % PageCount) * PageSize;
+            var stock = NPCShopSystem.CannotShopItems;
+            for (int i = 0; i < PageSize && i < items.Length - 1 && start + i < stock.Count; i++)
+                items[i] = stock[start + i].Clone();
 		}
 
 		public override void TownNPCAttackStrength(ref int damage, ref float knockback) {

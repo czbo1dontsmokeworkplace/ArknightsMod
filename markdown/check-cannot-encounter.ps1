@@ -36,14 +36,14 @@ int Pick(int tier, HashSet<int> used, int previous) {
 }
 var ledger = new CannotStockLedger();
 Check(!ledger.Unlocked, "A fresh world must not unlock Cannot");
-ledger.RecordVictory("Eye", 1, Pick);
+ledger.RecordVictory("Eye", 0, Pick);
 Check(ledger.Slots.Count == 2 && ledger.Slots.All(s => s.Tier == 1), "First boss must grant exactly two price-2 slots");
 int[] old = ledger.Slots.Select(s => s.ItemType).ToArray();
-ledger.RecordVictory("Eye", 5, Pick);
+ledger.RecordVictory("Eye", 0, Pick);
 Check(ledger.Slots.Count == 2, "Repeating first boss must never add slots");
 Check(ledger.Slots.All(s => s.Tier == 1), "Endgame rematch must retain first boss prices");
 Check(ledger.Slots.Select(s => s.ItemType).Zip(old).All(p => p.First != p.Second), "Both baseline slots must reroll");
-ledger.RecordVictory("Evil", 1, Pick);
+ledger.RecordVictory("Evil", 2, Pick);
 Check(ledger.Slots.Count == 3 && ledger.Slots.Last().Tier == 2, "Next early boss must grant one price-4 slot");
 ledger.RecordVictory("Skeletron", 3, Pick);
 ledger.RecordVictory("Plantera", 4, Pick);
@@ -52,13 +52,13 @@ Check(ledger.Slots.Count == 6 && ledger.HighestTier == 5, "Milestone bosses must
 Check(ledger.Slots.Select(s => CannotStockLedger.Prices[s.Tier]).SequenceEqual(new[] {2, 2, 4, 8, 12, 16}), "Price progression must match the requested five levels");
 var unrelated = ledger.Slots.Where(s => s.BossKey != "Evil").Select(s => (s.BossKey, s.Tier, s.ItemType)).ToArray();
 int previousEvil = ledger.Slots.Single(s => s.BossKey == "Evil").ItemType;
-ledger.RecordVictory("Evil", 5, Pick);
+ledger.RecordVictory("Evil", 2, Pick);
 Check(ledger.Slots.Count == 6 && ledger.Slots.Single(s => s.BossKey == "Evil").Tier == 2, "A late rematch must not upgrade or add its slot");
 Check(ledger.Slots.Single(s => s.BossKey == "Evil").ItemType != previousEvil, "Rematch must refresh that boss's item");
 Check(unrelated.SequenceEqual(ledger.Slots.Where(s => s.BossKey != "Evil").Select(s => (s.BossKey, s.Tier, s.ItemType))), "Rematch must leave all unrelated merchandise untouched");
 ledger.RecordVictory("AnotherMod/Boss", 4, Pick);
 Check(ledger.Slots.Count == 7 && ledger.Slots.Last().Tier == 4, "Modded bosses must also own a slot");
-for (int i = 0; i < 100; i++) ledger.RecordVictory("Skeletron", 5, Pick);
+for (int i = 0; i < 100; i++) ledger.RecordVictory("Skeletron", 3, Pick);
 Check(ledger.Slots.Count == 7, "Repeated farming must not grow inventory");
 foreach (int life in new[] {60, 90, 188, 260, 350, 1600, 1800, 2250, int.MaxValue}) {
     long total = Enumerable.Range(1, 10).Sum(second => (long)CannotSupportMath.HealForSecond(life, second));

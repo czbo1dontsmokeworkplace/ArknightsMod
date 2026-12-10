@@ -224,6 +224,11 @@ Items: {
 			Cannot heal during its first 10 frames; all healing weapons share a 3-second cooldown
 			'''
 	}
+
+	Hrafn: {
+		DisplayName: Hrafn
+		Tooltip: ""
+	}
 }
 
 Skills: {

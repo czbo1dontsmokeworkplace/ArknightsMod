@@ -13,7 +13,15 @@ namespace ArknightsMod.Systems;
 public class CannotProgressionSystem : ModSystem
 {
     public CannotStockLedger Stock { get; private set; } = new();
-    private bool initializeLegacyWorld;
+    private ShopBossOrder order;
+    private readonly Dictionary<string, float> wins = new();
+    private bool migrateSlots;
+    internal int RotationSeed { get; private set; }
+    internal int MaterialSlots(int tier) => ShopBossOrder.MaterialSlots(tier, wins);
+    internal void RotateMaterials() {
+        RotationSeed = Main.rand.Next();
+        if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.WorldData);
+    }
     private bool stockChanged;
     public static CannotProgressionSystem Instance => ModContent.GetInstance<CannotProgressionSystem>();
     public static int CurrentTier => Math.Max(Instance.Stock.HighestTier,
@@ -29,7 +37,11 @@ public class CannotProgressionSystem : ModSystem
 
     public override void OnWorldLoad() {
         Stock = new();
-        initializeLegacyWorld = true;
+        wins.Clear();
+        order = new();
+        order.Load(Mod);
+        migrateSlots = true;
+        RotationSeed = Main.netMode == NetmodeID.MultiplayerClient ? 0 : Main.rand.Next();
         stockChanged = true;
         NPCShopSystem.CannotShopItems.Clear();
         NPCShopSystem.OldCannotShopCount = -1;
@@ -43,21 +55,35 @@ public class CannotProgressionSystem : ModSystem
     }
 
     public override void SaveWorldData(TagCompound tag) {
+        tag["ShopVictories"] = wins.Select(kv => new TagCompound { ["Key"] = kv.Key, ["Rank"] = kv.Value }).ToList();
+        tag["MaterialRotationSeed"] = RotationSeed;
         tag["CannotStockV1"] = Stock.Slots.Select(s => new TagCompound {
             ["Boss"] = s.BossKey, ["Tier"] = s.Tier, ["Item"] = ItemIO.Save(CreateShopItem(s))
         }).ToList();
     }
 
     public override void LoadWorldData(TagCompound tag) {
+        if (tag.ContainsKey("ShopVictories")) {
+            migrateSlots = false;
+            foreach (var v in tag.GetList<TagCompound>("ShopVictories")) {
+                string oldKey = v.GetString("Key"), key = order.Canonical(oldKey);
+                float saved = v.GetFloat("Rank"), rank = order.Ranks.GetValueOrDefault(key, saved);
+                migrateSlots |= key != oldKey || rank != saved;
+                wins[key] = rank;
+            }
+            RotationSeed = tag.GetInt("MaterialRotationSeed");
+        }
         if (!tag.ContainsKey("CannotStockV1")) return;
-        initializeLegacyWorld = false;
         foreach (var entry in tag.GetList<TagCompound>("CannotStockV1")) {
             int tier = Math.Clamp(entry.GetInt("Tier"), 1, 5);
-            Stock.Slots.Add(new(entry.GetString("Boss"), tier, ItemIO.Load(entry.GetCompound("Item")).type));
+            Stock.Slots.Add(new(order.Canonical(entry.GetString("Boss")), tier, ItemIO.Load(entry.GetCompound("Item")).type));
         }
     }
 
     public override void NetSend(BinaryWriter writer) {
+        writer.Write(RotationSeed);
+        writer.Write(wins.Count);
+        foreach (var (key, rank) in wins) { writer.Write(key); writer.Write(rank); }
         writer.Write(Stock.Slots.Count);
         foreach (var slot in Stock.Slots) {
             writer.Write(slot.BossKey);
@@ -68,18 +94,31 @@ public class CannotProgressionSystem : ModSystem
 
     public override void NetReceive(BinaryReader reader) {
         Stock = new();
+        RotationSeed = reader.ReadInt32();
+        wins.Clear();
+        int victories = reader.ReadInt32();
+        for (int i = 0; i < victories; i++) wins[reader.ReadString()] = reader.ReadSingle();
         int count = reader.ReadInt32();
         for (int i = 0; i < count; i++)
             Stock.Slots.Add(new(reader.ReadString(), reader.ReadByte(), reader.ReadInt32()));
-        initializeLegacyWorld = false;
         NPCShopSystem.CannotShopItems = BuildInventory();
     }
 
     public override void PreUpdateWorld() {
         if (Main.netMode == NetmodeID.MultiplayerClient) return;
-        if (initializeLegacyWorld) {
-            initializeLegacyWorld = false;
+        if (migrateSlots) {
+            migrateSlots = false;
+            foreach (var slot in Stock.Slots) wins.TryAdd(slot.BossKey, RankOf(slot.BossKey, slot.Tier));
+            // Reassign old slot tiers using actual boss order. Keep an item's identity when its price tier stayed the same.
+            foreach (var key in wins.Keys.ToArray()) Stock.RecordVictory(key, ShopBossOrder.RelicTier(wins[key]), PickItem, false);
             ImportLegacyVictories();
+        }
+        if (stockChanged || Main.GameUpdateCount % 60 == 0) {
+            foreach (var entry in order.Entries) {
+                // These two bosses share one vanilla flag. Only a confirmed kill distinguishes them.
+                if (!ShopBossOrder.IsEvil(entry.Key) && !wins.ContainsKey(entry.Key) && entry.Downed())
+                    RecordVictory(entry.Key);
+            }
         }
         if (!stockChanged) return;
         stockChanged = false;
@@ -87,10 +126,26 @@ public class CannotProgressionSystem : ModSystem
         if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.WorldData);
     }
 
+    private float RankOf(string key, int fallbackTier) => order.Ranks.TryGetValue(key, out float rank) ? rank : fallbackTier switch {
+        >= 5 => 14.5f, 4 => NPC.downedGolemBoss ? 13.5f : 12.5f, 3 => NPC.downedMechBoss1 && NPC.downedMechBoss2 && NPC.downedMechBoss3 ? 11.5f : 7.5f, _ => NPC.downedBoss1 || fallbackTier == 2 ? 2.5f : 1f
+    };
+
     public void RecordVictory(string key, int minimumTier = 1) {
         if (Main.netMode == NetmodeID.MultiplayerClient) return;
-        Stock.RecordVictory(key, Math.Max(CurrentTier, minimumTier), PickItem);
+        key = order.Canonical(key);
+        wins.TryAdd(key, RankOf(key, Math.Max(CurrentTier, minimumTier)));
+        Stock.RecordVictory(key, ShopBossOrder.RelicTier(wins[key]), PickItem);
         stockChanged = true;
+    }
+
+    internal bool HandleChecklistKill(NPC npc) {
+        if (!order.ByNpc.TryGetValue(npc.type, out var entry)) return order.ListedNonBosses.Contains(npc.type);
+        if (ShopBossOrder.IsEvil(entry.Key)) return false;
+        // Multipart encounters publish their victory flag only when the encounter is complete.
+        if (entry.Downed() && (!wins.ContainsKey(entry.Key) || npc.boss && !Main.npc.Any(n => n.active && n.life > 0
+            && n.whoAmI != npc.whoAmI && order.ByNpc.GetValueOrDefault(n.type) == entry))) RecordVictory(entry.Key);
+        else stockChanged = true;
+        return true;
     }
 
     public void RefreshOnCannotDeath() {
@@ -140,10 +195,13 @@ public class CannotProgressionSystem : ModSystem
             (DownedBossSystem.DownedMaterialistAntagonizer, "ArknightsMod/MaterialistAntagonizer", 4),
             (NPC.downedEmpressOfLight, "Terraria/HallowBoss", 4),
             (NPC.downedFishron, "Terraria/DukeFishron", 5), (NPC.downedAncientCultist, "Terraria/CultistBoss", 5),
+            (Terraria.GameContent.Events.DD2Event.DownedInvasionT3, "Terraria/DD2Betsy", 5),
+            (Content.NPCs.Enemy.Isharmla.IsharmlaWorld.Downed, "ArknightsMod/Isharmla", 5),
             (NPC.downedMoonlord, "Terraria/MoonLordCore", 5)
         };
         foreach (var v in victories)
-            if (v.downed) Stock.RecordVictory(v.key, v.tier, PickItem);
+            if (v.downed && !wins.ContainsKey(v.key) && (!ShopBossOrder.IsEvil(v.key) || !wins.Keys.Any(ShopBossOrder.IsEvil)))
+                RecordVictory(v.key, v.tier);
     }
 }
 
@@ -151,6 +209,10 @@ public class CannotBossVictoryTracker : GlobalNPC
 {
     public override void OnKill(NPC npc) {
         if (Main.netMode == NetmodeID.MultiplayerClient) return;
+        if (npc.type is NPCID.TheDestroyerBody or NPCID.TheDestroyerTail or NPCID.SkeletronHand or NPCID.PrimeCannon or NPCID.PrimeLaser
+            or NPCID.PrimeSaw or NPCID.PrimeVice or NPCID.GolemHead or NPCID.GolemHeadFree or NPCID.GolemFistLeft or NPCID.GolemFistRight
+            or NPCID.WallofFleshEye or NPCID.MoonLordHead or NPCID.MoonLordHand) return;
+        if (CannotProgressionSystem.Instance.HandleChecklistKill(npc)) return;
         string key;
         int minimumTier = 1;
         if (npc.type is NPCID.EaterofWorldsHead or NPCID.EaterofWorldsBody or NPCID.EaterofWorldsTail) {

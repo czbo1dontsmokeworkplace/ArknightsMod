@@ -20,4 +20,6 @@ Projectiles: {
 	SR25Holdout.DisplayName: SR-25 精确射手步枪
 	SR25Round.DisplayName: SR25特种弹
 	SR25AscendantNeedle.DisplayName: 星空针刺
+	// KaltsitHealingNeedle.DisplayName: Kaltsit Healing Needle
+	// Hrafn_Projectile.DisplayName: Hrafn_ Projectile
 }

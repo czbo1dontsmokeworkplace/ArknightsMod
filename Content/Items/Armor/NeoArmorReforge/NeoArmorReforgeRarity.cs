@@ -8,16 +8,7 @@ namespace ArknightsMod.Content.Items.Armor.NeoArmorReforge
 	public static class NeoArmorReforgeRarity
 	{
 		public static int Get(int rarity) {
-			rarity = Math.Clamp(rarity, 1, 6);
-			return rarity switch {
-				1 => ItemRarityID.White,
-				2 => ItemRarityID.White,
-				3 => ItemRarityID.White,
-				4 => ItemRarityID.Blue,
-				5 => ItemRarityID.Orange,
-				6 => ItemRarityID.Quest,
-				_ => ItemRarityID.Quest
-			};
-		}
-	}
+            return rarity < 2 ? ItemRarityID.White : Material.ArknightsMaterial.GetRarity(Math.Clamp(rarity, 2, 6) - 2);
+        }
+    }
 }

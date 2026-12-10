@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using ArknightsMod.Systems;
 using Terraria;
 using Terraria.ID;
 using Terraria.Localization;
@@ -10,7 +12,7 @@ namespace ArknightsMod.Content.Items.Material
 	public abstract class ArknightsMaterial : ModItem
 	{
 		/// <summary>
-		/// 材料稀有度，0~4分别对应 白，绿，蓝，紫，金材料
+		/// 材料稀有度，0~4分别对应 灰，绿，蓝，紫，金材料
 		/// </summary>
 		public virtual int Rarity => 0;
 
@@ -48,7 +50,10 @@ namespace ArknightsMod.Content.Items.Material
 			// 注意：商店里原版的"价格"行是在本钩子之后才追加的，所以那一种场合它会排在提示下面。
 			if (!TradedWithOrundum)
 				return;
-			tooltips.Add(new TooltipLine(Mod, "OrundumRecycleHint", Language.GetTextValue(
+			var sources = ModContent.GetInstance<EliteMaterialSources>().ForItem(Type);
+            if (sources != null) tooltips.Add(new TooltipLine(Mod, "EliteDrops", Language.GetTextValue(
+                "Mods.ArknightsMod.CommonTooltips.EliteDrops", string.Join(", ", sources.Select(Lang.GetNPCNameValue)))));
+            tooltips.Add(new TooltipLine(Mod, "OrundumRecycleHint", Language.GetTextValue(
 				"Mods.ArknightsMod.CommonTooltips.OrundumRecycleHint",
 				OrundumRecycleValue, $"[i:{ModContent.ItemType<Orundum>()}]")));
 		}
@@ -56,11 +61,11 @@ namespace ArknightsMod.Content.Items.Material
 		public static int GetRarity(int rarity) {
 			rarity = Math.Clamp(rarity, 0, 5);
 			int result = rarity switch {
-				0 => ItemRarityID.White,
+				0 => ItemRarityID.Gray,
 				1 => ItemRarityID.Green,
-				2 => ItemRarityID.Cyan,
-				3 => ItemRarityID.LightPurple,
-				4 => ItemRarityID.Quest,
+				2 => ItemRarityID.Blue,
+				3 => ItemRarityID.Purple,
+				4 => ItemRarityID.Yellow,
 				_ => ItemRarityID.White
 			};
 			return result;
@@ -80,7 +85,7 @@ namespace ArknightsMod.Content.Items.Material
 		}
 
 		/// <summary>
-		/// 在可露希尔处买卖材料用的合成玉定价，下标即稀有度（0~4 → 白/绿/蓝/紫/金）：
+		/// 在可露希尔处买卖材料用的合成玉定价，下标即稀有度（0~4 → 灰/绿/蓝/紫/金）：
 		/// 买入价 4 / 10 / 50 / 200 / 600，回收价恒为买入价的一半。
 		/// <br/>注意回收价不是原版的金币结算：原版只按 <c>Item.value / 5</c> 发金币
 		/// （见 <c>Player.SellItem</c>），合成玉回收由 Players/MaterialRecyclePlayer 接管。

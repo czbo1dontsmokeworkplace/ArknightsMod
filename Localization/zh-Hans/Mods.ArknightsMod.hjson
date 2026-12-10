@@ -9,6 +9,11 @@ Currencies: {
 
 CommonTooltips: {
 	CannotOriginiumIngotValue: 卖给坎诺特的售价：{0} × {1}
+	EliteDrops: 掉落敌人：{0}
+	EliteRecipeGreen: 击败首个 Boss
+	EliteRecipeBlue: 击败骷髅王或更后的 Boss
+	EliteRecipePurple: 击败全部机械 Boss 或更后的 Boss
+	EliteRecipeGold: 击败石巨人
 	OrundumRecycleHint: 可售卖给可露希尔：{0} {1}
 }
 

@@ -19,19 +19,23 @@ public sealed class CannotStockLedger
     public bool Unlocked => Slots.Count > 0;
     public int HighestTier => Unlocked ? Slots.Max(s => s.Tier) : 1;
 
-    public void RecordVictory(string bossKey, int worldTier, Func<int, HashSet<int>, int, int> pick)
-    {
-        var owned = Slots.Where(s => s.BossKey == bossKey).ToList();
-        if (owned.Count == 0) {
-            int count = Unlocked ? 1 : 2;
-            int tier = Unlocked ? Math.Clamp(worldTier, 2, 5) : 1;
-            for (int i = 0; i < count; i++) {
-                var slot = new Slot(bossKey, tier, 0);
-                Slots.Add(slot);
-                owned.Add(slot);
-            }
+    // tier 0: no ranked slot (King Slime/Eye). The first encounter also owns the two starting items.
+    public void RecordVictory(string key, int tier, Func<int, HashSet<int>, int, int> pick, bool reroll = true) {
+        if (!Unlocked) {
+            Slots.Add(new(key, 1, 0));
+            Slots.Add(new(key, 1, 0));
         }
-        RerollSlots(owned, pick);
+        foreach (var start in Slots.Where(s => s.BossKey == key && s.Tier == 1))
+            if (reroll || start.ItemType == 0) RerollSlot(start, pick);
+        var extra = Slots.FirstOrDefault(s => s.BossKey == key && s.Tier != 1);
+        // Earlier versions could record the two NPC forms of one encounter as separate stock.
+        Slots.RemoveAll(s => s.BossKey == key && s.Tier != 1 && (tier < 2 || s != extra));
+        if (tier < 2) return;
+        if (extra == null) { extra = new(key, tier, 0); Slots.Add(extra); }
+        if (reroll || extra.Tier != tier || extra.ItemType == 0) {
+            extra.Tier = tier;
+            RerollSlot(extra, pick);
+        }
     }
 
     public void RerollAll(Func<int, HashSet<int>, int, int> pick) => RerollSlots(Slots, pick);
@@ -39,8 +43,12 @@ public sealed class CannotStockLedger
     private void RerollSlots(IEnumerable<Slot> slots, Func<int, HashSet<int>, int, int> pick)
     {
         foreach (Slot slot in slots) {
-            HashSet<int> used = Slots.Where(s => s != slot && s.ItemType > 0).Select(s => s.ItemType).ToHashSet();
-            slot.ItemType = pick(slot.Tier, used, slot.ItemType);
+            RerollSlot(slot, pick);
         }
+    }
+
+    internal void RerollSlot(Slot slot, Func<int, HashSet<int>, int, int> pick) {
+        var used = Slots.Where(s => s != slot && s.ItemType > 0).Select(s => s.ItemType).ToHashSet();
+        slot.ItemType = pick(slot.Tier, used, slot.ItemType);
     }
 }

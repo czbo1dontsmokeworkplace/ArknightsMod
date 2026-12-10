@@ -9,6 +9,11 @@ Currencies: {
 
 CommonTooltips: {
 	CannotOriginiumIngotValue: Sell price to Cannot: {0} × {1}
+	EliteDrops: Dropped by: {0}
+	EliteRecipeGreen: Defeat a boss
+	EliteRecipeBlue: Defeat Skeletron or a later boss
+	EliteRecipePurple: Defeat all mechanical bosses or a later boss
+	EliteRecipeGold: Defeat Golem
 	OrundumRecycleHint: Can be sold to Closure: {0} {1}
 }
 

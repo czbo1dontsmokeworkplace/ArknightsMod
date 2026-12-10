@@ -18,16 +18,6 @@ namespace ArknightsMod.Systems
 		public static List<int> ClosureTodaysRotation = [];
 
 		/// <summary>
-		/// 当前进度下可售的全部材料：常驻材料（碳素）排最前，其后是基础池与各解锁层。
-		/// <br/>这是进度（<c>NPC.downed*</c> 与 <c>Main.hardMode</c>）的纯函数，由等级商店铺货时现场调用。
-		/// 以前它只在每日换日时算一次并缓存，于是"当天新解锁的等级商店要等到第二天才有货"，
-		/// 联机时客户端还得等服务器广播——现在改成现场计算，两边都不再有滞后。
-		/// </summary>
-		public static List<int> BuildClosureMaterialStock() {
-			return [.. BuildClosurePinnedMaterials(), .. BuildClosureMaterialPool()];
-		}
-
-		/// <summary>
 		/// 永远常驻售卖、不参与每日随机刷新的材料。碳素条是基建/摆件配方的常用材料，
 		/// 放进随机池会被别的材料挤掉，专门给它留一个不刷新的固定位置。
 		/// 不放进 <see cref="BuildClosureMaterialPool"/>，避免被随机抽走后又被移除。
@@ -36,7 +26,7 @@ namespace ArknightsMod.Systems
 			ModContent.ItemType<CarbonBrick>(),
 		];
 
-		public static List<int> BuildClosureMaterialPool(bool forceAllTiers = false) {
+		public static List<int> BuildClosureMaterialPool(bool forceAllTiers = true) {
 			var pool = new List<int> {
 				ModContent.ItemType<Orirock>(),
 				ModContent.ItemType<OrironShard>(),
@@ -137,6 +127,7 @@ namespace ArknightsMod.Systems
 
 		private void On_Main_UpdateTime_StartDay(On_Main.orig_UpdateTime_StartDay orig, ref bool stopEvents) {
 			orig(ref stopEvents);
+			if (Main.netMode != NetmodeID.MultiplayerClient) CannotProgressionSystem.Instance.RotateMaterials();
 			UpdateClosureShop(Mod);
 		}
 
@@ -165,9 +156,6 @@ namespace ArknightsMod.Systems
 					others.RemoveAt(Main.rand.Next(others.Count));
 				}
 				ClosureTodaysRotation.AddRange(others);
-
-				// 材料货架不在这里算：它随进度变化，由 Closure 铺货时现场调用 BuildClosureMaterialStock()，
-				// 免得"当天解锁的等级商店要等第二天才有货"。这里每天只重算时装商店的轮换。
 
 				// 走到这里说明当前进程就是服务端（见最外层的 netMode 判断），所以直接广播给客户端。
 				// 用 dedServ 判会漏掉"主机开服"（Host & Play）的情形，客户端的时装轮换会一直空着。

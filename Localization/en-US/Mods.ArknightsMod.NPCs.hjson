@@ -111,7 +111,7 @@ Closure: {
 		Annihilation: Annihilation
 		Switch: Switch
 		Help: Help
-		MaterialShopWhite: White Material Shop
+		MaterialShopWhite: Gray Material Shop
 		MaterialShopGreen: Green Material Shop
 		MaterialShopBlue: Blue Material Shop
 		MaterialShopPurple: Purple Material Shop
@@ -120,7 +120,7 @@ Closure: {
 		MaterialShopLockedGreen: The Green Material Shop is locked: defeat any boss to unlock it
 		MaterialShopLockedBlue: The Blue Material Shop is locked: defeat Skeletron or a later boss to unlock it
 		MaterialShopLockedPurple: The Purple Material Shop is locked: defeat all three mechanical bosses or a later boss to unlock it
-		MaterialShopLockedGold: The Gold Material Shop is locked: defeat Golem or a later boss to unlock it
+		MaterialShopLockedGold: The Gold Material Shop is locked: defeat Golem to unlock it
 		SwitchPrompt: Which page would you like, Doctor?
 		SwitchHint: Click to open: {0}
 	}

@@ -224,6 +224,11 @@ Items: {
 			术体生成后的前10帧无法治疗；所有治疗武器共用3秒冷却
 			'''
 	}
+
+	Hrafn: {
+		// DisplayName: Hrafn
+		// Tooltip: ""
+	}
 }
 
 Skills: {

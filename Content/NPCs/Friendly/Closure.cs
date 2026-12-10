@@ -25,9 +25,9 @@ namespace ArknightsMod.Content.NPCs.Friendly
 	public class Closure : ModNPC
 	{
 		/// <summary>
-		/// 五个等级材料商店的商店名，下标 = 材料稀有度（0~4 → 白/绿/蓝/紫/金），
+		/// 五个等级材料商店的商店名，下标 = 材料稀有度（0~4 → 灰/绿/蓝/紫/金），
 		/// 与 <see cref="ArknightsMaterial.Rarity"/> 一一对应。
-		/// 显示名（白色材料商店…）在「切换」菜单的 <c>Buttons.MaterialShop*</c> 里。
+		/// 显示名（灰色材料商店…）在「切换」菜单的 <c>Buttons.MaterialShop*</c> 里。
 		/// </summary>
 		public static readonly string[] MaterialShopNames = ["ShopWhite", "ShopGreen", "ShopBlue", "ShopPurple", "ShopGold"];
 
@@ -38,6 +38,10 @@ namespace ArknightsMod.Content.NPCs.Friendly
 		public static string[] ShopName => [.. MaterialShopNames, VanityShopName];
 
 		public static int ButtonCount;
+        private readonly int[] nextMaterialPage = new int[5];
+        private int materialPage;
+        private const int MaterialPageSize = 30; // leaves room for fixed goods and selling
+        private int MaterialPages(int tier) => Math.Max(1, (CannotProgressionSystem.Instance.MaterialSlots(tier) + MaterialPageSize - 1) / MaterialPageSize);
 
 		/// <summary>
 		/// 「切换」菜单里用的自定义聊天标签名（解析见 <see cref="ClosureSwitchOptionTagHandler"/>）。
@@ -62,7 +66,7 @@ namespace ArknightsMod.Content.NPCs.Friendly
 			"Mods.ArknightsMod.EndfieldNatural.GatheringButton",
 		];
 
-		/// <summary>材料商店在「切换」菜单里的起始下标（1 = 白档，与 <see cref="MaterialShopNames"/> 顺序一致）。</summary>
+		/// <summary>材料商店在「切换」菜单里的起始下标（1 = 灰档，与 <see cref="MaterialShopNames"/> 顺序一致）。</summary>
 		private const int FirstMaterialShopButton = 1;
 
 		/// <summary>时装商店在「切换」菜单里的下标。</summary>
@@ -99,61 +103,9 @@ namespace ArknightsMod.Content.NPCs.Friendly
 			return index >= FirstMaterialShopButton && index < VanityShopButton;
 		}
 
-		// ── 五档材料商店的解锁门槛（白/绿/蓝/紫/金）────────────────────────────
-		// 每档都写成「本档条件 || 更后面的 Boss」：这样即使玩家跳着推进（装了别的模组、
-		// 或先打了后面的 Boss），也不会因为漏了某个前置而卡在未解锁状态。
+        public static bool IsMaterialShopUnlocked(int tier) => CannotProgressionSystem.Instance.MaterialSlots(tier) > 0;
 
-		/// <summary>绿色档门槛：击败任意 Boss。</summary>
-		private static bool AnyBossDowned {
-			get {
-				return NPC.downedSlimeKing || NPC.downedBoss1 || NPC.downedBoss2 || NPC.downedBoss3
-					|| NPC.downedQueenBee || NPC.downedDeerclops || Main.hardMode || NPC.downedMechBossAny
-					|| NPC.downedPlantBoss || NPC.downedGolemBoss || NPC.downedFishron
-					|| NPC.downedEmpressOfLight || NPC.downedAncientCultist || NPC.downedMoonlord;
-			}
-		}
-
-		/// <summary>蓝色档门槛：骷髅王或其后的 Boss。</summary>
-		private static bool SkeletronOrLaterDowned {
-			get {
-				return NPC.downedBoss3 || Main.hardMode || NPC.downedMechBossAny || NPC.downedPlantBoss
-					|| NPC.downedGolemBoss || NPC.downedFishron || NPC.downedEmpressOfLight
-					|| NPC.downedAncientCultist || NPC.downedMoonlord;
-			}
-		}
-
-		/// <summary>紫色档门槛：全部新三王（或更后面的 Boss）。</summary>
-		private static bool AllMechsOrLaterDowned {
-			get {
-				return (NPC.downedMechBoss1 && NPC.downedMechBoss2 && NPC.downedMechBoss3)
-					|| NPC.downedPlantBoss || NPC.downedGolemBoss || NPC.downedFishron
-					|| NPC.downedEmpressOfLight || NPC.downedAncientCultist || NPC.downedMoonlord;
-			}
-		}
-
-		/// <summary>
-		/// 金色档门槛：石巨人或其后的 Boss。
-		/// 这里只认"确实排在石巨人之后"的（邪教徒、月亮领主）——鱼人公爵/光明女皇虽然常在石巨人之后打，
-		/// 但严格来说可以在石巨人之前打，按门槛定义不能算数。
-		/// </summary>
-		private static bool GolemOrLaterDowned {
-			get {
-				return NPC.downedGolemBoss || NPC.downedAncientCultist || NPC.downedMoonlord;
-			}
-		}
-
-		/// <summary>第 tier 档（0~4 = 白/绿/蓝/紫/金）材料商店是否已解锁。</summary>
-		public static bool IsMaterialShopUnlocked(int tier) {
-			return tier switch {
-				<= 0 => true,                // 白色：无门槛
-				1 => AnyBossDowned,          // 绿色：击败任意 Boss
-				2 => SkeletronOrLaterDowned, // 蓝色：骷髅王或其后的 Boss
-				3 => AllMechsOrLaterDowned,  // 紫色：全部新三王或其后的 Boss
-				_ => GolemOrLaterDowned,     // 金色：石巨人或其后的 Boss
-			};
-		}
-
-		/// <summary>未解锁时在对话里说明门槛的本地化键（下标 = 稀有度档；白色档无门槛，留空）。</summary>
+		/// <summary>未解锁时在对话里说明门槛的本地化键（下标 = 稀有度档；灰色档无门槛，留空）。</summary>
 		private static readonly string[] MaterialShopLockedHintKeys = [
 			"",
 			"Mods.ArknightsMod.NPCs.Closure.Buttons.MaterialShopLockedGreen",
@@ -175,7 +127,7 @@ namespace ArknightsMod.Content.NPCs.Friendly
 			NPCID.Sets.AttackType[NPC.type] = 1;
 			NPCID.Sets.AttackTime[NPC.type] = 18;
 			NPCID.Sets.AttackAverageChance[NPC.type] = 10;
-			NPCID.Sets.HatOffsetY[NPC.type] = 4;
+			NPCID.Sets.HatOffsetY[NPC.type] = NPCID.Sets.HatOffsetY[NPCID.Guide]; // identical head height on idle and walk frames
 
 			NPC.Happiness
 				.SetBiomeAffection<ForestBiome>(AffectionLevel.Like)
@@ -248,6 +200,11 @@ namespace ArknightsMod.Content.NPCs.Friendly
 
 		public override void SetChatButtons(ref string button, ref string button2) {
 			button = GetSwitchOptionDisplayName(ButtonCount);
+            if (IsMaterialShopButton(ButtonCount)) {
+                int tier = ButtonCount - FirstMaterialShopButton;
+                int pages = MaterialPages(tier);
+                if (pages > 1) button += $" ({nextMaterialPage[tier] % pages + 1}/{pages})";
+            }
 			button2 = this.GetLocalizedValue("Buttons.Switch");
 		}
 
@@ -281,7 +238,7 @@ namespace ArknightsMod.Content.NPCs.Friendly
 						Helping = true;
 						break;
 					case >= FirstMaterialShopButton and < VanityShopButton: {
-						// 五个等级材料商店：按钮下标 1~5 依次对应 白/绿/蓝/紫/金。
+						// 五个等级材料商店：按钮下标 1~5 依次对应 灰/绿/蓝/紫/金。
 						// 未达门槛就不进店，只在对话里说明要求（shop 保持为空）。
 						int tier = ButtonCount - FirstMaterialShopButton;
 						if (!IsMaterialShopUnlocked(tier)) {
@@ -289,7 +246,9 @@ namespace ArknightsMod.Content.NPCs.Friendly
 							Main.npcChatCornerItem = 0;
 							break;
 						}
-						shop = MaterialShopNames[tier];
+						materialPage = nextMaterialPage[tier] % MaterialPages(tier);
+                        nextMaterialPage[tier] = (materialPage + 1) % MaterialPages(tier);
+                        shop = MaterialShopNames[tier];
 						break;
 					}
 					case VanityShopButton:
@@ -487,7 +446,7 @@ namespace ArknightsMod.Content.NPCs.Friendly
 		}
 
 		// tModLoader 的商店展示槽位是有限的（40 格）。本 NPC 现在注册六个商店：
-		// 五个等级材料商店（货架由 ModifyActiveShop 按当前进度铺满本等级，不再每日随机）
+		// 五个等级材料商店（货架由 ModifyActiveShop 按当日轮换和首杀货位数铺货）
 		// 加一个每日轮换的时装商店。下面注册的静态列表只是给「哪里能买到」这类外部工具
 		// 查询用的样本，本身并不会被玩家直接看到。
 		// ⚠ 这里注册的条目没有挂任何 Condition，运行时全部算"生效中"——一旦数量超过槽位
@@ -544,7 +503,7 @@ namespace ArknightsMod.Content.NPCs.Friendly
 			for (int tier = 0; tier < MaterialShopNames.Length; tier++) {
 				var materialShop = new NPCShop(Type, MaterialShopNames[tier]);
 				if (tier == 0) {
-					// 白色材料商店第 0 格：常驻家具（原来是材料商店的第 0 格）
+					// 灰色材料商店第 0 格：常驻家具（原来是材料商店的第 0 格）
 					materialShop.Add(new Item(ModContent.ItemType<Items.Placeable.Furniture.DareUsa>()) {
 						shopCustomPrice = 30,
 						shopSpecialCurrency = ArknightsMod.OrundumCurrencyId
@@ -594,7 +553,7 @@ namespace ArknightsMod.Content.NPCs.Friendly
 
 		/// <summary>
 		/// 材料该进哪个等级的商店：A 组材料按自己的稀有度；没接入稀有度体系的那几种
-		/// （蟹钳、源石碎片…）一律进白色商店，与它们沿用旧价（<see cref="FallbackMaterialPrice"/>）的处理一致。
+		/// （蟹钳、源石碎片…）一律进灰色商店，与它们沿用旧价（<see cref="FallbackMaterialPrice"/>）的处理一致。
 		/// </summary>
 		private static int GetShopTierOf(int materialType) {
 			var material = new Item(materialType);
@@ -603,34 +562,32 @@ namespace ArknightsMod.Content.NPCs.Friendly
 			return 0;
 		}
 
-		/// <summary>
-		/// 铺一个等级的材料商店：只列该等级已解锁的材料（碳素是蓝档，会进蓝色商店）。
-		/// 库存现场计算（<see cref="NPCShopSystem.BuildClosureMaterialStock"/>）而不是读缓存：
-		/// 材料货架是进度的纯函数，缓存只在每日换日时刷新，会让当天新解锁的等级商店一直空架。
-		/// </summary>
-		private void FillMaterialShop(int tier, Item[] items) {
-			Array.Fill(items, null);
-
-			int slot = 0;
-			if (tier == 0) {
-				// 白色材料商店第 0 格：常驻家具
-				items[slot++] = new Item(ModContent.ItemType<Items.Placeable.Furniture.DareUsa>()) {
-					shopCustomPrice = 30,
-					shopSpecialCurrency = ArknightsMod.OrundumCurrencyId
-				};
-			}
-
-			foreach (int materialType in NPCShopSystem.BuildClosureMaterialStock()) {
-				if (slot >= items.Length)
-					break;
-				if (GetShopTierOf(materialType) != tier)
-					continue;
-				items[slot++] = PriceMaterialByRarity(materialType);
-			}
-
-			// 原版商店面板的标题是写死的「商店」，等级名交给 ClosureShopTitleSystem 自绘。
-			ClosureShopTitleState.Current = GetSwitchOptionLabel(FirstMaterialShopButton + tier);
-		}
+        private void FillMaterialShop(int tier, Item[] items) {
+            Array.Clear(items);
+            var progress = CannotProgressionSystem.Instance;
+            int quota = progress.MaterialSlots(tier);
+            if (quota == 0) return;
+            int slot = 0;
+            if (tier == 0) items[slot++] = new Item(ModContent.ItemType<Items.Placeable.Furniture.DareUsa>()) {
+                shopCustomPrice = 30, shopSpecialCurrency = ArknightsMod.OrundumCurrencyId
+            };
+            void Add(int type) { if (slot < items.Length - 1) items[slot++] = PriceMaterialByRarity(type); }
+            foreach (int type in NPCShopSystem.BuildClosurePinnedMaterials()) if (GetShopTierOf(type) == tier) Add(type);
+            // Everyday goods use their original availability and do not take up elite material slots.
+            if (tier == 0) foreach (int type in NPCShopSystem.BuildClosureMaterialPool(false))
+                if (ContentSamples.ItemsByType[type].ModItem is not ArknightsMaterial) Add(type);
+            var pool = NPCShopSystem.BuildClosureMaterialPool();
+            pool.RemoveAll(type => ContentSamples.ItemsByType[type].ModItem is not ArknightsMaterial { TradedWithOrundum: true } material || material.Rarity != tier);
+            var random = new UnifiedRandom(unchecked(progress.RotationSeed + 7919 * tier));
+            // Shuffle distinct items first. Extra boss slots cycle the pool only after every option is on sale.
+            for (int i = pool.Count - 1; i > 0; i--) {
+                int j = random.Next(i + 1);
+                (pool[i], pool[j]) = (pool[j], pool[i]);
+            }
+            int start = materialPage % MaterialPages(tier) * MaterialPageSize;
+            for (int i = start; pool.Count > 0 && i < Math.Min(quota, start + MaterialPageSize); i++) Add(pool[i % pool.Count]);
+            ClosureShopTitleState.Current = GetSwitchOptionLabel(FirstMaterialShopButton + tier);
+        }
 
 		/// <summary>铺时装商店（这一家仍然是每日轮换）。</summary>
 		private void FillVanityShop(Item[] items) {
