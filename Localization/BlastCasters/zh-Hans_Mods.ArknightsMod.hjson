@@ -4,6 +4,9 @@ Items: {
 		Tooltip:
 			'''
 			喷射穿墙光焰，命中施加狱炎与诅咒狱火
+			按住右键蓄力，蓄满后松开发射压缩能量体；提前松手取消。
+			能量体对直接命中的目标造成重击，并溅射周围敌人。
+			右键冷却 10 秒，各武器独立计算。
 			消耗凝胶，受远程伤害加成
 			'''
 	}
@@ -13,6 +16,9 @@ Items: {
 		Tooltip:
 			'''
 			喷射穿墙高热光焰，命中施加狱炎
+			按住右键蓄力，蓄满后松开发射压缩能量体；提前松手取消。
+			能量体对直接命中的目标造成重击，并溅射周围敌人。
+			右键冷却 10 秒，各武器独立计算。
 			消耗凝胶，受远程伤害加成
 			'''
 	}
@@ -23,6 +29,9 @@ Items: {
 			'''
 			喷射能量束，命中施加狱炎
 			光束接触方块或敌人时会发生折射
+			按住右键蓄力，蓄满后松开发射压缩能量体；提前松手取消。
+			能量体对直接命中的目标造成重击，并溅射周围敌人。
+			右键冷却 10 秒，各武器独立计算。
 			消耗凝胶，受远程伤害加成
 			'''
 	}
@@ -36,6 +45,8 @@ BlastCasterText: {
 BranchTraits.BlastCaster: 轰击术师：  喷射无限贯穿的光焰
 
 Projectiles: {
+	BlastCasterQuasar.DisplayName: 压缩能量体
+	BlastCasterBurst.DisplayName: 压缩能量体爆发
 	BlastCasterHoldout.DisplayName: 轰击喷射器
 	BlastCasterHeat.DisplayName: 伊芙利特的余焰
 	BlastCasterFluxPacket.DisplayName: 轰击光焰
@@ -54,10 +65,12 @@ Projectiles: {
 	// CannotOriginiutantSlash.DisplayName: Cannot Originiutant Slash
 	// CannotPotionSpray.DisplayName: Cannot Potion Spray
 	// StandardBearerCrescent.DisplayName: Standard Bearer Crescent
-	// NecrassGammaBlast.DisplayName: Necrass Gamma Blast
+	NecrassGammaBlast.DisplayName: 复燃魂焰
 	// PozemkaBlinkStrike.DisplayName: Pozemka Blink Strike
 	// LordThornsSwing.DisplayName: Lord Thorns Swing
 	// SilverAshMacaw.DisplayName: Silver Ash Macaw
+	// FiammettaGrenade.DisplayName: Fiammetta Grenade
+	// TyphonDraw.DisplayName: Typhon Draw
 }
 
 Skills: {
@@ -81,7 +94,7 @@ Skills: {
 
 		2: {
 			Label: 炎爆
-			Desc: 自动强化下一次喷射，造成220%至300%伤害；光束宽度与碰撞尺寸提高至150%，飞行速度保持不变。首个命中点引爆直径96像素的火团，造成该次喷射50%的伤害。可储存3次。
+			Desc: 自动强化下一次喷射，造成220%至300%伤害；命中范围扩大至原来的150%，飞行速度不变。首次命中时引发直径96像素的爆炸，造成该次喷射50%的伤害。可储存3次。
 		}
 
 		3: {
@@ -98,7 +111,7 @@ Skills: {
 
 		2: {
 			Label: 折光脉冲
-			Desc: 自动强化下一次喷射，造成200%至300%伤害，并扩大火焰宽度。可储存3次。
+			Desc: 自动强化下一次喷射，造成200%至300%伤害，并扩大命中范围。可储存3次。
 		}
 
 		3: {

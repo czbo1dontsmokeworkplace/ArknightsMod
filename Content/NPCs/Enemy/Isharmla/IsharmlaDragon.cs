@@ -20,17 +20,18 @@ public sealed partial class IsharmlaDragon : ModNPC
     public bool PortalOpen, PortalCrossed;
     public int PortalExitTimer, AttackSide = 1;
     public float PortalCrossTravel;
-    public float WallVisibility => (Pattern == (int)TideMotion.LaserWall && Dying == 0 && Boss is { Transition: 0 }
-        ? LaserWallVisibilityByPhase(LocalTimer, Boss.Stage == TideStage.LastTide) : 1f) * CloakVisibility;
+    public float WallVisibility => CloakVisibility;
     public float Visibility => (Spine.Initialized ? Spine.Visibility(0) : 1)*WallVisibility;
     private int waterCooldown, previousPattern = -1;
-    private bool wasAbove, finalBreathCompleted;
+    private bool wasAbove;
     private TideStage previousStage;
     public float Jaw, Charge;
+    internal float HeadJawPose { get; private set; } = -.035f;
+    internal float HeadBreathPose { get; private set; }
     public Vector2 SweepDirection;
     public bool ContactActive;
     private int motionSequence;
-    private readonly int[] patternBag = new int[(int)TideMotion.AbyssalRise + 1];
+    private readonly int[] patternBag = new int[(int)TideMotion.Crown + 1];
     private readonly IsharmlaSegment[] drawSegments = new IsharmlaSegment[IsharmlaRules.DragonSegments];
     private readonly int[] activeSections = new int[IsharmlaRules.DragonSegments];
     private readonly bool[] visualMirrors = new bool[IsharmlaRules.DragonSegments];
@@ -46,7 +47,7 @@ public sealed partial class IsharmlaDragon : ModNPC
         Main.npc[OwnerIndex].ModNPC is Isharmla b && b.Encounter == Encounter ? b : null;
     internal bool Authority => Main.netMode != NetmodeID.MultiplayerClient;
     public override string Texture => Isharmla.Root + "Head";
-    public override string BossHeadTexture => Isharmla.Root + "Human";
+    public override string BossHeadTexture => Isharmla.Root + "IsharmlaDragonPortrait";
     public override void SetStaticDefaults()
     {
         NPCID.Sets.MPAllowedEnemies[Type] = true; NPCID.Sets.MustAlwaysDraw[Type] = true;
@@ -57,6 +58,7 @@ public sealed partial class IsharmlaDragon : ModNPC
         NPC.boss = NPC.noGravity = NPC.noTileCollide = NPC.netAlways = true;
         NPC.aiStyle = -1; NPC.knockBackResist = 0; NPC.npcSlots = 10; NPC.value = 0;
         NPC.HitSound = SoundID.NPCHit4; NPC.DeathSound = SoundID.NPCDeath14;
+        NPC.BossBar = ModContent.GetInstance<IsharmlaBossBar>();
         if (!Main.dedServ) Music = MusicID.Boss5;
     }
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment) =>
@@ -104,7 +106,7 @@ public sealed partial class IsharmlaDragon : ModNPC
 
     public override bool CheckActive() => false;
     public override bool CanHitNPC(NPC target) => false;
-    internal bool Contact => Boss is { Transition: 0 } && Dying == 0 && Visibility >= .7f && ContactActive;
+    internal bool Contact => Boss is { Transition: 0, CovenantNetActive: false } && Dying == 0 && Visibility >= .7f && ContactActive;
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
     { cooldownSlot = ImmunityCooldownID.Bosses; return Contact; }
     public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
@@ -122,12 +124,14 @@ public sealed partial class IsharmlaDragon : ModNPC
         if (floor > 0) { NPC.life = floor; NPC.netUpdate = true; return false; }
         if (Dying >= 810) return true;
         NPC.life = 1;
-        if (Dying == 0 && DefeatReady(boss))
-        { Dying = 1; NPC.netUpdate = true; boss.DragonDefeated(); }
+        if (Authority && Dying == 0 && boss.Stage == TideStage.LastTide)
+        {
+            NPC.dontTakeDamage = true;
+            NPC.netUpdate = true;
+            boss.BeginLastNet();
+        }
         return false;
     }
-    private bool DefeatReady(Isharmla boss) =>
-        boss.Timer >= 600 && (boss.Stage != TideStage.LastTide || finalBreathCompleted);
 
     public override void SendExtraAI(BinaryWriter w)
     {
@@ -135,7 +139,7 @@ public sealed partial class IsharmlaDragon : ModNPC
         w.WriteVector2(Aim); w.WriteVector2(Direction); w.WriteVector2(Start);
         w.Write(AttackSide); w.Write(PortalOpen); w.Write(PortalCrossed); w.Write(PortalExitTimer); w.Write(PortalCrossTravel);
         w.WriteVector2(PortalEntrance); w.WriteVector2(PortalExit); w.WriteVector2(PortalIncoming); w.WriteVector2(PortalOutgoing);
-        w.WriteVector2(SweepDirection); w.Write(motionSequence); w.Write(ContactActive); w.Write(finalBreathCompleted);
+        w.WriteVector2(SweepDirection); w.Write(motionSequence); w.Write(ContactActive);
         w.Write(fanAnchorAngle); w.Write(fanAngularVelocity); w.Write(fanBankVelocity); w.Write(fanRearTurnSign); w.Write(MirrorHead); w.Write(breathBodyAngle); w.Write(breathMirror);
         Spine.Write(w);
     }
@@ -145,7 +149,7 @@ public sealed partial class IsharmlaDragon : ModNPC
         Aim = r.ReadVector2(); Direction = r.ReadVector2(); Start = r.ReadVector2();
         AttackSide = r.ReadInt32(); PortalOpen = r.ReadBoolean(); PortalCrossed = r.ReadBoolean(); PortalExitTimer = r.ReadInt32(); PortalCrossTravel = r.ReadSingle();
         PortalEntrance = r.ReadVector2(); PortalExit = r.ReadVector2(); PortalIncoming = r.ReadVector2(); PortalOutgoing = r.ReadVector2();
-        SweepDirection = r.ReadVector2(); motionSequence = r.ReadInt32(); ContactActive = r.ReadBoolean(); finalBreathCompleted = r.ReadBoolean();
+        SweepDirection = r.ReadVector2(); motionSequence = r.ReadInt32(); ContactActive = r.ReadBoolean();
         fanAnchorAngle = r.ReadSingle(); fanAngularVelocity = r.ReadSingle(); fanBankVelocity = r.ReadSingle(); fanRearTurnSign = r.ReadInt32(); MirrorHead = r.ReadBoolean(); breathBodyAngle = r.ReadSingle(); breathMirror = r.ReadBoolean();
         Spine.Read(r);
     }
@@ -154,21 +158,22 @@ public sealed partial class IsharmlaDragon : ModNPC
     public override void AI()
     {
         EncounterAI();
+        if (!Main.dedServ && NPC.active) UpdateHeadPose();
         if (NPC.active && Authority && Dying == 0 && ++sectionCheck >= 24)
         {
             sectionCheck = 0;
             RepairSections();
         }
-        if (!Main.dedServ && NPC.active && Boss is { } && Dying == 0)
+        if (!Main.dedServ && NPC.active && Boss is { CovenantNetActive: false } && Dying == 0)
             nativeWake.Follow(NPC.Center, NPC.velocity, NPC.whoAmI, 78, true, Visibility);
     }
     public override bool PreDraw(SpriteBatch batch, Vector2 screenPos, Color drawColor)
     {
-        if (Boss is not { } boss) return false;
+        if (Boss is not { CovenantNetActive: false } boss) return false;
         if (PortalOpen)
         {
-            IsharmlaVisuals.PortalField(PortalEntrance, PortalIncoming, 145, Math.Min(1, LocalTimer / 45f), PortalCrossed);
-            IsharmlaVisuals.PortalField(PortalExit, PortalOutgoing, 145, Math.Min(1, LocalTimer / 60f), PortalCrossed);
+            IsharmlaVisuals.PortalField(PortalEntrance, PortalIncoming, 250, Math.Min(1, LocalTimer / 45f), PortalCrossed);
+            IsharmlaVisuals.PortalField(PortalExit, PortalOutgoing, 250, Math.Min(1, LocalTimer / 60f), PortalCrossed);
         }
         // One ordered draw pass: rear scales under front scales, head over the neck.
         Array.Clear(drawSegments);
@@ -182,6 +187,7 @@ public sealed partial class IsharmlaDragon : ModNPC
             if (drawSegments[i] is { } part) part.Follow(this);
             else visualSections[i] = IsharmlaSegment.PoseAt(this, i, ref visualMirrors[i]);
         }
+        IsharmlaVisuals.SetDragonSampling(batch, SamplerState.PointClamp);
         // Complete silhouette first; opaque art then occludes the internal joins.
         // A missing gameplay slot still shows its spline-attached scale, but has no
         // invisible contact hit. The actual NPC respawns when a slot is free.
@@ -197,6 +203,7 @@ public sealed partial class IsharmlaDragon : ModNPC
             else IsharmlaSegment.DrawMissing(batch, screenPos, this, i, visualSections[i], rim: false);
         }
         IsharmlaPresentation.DrawDragonHead(batch, this, screenPos);
+        IsharmlaVisuals.SetDragonSampling(batch, SamplerState.LinearClamp);
         if (PassPattern) DrawPassGuide();
         else DrawSpecialChargeGuide();
         return false;
@@ -216,7 +223,7 @@ public sealed class IsharmlaSegment : ModNPC
     public Vector2 Origin => OriginAt(Order);
     internal static string ArtAt(int index) => index >= IsharmlaRules.TailTipIndex ? "TailTip" :
         index == IsharmlaRules.TailMidIndex ? "TailMid" : index == IsharmlaRules.TailBaseIndex ? "TailBase" :
-        index % 3 == 1 ? "BodyFin" : "Body";
+        index % 2 == 1 ? "BodyFin" : "Body";
     internal static Vector2 OriginAt(int index) => index >= IsharmlaRules.TailTipIndex ? new(190, 120) :
         index == IsharmlaRules.TailMidIndex ? new(125, 65) : index == IsharmlaRules.TailBaseIndex ? new(135, 90) : new(154, 155);
     public Vector2 Front => Order >= IsharmlaRules.TailTipIndex ? new Vector2(330, 125) : Order == IsharmlaRules.TailMidIndex ? new Vector2(212, 66) : Order == IsharmlaRules.TailBaseIndex ? new Vector2(238, 96) : new Vector2(267, 187);
@@ -237,8 +244,8 @@ public sealed class IsharmlaSegment : ModNPC
     {
         float behind = IsharmlaRules.SegmentDistance(order);
         IsharmlaSpine.Pose pose = head.Spine.Sample(behind);
-        var front = head.Spine.Sample(behind - 84 * IsharmlaRules.DragonSizeFactor);
-        var rear = head.Spine.Sample(behind + 84 * IsharmlaRules.DragonSizeFactor);
+        var front = head.Spine.Sample(behind - IsharmlaRules.TangentRadius);
+        var rear = head.Spine.Sample(behind + IsharmlaRules.TangentRadius);
         Vector2 tangent = front.Leg == pose.Leg && rear.Leg == pose.Leg ?
             (front.Position - rear.Position).SafeNormalize(pose.Forward) : pose.Forward;
         flip = IsharmlaRules.MirrorDragon(tangent, flip);
@@ -256,12 +263,12 @@ public sealed class IsharmlaSegment : ModNPC
         NPC.velocity = Vector2.Zero;
     }
 
-    internal static int DissolveAt(int order) =>
+    internal static int BurstAt(int order) =>
         550 + (IsharmlaRules.TailTipIndex - order) * 216 / IsharmlaRules.TailTipIndex;
 
     internal static void DrawMissing(SpriteBatch batch, Vector2 screen, IsharmlaDragon head, int order, ScalePose pose, bool rim)
     {
-        if (pose.Visibility <= .001f || head.Dying >= DissolveAt(order) || head.Boss is not { } boss) return;
+        if (pose.Visibility <= .001f || head.Dying >= BurstAt(order) || head.Boss is not { } boss) return;
         string art = ArtAt(order);
         Vector2 origin = OriginAt(order);
         if (!rim)
@@ -299,15 +306,26 @@ public sealed class IsharmlaSegment : ModNPC
     {
         var head = Head;
         // A scale is tied to a head and encounter, not to the survival of one NPC immediately ahead.
-        if (head == null)
-        { if (Main.netMode != NetmodeID.MultiplayerClient) IsharmlaWorld.Deactivate(NPC); return; }
+        if (head == null || head.Dying >= BurstAt(Order))
+        {
+            NPC.damage = 0;
+            NPC.dontTakeDamage = true;
+            if (Main.netMode != NetmodeID.MultiplayerClient) IsharmlaWorld.Deactivate(NPC);
+            return;
+        }
         NPC.realLife = HeadIndex; NPC.timeLeft = 1800; NPC.dontTakeDamage = head.NPC.dontTakeDamage;
         NPC.damage = Math.Max(0, head.NPC.damage - 12);
         NPC.life = Math.Max(1, head.NPC.life); NPC.lifeMax = head.NPC.lifeMax;
         Follow(head);
+        if (head.Boss is { CovenantNetActive: true })
+        {
+            NPC.damage = 0;
+            NPC.dontTakeDamage = true;
+            return;
+        }
         if (!Main.dedServ && head.Dying == 0 && (Order % 3 == 0 || Order == IsharmlaRules.TailTipIndex))
             nativeWake.Follow(NPC.Center, Vector2.Zero, Order + 11, Order == IsharmlaRules.TailTipIndex ? 33 : 61, true, Visibility);
-        SegmentWater(head);
+        if (head.Dying == 0) SegmentWater(head);
         NPC.dontTakeDamage |= Visibility < .65f;
         if (Visibility < .7f) NPC.damage = 0;
         if (!Main.dedServ && head.Boss is { Transition: > 0 } && Order % 3 == 0)
@@ -342,7 +360,7 @@ public sealed class IsharmlaSegment : ModNPC
         => false; // The head draws the complete worm in a stable overlap order.
     internal void DrawRim(SpriteBatch batch, Vector2 screenPos, IsharmlaDragon head)
     {
-        if (head.Dying >= DissolveAt(Order) || Visibility <= .001f) return;
+        if (head.Dying >= BurstAt(Order) || Visibility <= .001f) return;
         Color tint = IsharmlaDragonRim.Tint(head, Order, Visibility);
         if (tint.A == 0) return;
         Texture2D rim = IsharmlaDragonRim.Mask(IsharmlaVisuals.Art(Art));
@@ -353,7 +371,7 @@ public sealed class IsharmlaSegment : ModNPC
 
     internal void DrawPart(SpriteBatch batch, Vector2 screenPos)
     {
-        if (Head is not { } head || head.Boss is not { } boss || head.Dying >= DissolveAt(Order) || Visibility <= .001f) return;
+        if (Head is not { } head || head.Boss is not { } boss || head.Dying >= BurstAt(Order) || Visibility <= .001f) return;
         IsharmlaVisuals.DrawDragonPart(batch, Art, NPC.Center, Origin, NPC.rotation, IsharmlaRules.DragonScale, boss.Stage, Visibility, screenPos, mirrored);
         float pulse = head.SegmentCharge(Order);
         if (pulse > 0) IsharmlaVisuals.Orb(NPC.Center, new Vector2(22 + pulse * 18, 15 + pulse * 10), IsharmlaVisuals.Crest * (pulse * .65f));

@@ -1,5 +1,5 @@
 ﻿using System;
-using ArknightsMod.Content.Projectiles.Sniper.Fiammetta;
+using ArknightsMod.Content.Projectiles.Sniper.Artillery;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -7,15 +7,11 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Projectiles.Sniper.Meteorite;
 
-// Share the ascent, sky transfer, constrained descent and synchronized target lock.
-public sealed class MeteoriteShell : FiammettaMortarShell
+public sealed class MeteoriteShell : GrenadeFlight
 {
-    protected override float FlightMaximumRange => Artillery.ArtilleryBallistics.MaximumRange;
     private int Mode => Math.Clamp((int)Projectile.ai[2], 0, 2);
-    protected override Color TrailOuter => new(244, 70, 28);
-    protected override Color TrailInner => new(255, 222, 132);
-    protected override float TrailWidth => 20f;
-    protected override void SpawnExplosion(int damage)
+    protected override Color Edge => new(252, 126, 44);
+    protected override void Explode(int damage)
     {
         int burstDamage = Math.Max(1, (int)(damage * (Mode == 2 ? .9f : .68f)));
         Projectile.NewProjectile(Projectile.GetSource_Death(), Projectile.Center, Vector2.Zero,

@@ -17,14 +17,13 @@ public sealed class PassengerConductor : ExpansionWeaponBase
 {
     private bool stormKeyConsumed;
 
-    protected override int[] EliteDamage => [131, 131, 131];
+    protected override int[] EliteDamage => [47, 47, 47];
     internal const float NormalRange = 720f;
     internal const float FocusRange = 880f;
     internal const float JumpRange = 240f;
 
-    // Magic Missile 是单帧斜向法杖，精细物品贴图完成前使用原版占位。
-    public override string Texture => "Terraria/Images/Item_" + ItemID.MagicMissile;
-    public override void SetStaticDefaults() => Item.staff[Type] = true;
+    public override string Texture => "ArknightsMod/Content/Items/Weapons/Caster/Passenger/PassengerConductor";
+    public override Vector2? HoldoutOffset() => new Vector2(-8f, 12f);
 
     public override void SetDefaults()
     {

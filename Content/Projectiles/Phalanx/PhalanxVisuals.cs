@@ -14,7 +14,7 @@ public sealed class PhalanxVisuals : ModSystem
     private static bool failed;
     public static Color Palette(int tier) => tier switch
     {
-        0 => new Color(255, 200, 92), 1 => new Color(245, 92, 57), _ => new Color(235, 132, 239)
+        0 => new Color(255, 200, 92), 1 => new Color(226, 168, 66), _ => new Color(252, 252, 255)
     };
     public override void Unload()
     {
@@ -44,7 +44,7 @@ public sealed class PhalanxVisuals : ModSystem
     public static void Glow(Vector2 center, Vector2 pixels, Color color, float rotation = 0)
         => Sprite(TextureAssets.Extra[ExtrasID.ThePerfectGlow].Value, center, pixels, color, rotation);
     public static void Shockwave(Vector2 center, Vector2 pixels, Color color, float rotation = 0)
-        => Sprite(ModContent.Request<Texture2D>("ArknightsMod/Content/Textures/PassengerImpactRing").Value,
+        => Sprite(ModContent.Request<Texture2D>("ArknightsMod/Assets/Effects/TelegraphRing").Value,
             center, pixels, color, rotation);
     public static void Burst(Vector2 center, int tier, int count, float speed)
     {

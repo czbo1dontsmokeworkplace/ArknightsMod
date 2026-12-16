@@ -1,4 +1,4 @@
-BranchTraits.Earthshaker: Earthshaker:  Charge a ground slam with left click to erupt flame pillars; right click throws the hammer
+BranchTraits.Earthshaker: Earthshaker:  Charge a ground slam with left click to erupt flame pillars; right click throws a spinning hammer that explodes on impact and returns
 
 Items: {
 	OddaHammer: {
@@ -57,7 +57,7 @@ Skills: {
 
 		2: {
 			Label: Never Relent
-			Desc: For 30 seconds, gain 45%-90% left-click ATK, 30%-60% DEF and 10% wider ground flames. Susceptible enemies are briefly slowed.
+			Desc: For 16 seconds, gain 45%-90% left-click ATK, 30%-60% DEF and 10% wider ground flames. Susceptible enemies are briefly slowed.
 		}
 
 		3: {

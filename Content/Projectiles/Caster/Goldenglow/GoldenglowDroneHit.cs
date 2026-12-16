@@ -29,6 +29,7 @@ public sealed class GoldenglowDroneHit : ModProjectile
     public override void AI()
     {
         if (Main.dedServ || Projectile.localAI[0]++ > 0) return;
+        OperatorStroke.Flash(Projectile.Center, new Color(20,220,255), Projectile.ai[1]>0?48:16);
         int count = Projectile.ai[1] > 0 ? 30 : 4;
         for (int i = 0; i < count; i++)
         {

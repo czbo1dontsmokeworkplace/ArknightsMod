@@ -11,7 +11,7 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta;
 
-// Shared NukeOfBliss flight for Catapult/Meteorite/Fiammetta, with their original damage and explosions.
+// Shared NukeOfBliss flight for Catapult/Fiammetta skills, with their original damage and explosions.
 public class FiammettaMortarShell : ModProjectile
 {
     private readonly BlissfulMortarFlight flight = new();
@@ -61,6 +61,16 @@ public class FiammettaMortarShell : ModProjectile
             target = null;
             if (Projectile.owner == Main.myPlayer) { lockedTargetIndex = -1; Projectile.netUpdate = true; }
         }
+        // In the front rig the barrel points forward. Let the shell clear it
+        // before turning into the original high-angle ascent and dive.
+        if (flight.Time < 19 && global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) != null)
+        {
+            float t = MathHelper.SmoothStep(0f, 1f, Math.Max(0, flight.Time-2)/16f);
+            int sign = Projectile.velocity.X < 0 ? -1 : 1;
+            float angle = .02f + t * 1.39f;
+            Projectile.velocity = new Vector2(sign*MathF.Cos(angle),-gravityDirection*MathF.Sin(angle))
+                * MathHelper.Lerp(8f, ArtilleryBallistics.LaunchSpeed, t);
+        }
         Vector2 center = Projectile.Center; bool diving = flight.Diving;
         bool transfer = flight.Step(ref center, ref Projectile.velocity, MouseTarget, owner.Center, target?.Center, gravityDirection);
         // The reference explicitly discards its pre-dive target at rain == 1.
@@ -70,14 +80,14 @@ public class FiammettaMortarShell : ModProjectile
         if (flight.Rain <= 1 && flight.Time > 120) Projectile.extraUpdates = 10;
         if (flight.Diving && !diving && Projectile.owner == Main.myPlayer) Projectile.netUpdate = true;
         if (flight.Staging) { Projectile.position += Projectile.velocity; return; }
-        bool collideTiles = flight.Diving && (Projectile.Center.Y - MouseTarget.Y) * gravityDirection > 0;
         int steps = Math.Max(1, (int)MathF.Ceiling(Projectile.velocity.Length() / 4));
         Vector2 step = Projectile.velocity / steps;
         for (int i = 0; i < steps; i++)
         {
-            Vector2 next = Projectile.position + step;
-            if (collideTiles && Collision.SolidCollision(next, Projectile.width, Projectile.height)) { Detonate(); return; }
-            Projectile.position = next;
+            Vector2 before = Projectile.Center;
+            Projectile.position += step;
+            if (flight.Diving && (before.Y - MouseTarget.Y) * gravityDirection <= 0 &&
+                (Projectile.Center.Y - MouseTarget.Y) * gravityDirection >= 0 && target == null) { Detonate(); return; }
             if (TouchesEnemy()) { Detonate(); return; }
         }
         Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
@@ -125,6 +135,12 @@ public class FiammettaMortarShell : ModProjectile
     {
         if (flight.Staging || Projectile.Opacity < .01f) return false;
         ArtilleryFlightVisuals.Draw(Projectile, TrailOuter * Projectile.Opacity, TrailInner * Projectile.Opacity, TrailWidth);
+        if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) != null)
+        {
+            ArtsPulse.Mask("StarCore",Projectile.Center,new Vector2(23,15),Projectile.velocity.ToRotation(),TrailInner,.83f*Projectile.Opacity);
+            ArtsPulse.Mask("LinearSpark",Projectile.Center,new Vector2(37,9),Projectile.velocity.ToRotation(),Color.White,.94f*Projectile.Opacity);
+            return false;
+        }
         Texture2D texture = TextureAssets.Projectile[ProjectileID.RocketI].Value;
         Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition, null, Projectile.GetAlpha(lightColor),
             Projectile.rotation, texture.Size() / 2, Projectile.scale, SpriteEffects.None);
@@ -142,4 +158,11 @@ public class FiammettaMortarShell : ModProjectile
         Projectile.extraUpdates = flight.Time > 120 && flight.Rain <= 1 ? 10 : 2;
         if (wasDiving != flight.Diving || flight.Staging) Array.Fill(Projectile.oldPos, Projectile.position);
     }
+}
+
+public sealed class FiammettaGrenade : GrenadeFlight
+{
+    protected override Color Edge => new(255,56,18);
+    protected override void Explode(int damage) => FiammettaExplosion.Spawn(Projectile.GetSource_FromThis(),
+        Projectile.Center,damage,Projectile.knockBack,Projectile.owner,0,Projectile.CritChance);
 }

@@ -49,11 +49,11 @@ internal static class UlpianusExplosionVisuals
         float fade = (1 - t) * (1 - t), flash = MathF.Pow(Math.Max(0, 1 - t * 5), 2);
         // Damage is confined to the 150-square hitbox. This slightly wider rim
         // is a fading, non-damaging pressure wave around the same center.
-        CrusherMaterial.DrawAnchorExplosion(q.Center, t);
+        StrikeLight.Ring(q.Center,31+76*t,.1f,.92f,new Color(55,176,255),fade*.58f);
         using (new ChargedOperatorVfx.Pass(true)) {
-            ChargedOperatorVfx.Sprite("StarCore", q.Center, new Vector2(105, 76) * (1 - t * .55f), Color.White * flash, .25f);
-            ChargedOperatorVfx.Sprite("ImpactPetals", q.Center, new Vector2(120 + 80 * t), CrusherRules.Tint(Kind) * fade, -t * .5f);
-            ChargedOperatorVfx.Sprite("RuptureRing", q.Center, new Vector2(36 + 150 * t), CrusherRules.Edge(Kind) * fade, t * .2f);
+            ChargedOperatorVfx.Sprite("StarCore", q.Center, new Vector2(45, 34) * (1 - t * .55f), Color.White * flash, .25f);
+            ChargedOperatorVfx.Sprite("ImpactPetals", q.Center, new Vector2(65 + 72 * t), CrusherRules.Tint(Kind) * fade, -t * .5f);
+            ChargedOperatorVfx.Sprite("RuptureRing", q.Center, new Vector2(33 + 119 * t), CrusherRules.Edge(Kind) * fade, t * .2f);
             ChargedOperatorVfx.Sprite("LinearSpark", q.Center, new Vector2(152, 17), Color.White * (.85f * flash), .2f);
             ChargedOperatorVfx.Sprite("LinearSpark", q.Center, new Vector2(115, 12), CrusherRules.Edge(Kind) * flash, MathHelper.PiOver2 + .2f);
         }

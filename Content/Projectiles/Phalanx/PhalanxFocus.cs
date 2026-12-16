@@ -28,6 +28,18 @@ public sealed class PhalanxFocus : ModProjectile
     {
         Player player = Main.player[Projectile.owner];
         if (player.HeldItem.ModItem is not PhalanxStaff staff) return player.MountedCenter;
+        return StaffTip(player, staff);
+    }
+    internal static Vector2 StaffTip(Player player, PhalanxStaff staff)
+    {
+        if (staff is CarnelianStaff)
+        {
+            // The held sprite is 58 x 58. Resolve the same tip without loading art on a server.
+            Vector2 offset = (staff.VerticalTip - staff.VerticalOrigin) * 58f *
+                new Vector2(player.direction, player.gravDir);
+            return VerticalStaffBase.HeldStaffCenter(player, staff)
+                + offset.RotatedBy(staff.VerticalRotation * player.direction * player.gravDir);
+        }
         var texture = ModContent.Request<Microsoft.Xna.Framework.Graphics.Texture2D>(staff.HeldTexture).Value;
         float scale = 58f / Math.Max(texture.Width, texture.Height);
         return VerticalStaffBase.HeldStaffPoint(player, texture, VerticalStaffBase.HeldStaffCenter(player, staff),
@@ -114,8 +126,9 @@ public sealed class PhalanxFocus : ModProjectile
             float scale = 58f / System.Math.Max(texture.Width, texture.Height);
             float rotation = staff.VerticalRotation * player.direction * player.gravDir;
             Vector2 center = VerticalStaffBase.HeldStaffCenter(player, staff);
-            VerticalStaffBase.DrawHeldStaff(player, texture, center,
-                lightColor, Vector2.Zero, rotation, staff.VerticalOrigin, scale);
+            if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) == null)
+                VerticalStaffBase.DrawHeldStaff(player, texture, center,
+                    lightColor, Vector2.Zero, rotation, staff.VerticalOrigin, scale);
             focus = FocusPosition() - Main.screenPosition;
         }
         if (HoldingForDraw(player) && chargeFrames > 0)

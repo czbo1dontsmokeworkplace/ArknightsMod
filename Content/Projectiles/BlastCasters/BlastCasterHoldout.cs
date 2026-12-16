@@ -11,11 +11,14 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Projectiles.BlastCasters;
 
-public sealed class BlastCasterHoldout : ModProjectile
+public sealed partial class BlastCasterHoldout : ModProjectile
 {
     private float shotClock;
     private int volley, ticks;
     private int ItemType = -1;
+    private BlastCasterWeapon chargeWeapon;
+    internal void BindCharge(BlastCasterWeapon weapon) => chargeWeapon = weapon;
+    internal bool IsBoundToOther(BlastCasterWeapon weapon) => chargeWeapon != null && !ReferenceEquals(chargeWeapon, weapon);
     public override string Texture => BlastCasterRules.GunTexture;
     internal BlastCasterKind Kind => (BlastCasterKind)(int)Projectile.ai[0];
     public override void SetDefaults()
@@ -39,11 +42,21 @@ public sealed class BlastCasterHoldout : ModProjectile
         { Projectile.Kill(); return; }
         ItemType = owner.HeldItem.type;
         bool local = owner.whoAmI == Main.myPlayer;
-        if (local && (!owner.channel || !Main.hasFocus || Main.playerInventory || Main.blockInput || Main.drawingPlayerChat))
+        if (local && (Quasar ? IsBoundToOther(weapon) || !BlastCasterPlayer.WorldReady(owner)
+            : !owner.channel || !Main.hasFocus || Main.playerInventory || Main.blockInput || Main.drawingPlayerChat))
         { Projectile.Kill(); return; }
         ticks++;
         Vector2 aim = Projectile.velocity.SafeNormalize(Vector2.UnitX * owner.direction);
-        if (local)
+        if (local && Quasar)
+        {
+            if (Projectile.ai[2] >= 0)
+            {
+                aim = (Main.MouseWorld - owner.MountedCenter).SafeNormalize(aim);
+                Projectile.velocity = aim;
+                if (ticks % 5 == 0) Projectile.netUpdate = true;
+            }
+        }
+        else if (local)
         {
             Projectile relay = Kind == BlastCasterKind.Aphrissa ? AphrissaRelay.Find(owner) : null;
             Vector2 target = relay?.Center ?? Main.MouseWorld;
@@ -62,10 +75,12 @@ public sealed class BlastCasterHoldout : ModProjectile
         owner.ChangeDir(aim.X >= 0 ? 1 : -1);
         Projectile.Center = GripPosition(owner, aim); Projectile.rotation = aim.ToRotation();
         Projectile.direction = owner.direction; Projectile.timeLeft = 2;
-        owner.heldProj = Projectile.whoAmI; owner.itemTime = owner.itemAnimation = 2;
+        owner.heldProj = Projectile.whoAmI;
+        if (!Quasar || Projectile.ai[2] >= 0) owner.itemTime = owner.itemAnimation = 2;
         owner.itemRotation = (aim * owner.direction).ToRotation();
         owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, Projectile.rotation - MathHelper.PiOver2);
         Vector2 muzzle = Muzzle(owner, aim, Kind);
+        if (Quasar) { UpdateQuasar(owner, weapon, muzzle, aim, local); return; }
         if (local)
         {
             if (!owner.HasAmmo(weapon.Item)) { Projectile.Kill(); return; }
@@ -117,9 +132,27 @@ public sealed class BlastCasterHoldout : ModProjectile
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        Texture2D texture = Kind == BlastCasterKind.Ifrit
-            ? TextureAssets.Item[ModContent.ItemType<IfritFlamethrower>()].Value
-            : TextureAssets.Projectile[Type].Value;
+        if (Main.player[Projectile.owner].HeldItem.ModItem is not BlastCasterWeapon weapon || weapon.Kind != Kind)
+            return false;
+        if (!Quasar && Kind != BlastCasterKind.Aphrissa)
+        {
+            Player user=Main.player[Projectile.owner];
+            Vector2 axis=Projectile.rotation.ToRotationVector2();
+            Vector2 start=Muzzle(user,axis,Kind);
+            int mode=(int)Projectile.ai[1];
+            float reach=Math.Min(BlastCasterRules.FlightRange(Kind,mode),
+                ticks*BlastCasterRules.OpticalStep*BlastCasterRules.OpticalUpdates);
+            if(Kind==BlastCasterKind.Ifrit && mode==3)
+            {
+                var offset=start-user.MountedCenter;
+                float radius=BlastCasterRules.FluxContactRadius*BlastCasterRules.ShotSize(Kind,mode);
+                int diameter=(int)MathF.Ceiling(radius*2);
+                start=user.MountedCenter+Collision.TileCollision(user.MountedCenter-new Vector2(radius),offset,diameter,diameter,true,true);
+                if(AphrissaTerrainRay.Hit(start,axis,reach,out float stop,out _))reach=Math.Min(reach,stop);
+            }
+            BlastCasterFluxTrail.Stream(start,axis,reach,Kind,BlastCasterRules.ShotSize(Kind,mode),ticks);
+        }
+        Texture2D texture = TextureAssets.Item[weapon.Type].Value;
         int facing = Projectile.direction;
         Vector2 origin = BlastCasterRules.Grip * texture.Size();
         if (facing < 0) origin.Y = texture.Height - origin.Y;
@@ -128,9 +161,10 @@ public sealed class BlastCasterHoldout : ModProjectile
             DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
         Main.spriteBatch.Draw(texture, Projectile.Center - Main.screenPosition, null, lightColor,
             Projectile.rotation, origin, BlastCasterRules.GunWidth(Kind) / texture.Width,
-            (facing < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None)
-                | (Kind == BlastCasterKind.Ifrit ? SpriteEffects.FlipHorizontally : SpriteEffects.None), 0);
+            facing < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None, 0);
         BlastCasterVisuals.RestoreBatch();
+        if (Quasar && Projectile.ai[2] > 0)
+            DrawQuasar(Muzzle(Main.player[Projectile.owner], Projectile.velocity, Kind) - Main.screenPosition);
         return false;
     }
 }

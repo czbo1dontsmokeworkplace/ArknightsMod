@@ -35,6 +35,13 @@ public sealed class ChargedOperatorShot : ModProjectile
     public override void AI()
     {
         Projectile.alpha = Math.Max(0, Projectile.alpha - (int)(Projectile.velocity.Length() * .9f));
+        if (!Main.dedServ && Kind==ChargedOperatorKind.Ambriel && Projectile.numUpdates%2==0)
+        {
+            Vector2 dir=Projectile.velocity.SafeNormalize(Vector2.UnitX);
+            Dust gleam=Dust.NewDustPerfect(Projectile.Center, DustID.TintableDustLighted, -dir*.18f,65,
+                new Color(67,194,255),1.22f);
+            gleam.noGravity=true;
+        }
         if (!Main.dedServ && Projectile.timeLeft == 297) ChargedSniperVisuals.BulletLaunchParticles(Projectile, Kind);
         distance += Projectile.velocity.Length();
         if (distance >= ChargedOperatorRules.ShotRange(Kind, Skill)) { Projectile.Kill(); return; }
@@ -71,6 +78,14 @@ public sealed class ChargedOperatorShot : ModProjectile
     {
         if (Kind == ChargedOperatorKind.Ambriel && Skill == 1) OperatorStunNPC.TryApply(target, 36);
         if (Kind == ChargedOperatorKind.Andreana && Skill == 2) OperatorStunNPC.TryApply(target, 60);
+        if (!Main.dedServ && Kind==ChargedOperatorKind.Andreana)
+            for(int j=0;j<20;j++)
+            {
+                Vector2 spray=Main.rand.NextVector2Circular(6,5);
+                Dust ink=Dust.NewDustPerfect(target.Center+spray*2,DustID.TintableDust,spray,
+                    0,new Color(32,11,49),Main.rand.NextFloat(1.3f,2.7f));
+                ink.noLight=true;
+            }
         ChargedSniperVisuals.HitBurst(target.Hitbox.ClosestPointInRect(Projectile.Center), Projectile.velocity.SafeNormalize(Vector2.UnitX), Kind, false, hit.Crit);
     }
     public override void OnKill(int timeLeft) => ChargedOperatorVfx.Burst(Projectile.Center, Kind, 6, 18);

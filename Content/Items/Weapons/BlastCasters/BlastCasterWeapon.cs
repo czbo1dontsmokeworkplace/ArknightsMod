@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using Terraria.ModLoader.IO;
 using System.Collections.Generic;
 using ArknightsMod.Content;
 using ArknightsMod.Content.Projectiles.BlastCasters;
@@ -17,9 +19,47 @@ namespace ArknightsMod.Content.Items.Weapons.BlastCasters;
 public abstract class BlastCasterWeapon : ExpansionWeaponBase
 {
     public abstract BlastCasterKind Kind { get; }
-    // Repository artwork and skill icons are explicit placeholders, not Calamity assets.
     public override string Texture => BlastCasterRules.GunTexture;
     private bool pickingAmmo;
+    private const int EnergyCooldownTicks = 600;
+    private ulong energyReadyAt;
+    private int energyCooldownDuration;
+    internal int EnergyCooldown => energyReadyAt > Main.GameUpdateCount
+        ? (int)Math.Min((ulong)EnergyCooldownTicks, energyReadyAt - Main.GameUpdateCount) : 0;
+    internal float EnergyCooldownProgress => energyCooldownDuration > 0
+        ? 1f - EnergyCooldown / (float)energyCooldownDuration : 1f;
+
+    internal void StartEnergyCooldown() => RestoreEnergyCooldown(EnergyCooldownTicks, EnergyCooldownTicks);
+
+    private void RestoreEnergyCooldown(int remaining, int duration)
+    {
+        energyCooldownDuration = Math.Clamp(duration, 0, EnergyCooldownTicks);
+        remaining = Math.Clamp(remaining, 0, energyCooldownDuration);
+        energyReadyAt = remaining > 0 ? Main.GameUpdateCount + (ulong)remaining : 0UL;
+    }
+    public override void SaveData(TagCompound tag)
+    {
+        base.SaveData(tag);
+        if (EnergyCooldown <= 0) return;
+        tag["energyCooldown"] = EnergyCooldown;
+        tag["energyCooldownDuration"] = energyCooldownDuration;
+    }
+    public override void LoadData(TagCompound tag)
+    {
+        base.LoadData(tag);
+        RestoreEnergyCooldown(tag.GetInt("energyCooldown"), tag.GetInt("energyCooldownDuration"));
+    }
+    public override void NetSend(BinaryWriter writer)
+    {
+        base.NetSend(writer);
+        writer.Write((ushort)EnergyCooldown);
+        writer.Write((ushort)energyCooldownDuration);
+    }
+    public override void NetReceive(BinaryReader reader)
+    {
+        base.NetReceive(reader);
+        RestoreEnergyCooldown(reader.ReadUInt16(), reader.ReadUInt16());
+    }
     public override ModItem Clone(Item newEntity)
     { var copy = (BlastCasterWeapon)base.Clone(newEntity); copy.pickingAmmo = false; return copy; }
     public override void SetDefaults()
@@ -47,7 +87,9 @@ public abstract class BlastCasterWeapon : ExpansionWeaponBase
     public override void HoldItem(Player player)
     {
         base.HoldItem(player);
-        player.GetModPlayer<BlastCasterPlayer>().HandleInput(this);
+        var state = player.GetModPlayer<BlastCasterPlayer>();
+        state.HandleInput(this);
+        state.CheckQuasar(this);
     }
     public override bool CanUseItem(Player player)
     {
@@ -69,8 +111,9 @@ public abstract class BlastCasterWeapon : ExpansionWeaponBase
 
 public sealed class CorroserumFlamethrower : BlastCasterWeapon
 {
+    public override string Texture => "ArknightsMod/Content/Items/Weapons/BlastCasters/CorroserumFlamethrower";
     public override BlastCasterKind Kind => BlastCasterKind.Corroserum;
-    protected override int[] EliteDamage => [24, 28, 32];
+    protected override int[] EliteDamage => [20, 23, 27];
     public override void AddRecipes()
     {
         foreach (int fuel in new[] { ItemID.CursedFlame, ItemID.Ichor })
@@ -84,24 +127,22 @@ public sealed class IfritFlamethrower : BlastCasterWeapon
     public override string Texture => "ArknightsMod/Content/Items/Weapons/BlastCasters/IfritFlamethrower";
     public override BlastCasterKind Kind => BlastCasterKind.Ifrit;
     protected override int[] EliteDamage => [55, 65, 75];
-    // This source sprite points left. Mirror it wherever the item is displayed,
-    // matching the Ifrit-only mirror used by the holdout and its right-facing muzzle.
-    public override bool PreDrawInInventory(SpriteBatch spriteBatch, Vector2 position, Rectangle frame,
-        Color drawColor, Color itemColor, Vector2 origin, float scale)
+    // Normalize the item asset once on the graphics thread, including the vanilla
+    // mouse cursor, recipe and chest paths which can bypass inventory draw hooks.
+    public override void Load()
     {
-        spriteBatch.Draw(TextureAssets.Item[Type].Value, position, frame, drawColor, 0f, origin,
-            scale, SpriteEffects.FlipHorizontally, 0f);
-        return false;
-    }
-    public override bool PreDrawInWorld(SpriteBatch spriteBatch, Color lightColor, Color alphaColor,
-        ref float rotation, ref float scale, int whoAmI)
-    {
-        Texture2D texture = TextureAssets.Item[Type].Value;
-        Vector2 position = Item.position - Main.screenPosition
-            + new Vector2(Item.width * .5f, Item.height - texture.Height * .5f);
-        spriteBatch.Draw(texture, position, null, lightColor, rotation, texture.Size() * .5f,
-            scale, SpriteEffects.FlipHorizontally, 0f);
-        return false;
+        base.Load();
+        if (Main.dedServ) return;
+        string asset = Texture;
+        Main.QueueMainThreadAction(() =>
+        {
+            var texture = ModContent.Request<Texture2D>(asset,ReLogic.Content.AssetRequestMode.ImmediateLoad).Value;
+            var pixels = new Color[texture.Width*texture.Height];
+            texture.GetData(pixels);
+            for (int y=0;y<texture.Height;y++)
+                Array.Reverse(pixels,y*texture.Width,texture.Width);
+            texture.SetData(pixels);
+        });
     }
     // Retain old inventory items; Cinder Testament now occupies this route slot.
     public override void AddRecipes() { }
@@ -109,7 +150,7 @@ public sealed class IfritFlamethrower : BlastCasterWeapon
 public sealed class AphrissaProjector : BlastCasterWeapon
 {
     public override BlastCasterKind Kind => BlastCasterKind.Aphrissa;
-    protected override int[] EliteDamage => [72, 84, 96];
+    protected override int[] EliteDamage => [37, 43, 49];
     public override void AddRecipes() => CreateRecipe().AddIngredient<global::ArknightsMod.Content.Items.BossArsenal.CinderTestament>()
         .AddIngredient(ItemID.FragmentVortex, 18).AddIngredient(ItemID.FragmentNebula, 12)
         .AddIngredient(ItemID.ShroomiteBar, 12).AddIngredient(ItemID.Gel, 200)

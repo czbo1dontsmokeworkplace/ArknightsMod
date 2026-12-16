@@ -1,0 +1,64 @@
+OperatorTalk: {
+	Astesia: {
+		Idle: See that flickering star, Doctor? I saved a place for it on my other chart, too.
+		Story: The secret of my celestial globe? Hmm. I might trade it for a look at your travel diary.
+		Day: The sun is still up. I’m dating last night’s observations. Would you like a look?
+		Night: Let’s start with the North Star tonight. Pick one you like and I’ll trace the line.
+		Rain: Rain on the dome sounds like pages turning. Help me put the catalogue in order?
+		BloodMoon: That red moon washes out the faintest stars. Luckily, I remember where they are.
+	}
+
+	NianForge: {
+		Idle: One seal at a time. Make up your mind before I strike, or you’ll be paying me twice.
+		Story: I filmed a scene by the forge. Great flames, great shot. Then the lead got too hot and ran off.
+		Day: Come on, let’s hit the shops! …Oh, you did come here for work. Fine. Show me what you brought.
+		Night: You can judge a flame best at night. See that red? Daylight hides half of it.
+		Rain: Rain! Perfect for a hotpot by the forge. Extra chilies. Hey, why are you backing away?
+		BloodMoon: That moon would make a fine backdrop for my film. Go stand over there while it lasts.
+	}
+
+	ExusiaiAmmoVendor: {
+		Idle: Got a job for us, boss?
+		Story: Three shelves, three manifests. Hang on, who put my apple pie on the list?
+		Day: First delivery, right on time! A signature will do. A slice of pie would be even better.
+		Night: Still open, boss. Pick what you need and we can still make the party!
+		Rain: Wet parcel? Don’t worry, boss. Penguin Logistics keeps the inside dry!
+		BloodMoon: Party’s postponed! Let’s get these deliveries home. Which street are you taking, boss?
+	}
+
+	HibiscusPharmacist: {
+		Idle: You said the medicine was bitter, Doctor. I brought an orange this time. You can have it afterwards!
+		Story: Lava liked my new recipe. Really! …Well, she liked my handwriting.
+		Day: Breakfast, Doctor? Don’t just nod. Tell me what you had.
+		Night: Picking up supplies this late? Let’s check the list together, and then you’ll get some rest, all right?
+		Rain: Dry your hair first. There’s a clean towel on the left side of the counter!
+		BloodMoon: We still have room for the injured, Doctor. If you’re hurt too, don’t sneak off.
+	}
+
+	Kaltsit: {
+		Idle: Have a seat, Doctor. Start with the last time you felt unwell. I have time.
+		Story: There’s a gap in your medical record. We can fill it in when you’re ready.
+		Day: I’ve looked at this morning’s rota. Whom did you give your rest period to, Doctor?
+		Night: My rounds are nearly over. If you have something to say, walk with me.
+		Rain: Leave your wet coat by the door. And your follow-up was yesterday.
+		BloodMoon: Keep the way to the infirmary clear. Doctor, I need a count of those still outside.
+	}
+
+	Rope: {
+		Idle: You’re not forgetting anything, are you, Doctor?
+		Story: Here’s your wallet. Hey, don’t look at me like that! You really did drop it this time.
+		Day: It’s lovely and warm up on the roof. Want to join me? I’ve got a few hooks here.
+		Night: Lungmen’s night market was livelier. Wish we had a snack stall here. I’d pay, honest.
+		Rain: Roof tiles get slippery in the rain. You go first. I’ll mind the rope.
+		BloodMoon: What a crowd. Mind your pockets! Huh. Since when do I say things like that?
+	}
+
+	Wisadel: {
+		Idle: Contracts are on your terminal. Want me to pick one for you? Think before you answer, Doctor.
+		Story: What are you staring at? Oh, the one behind me? It’s looking right back.
+		Day: Here bright and early? Yesterday must’ve been too peaceful. Try the terminal if you’re bored.
+		Night: Everyone’s asleep. Quiet for once. …You can stay. Just keep it down.
+		Rain: Ines knows where I’m hiding. If she hasn’t come to drag me out, the rain must be worse than I thought.
+		BloodMoon: Hey, Doctor, no need for the terminal tonight. Trouble’s come to us, and it doesn’t pay a thing.
+	}
+}

@@ -128,6 +128,16 @@ internal sealed class OperatorWeaponRuntime : IDisposable
         return true;
     }
 
+    internal Player Performer => fighter;
+    internal Vector2 PerformanceAim => aim;
+    internal static AdvancedPerformance Performance(int owner)
+    {
+        if (!TryResolve(owner, out var runtime) || (uint)runtime.actorIndex >= Main.maxProjectiles) return null;
+        var body = Main.projectile[runtime.actorIndex];
+        return body.active && body.identity == runtime.actorIdentity && body.owner == runtime.actorOwner
+            && body.ModProjectile is FieldOperator op ? op.Presentation : null;
+    }
+
     internal bool IsUsing => fighter != null && (primary || fighter.itemAnimation > 0);
     // Read actual native presentation state, not the AI's attempt to press fire.
     internal bool IsPresentingWeapon => fighter != null && (HasHoldout || fighter.itemAnimation > 0 ||
@@ -210,16 +220,19 @@ internal sealed class OperatorWeaponRuntime : IDisposable
     internal void Tick(Projectile actor, Player owner, OperatorProfile profile, NPC target, bool canAttack, bool wantsGuard = false, Vector2? guardAim = null, bool canStartCharge = false, NPC alert = null, bool allowOffense = true, int fieldFacing = 1)
     {
         if (!Available || !Attach(actor, owner, profile)) return;
+        bool sentry = actor.sentry;
         offenseAllowed = allowOffense;
-        fighter.Center = actor.Center;
         fighter.velocity = actor.velocity;
-        fighter.width = actor.width;
-        fighter.height = actor.height;
-        // Center's setter uses the current hitbox.
+        // MountedCenter uses a fixed 21 px offset. Keep the native weapon proxy
+        // player-sized so melee hitboxes line up with the middle of the sentry.
+        fighter.width = sentry ? Player.defaultWidth : actor.width;
+        fighter.height = sentry ? Player.defaultHeight : actor.height;
         fighter.Center = actor.Center;
-        fighter.gravDir = owner.gravDir >= 0f ? 1f : -1f;
+        fighter.gravDir = sentry || owner.gravDir >= 0f ? 1f : -1f;
         fighter.direction = fieldFacing < 0 ? -1 : 1;
         fighter.wet = actor.wet;
+        // A nonzero life value is required by native ItemCheck. The sentry itself
+        // has no life or defense and the transient input proxy cannot be targeted.
         fighter.statLife = fighter.statLifeMax2 = 100;
         // Some native spells debit a flat amount rather than using item mana hooks.
         // Refill the isolated actor before every native tick; no Mana Flower or potions.
@@ -228,13 +241,17 @@ internal sealed class OperatorWeaponRuntime : IDisposable
         fighter.dead = false;
         fighter.noItems = false;
         // This is an unarmoured separate Player. Do not copy equipment, prefixes, or class stats.
-        // The deployment bonus is applied to actual hits instead of stamping it into ammunition or minions.
+        // Followers inherit a partial bonus on hit. Sentries inherit full summon
+        // stats once at the weapon source, including attacks that strike directly.
         fighter.statDefense = default;
         fighter.endurance = 0f;
         fighter.slotsMinions = 0f;
 
         if (fighter.HeldItem.type != itemType) fighter.inventory[0] = new Item(itemType);
         Item held = fighter.HeldItem;
+        // Terraria recalculates sentry damage from originalDamage and the owner's
+        // current summon bonuses before AI. Native skills then apply their ratios.
+        if (sentry) held.damage = Math.Max(1, actor.damage);
         if (OperatorTargeting.IsSaw(held)) held.axe = 0; // Follower copy only; no cutting tiles.
         ResetCombatBonuses(DamageClass.Generic);
         ResetCombatBonuses(DamageClass.Melee);
@@ -287,6 +304,7 @@ internal sealed class OperatorWeaponRuntime : IDisposable
             OperatorWeaponTerrain.AmbrielWallReach * OperatorWeaponTerrain.AmbrielWallReach;
         chargeReach = plannedWallSkill || ActiveWallSkillRange > 0f ? OperatorWeaponTerrain.AmbrielWallReach : profile.Reach;
         Projectile chargeHoldout = null;
+        bool releasePrimary = false;
         Array.Clear(fighter.ownedProjectileCounts);
         foreach (Projectile shot in Main.ActiveProjectiles)
             if (shot.owner == fighter.whoAmI && (uint)shot.type < fighter.ownedProjectileCounts.Length)
@@ -294,6 +312,11 @@ internal sealed class OperatorWeaponRuntime : IDisposable
                 fighter.ownedProjectileCounts[shot.type]++;
                 if (shot.minion) fighter.slotsMinions += shot.minionSlots;
                 if (ChargeProgress(shot, held, out _)) chargeHoldout = shot;
+                // These two left-click attacks fire only on button release.
+                if (shot.ModProjectile is TyphonDraw && shot.ai[1] >= 72f ||
+                    shot.ModProjectile is global::ArknightsMod.Content.Projectiles.Guard.Crusher.CrusherHeldBlade
+                        { IsCharging: true, ChargeProgress: >= 1f })
+                    releasePrimary = true;
             }
         bool chargeButton = false;
         if (chargeEnabled)
@@ -319,7 +342,7 @@ internal sealed class OperatorWeaponRuntime : IDisposable
         bool permitAttack = OperatorTactics.CanRelease(fighter, held.ModItem, tactic);
         var lance = fighter.GetModPlayer<VanguardSpearPlayer>().ActiveCharge;
         bool activeCharge = lance?.Projectile.active == true;
-        bool startCharge = allowOffense && tactic == OperatorTactic.DashPriority && !activeCharge && !resting && !guard
+        bool startCharge = !sentry && allowOffense && tactic == OperatorTactic.DashPriority && !activeCharge && !resting && !guard
             && canStartCharge && fighter.itemAnimation <= 0 && fighter.itemTime <= 0
             && nextTrigger == 0 && OperatorTactics.CanStartLance(fighter, held.ModItem, target);
         bool holdCharge = allowOffense && activeCharge && tactic == OperatorTactic.DashPriority && target is { active: true }
@@ -357,6 +380,7 @@ internal sealed class OperatorWeaponRuntime : IDisposable
         nativeDashHeld = !resting && !guard && (holdCharge || freshPress && startCharge);
         right = chargeButton || !resting && (guard || (freshPress && alternate) || switchCannon || nativeDashHeld);
         primary = fire && (!pressToUse || freshPress);
+        if (releasePrimary && actor.ModProjectile is FieldOperator { Presentation: not null }) primary = false;
         fighter.controlUseItem = primary;
         fighter.controlUseTile = right;
         fighter.controlThrow = false;
@@ -399,7 +423,7 @@ internal sealed class OperatorWeaponRuntime : IDisposable
             }
             // Alternate deployment is an explicit native use attempt; don't send the player's
             // real input, inventory, or modifier keys into it.
-            if (activeCharge)
+            if (!sentry && activeCharge)
             {
                 // Step the actual collision-aware native lance movement. The normal AI's
                 // left/right motion is replaced for this frame, not applied as a second dash.
@@ -458,9 +482,11 @@ internal sealed class OperatorWeaponRuntime : IDisposable
     {
         if (!chargeCanAct) return null;
         bool passes = OperatorWeaponTerrain.WallChargeActive(fighter, fighter.HeldItem);
-        float radius = MathF.Max(OperatorTargeting.ViewRadius(), chargeReach + 190f);
+        bool sentry = Main.projectile[actorIndex].sentry;
+        float radius = sentry ? chargeReach : MathF.Max(OperatorTargeting.ViewRadius(), chargeReach + 190f);
+        Vector2 origin = sentry ? fighter.Center : owner.Center;
         bool Nearby(NPC npc) => npc is { active: true, friendly: false } &&
-            OperatorTargeting.HitboxGap(owner.Center, npc) <= radius * radius;
+            OperatorTargeting.HitboxGap(origin, npc) <= radius * radius;
         bool otherBoss = false;
         foreach (NPC npc in Main.ActiveNPCs)
             if (npc.type != NPCID.DungeonGuardian && Nearby(npc) && OperatorTargeting.Boss(npc))
@@ -556,6 +582,10 @@ internal sealed class OperatorWeaponRuntime : IDisposable
         var skills = fighter.GetModPlayer<WeaponPlayer>();
         int preference = OperatorSkillSettings.Preference(owner, profile.Id);
         int selected = preference - 1;
+        // The advanced roster favours signature skills in Auto. Never override a fixed selection.
+        if (preference == 0 && Main.projectile[actorIndex].ModProjectile is FieldOperator { Presentation: not null }
+            && skills.SkillData.Length > 2 && skills.SkillData[2] != null)
+            selected = 2;
         if (selected < 0 || selected >= skills.SkillData.Length || skills.SkillData[selected] == null)
         {
             selected = -1;
@@ -584,6 +614,15 @@ internal sealed class OperatorWeaponRuntime : IDisposable
         bool ready = skills.StockCount > 0 || data.UsesCustomCharge &&
             (skills.SkillChargeMax > 0 && skills.SkillCharge >= skills.SkillChargeMax);
         if (!ready) return;
+        // A skill pulse halfway through Ebenholz's three-shot volley never reaches CanUseItem.
+        // Give ItemCheck a release edge, then trigger on the first idle frame.
+        if (profile.Id == AdvancedOperatorDispatcher.Ebenholz && Main.projectile[actorIndex].ModProjectile is FieldOperator { Presentation: not null }
+            && (fighter.itemAnimation > 0 || fighter.itemTime > 0))
+        {
+            primary = fighter.controlUseItem = false;
+            fighter.releaseUseItem = true;
+            return;
+        }
         skillPulse = true;
         if (fighter.itemAnimation <= 0) fighter.releaseUseItem = true;
         skillRetry = 8;
@@ -820,6 +859,7 @@ internal sealed class OperatorWeaponRuntime : IDisposable
         }
         try
         {
+            if (Performance(projectile.owner)?.AwaitRelease(projectile) == true) return;
             bool charging = ChargeProgress(projectile, runtime.fighter.HeldItem, out float progress);
             if (charging && !runtime.chargeEnabled)
             {
@@ -860,6 +900,8 @@ internal sealed class OperatorWeaponRuntime : IDisposable
             original(main, projectile);
             return;
         }
+        if (Main.projectile[runtime.actorIndex].ModProjectile is FieldOperator { Presentation: { } presentation }
+            && presentation.DrawReplacement(projectile)) return;
         // Native PreDraw branches (e.g. Vector's live magazine tilt) also use Main.myPlayer.
         // The entire original draw runs inside finally protection, just like its native update.
         using var scope = new ExecutionScope(runtime);
@@ -879,6 +921,7 @@ public sealed class OperatorNativeCombatSystem : ModSystem
     public override void Load()
     {
         if (Main.dedServ) return;
+        Main.OnPreDraw += AdvancedRig.PrepareAll;
         var update = typeof(Projectile).GetMethod(nameof(Projectile.Update), BindingFlags.Instance | BindingFlags.Public);
         if (update == null) throw new MissingMethodException(typeof(Projectile).FullName, nameof(Projectile.Update));
         MonoModHooks.Add(update, (ProjectileDetour)OperatorWeaponRuntime.UpdateProjectile);
@@ -891,7 +934,13 @@ public sealed class OperatorNativeCombatSystem : ModSystem
 
     public override void PostUpdateProjectiles() => OperatorWeaponRuntime.ClearOrphans();
     public override void OnWorldUnload() => OperatorWeaponRuntime.Clear();
-    public override void Unload() => OperatorWeaponRuntime.Clear();
+    public override void Unload()
+    {
+        OperatorWeaponRuntime.Clear();
+        if (!Main.dedServ) Main.OnPreDraw -= AdvancedRig.PrepareAll;
+        AdvancedRig.Clear();
+        AdvancedEffects.Clear();
+    }
 }
 
 public sealed class OperatorNativeCombatProjectile : GlobalProjectile
@@ -902,12 +951,14 @@ public sealed class OperatorNativeCombatProjectile : GlobalProjectile
 
     public override void ModifyHitNPC(Projectile projectile, NPC target, ref NPC.HitModifiers modifiers)
     {
-        if (OperatorWeaponRuntime.TryGetOwner(projectile.owner, out Player owner) && !owner.dead)
+        if (OperatorWeaponRuntime.TryGetOwner(projectile.owner, out Player owner) && !owner.dead &&
+            OperatorWeaponRuntime.Performance(projectile.owner) == null)
             modifiers.FinalDamage *= OperatorDeploymentDamage.Multiplier(owner);
     }
 
     public override void OnSpawn(Projectile projectile, IEntitySource source)
     {
+        OperatorWeaponRuntime.Performance(projectile.owner)?.Spawn(projectile);
         if (!OperatorWeaponRuntime.Available || !projectile.friendly || projectile.hostile ||
             source is not EntitySource_Parent from) return;
         if (from.Entity is Player player && OperatorWeaponRuntime.IsSurrogate(player))
@@ -920,6 +971,7 @@ public sealed class OperatorNativeCombatProjectile : GlobalProjectile
     {
         if (OperatorWeaponRuntime.TryGetOwner(projectile.owner, out Player owner))
         {
+            OperatorWeaponRuntime.Performance(projectile.owner)?.Hit(projectile, target);
             Credit(target, owner);
             OperatorMedicalSupport.HealFromReedFlame(projectile, target, owner, damageDone);
         }
@@ -951,7 +1003,8 @@ public sealed class OperatorNativeCombatPlayer : ModPlayer
 
     public override void ModifyHitNPCWithItem(Item item, NPC target, ref NPC.HitModifiers modifiers)
     {
-        if (OperatorWeaponRuntime.TryGetOwner(Player.whoAmI, out Player owner) && !owner.dead)
+        if (OperatorWeaponRuntime.TryGetOwner(Player.whoAmI, out Player owner) && !owner.dead &&
+            OperatorWeaponRuntime.Performance(Player.whoAmI) == null)
             modifiers.FinalDamage *= OperatorDeploymentDamage.Multiplier(owner);
     }
 

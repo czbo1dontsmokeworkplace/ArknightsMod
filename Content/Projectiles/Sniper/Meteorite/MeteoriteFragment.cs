@@ -19,7 +19,7 @@ public sealed class MeteoriteFragment : ModProjectile
         Projectile.penetrate = 1;
         Projectile.timeLeft = 30;
         Projectile.extraUpdates = 1;
-        Projectile.tileCollide = true;
+        Projectile.tileCollide = false;
         Projectile.ignoreWater = true;
         Projectile.scale = .65f;
     }

@@ -166,13 +166,7 @@ public sealed class NecrassCourt : ModProjectile
         }
         return chosen;
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        float time = Main.GlobalTimeWrappedHourly;
-        Vector2 center = Projectile.Center + new Vector2(-Main.player[Projectile.owner].direction * 25, -9);
-        NecrassVisuals.Crown(center, 20, time, .65f, Mode == 2 ? 6 : 3);
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }
 
 public sealed class NecrassDeaths : GlobalNPC

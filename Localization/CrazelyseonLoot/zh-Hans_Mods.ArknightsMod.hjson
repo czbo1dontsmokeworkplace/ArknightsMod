@@ -1,0 +1,54 @@
+Items: {
+	CrazelyseonCeaselessGnawing: {
+		DisplayName: 无尽吞噬
+		Tooltip:
+			'''
+			左键：依次上挑、劈落、冲刺贯穿；命中叠加蚀痕，第三击留下持续的天底奇点。
+			右键：猛掷长枪，生成逐渐扩大的金边黑洞，吸引小怪、发射追踪弹并最终爆发。
+			'''
+	}
+
+	CrazelyseonReaver: {
+		DisplayName: 冥界撕裂
+		Tooltip:
+			'''
+			左键散开七刃，依次突刺后收回。按住右键，七刃从当前位置回旋结盾，可抵消一枚敌方弹幕。
+			格挡后七刃碎裂，2秒内无法攻击、格挡或切换武器。
+			'''
+	}
+
+	CrazelyseonVoidpiercer: {
+		DisplayName: 夜晶聚星炮
+		Tooltip:
+			'''
+			点按发射星火；蓄力后松手可连射，蓄满则发射金色黑洞。
+			黑洞附在首个命中的敌人身上，牵引六波火花汇向目标
+			'''
+	}
+
+	CrazelyseonSingularity: {
+		DisplayName: 暗星
+		Tooltip:
+			'''
+			挥动法杖发出暗星，按住左键引导，松手后暗星追击附近敌人；再次点击可发出另一颗
+			命中、触地或飞行结束时张开黑洞，吸引普通敌人并释放追踪暗刺
+			'''
+	}
+
+	CrazelyseonVortex: {
+		DisplayName: 幽再之涡
+		Tooltip: 召唤跟随你旋转的暗涡，分两轮向附近敌人发射五枚追踪暗弹
+	}
+
+	CrazelyseonRewardBag: {
+		DisplayName: 宝藏袋（克雷松）
+		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+	}
+}
+
+Buffs: {
+	CrazelyseonVortexBlessing: {
+		DisplayName: 幽再之涡
+		Description: 暗涡正环绕你
+	}
+}

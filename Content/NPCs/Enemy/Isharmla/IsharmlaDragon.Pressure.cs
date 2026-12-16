@@ -23,7 +23,7 @@ public sealed partial class IsharmlaDragon
     private void AddDragonPressure(Isharmla boss, Player p, bool final)
     {
         int t = LocalTimer;
-        if (!Authority || !PressureBeat(Pattern, t)) return;
+        if (!Authority || !PressureBeat(Pattern, t) || (Serial + t / 30) % 3 == 0) return;
         // Freeze a whole firing bank around a snapshot. The narrow homing component
         // belongs to the existing authored attacks, never to these side currents.
         Vector2 center = IsharmlaAbyss.ScoreCenter(IsharmlaRules.BoundedAim(
@@ -34,22 +34,26 @@ public sealed partial class IsharmlaDragon
         bool vertical = Pattern == (int)TideMotion.Counterflow ||
             (Pattern == (int)TideMotion.Tempest || Pattern == (int)TideMotion.Undertow) && t >= 180;
         Vector2 axis = vertical ? new Vector2(0, -1) : new Vector2(-direction, 0);
-        Vector2 normal = vertical ? Vector2.UnitX : Vector2.UnitY;
+        float slant = MathF.Sin(Serial * 2.4f + t * .033f) * .86f;
+        axis = axis.RotatedBy(slant);
+        Vector2 normal = new(-axis.Y, axis.X);
         int safe = ((t / 50) % 3 - 1);
-        int count = final ? 8 : 7, damage = final ? 114 : 92;
+        int count = final ? 8 : 7, damage = final ? 123 : 99;
         for (int lane = -count; lane <= count; lane++)
         {
             float offset = lane * 72f;
             Vector2 source = center - axis * (710f + (Math.Abs(lane) % 3) * 52f) + normal * offset;
             if (!IsharmlaAbyss.OnStage(source)) continue;
             bool real = Math.Abs(lane - safe) > 1 && (lane + count) % 2 == 0;
-            boss.SpawnShot(TideShot.Harpoon, source, axis * (9.2f + (Math.Abs(lane) % 3) * 1.6f),
-                real ? damage : 0, 29 + (Math.Abs(lane) % 3) * 4, duration: 146, style: lane & 1);
+            // Open the fan away from its marked channel rather than closing over it.
+            Vector2 flow = axis.RotatedBy((lane - safe) * .036f);
+            boss.SpawnShot(TideShot.Harpoon, source, flow * (9.2f + (Math.Abs(lane) % 3) * 1.6f),
+                real ? damage : 0, 29 + (Math.Abs(lane) % 3) * 4, duration: 146, style: (real ? IsharmlaHazard.DragonVolleyStyle : 0) + (lane & 1));
             if (real)
             {
-                Vector2 trailing = source - axis * 132f;
+                Vector2 trailing = source - flow * 132f;
                 if (IsharmlaAbyss.OnStage(trailing))
-                    boss.SpawnShot(TideShot.Harpoon, trailing, axis * 7.9f, 0, 43 + (Math.Abs(lane) % 4) * 4,
+                    boss.SpawnShot(TideShot.Harpoon, trailing, flow * 7.9f, 0, 43 + (Math.Abs(lane) % 4) * 4,
                         duration: 133, style: 1);
             }
         }

@@ -16,7 +16,6 @@ namespace ArknightsMod.Content.Projectiles.Guard.Hellagur
 	public class HellagurBloodSlash : ModProjectile
 	{
 		private const int Life = 22;
-		private const float DrawScaleMultiplier = 1.5f;
 		private const float BackReach = 48f;
 		private const float FrontReach = 90f;
 
@@ -49,7 +48,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.Hellagur
 
 			Projectile.rotation = Projectile.velocity.ToRotation();
 			Vector2 direction = Projectile.rotation.ToRotationVector2();
-			// 用视觉前缘预探测墙体，不能只等 22px 的中心碰撞盒撞墙，否则 60px 刀光仍会先穿出墙面。
+			// 用刀光前缘预探测墙体，避免穿墙。
 			if (!Collision.CanHitLine(Projectile.Center, 1, 1,
 				Projectile.Center + direction * FrontReach, 1, 1)) {
 				SpawnWallImpact(Projectile.velocity);
@@ -123,54 +122,17 @@ namespace ArknightsMod.Content.Projectiles.Guard.Hellagur
 			if (Main.dedServ)
 				return false;
 
-			Texture2D glow = TextureAssets.Extra[ExtrasID.ThePerfectGlow].Value;
-			Texture2D slashSmear = ModContent.Request<Texture2D>(
-				"ArknightsMod/Content/Projectiles/Guard/Hellagur/HellagurBloodSlashBoss").Value;
-			SpriteBatch spriteBatch = Main.spriteBatch;
-			float fade = GetFade();
 			float lowHealth = MathHelper.Clamp(Projectile.ai[0], 0f, 1f);
 			Color crimson = Color.Lerp(new Color(164, 18, 34), new Color(246, 36, 48), lowHealth);
 			Color deepRed = Color.Lerp(new Color(72, 4, 18), new Color(154, 12, 28), lowHealth);
-			Color paleEdge = Color.Lerp(new Color(184, 174, 172), new Color(255, 218, 178), lowHealth);
-			Vector2 origin = slashSmear.Size() * 0.5f;
-			Vector2 direction = Projectile.rotation.ToRotationVector2();
-			// 在原有方向上再逆时针旋转 90 度，并将刀光整体放大 50%。
-			float slashRotation = Projectile.rotation - MathHelper.Pi;
-			float slashScale = MathHelper.Lerp(0.31f, 0.35f, lowHealth) * DrawScaleMultiplier;
-
-			// 只保留一层紧贴刀形的暗色背板，不再用 MagicPixel 拼巨大黑月牙。
-			spriteBatch.Draw(slashSmear, Projectile.Center - Main.screenPosition, null,
-				new Color(24, 0, 7, 230) * (0.68f * fade), slashRotation, origin,
-				slashScale * 1.08f, SpriteEffects.None, 0f);
-
-			BaseHeldMeleeSupport.BeginAdditive(spriteBatch);
-			for (int i = Projectile.oldPos.Length - 1; i >= 1; i--) {
-				if (Projectile.oldPos[i] == Vector2.Zero)
-					continue;
-				float history = 1f - i / (float)Projectile.oldPos.Length;
-				Vector2 oldCenter = Projectile.oldPos[i] + Projectile.Size * 0.5f;
-				float echoScale = slashScale * MathHelper.Lerp(0.74f, 0.94f, history);
-				spriteBatch.Draw(slashSmear, oldCenter - Main.screenPosition, null,
-					deepRed * (fade * history * 0.22f), slashRotation, origin,
-					echoScale, SpriteEffects.None, 0f);
-			}
-
-			spriteBatch.Draw(slashSmear, Projectile.Center - Main.screenPosition, null,
-				crimson * (0.82f * fade), slashRotation, origin,
-				slashScale, SpriteEffects.None, 0f);
-			spriteBatch.Draw(slashSmear, Projectile.Center + direction * 2f - Main.screenPosition, null,
-				paleEdge * (0.48f * fade), slashRotation, origin,
-				slashScale * 0.72f, SpriteEffects.None, 0f);
-			BaseHeldMeleeSupport.DrawSharpTear(Projectile.Center - direction * 3f, Projectile.rotation,
-				crimson, 82f, 7f, 0.42f * fade);
-			BaseHeldMeleeSupport.DrawSharpTear(Projectile.Center + direction * 9f, Projectile.rotation,
-				paleEdge, 56f, 2.4f, 0.54f * fade);
-			BaseHeldMeleeSupport.DrawGlow(glow, Projectile.Center + direction * 28f,
-				crimson * (0.34f * fade), 0.16f * fade);
-			BaseHeldMeleeSupport.DrawGlow(glow, Projectile.Center + direction * 31f,
-				paleEdge * (0.24f * fade), 0.07f * fade);
-
-			BaseHeldMeleeSupport.EndAdditive(spriteBatch);
+			Vector2 forward = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+			float heading = forward.ToRotation();
+			const float radius = 104f;
+			Span<float> arc = stackalloc float[OdachiArc.Samples];
+			for (int j = 0; j < arc.Length; j++)
+				arc[j] = heading + MathHelper.Lerp(-1.06f, 1.06f, j / (float)(arc.Length - 1));
+			OdachiArc.Draw(Projectile.Center - forward * (radius - FrontReach), arc, radius,
+				deepRed, crimson, GetFade(), 1);
 			return false;
 		}
 

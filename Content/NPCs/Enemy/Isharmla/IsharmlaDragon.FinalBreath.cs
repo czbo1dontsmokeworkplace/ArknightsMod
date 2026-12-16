@@ -215,8 +215,14 @@ public sealed partial class IsharmlaDragon
         // Finish with the same unambiguous trajectory marker rather than a widening danger zone.
         float warning = IsharmlaRules.Smooth((progress - .71f) / .24f);
         if (warning > 0)
-            IsharmlaVisuals.DrawReadableRail(mouth + axis * 21, mouth + axis * IsharmlaFinalBreathRay.Reach,
-                BreathCyan, .38f + warning * .50f, 1.8f + warning * 1.9f);
+        {
+            Vector2 end = mouth + axis * IsharmlaFinalBreathRay.Reach;
+            Vector2 edge = new Vector2(-axis.Y, axis.X) * (IsharmlaFinalBreathRay.HitWidth * .5f);
+            IsharmlaVisuals.DrawReadableRail(mouth, end, BreathCyan, .38f + warning * .50f, 1.8f + warning * 1.9f);
+            // Mark the real collision corridor, not the wider, decorative halo.
+            IsharmlaVisuals.DrawReadableRail(mouth + edge, end + edge, BreathCyan, warning * .48f, 1.5f);
+            IsharmlaVisuals.DrawReadableRail(mouth - edge, end - edge, BreathCyan, warning * .48f, 1.5f);
+        }
 
         float opening = IsharmlaRules.Smooth(progress / .34f);
         float final = IsharmlaRules.Smooth((progress - .56f) / .44f);
@@ -256,10 +262,13 @@ public sealed partial class IsharmlaDragon
 public sealed class IsharmlaFinalBreathRay : ModProjectile
 {
     internal const float Reach = 2740f;
+    // Increase the visible discharge, preserving the advertised collision corridor.
+    internal const float VisualMultiplier = 4f;
     internal const float HitWidth = 92f;
     public override string Texture => "ArknightsMod/Assets/null";
     private SlotId roarSlot;
     private bool audioAttempted;
+    internal bool HasFired { get; private set; }
 
     private IsharmlaDragon Dragon
     {
@@ -302,6 +311,7 @@ public sealed class IsharmlaFinalBreathRay : ModProjectile
             return;
         }
         if (!IsFiring(dragon)) return;
+        HasFired = true;
 
         Projectile.Center = dragon.Muzzle;
         Vector2 axis = dragon.Direction.SafeNormalize(Vector2.UnitX);
@@ -323,13 +333,7 @@ public sealed class IsharmlaFinalBreathRay : ModProjectile
             roar.Volume = .68f * MathHelper.Lerp(.28f, 1f, Math.Min(1f, (IsharmlaDragon.FinalBreathTicks - age) / 20f));
         }
 
-        Vector2 normal = new(-axis.Y, axis.X);
-        if (age % 3 == 0)
-        {
-            float near = 34f + (age * 37f % 170f);
-            IsharmlaWaterDebris.NativeTrail(Projectile.Center + axis * near + normal * (age % 2 == 0 ? -22f : 22f),
-                axis * 15f, age % 6 == 0, false, 1.02f, .95f);
-        }
+        IsharmlaFinalBreathTem00Visuals.Emit(Projectile.Center, dragon.NPC.Center, axis, Reach, Projectile.identity, age);
     }
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
@@ -348,82 +352,17 @@ public sealed class IsharmlaFinalBreathRay : ModProjectile
         return false;
     }
 
-    private static readonly Color SprayEdge = new(66, 161, 255);
-    private static readonly Color SprayCyan = new(108, 225, 255);
-    private static readonly Color SprayIce = new(235, 251, 255);
-    private static readonly Color SprayPeriwinkle = new(161, 184, 255);
-
-    // Rebuild short-lived visual cohorts from the encounter clock. This avoids
-    // extra projectiles, per-draw allocation, and a shared-RNG change to gameplay.
-    // As in Calamity's layered spark particles, the outer tint outlives the hot point.
     internal static void DrawFinalBreathBeam(Vector2 mouth, Vector2 facing, int age)
     {
         if (age < 0 || age >= IsharmlaDragon.FinalBreathTicks) return;
-        const int births = 74, cohorts = 14;
         Vector2 axis = facing.SafeNormalize(Vector2.UnitX);
-        Vector2 across = new(-axis.Y, axis.X);
-        Vector2 viewOrigin = mouth - Main.screenPosition;
-        float angle = axis.ToRotation();
-        float exit = MathHelper.Lerp(.70f, 1f, MathHelper.Clamp((IsharmlaDragon.FinalBreathTicks - age) / 12f, 0f, 1f));
-        Texture2D glow = IsharmlaVisuals.Glow;
-        Vector2 center = glow.Size() * .5f;
-        var batch = Main.spriteBatch;
-        IsharmlaVisuals.LuminousBeam(mouth, axis, Reach, 74f, exit * .46f);
-        for (int elapsed = cohorts - 1; elapsed >= 0; elapsed--)
-        {
-            int tick = age - elapsed; // prewarmed on the first active tick: no invisible damaging lead-in
-            for (int i = 0; i < births; i++)
-            {
-                uint seed = unchecked((uint)(tick * 1560443 + i * 86243 + 285997));
-                float life = 5f + SparkUnit(seed + 1u) * 9f;
-                float phase = (elapsed + .4f) / life;
-                if (phase >= 1f) continue;
+        if (IsharmlaFinalBreathTem00Visuals.DrawArtemis(mouth, axis, Reach, age))
+            return;
 
-                // Sparse but even coverage across the danger corridor. Refreshing
-                // batches never form a surface, and each streak travels independently.
-                bool atMouth = i >= births - 12;
-                float step = (i + SparkUnit(seed + 2u)) / (births - 12);
-                float along = atMouth ? 7f + 108f * SparkUnit(seed + 2u) :
-                    step * Reach;
-                along += elapsed * MathHelper.Lerp(21f, 49f, SparkUnit(seed + 3u));
-                if (along > Reach)
-                {
-                    if (atMouth) continue;
-                    along -= Reach;
-                }
-                float lateral = 2f * SparkUnit(seed + 4u) - 1f;
-                float turbulence = MathF.Sin(tick * .32f + i * 2.39996f) * 5f;
-                float spread = MathHelper.Lerp(18f, 72f, IsharmlaRules.Smooth(along / 410f));
-                Vector2 p = viewOrigin + axis * along +
-                    across * (lateral * MathF.Abs(lateral) * spread * (.77f + phase * .28f) + turbulence);
-                if (p.X < -75f || p.X > Main.screenWidth + 75f || p.Y < -75f || p.Y > Main.screenHeight + 75f)
-                    continue;
-
-                float start = MathHelper.Clamp(phase * 5.4f, 0f, 1f);
-                float fall = 1f - phase;
-                float flicker = start * fall * MathF.Sqrt(fall) * exit;
-                bool fringe = MathF.Abs(lateral) > .69f;
-                float length = MathHelper.Lerp(17f, 53f, SparkUnit(seed + 7u)) * (.58f + phase * .63f);
-                float width = MathHelper.Lerp(8f, 19f, SparkUnit(seed + 8u)) * (1f - phase * .43f);
-                float tilt = angle + lateral * (.075f + phase * .09f) + turbulence * .013f;
-                Color tint = fringe ? SprayEdge : (i % 5 == 0 ? SprayPeriwinkle : SprayCyan);
-                batch.Draw(glow, p, null, tint * (flicker * (fringe ? .97f : .86f)), tilt, center,
-                    new Vector2(length * 1.28f, width * 1.65f) / glow.Width, SpriteEffects.None, 0f);
-                if (!fringe || i % 4 == 0)
-                    batch.Draw(glow, p + axis * (length * .08f), null, SprayIce * MathF.Min(1f, flicker * 1.48f), tilt, center,
-                        new Vector2(length * .70f, width * .64f) / glow.Width, SpriteEffects.None, 0f);
-            }
-        }
-    }
-
-    private static float SparkUnit(uint x)
-    {
-        x ^= x >> 16;
-        x = unchecked(x * 0x7feb352du);
-        x ^= x >> 15;
-        x = unchecked(x * 0x846ca68bu);
-        x ^= x >> 16;
-        return (x & 0x00ffffffu) * (1f / 16777216f);
+        // Optional shader is absent in standalone play. Keep a continuous
+        // luminous body and readable core using shipped Arknights art.
+        IsharmlaVisuals.LuminousBeam(mouth, axis, Reach, 180f * VisualMultiplier, .62f);
+        IsharmlaVisuals.LuminousBeam(mouth, axis, Reach, HitWidth * VisualMultiplier, .92f);
     }
 
     public override void OnKill(int timeLeft)

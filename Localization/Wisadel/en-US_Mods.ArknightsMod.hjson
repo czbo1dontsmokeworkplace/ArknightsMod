@@ -5,8 +5,9 @@ NPCs: {
 		Buttons.Contracts: Contingency Contract
 
 		Chat: {
+			Terminal: Doctor, file Contingency Contracts in the Tactical Terminal now.
 			Tags: Pick your tags, Doctor. If you want a bigger payout, give me a better show.
-			Field: File it with me, then take it to the pocket arena. Clear every wave and come back for your pay.
+			Field: Take a contract at the Tactical Terminal. You can brag about it when you get back from Protocol Space.
 			Waves: They come from both sides, so try not to spend the whole fight looking one way.
 		}
 

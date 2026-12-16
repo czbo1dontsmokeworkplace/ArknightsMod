@@ -16,7 +16,7 @@ public sealed class MostimaChronoWave : ModProjectile
     private static float RadiusAt(float age)
     {
         float t = MathHelper.Clamp(age / 13f, 0f, 1f);
-        return MathHelper.Lerp(48f, 660f, 1f - MathF.Pow(1f - t, 3f));
+        return MathHelper.Lerp(48f, MostimaTemporalDragNPC.Range, 1f - MathF.Pow(1f - t, 3f));
     }
     private float Radius => RadiusAt(Age);
     public override string Texture => MostimaVisuals.Assets + "ChronoCrescentV2";
@@ -39,7 +39,7 @@ public sealed class MostimaChronoWave : ModProjectile
     public override bool? CanDamage() => Age <= 16f ? null : false;
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
-        float previous = RadiusAt(Math.Max(0f, Age - 1f));
+        float previous = Age <= 1 ? 0f : RadiusAt(Math.Max(0f, Age - 1f));
         for (int i = 0; i <= 80; i++)
         {
             float angle = Projectile.rotation + MathHelper.Lerp(-MathHelper.PiOver2, MathHelper.PiOver2, i / 80f);
@@ -79,8 +79,6 @@ public sealed class MostimaChronoWave : ModProjectile
     }
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
-        if (!target.boss && target.realLife < 0)
-            target.AddBuff(ModContent.BuffType<MostimaTemporalDrag>(), 120);
         MostimaVisuals.Particles(target.Center, 12, 6);
     }
     public override bool PreDraw(ref Color lightColor)

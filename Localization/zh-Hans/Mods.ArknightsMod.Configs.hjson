@@ -287,3 +287,12 @@ MaterialistVisualConfig: {
 		Tooltip: 启用破盾、阶段切换与爆炸时的轻微震动
 	}
 }
+
+ArtsTyrantVisualConfig: {
+	DisplayName: 艺术暴君特效
+
+	ReducedEffects: {
+		Label: 精简特效
+		Tooltip: 减少光晕和碎冰，保留弹道与伤害结算提示
+	}
+}

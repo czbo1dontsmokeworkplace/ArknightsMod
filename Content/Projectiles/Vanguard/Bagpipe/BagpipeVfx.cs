@@ -62,6 +62,13 @@ internal static class BagpipeVfx
     {
         if (Main.dedServ) return;
         Vector2 dir = (target - owner.MountedCenter).SafeNormalize(Vector2.UnitX * owner.direction);
+        if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(owner.whoAmI) is { } cast)
+        {
+            // Overlapping follow-ups land within a few ticks. Use a short tracer
+            // instead of stacking another pair of white blooms at the same contact.
+            cast.Followup(target);
+            return;
+        }
         Vector2 tip = owner.MountedCenter + dir * 58;
         bool s3 = delay != 4;
         int shot = delay >= 12 ? 2 : 1;

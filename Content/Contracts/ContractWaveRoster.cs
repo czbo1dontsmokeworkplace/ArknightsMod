@@ -17,40 +17,59 @@ namespace ArknightsMod.Content.Contracts;
 
 internal static class ContractWaveRoster
 {
-    // Ordered left/right pairs. Even-numbered waves mirror the order automatically
-    // through ContractRun's lane parity. Each repeated block rotates its monster types.
-    private sealed record Wave(int BaseCount, int Limit, int Interval, string Jobs);
+    // F = foot, R = runner, S = shooter, A = airborne, E = elite. Adjacent entries
+    // enter as a pair from opposite portals. Even waves mirror their order.
+    // Every four-unit reinforcement group is balanced on its own and arrives
+    // before the last formation, so higher risk preserves the intended finish.
+    private const string Ground = "FRRFFSSFRFFR", Mixed = "FRRFSAASRFFR", Guard = "FRRFFSSFEAAE",
+        Column = "RAAREFFESRRS", Heavy = "ERRESAASEFFE";
+
+    private sealed record Wave(int Limit, int Interval, string Opening, string Middle, string Finish, string Reserve)
+    {
+        internal readonly string[] Formations =
+        [
+            Opening + Middle + Finish,
+            Opening + Middle + Reserve[..4] + Finish,
+            Opening + Middle + Reserve[..8] + Finish,
+            Opening + Middle + Reserve + Finish
+        ];
+    }
+
     private static readonly Wave[][] Script =
     [
+        // Teach ground combat, then air cover, then a single elite before the pincer.
         [
-            new(14, 8, 33, "FRFRFFFS"),
-            new(18, 9, 31, "FSSFRAFF"),
-            new(22, 10, 29, "FRASFFSA"),
-            new(26, 11, 27, "EFFSRAFS")
+            new(8, 33, "FFFRRF", "FRSF", "FSFF", Ground),
+            new(9, 31, "FFFRSF", "FSSFRA", "SFARFS", Mixed),
+            new(10, 29, "RSSFARRA", "SFRAFRES", "SFFSAR", Mixed),
+            new(11, 27, "RSAFFARF", "SFFSAERF", "ERFAFSSRFE", Guard)
         ],
+        // Introduce elite escorts under air cover before the final shield line.
         [
-            new(18, 10, 29, "FRFFRSSA"),
-            new(22, 11, 27, "FSFRSASF"),
-            new(25, 12, 25, "ARFFAAFS"),
-            new(29, 13, 23, "ESFRSFAR"),
-            new(33, 14, 22, "ERSSFAFE")
+            new(10, 29, "RFFRRS", "SRFSAF", "SAAFFR", Mixed),
+            new(11, 27, "RSARSFFR", "SFFSRAAF", "SARSFF", Mixed),
+            new(12, 25, "FASRAFSA", "ASRAARRF", "ESFRAFFSR", Guard),
+            new(13, 23, "ARRFFFSRRA", "ARSFFSSRAE", "RSFFEARSE", Guard),
+            new(14, 22, "FAASSRRASF", "ERAERAFSFRSF", "EFAERFSEESR", Column)
         ],
+        // Alternate rushes and ranged pressure. Save the dense ground formation for the end.
         [
-            new(22, 12, 25, "FRSFAFRS"),
-            new(25, 13, 23, "FRRRASFR"),
-            new(29, 14, 22, "SAFSFSSR"),
-            new(32, 15, 21, "ERAAFSRF"),
-            new(36, 16, 20, "ESFRFSAE"),
-            new(40, 17, 19, "ERASFSRE")
+            new(12, 25, "AFFRRSSR", "FSRFSAAF", "FARSSF", Mixed),
+            new(13, 23, "RRSFRRFA", "RRFSRRFA", "RSSFARRFA", Mixed),
+            new(14, 22, "SAFRASFRAS", "SAASFFSARS", "SFAFESSRR", Guard),
+            new(15, 21, "SRRFERRAAF", "RAARSFFSAE", "FASRFSRFERRE", Guard),
+            new(16, 20, "RFARRSASRAFR", "RFARESRAFESR", "EFSEARSEFASR", Column),
+            new(17, 19, "RAAEFARFSRSF", "FREFAEEARAFRSS", "ASEFFEESAERFES", Column)
         ],
+        // Use fast flanks and fliers in wave six, then concentrate elites in the last push.
         [
-            new(26, 14, 22, "FSRARFRS"),
-            new(29, 15, 21, "ARRFSRFA"),
-            new(33, 16, 20, "SSAFEFAS"),
-            new(37, 17, 19, "ERAAFSRE"),
-            new(40, 18, 18, "ESRFSERA"),
-            new(44, 19, 17, "ERASRFAE"),
-            new(48, 20, 16, "EASRFSAE")
+            new(14, 22, "SRFAAFRAFR", "RSFFARSA", "FSAFRESA", Guard),
+            new(15, 21, "RFRASRRFFR", "SEFRRSARFA", "FSAFRFSRE", Guard),
+            new(16, 20, "SERSFARSFAAS", "EAFSARSFAR", "SFRRAESFEFS", Column),
+            new(17, 19, "RASRRFSEFASR", "ASFRESFAASRE", "EFSARESFARESR", Column),
+            new(18, 18, "EFSRARRARSSF", "ASRFSEFRAEESAF", "SREAREERRSFAFE", Column),
+            new(19, 17, "AARFRRAEERRFAS", "SAFERREFASARSE", "EARRSESAESRREAFR", Column),
+            new(20, 16, "FEAFFFSRAERASSER", "FEEAASRFEASSREFR", "ERAEEAFSEFSERFEA", Heavy)
         ]
     ];
 
@@ -93,51 +112,38 @@ internal static class ContractWaveRoster
 
     internal static int Waves(int stage) => Script[stage].Length;
     internal static int Count(int stage, int wave, int surge)
-        => Math.Min(60, Script[stage][wave - 1].BaseCount + 4 * surge);
+        => Script[stage][wave - 1].Formations[surge].Length;
     internal static int Concurrent(int stage, int wave, int surge)
         => Math.Min(23, Script[stage][wave - 1].Limit + surge);
-    internal static int DeployEvery(int stage, int wave) => Script[stage][wave - 1].Interval;
 
-    // Opening packets retain the wave's identity. Later packets braid the main
-    // formation with a role-specific reserve and a rotated echo. This makes a
-    // ranged opening turn into a charge or vice versa without changing caps.
-    private static string Packet(int stage, int wave, int block)
+    // Values are idle ticks after a pair. A full field consumes the pause too.
+    internal static int DelayAfter(int stage, int wave, int surge, int spawned)
     {
-        string opening = Script[stage][wave - 1].Jobs;
-        if (stage == 0 || block == 0)
-            return opening;
-        if (block % 3 == 1)
-            return stage switch
-            {
-                1 => wave == Waves(stage) ? "RSFESFRF" : wave % 2 == 0 ? "FRFSRRFA" : "FSFASRFS",
-                2 => wave >= Waves(stage) - 1 ? "ASFERRSF" : wave % 2 == 0 ? "RFSRASFF" : "FSFRASAS",
-                _ => wave >= Waves(stage) - 2 ? "ESRFRASE" : wave % 2 == 0 ? "ARFSAFRE" : "FSREASAF"
-            };
-
-        // Shift by an odd number, so repeat formations switch lanes. Strong
-        // formations deliberately never roll consecutive Elites on each lane.
-        int offset = 1 + 2 * ((stage + wave + block) % 4);
-        return opening[offset..] + opening[..offset];
+        var row = Script[stage][wave - 1];
+        if (spawned == row.Opening.Length)
+            return 59;
+        if (spawned == row.Formations[surge].Length - row.Finish.Length)
+            return wave == Waves(stage) ? 119 : 74;
+        return row.Interval;
     }
 
-    internal static Unit Plan(int stage, int wave, int index)
+    internal static Unit Plan(int stage, int wave, int surge, int index)
     {
-        const int packetSize = 8;
-        int block = index / packetSize, cell = index % packetSize;
-        string packet = Packet(stage, wave, block);
-        char code = packet[cell];
-        byte job = code switch { 'R' => Runner, 'S' => Shooter, 'A' => Flyer, 'E' => Elite, _ => Foot };
+        string formation = Script[stage][wave - 1].Formations[surge];
+        char code = formation[index];
+        byte job = code switch
+        {
+            'F' => Foot, 'R' => Runner, 'S' => Shooter, 'A' => Flyer, 'E' => Elite,
+            _ => throw new InvalidOperationException($"Unknown contract role {code}")
+        };
         int occurrence = 0;
-        for (int i = 0; i < cell; i++)
-            if (packet[i] == code) occurrence++;
-        for (int b = 0; b < block; b++)
-            foreach (char role in Packet(stage, wave, b))
-                if (role == code) occurrence++;
+        for (int i = 0; i < index; i++)
+            if (formation[i] == code) occurrence++;
 
         var pool = Roster[stage][job];
-        // Repeats advance across packets regardless of formation.
         return new Unit(pool[(wave - 1 + occurrence) % pool.Length](), job);
     }
+
     internal readonly record struct EnemyStats(int Life, int Defense);
     private readonly record struct Band(int MinLife, int MaxLife, float NativeLife, int Armor, int NativeArmorCap, int Power);
     private static readonly Band[] Bands =

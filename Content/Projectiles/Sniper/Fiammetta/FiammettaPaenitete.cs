@@ -57,6 +57,13 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 			float eased = 1f - MathF.Pow(1f - progress, 2.25f);
 			Vector2 previous = Projectile.Center;
 			Projectile.Center = Vector2.Lerp(startPosition, Target, eased);
+            if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) != null)
+            {
+                Vector2 delta = Target - startPosition;
+                float gravity = Main.player[Projectile.owner].gravDir;
+                float height = Math.Clamp(Math.Abs(delta.X)*.64f + delta.Y*gravity, 0f, 320f);
+                Projectile.Center -= Vector2.UnitY * gravity * (height * eased * (1f-eased));
+            }
 			Projectile.velocity = Projectile.Center - previous;
 			if (Projectile.velocity.LengthSquared() > 0.01f)
 				Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;

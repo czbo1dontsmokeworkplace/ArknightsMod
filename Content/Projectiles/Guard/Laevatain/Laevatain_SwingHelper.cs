@@ -20,7 +20,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.Laevatain
 		public override Vector2 texSize => new Vector2(64f, 70f);
 		public const float StabAreaScale = 1.75f;
 		public const float StabBaseLineWidth = 24f;
-		public const float StabLineWidth = StabBaseLineWidth * StabAreaScale;
+		public const float StabLineWidth = StabBaseLineWidth * StabAreaScale * 3f;
 		private const float StabTipExtension = 28f;
 		private const float StabForwardTravelScale = 0.5f;
 		public const int StabWindupFrames = 7;
@@ -361,13 +361,13 @@ namespace ArknightsMod.Content.Projectiles.Guard.Laevatain
 			return from + MathHelper.WrapAngle(to - from) * MathHelper.Clamp(amount, 0f, 1f);
 		}
 
-		/// <summary>二技能判定与绘制共用的突刺轴线，长度相对原判定扩大 1.75 倍。</summary>
+		/// <summary>二技能判定与绘制共用的突刺轴线，全长25格。</summary>
 		public void GetStabHitLine(out Vector2 start, out Vector2 end)
 		{
 			Vector2 drawOffset = setoff.RotatedBy(swordRot);
 			start = handlePos + drawOffset;
 			Vector2 originalEnd = swordPos + drawOffset + StabDirection * StabTipExtension;
-			end = start + (originalEnd - start) * StabAreaScale;
+			end = start + (originalEnd - start).SafeNormalize(StabDirection) * (25f * 16);
 		}
 
 		/// <summary>碰撞线与 DrawBlade 的 setoff 位移保持一致。</summary>

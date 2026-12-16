@@ -35,12 +35,12 @@ public sealed class SkyfireImpact : ModProjectile
     {
         // Previous Helldiver explosion route is archived; damage and afterfield remain.
         Vector2 center = Projectile.Center;
-        Projectile.width = Projectile.height = Skyfall ? 470 : 340;
+        Projectile.width = Projectile.height = Skyfall ? 470 : 400;
         Projectile.Center = center;
         if (Projectile.owner == Main.myPlayer)
             Projectile.NewProjectile(Projectile.GetSource_FromThis(), center, Vector2.Zero,
                 ModContent.ProjectileType<SpreadAfterfield>(), Math.Max(1, (int)(Projectile.damage * .30f)),
-                Projectile.knockBack, Projectile.owner, 3f);
+                Projectile.knockBack, Projectile.owner, 3f, Skyfall ? 0f : 2f);
     }
 
     public override bool ShouldUpdatePosition() => false;
@@ -57,17 +57,31 @@ public sealed class SkyfireImpact : ModProjectile
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         target.AddBuff(BuffID.OnFire3, Skyfall ? 8 * 60 : 5 * 60);
-        if (Skyfall) OperatorStunNPC.TryApply(target, 60);
+        if (Skyfall) OperatorStunNPC.TryApply(target, (int)Projectile.ai[0] switch { <= 3 => 6, <= 6 => 9, 7 => 12, 8 => 24, 9 => 36, _ => 60 });
     }
 
     public override void AI()
     {
         if (Projectile.localAI[0]++ != 0f || Main.dedServ) return;
-        PhoenixFx.Skyfire(Projectile.Center,Skyfall?1.65f:1.15f,Projectile.velocity);
+        if (Skyfall) PhoenixFx.Skyfire(Projectile.Center,Skyfall?1.65f:1.15f,Projectile.velocity);
     }
 
     public override bool PreDraw(ref Color lightColor)
     {
+        if (!Skyfall)
+        {
+            float t=Age/Lifetime, fade=1-t;
+            float radius=200*(1-.90f*System.MathF.Pow(fade,4));
+            StrikeLight.Ring(Projectile.Center,radius,.14f,.85f,ArtsPulse.Flame,fade);
+            StrikeLight.Lens(Projectile.Center,radius*.65f,new Color(244,70,5),fade*.75f);
+            StrikeLight.Star(Projectile.Center,109,.2f,ArtsPulse.Gold,fade*fade);
+            for(int i=0;i<14;i++)
+            {
+                float a=i*2.39996f;
+                ArtsPulse.Mask("ForwardFlame",Projectile.Center+a.ToRotationVector2()*Age*6,
+                    new Vector2(34,103),a+MathHelper.PiOver2,ArtsPulse.Flame,.76f*(1-Age/Lifetime));
+            }
+        }
         return false;
     }
 }

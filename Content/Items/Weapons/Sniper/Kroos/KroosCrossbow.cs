@@ -12,7 +12,7 @@ public class KroosCrossbow : CrossbowWeaponBase
     public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
 
     public override void SetDefaults() {
-        Item.damage = 19;
+        Item.damage = 9;
         Item.DamageType = DamageClass.Ranged;
         Item.width = 120;
         Item.height = 60;

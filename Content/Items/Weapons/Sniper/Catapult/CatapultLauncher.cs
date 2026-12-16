@@ -20,7 +20,7 @@ public sealed class CatapultLauncher : ExpansionWeaponBase
     internal const int AttackInterval = 64;
     internal const float MaximumRange = ArtilleryBallistics.MaximumRange;
     internal const float BlastRadius = ArtilleryBlast.Radius;
-    protected override int[] EliteDamage => [51, 62]; // +10%, rounded to the nearest integer
+    protected override int[] EliteDamage => [111, 135];
 
     public override string GetSkillActivateKeyHint() => string.IsNullOrEmpty(ArknightsKeybinds.SkillActivateKeyDisplay)
         ? Language.GetTextValue("Mods.ArknightsMod.CatapultText.Unbound")
@@ -73,20 +73,14 @@ public sealed class CatapultLauncher : ExpansionWeaponBase
         if (player.whoAmI != Main.myPlayer) return false;
         Vector2 target = FiammettaHandCannon.ClampTarget(player, Main.MouseWorld, MaximumRange);
         target = Vector2.Clamp(target, new Vector2(16f), new Vector2(Main.maxTilesX * 16f - 16f, Main.maxTilesY * 16f - 16f));
-        Vector2 aim = ArtilleryBallistics.LaunchDirection(player, target);
-        Vector2 muzzle = CatapultHoldout.Muzzle(player, aim);
-        velocity = aim * ArtilleryBallistics.LaunchSpeed;
+        Vector2 aim = (target - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction);
         WeaponPlayer skills = player.GetModPlayer<WeaponPlayer>();
         int level = skills.CurrentSkill?.ForceReplaceLevel ?? skills.CurrentSkill?.Level ?? 1;
         float radius = BlastRadius * (skills.SkillActive ? RangeMultiplier(level) : 1f);
         foreach (Projectile old in Main.ActiveProjectiles)
             if (old.owner == player.whoAmI && old.type == ModContent.ProjectileType<CatapultHoldout>()) old.Kill();
-        Projectile.NewProjectile(source, player.MountedCenter, velocity.SafeNormalize(aim),
-            ModContent.ProjectileType<CatapultHoldout>(), 0, 0f, player.whoAmI);
-        int shell = Projectile.NewProjectile(source, muzzle, velocity, ModContent.ProjectileType<CatapultShell>(),
-            damage, knockback, player.whoAmI, target.X, target.Y, radius);
-        if (Main.projectile.IndexInRange(shell)) Main.projectile[shell].CritChance = player.GetWeaponCrit(Item);
-        SoundEngine.PlaySound(SoundID.Item61 with { Volume = .55f, Pitch = -.15f, MaxInstances = 3 }, muzzle);
+        Projectile.NewProjectile(source, player.MountedCenter, aim,
+            ModContent.ProjectileType<CatapultHoldout>(), damage, knockback, player.whoAmI, target.X, target.Y, radius);
         return false;
     }
 

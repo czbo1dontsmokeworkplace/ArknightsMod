@@ -11,13 +11,30 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 public sealed class IsharmlaFanPulse : ModProjectile
 {
     public const int LaneCount = 5;
-    public const int LiveTicks = 60;
+    public const int LiveTicks = 180;
     public const int GlowTicks = LiveTicks + 13;
     public const float ArcStep = .228f;
     public const float LaneStart = 195f * IsharmlaRules.DragonSizeFactor;
     public const float LaneEnd = 2700f;
     public const float HitWidth = 34f;
     private int headIndex = -1, encounter, serial;
+    private Vector2 retirementSource, retirementFacing;
+    private int retirementClock = -1;
+    internal bool OwnedBy(Isharmla owner) => headIndex == owner.DragonIndex && encounter == owner.Encounter;
+    internal bool TryRetirementPose(out Vector2 source, out Vector2 facing, out int clock)
+    {
+        source = retirementSource;
+        facing = retirementFacing;
+        clock = retirementClock;
+        return clock >= 0;
+    }
+
+    internal static float BeamEnergy(int time)
+    {
+        int elapsed = time - IsharmlaDragon.FanBurstFire;
+        return elapsed < LiveTicks ? MathHelper.Lerp(1f, .83f, IsharmlaRules.Smooth(elapsed / 18f))
+            : .83f * (1f - IsharmlaRules.Smooth((elapsed - LiveTicks) / (float)(GlowTicks - LiveTicks)));
+    }
     public override string Texture => "ArknightsMod/Assets/null";
 
     public override void SetStaticDefaults()
@@ -30,7 +47,7 @@ public sealed class IsharmlaFanPulse : ModProjectile
         Projectile.penetrate = -1;
         Projectile.tileCollide = false;
         Projectile.ignoreWater = true;
-        Projectile.timeLeft = 154;
+        Projectile.timeLeft = IsharmlaDragon.FanBurstFire - IsharmlaDragon.FanBurstLock + GlowTicks + 24;
         CooldownSlot = ImmunityCooldownID.Bosses;
     }
 
@@ -67,17 +84,22 @@ public sealed class IsharmlaFanPulse : ModProjectile
         IsharmlaDragon head = Head;
         if (head == null || head.LocalTimer >= IsharmlaDragon.FanBurstFire + GlowTicks)
         {
+            if (head != null) retirementClock = head.LocalTimer;
             if (Main.netMode != NetmodeID.MultiplayerClient) Projectile.Kill();
             return;
         }
+        GetLanePose(head, out Vector2 source, out Vector2 forward);
+        retirementSource = source;
+        retirementFacing = forward;
+        retirementClock = head.LocalTimer;
         int age = head.LocalTimer - IsharmlaDragon.FanBurstFire;
         if (!Main.dedServ && IsLive(head.LocalTimer) && age % 3 == 0)
         {
             for (int lane = 0; lane < LaneCount; lane++)
             {
-                Vector2 axis = LaneDirection(Projectile.velocity, lane);
+                Vector2 axis = LaneDirection(forward, lane);
                 float travel = LaneStart + 18 + (age * 37 + lane * 61) % 215;
-                IsharmlaWaterDebris.NativeTrail(Projectile.Center + axis * travel, axis * 12f, age % 2 == lane % 2,
+                IsharmlaWaterDebris.NativeTrail(source + axis * travel, axis * 12f, age % 2 == lane % 2,
                     false, .85f, .92f);
             }
         }
@@ -89,7 +111,16 @@ public sealed class IsharmlaFanPulse : ModProjectile
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
         if (Head is not { } head || !IsLive(head.LocalTimer)) return false;
-        return Hits(Projectile.Center, Projectile.velocity, targetHitbox);
+        GetLanePose(head, out Vector2 source, out Vector2 forward);
+        return Hits(source, forward, targetHitbox);
+    }
+
+    private void GetLanePose(IsharmlaDragon head, out Vector2 source, out Vector2 forward)
+    {
+        // Use the same moving mouth and heading for live graphics, particles, and collision.
+        bool fired = head.LocalTimer >= IsharmlaDragon.FanBurstFire;
+        source = fired ? head.Muzzle : Projectile.Center;
+        forward = fired ? head.Direction : Projectile.velocity;
     }
 
     internal static bool Hits(Vector2 source, Vector2 forward, Rectangle hitbox)
@@ -109,7 +140,11 @@ public sealed class IsharmlaFanPulse : ModProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
-        if (Head is { } head) DrawPulseAtMouth(head.LocalTimer, Projectile.Center, Projectile.velocity, head.Muzzle);
+        if (Head is { } head)
+        {
+            GetLanePose(head, out Vector2 source, out Vector2 forward);
+            DrawPulseAtMouth(head.LocalTimer, source, forward, head.Muzzle);
+        }
         return false;
     }
 
@@ -131,8 +166,7 @@ public sealed class IsharmlaFanPulse : ModProjectile
         float build = IsharmlaRules.Smooth((time - IsharmlaDragon.FanBurstAim) /
             (float)(IsharmlaDragon.FanBurstFire - IsharmlaDragon.FanBurstAim));
         int elapsed = time - IsharmlaDragon.FanBurstFire;
-        float flash = elapsed < LiveTicks ? MathHelper.Lerp(1f, .83f, IsharmlaRules.Smooth(elapsed / 18f))
-            : .83f * (1f - IsharmlaRules.Smooth((elapsed - LiveTicks) / (float)(GlowTicks - LiveTicks)));
+        float flash = BeamEnergy(time);
         for (int lane = 0; lane < LaneCount; lane++)
         {
             Vector2 axis = LaneDirection(forward, lane);

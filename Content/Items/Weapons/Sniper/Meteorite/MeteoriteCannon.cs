@@ -11,17 +11,19 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Items.Weapons.Sniper.Meteorite;
 
-/// <summary>陨星的跨射爆破弩炮；无需弹药，使用专属爆破弹。</summary>
+/// <summary>陨星的跨射爆破弩炮，消耗火箭弹，使用专属爆破弹。</summary>
 public sealed class MeteoriteCannon : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [276, 317, 364]; // +10%, rounded to the nearest integer
-    private static readonly SoundStyle FireSound = new("ArknightsMod/Sounds/MeteoriteCannonFire")
+    protected override int[] EliteDamage => [555, 637, 732]; // +10%, rounded to the nearest integer
+    internal static readonly SoundStyle FireSound = new("ArknightsMod/Sounds/MeteoriteCannonFire")
     { Volume = .64f, MaxInstances = 3 };
     private static readonly SoundStyle SkillSound = new("ArknightsMod/Sounds/SkillActive1")
     { Volume = .46f, MaxInstances = 3 };
 
     // 专属榴弹弩贴图也供手持弹幕使用。
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Sniper/Meteorite/MeteoriteCannon";
+    public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
+    public override bool AltFunctionUse(Player player) => true;
 
     public override void SetDefaults()
     {
@@ -42,6 +44,7 @@ public sealed class MeteoriteCannon : ExpansionWeaponBase
         Item.shootSpeed = ArtilleryBallistics.LaunchSpeed;
         Item.UseSound = null;
     }
+
 
     public override bool CanUseItem(Player player)
     {
@@ -79,10 +82,11 @@ public sealed class MeteoriteCannon : ExpansionWeaponBase
         if (player.whoAmI != Main.myPlayer) return false;
         WeaponPlayer skills = player.GetModPlayer<WeaponPlayer>();
         int mode = skills.SkillActive ? skills.Skill + 1 : 0;
-        Vector2 target = global::ArknightsMod.Content.Items.Weapons.Sniper.Fiammetta.FiammettaHandCannon.ClampTarget(player, Main.MouseWorld,
-            global::ArknightsMod.Content.Items.Weapons.Sniper.Fiammetta.FiammettaHandCannon.NormalMaximumRange);
-        Vector2 direction = ArtilleryBallistics.LaunchDirection(player, target);
-        // No ammunition damage or consumption; apply the weapon's skill multiplier once.
+        Vector2 delta = Main.MouseWorld - player.MountedCenter;
+        Vector2 target = player.MountedCenter + delta.SafeNormalize(Vector2.UnitX*player.direction)
+            * System.Math.Clamp(delta.Length(), 48f, ArtilleryBallistics.MaximumRange);
+        float gravity = .54f * player.gravDir;
+        Vector2 direction = (target - player.MountedCenter).SafeNormalize(Vector2.UnitX*player.direction);
         int shellDamage = mode switch
         {
             1 => (int)(damage * 1.45f),
@@ -91,14 +95,8 @@ public sealed class MeteoriteCannon : ExpansionWeaponBase
         };
         foreach (Projectile old in Main.ActiveProjectiles)
             if (old.owner == player.whoAmI && old.type == ModContent.ProjectileType<MeteoriteHoldout>()) old.Kill();
-        Projectile.NewProjectile(source, player.MountedCenter, direction, ModContent.ProjectileType<MeteoriteHoldout>(), 0, 0f, player.whoAmI);
-        Vector2 muzzle = player.MountedCenter + Collision.TileCollision(player.MountedCenter - new Vector2(4f), direction * 30f, 8, 8, true, true);
-        int shell = Projectile.NewProjectile(source, muzzle, direction * ArtilleryBallistics.LaunchSpeed,
-            ModContent.ProjectileType<MeteoriteShell>(), shellDamage, knockback,
-            player.whoAmI, target.X, target.Y, mode);
-        if (Main.projectile.IndexInRange(shell)) Main.projectile[shell].CritChance = player.GetWeaponCrit(Item);
-        if (!Main.dedServ)
-            SoundEngine.PlaySound(FireSound, player.Center);
+        Projectile.NewProjectile(source, player.MountedCenter, direction, ModContent.ProjectileType<MeteoriteHoldout>(),
+            shellDamage, knockback, player.whoAmI, target.X, target.Y, mode);
         skills.OffensiveRecovery();
         if (mode != 0)
         {

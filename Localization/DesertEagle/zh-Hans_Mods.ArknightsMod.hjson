@@ -1,0 +1,18 @@
+Items: {
+	DesertEagle: {
+		SilverTitle: 传奇神枪手同款
+		DisplayName: 沙漠之鹰
+		Tooltip:
+			'''
+			左键轮流散射动能灌注弹，以及强力吸血弹
+			按住右键将高速旋转手里的沙漠之鹰，切碎撞到它的敌人
+			充能满时点击左键将释放一枚强力的闪光爆弹
+			'''
+	}
+}
+
+Projectiles: {
+	DesertEagleHoldout.DisplayName: 沙漠之鹰持握体
+	DesertEagleHeavyRound.DisplayName: 沙漠之鹰重弹
+	DesertEagleLifeRound.DisplayName: 沙漠之鹰生命弹
+}

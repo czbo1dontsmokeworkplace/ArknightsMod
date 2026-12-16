@@ -1,4 +1,5 @@
 using ArknightsMod.Content;
+using ArknightsMod.Content.Projectiles.Guard.Reaper;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -8,8 +9,26 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Items.Weapons.Guard.Reaper;
 
-public abstract class ReaperWeapon : ScytheWeapon
+// ScytheWeapon also registers a persistent Entelechia blade. These two use their own timed swing.
+public abstract class ReaperWeapon : ExpansionWeaponBase
 {
+    public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
+
+    public override void SetDefaults()
+    {
+        Item.damage = EliteDamage[0];
+        Item.DamageType = DamageClass.Melee;
+        Item.width = Item.height = 64;
+        Item.useTime = Item.useAnimation = 39;
+        Item.crit = 4;
+        Item.noUseGraphic = Item.noMelee = Item.autoReuse = true;
+        Item.useStyle = ItemUseStyleID.Shoot;
+        Item.shootSpeed = 1f;
+        Item.shoot = ModContent.ProjectileType<ReaperSwing>();
+    }
+
+    public override bool AltFunctionUse(Player player) => true;
+
     public override bool CanUseItem(Player player)
     {
         if (ArknightsKeybinds.SkillActivatePressed(player)) {
@@ -25,8 +44,13 @@ public abstract class ReaperWeapon : ScytheWeapon
         if (player.whoAmI != Main.myPlayer)
             return false;
 
-        float power = player.GetModPlayer<ReaperPlayer>().BeginAttack();
-        return base.Shoot(player, source, position, velocity, type, (int)(damage * power), knockback);
+        var reaper = player.GetModPlayer<ReaperPlayer>();
+        float power = reaper.BeginAttack();
+        var move = power > 1f ? ScytheMove.Charged : reaper.Active ? ScytheMove.Reap : ScytheMove.Cut;
+        Vector2 aim = velocity.SafeNormalize(Vector2.UnitX * player.direction);
+        Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero, type, (int)(damage * power),
+            knockback, player.whoAmI, aim.ToRotation(), player.itemAnimationMax, ReaperSwing.Encode(Item, move));
+        return false;
     }
 
     public override float UseSpeedMultiplier(Player player) => player.GetModPlayer<ReaperPlayer>().AttackSpeed;
@@ -41,7 +65,7 @@ public abstract class ReaperWeapon : ScytheWeapon
 public sealed class HumusScythe : ReaperWeapon
 {
     public override string Texture => "Terraria/Images/Item_" + ItemID.Sickle;
-    protected override int[] EliteDamage => [42, 51, 60];
+    protected override int[] EliteDamage => [50, 61, 71];
 
     public override void SetDefaults()
     {
@@ -58,7 +82,7 @@ public sealed class HumusScythe : ReaperWeapon
 
 public sealed class LaPlumaScythe : ReaperWeapon
 {
-    protected override int[] EliteDamage => [60, 75, 90];
+    protected override int[] EliteDamage => [152, 156, 160];
 
     public override void SetDefaults()
     {

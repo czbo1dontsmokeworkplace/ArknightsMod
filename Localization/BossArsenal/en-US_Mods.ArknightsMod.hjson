@@ -10,7 +10,12 @@ Items: {
 
 	CatastropheSalvo: {
 		DisplayName: Shrapnel Grenade
-		Tooltip: Consumes rockets to fire accelerating, weakly homing shells with large explosions
+		Tooltip:
+			'''
+			Consumes one vanilla rocket per shot; only its damage is carried over
+			Left click fires two accelerating shells with mild homing
+			Right click fires one homing missile that attaches before exploding. Hold to fire repeatedly.
+			'''
 	}
 
 	ScarletMeson: {
@@ -198,6 +203,9 @@ Items: {
 }
 
 Projectiles: {
+	CatastropheSalvoRecoil.DisplayName: Shrapnel Grenade
+	SalvoAdhesiveMissile.DisplayName: Adhesive Homing Missile
+	SalvoAdhesiveBlast.DisplayName: Adhesive Missile Explosion
 	BossArsenalShot.DisplayName: Boss Shot
 	BossArsenalBurst.DisplayName: Boss Burst
 	BossArsenalHoldout.DisplayName: Boss Holdout
@@ -220,6 +228,9 @@ Projectiles: {
 	BasaltRollingMeteor.DisplayName: Rolling Magma Meteor
 	BasaltImpactFlash.DisplayName: Magma Impact
 	FieldOperator.DisplayName: Field Operator
+	DelayedArts.DisplayName: Delayed Arts
+	CorroserumBurst.DisplayName: Corroserum Burst
+	CorroserumQuasar.DisplayName: Corroserum Quasar
 }
 
 Buffs: {
@@ -246,6 +257,16 @@ Buffs: {
 	BlackIceFrost: {
 		DisplayName: Black Frost
 		Description: Slows your movement; touching blackened blocks removes 2 life per frame
+	}
+
+	WandererConductivity: {
+		DisplayName: Wanderer Conductivity
+		Description: Mods.ArknightsMod.Buffs.WandererConductivity.Description
+	}
+
+	WandererIonization: {
+		DisplayName: Wanderer Ionization
+		Description: Mods.ArknightsMod.Buffs.WandererIonization.Description
 	}
 }
 

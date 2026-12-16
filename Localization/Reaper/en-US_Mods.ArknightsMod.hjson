@@ -1,12 +1,12 @@
 Items: {
 	HumusScythe: {
 		DisplayName: Humus's Cutting Scythe
-		Tooltip: Swings the scythe to launch a red-and-white, terrain-piercing crescent toward the cursor
+		Tooltip: Use either mouse button to sweep a hot, serrated arc. Melee hits restore life.
 	}
 
 	LaPlumaScythe: {
 		DisplayName: La Pluma's Scythe
-		Tooltip: Swings the scythe to launch a red-and-white, terrain-piercing crescent toward the cursor
+		Tooltip: Sweep the scythe in front of you. Melee hits restore life
 	}
 }
 
@@ -14,7 +14,7 @@ Skills: {
 	HumusScythe: {
 		1: {
 			Label: Solid Waste Cutting
-			Desc: Melee hits recover SP. At full SP, the next attack cycle deals 160%-260% damage and doubles its left-click life steal. Crescents cannot heal.
+			Desc: Melee hits recover SP. At full SP, the next attack cycle deals 160%-260% damage and doubles its life steal.
 		}
 
 		2: {
@@ -26,7 +26,7 @@ Skills: {
 	LaPlumaScythe: {
 		1: {
 			Label: High-Speed Cutting
-			Desc: Melee hits recover SP. At full SP, the next cycle deals 130%-165% damage. Crescents cannot heal.
+			Desc: Melee hits recover SP. At full SP, the next cycle strikes twice for 130%-165% damage per strike.
 		}
 
 		2: {
@@ -35,3 +35,5 @@ Skills: {
 		}
 	}
 }
+
+Projectiles.ReaperSwing.DisplayName: Reaping Cut

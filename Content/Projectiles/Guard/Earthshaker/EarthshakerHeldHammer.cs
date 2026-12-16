@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using ArknightsMod.Content.Items.Weapons.Guard.Earthshaker;
+using ArknightsMod.Content.OperatorSupport;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -26,12 +27,16 @@ public sealed class EarthshakerHeldHammer : ModProjectile
     public override void AI()
     {
         Player p=Main.player[Projectile.owner];bool local=p.whoAmI==Main.myPlayer;
-        if(!p.active||p.dead||p.noItems||p.CCed||p.selectedItem!=(int)Projectile.ai[1]||p.HeldItem.ModItem is not EarthshakerWeapon w||w.Kind!=Kind
-            ||local&&p.GetModPlayer<EarthshakerPlayer>().RightHeld){Projectile.Kill();return;}
+        if(!p.active||p.dead||p.noItems||p.CCed||p.selectedItem!=(int)Projectile.ai[1]||p.HeldItem.ModItem is not EarthshakerWeapon w||w.Kind!=Kind)
+        {Projectile.Kill();return;}
         Projectile.timeLeft=2;Projectile.Center=p.MountedCenter;p.heldProj=Projectile.whoAmI;
         if(phase==0){
             if(local){int wanted=Main.MouseWorld.X>=p.MountedCenter.X?1:-1;if(wanted!=direction){direction=wanted;Projectile.netUpdate=true;}
-                threshold=p.GetModPlayer<EarthshakerPlayer>().ChargeTicks;if(!p.channel)Release(p);}
+                threshold=p.GetModPlayer<EarthshakerPlayer>().ChargeTicks;
+                // Deployed operators run ItemCheck without the outer Player.Update input loop.
+                if (OperatorWeaponRuntime.IsSurrogate(p) ? !p.controlUseItem || charge >= threshold : !p.channel)
+                    Release(p);
+            }
             if(phase==0){
                 charge++;p.ChangeDir(direction);p.itemAnimationMax=15;p.SetDummyItemTime(15+Math.Min(charge,3));
                 if(charge==threshold&&!Main.dedServ)SoundEngine.PlaySound(SoundID.Item29 with{Pitch=.4f,Volume=.65f},p.Center);

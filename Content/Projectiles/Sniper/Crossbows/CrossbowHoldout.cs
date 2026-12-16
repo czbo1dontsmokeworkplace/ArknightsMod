@@ -1,4 +1,5 @@
 using System;
+using ArknightsMod.Content.Items.Weapons.Charged;
 using ArknightsMod.Content.Items.Weapons.Sniper;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -14,6 +15,8 @@ public sealed class CrossbowHoldout : ModProjectile
     public override string Texture => "ArknightsMod/Content/Projectiles/Sniper/KroosAlter/KroosAlterCrossbow_Hold";
     private float recoil;
     private float lastShotSerial;
+    private int recovery = CrossbowPose.Recovery;
+    internal bool Secondary;
     private CrossbowWeaponBase boundWeapon;
     private CrossbowKind Kind => (CrossbowKind)(int)Projectile.ai[0];
     public override void SetDefaults()
@@ -38,8 +41,13 @@ public sealed class CrossbowHoldout : ModProjectile
             || player.HeldItem.ModItem is not CrossbowWeaponBase weapon)
         { Projectile.Kill(); return; }
         bool owner = Projectile.owner == Main.myPlayer;
-        if (owner && ((!player.channel && weapon.ForcedShots == 0) || !player.HasAmmo(player.HeldItem)))
-        { Projectile.Kill(); return; }
+        if (owner)
+        {
+            bool held = Secondary ? ChargedOperatorWeapon.SecondaryHeld(player) : player.channel;
+            // The native use event authorizes the first shot, even for a one-frame tap.
+            if ((boundWeapon != null && !held && weapon.ForcedShots == 0) || !player.HasAmmo(player.HeldItem))
+            { Projectile.Kill(); return; }
+        }
         boundWeapon = weapon;
 
         if (owner)
@@ -54,21 +62,18 @@ public sealed class CrossbowHoldout : ModProjectile
         Projectile.direction = Projectile.spriteDirection = direction.X >= 0 ? 1 : -1;
         player.ChangeDir(Projectile.direction);
         player.heldProj = Projectile.whoAmI;
-        player.itemRotation = (direction * player.direction).ToRotation();
         player.itemTime = player.itemAnimation = 2;
-        player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, Projectile.rotation - MathHelper.PiOver2);
         Projectile.timeLeft = 2;
         if (owner && weapon.Cadence.Ready(Main.GameUpdateCount))
         {
-            // Stop the muzzle at solid tiles so holding a crossbow against a wall cannot shoot through it.
-            Vector2 center = player.MountedCenter;
-            Vector2 muzzle = center + Collision.TileCollision(center - new Vector2(4f), direction * 30f, 8, 8, true, true);
+            Vector2 muzzle = CrossbowPose.Muzzle(player, direction);
             if (weapon.Fire(player, muzzle, direction))
             { Projectile.ai[2]++; Projectile.netUpdate = true; }
         }
         if (Projectile.ai[2] != lastShotSerial)
         {
             lastShotSerial = Projectile.ai[2];
+            recovery = 0;
             recoil = Kind switch {
                 CrossbowKind.Melanite => 6f,
                 CrossbowKind.Provence => 8f,
@@ -79,6 +84,8 @@ public sealed class CrossbowHoldout : ModProjectile
                 SoundEngine.PlaySound(new SoundStyle(SoundPath()) { Volume = Kind == CrossbowKind.Schwarz ? .65f : .4f,
                     MaxInstances = 4, PitchVariance = .08f }, Projectile.Center);
         }
+        else if (recovery < CrossbowPose.Recovery) recovery++;
+        CrossbowPose.Apply(player, direction, recovery);
         recoil *= .78f;
     }
 
@@ -102,19 +109,11 @@ public sealed class CrossbowHoldout : ModProjectile
         if (itemType <= 0 || itemType >= TextureAssets.Item.Length) return false;
         Main.instance.LoadItem(itemType);
         Texture2D texture = Kind == CrossbowKind.KroosAlter ? TextureAssets.Projectile[Type].Value : TextureAssets.Item[itemType].Value;
-        float width = Kind switch { CrossbowKind.Kroos => 54f, CrossbowKind.KroosAlter => 60f,
-            CrossbowKind.Schwarz => 64f, _ => 66f };
-        float scale = width / texture.Width;
         Vector2 aim = Projectile.velocity.SafeNormalize(Vector2.UnitX * player.direction);
-        Vector2 position = Projectile.Center + aim * (12f - recoil);
-        SpriteEffects flip = Projectile.direction < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
-        Main.EntitySpriteDraw(texture, position - Main.screenPosition, null, lightColor, Projectile.rotation,
-            texture.Size() * .5f, scale, flip);
+        CrossbowPose.Draw(player, aim, recovery, texture, lightColor);
         if (recoil > .4f)
         {
-            // Match Fire's tile-clamped projectile origin, independent of item art and recoil.
-            Vector2 origin = player.MountedCenter;
-            Vector2 muzzle = origin + Collision.TileCollision(origin - new Vector2(4f), aim * 30f, 8, 8, true, true);
+            Vector2 muzzle = CrossbowPose.Barrel(player, aim, recovery);
             CrossbowVisuals.DrawMuzzle(muzzle, aim, Kind, recoil / 8f);
         }
         return false;

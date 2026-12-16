@@ -11,7 +11,7 @@ public sealed class T_Charge_Pulse_Particle : global::ArknightsMod.Common.Partic
     private readonly float strength;
     private readonly bool release;
     private readonly Color tint;
-    public override string TexturePath => OperatorFlightVfx.Assets + "RuptureRing";
+    public override string TexturePath => "ArknightsMod/Assets/Effects/TelegraphRing";
     public override BlendState DrawBlendState => BlendState.Additive;
     internal T_Charge_Pulse_Particle(Vector2 center, Vector2 aim, Color tint, float strength, bool release)
     {

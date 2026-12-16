@@ -11,7 +11,7 @@ public sealed partial class IsharmlaDragon
         int t = LocalTimer;
         // Broad orbit only: the arena is the threat here, not another simultaneous body dash.
         float angle = -.6f + AttackSide * t * .009f;
-        Navigate(Aim + new Vector2(MathF.Cos(angle) * 1240, MathF.Sin(angle) * 760), 27, .04f);
+        Navigate(Aim + new Vector2(MathF.Cos(angle) * 1240, MathF.Sin(angle) * 760), 22, .032f);
         if (t is 20 or 222) IsharmlaPresentation.Cue(5, Muzzle);
         if (!Authority) return;
 

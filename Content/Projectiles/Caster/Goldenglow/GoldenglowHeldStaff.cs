@@ -31,6 +31,7 @@ public sealed class GoldenglowHeldStaff : ModProjectile
     }
     private Item channeledItem;
     internal bool Bursting => GoldenglowLightningBalance.IsBurst((int)Projectile.ai[0]);
+    internal bool ProcessedBurst { get; private set; }
     internal float CycleProgress { get; private set; }
     internal Vector2 Aim => aim;
     // Jewel center in the existing 72px sprite, transformed by the same -45-degree upright rotation.
@@ -51,6 +52,7 @@ public sealed class GoldenglowHeldStaff : ModProjectile
 
     public override bool? CanDamage() => false;
     public override bool ShouldUpdatePosition() => false;
+    public override void OnKill(int timeLeft) => VerticalStaffBase.ReleaseHeldPose(Projectile);
 
     public override void SendExtraAI(BinaryWriter writer)
     {
@@ -116,6 +118,7 @@ public sealed class GoldenglowHeldStaff : ModProjectile
         // ItemUseStyleID.HoldUp supplies the raised arm, as in TeslaCoil; do not override it with a shooting arm.
 
         bool burst = Bursting;
+        ProcessedBurst = burst;
         int phase = tick % (GoldenglowLightningBalance.ChargeTicks + GoldenglowLightningBalance.BurstTicks);
         CycleProgress = burst
             ? (GoldenglowLightningBalance.ChargeTicks + GoldenglowLightningBalance.BurstTicks - phase)

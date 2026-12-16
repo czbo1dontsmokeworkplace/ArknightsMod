@@ -70,7 +70,7 @@ internal sealed class OperatorAimFeedback
 
     // Explicit fast straight fire. Homing and splitting special ammunition stays on its native path.
     internal static bool IsFastDirect(Item item) => item.ModItem is ExusiaiVector ||
-        item.ModItem is ChargedOperatorWeapon { Kind: ChargedOperatorKind.Ambriel or ChargedOperatorKind.Andreana or ChargedOperatorKind.Firewatch };
+        item.ModItem is ChargedOperatorWeapon { Kind: ChargedOperatorKind.Ambriel or ChargedOperatorKind.Andreana or ChargedOperatorKind.Firewatch or ChargedOperatorKind.Fartooth };
     internal static bool UsesFeedback(Item item, Item ammo) => IsFastDirect(item) &&
         (item.ModItem is ChargedOperatorWeapon || ammo == null || ammo.IsAir ||
             ammo.shoot is ProjectileID.Bullet or ProjectileID.BulletHighVelocity);

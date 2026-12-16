@@ -10,7 +10,10 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 // there is deliberately no line segment between its entrance and exit.
 public sealed class IsharmlaSpine
 {
-    private const float RetainedLength = 3700;
+    // Cover the tail's rear tangent and portal fade even at full artwork scale.
+    private static readonly float RetainedLength = 20f * MathF.Ceiling(
+        (IsharmlaRules.SegmentDistance(IsharmlaRules.TailTipIndex) +
+         IsharmlaRules.TangentRadius + IsharmlaRules.GateClearance) / 20f);
     private readonly List<Node> nodes = new(800);
     private struct Node
     {
@@ -80,7 +83,7 @@ public sealed class IsharmlaSpine
         float distance = Travel - behind, visibility = 1;
         for (int i = 1; i < nodes.Count; i++)
             if (nodes[i].Leg != nodes[i - 1].Leg)
-                visibility = Math.Min(visibility, IsharmlaRules.Smooth(Math.Abs(distance - nodes[i].Distance) / 115));
+                visibility = Math.Min(visibility, IsharmlaRules.Smooth(Math.Abs(distance - nodes[i].Distance) / IsharmlaRules.GateFade));
         return visibility;
     }
     public void Write(BinaryWriter writer)

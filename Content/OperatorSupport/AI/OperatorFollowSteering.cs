@@ -57,10 +57,14 @@ internal sealed class OperatorFollowSteering
     internal int WalkFacing(float actualVelocity, float watchDelta)
     {
         if (walkingFace == 0) walkingFace = TravelDirection;
-        int desired = MathF.Abs(actualVelocity) >= 1.4f ? Math.Sign(actualVelocity)
-            : MathF.Abs(actualVelocity) <= .45f && MathF.Abs(watchDelta) >= 24f ? Math.Sign(watchDelta) : 0;
+        // A genuine stride follows movement immediately. Small corrections use
+        // a two-tick deadband so operators never moonwalk at low follow speeds.
+        float speed = MathF.Abs(actualVelocity);
+        int desired = speed >= .55f ? Math.Sign(actualVelocity)
+            : speed <= .18f && MathF.Abs(watchDelta) >= 24f ? Math.Sign(watchDelta) : 0;
+        int requiredTicks = speed >= 1.4f ? 1 : speed >= .55f ? 2 : 15;
         if (desired == 0 || desired == walkingFace) turnTicks = 0;
-        else if (++turnTicks >= (MathF.Abs(actualVelocity) >= 1.4f ? 7 : 15))
+        else if (++turnTicks >= requiredTicks)
         {
             walkingFace = desired;
             turnTicks = 0;

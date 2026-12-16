@@ -1,6 +1,7 @@
 using ArknightsMod.Systems.Gameplay.Skill;
 using System;
 using ArknightsMod.Content;
+using ArknightsMod.Content.Items.Weapons.Charged;
 using ArknightsMod.Content.Items.Weapons.Guard.Earthshaker;
 using ArknightsMod.Content.Projectiles.Guard.Earthshaker;
 using Microsoft.Xna.Framework;
@@ -16,11 +17,6 @@ public sealed class EarthshakerPlayer : ModPlayer, IActiveSkillTimeReset
         if (ActiveMode != 0) skillTime = duration;
     }
 
-    public bool RightHeld { get; private set; }
-    internal bool LeftHeld { get; private set; }
-    private Item throwItem;
-    // Keep the throw configuration until its item animation finishes on release.
-    internal bool ThrowUse => throwItem==Player.HeldItem&&throwItem!=null;
     public bool Busy => EarthshakerHeldHammer.Find(Player)!=null;
     internal bool Throwing => EarthshakerReturningHammer.Find(Player)!=null;
     public bool Charging => EarthshakerHeldHammer.Find(Player)?.IsCharging==true;
@@ -28,49 +24,34 @@ public sealed class EarthshakerPlayer : ModPlayer, IActiveSkillTimeReset
     public EarthshakerKind Kind => Player.HeldItem.ModItem is EarthshakerWeapon w?w.Kind:EarthshakerKind.Odda;
     private Item skillItem;
     private int mode,skillTime,duration,level=1,chargeCooldown,skillHits,pepeUses;
-    private bool previousRight,keyWasDown;
+    private bool keyWasDown;
     private float shake;private int shakeTime;
     public int ActiveMode => skillTime>0&&skillItem==Player.HeldItem&&Holding&&Player.GetModPlayer<WeaponPlayer>().Skill==mode-1?mode:0;
     private bool Holding => !Player.dead&&Player.HeldItem.ModItem is EarthshakerWeapon;
     private float L(float a,float b)=>MathHelper.Lerp(a,b,(level-1)/9f);
     public int ChargeTicks => ActiveMode==2&&Kind==EarthshakerKind.Pepe?Math.Max(12,30-pepeUses*6):ActiveMode==1&&Kind==EarthshakerKind.Zima?20:30;
-    public override void SetControls()
-    {
-        bool allowed=Holding&&!Player.noItems&&!Player.CCed&&!Player.mouseInterface&&!Main.blockMouse
-            &&Content.Items.Weapons.Charged.ChargedOperatorWeapon.WorldInputAllowed(Player);
-        RightHeld=allowed&&Player.controlUseTile;
-        LeftHeld=allowed&&Player.controlUseItem&&!RightHeld;
-        if(!Holding){throwItem=null;previousRight=false;return;}
-        if(throwItem!=Player.HeldItem)throwItem=null;
-        // Right click is translated once, before vanilla right-click features run.
-        // Do not also enter Terraria's alternate-shooting state machine.
-        Player.altFunctionUse=0;
-        if(RightHeld){
-            throwItem=Player.HeldItem;
-            if(EarthshakerHeldHammer.Find(Player) is { } held){
-                held.Projectile.Kill();Player.heldProj=-1;Player.channel=false;
-                Player.itemTime=Player.itemAnimation=0;Player.releaseUseItem=true;
-            }
-            Player.controlUseTile=false;Player.controlUseItem=true;Player.channel=false;
-            if(!previousRight){
-                if(Player.itemAnimation==0)Player.releaseUseItem=true;
-            }
-        }
-        else if(ThrowUse){
-            Player.channel=false;
-            if(Player.itemAnimation==0)throwItem=null;
-            else Player.controlUseItem=false;
-        }
-        previousRight=RightHeld;
-    }
     public override bool PreItemCheck()
     {
-        if(Player.HeldItem.ModItem is EarthshakerWeapon weapon)weapon.Configure(ThrowUse || Throwing);
+        if (Player.HeldItem.ModItem is not EarthshakerWeapon weapon) return true;
+        // An in-progress channel prevents native alternate use. Only this transition
+        // needs an explicit hand-off; ordinary left and right clicks stay native.
+        if (ChargedOperatorWeapon.SecondaryHeld(Player) && !Player.tileInteractionHappened
+            && ChargedOperatorWeapon.WorldInputAllowed(Player) && !ArknightsKeybinds.SkillActivatePressed(Player)
+            && EarthshakerHeldHammer.Find(Player) is { IsCharging: true } held)
+        {
+            held.Projectile.Kill();
+            Player.heldProj = -1;
+            Player.channel = false;
+            Player.itemTime = Player.itemAnimation = 0;
+            Player.releaseUseItem = Player.controlUseItem = true;
+            Player.altFunctionUse = 1;
+        }
+        if (Player.itemAnimation == 0) weapon.Configure(Player.altFunctionUse == 1 || Throwing);
         return true;
     }
     internal void BeginCharge(int damage,float kb)
     {
-        if(Busy||Throwing||!Holding||!LeftHeld||ThrowUse||Player.whoAmI!=Main.myPlayer)return;
+        if(Busy||Throwing||!Holding||Player.whoAmI!=Main.myPlayer)return;
         float attackPower=1,attackRange=1;int impactStatus=0,baseDamage;float knockback;
         level = Math.Clamp(Player.GetModPlayer<WeaponPlayer>().CurrentSkill?.ForceReplaceLevel ?? Player.GetModPlayer<WeaponPlayer>().CurrentSkill?.Level ?? 1, 1, 10);
         attackPower = attackRange = 1; impactStatus = 0;
@@ -138,5 +119,5 @@ public sealed class EarthshakerPlayer : ModPlayer, IActiveSkillTimeReset
     {
         if (shakeTime > 0 && Player.whoAmI == Main.myPlayer) Main.screenPosition += new Vector2(MathF.Sin(shakeTime * 2.4f) * .35f, MathF.Cos(shakeTime * 2.7f)) * shake;
     }
-    public override void UpdateDead(){EarthshakerHeldHammer.Find(Player)?.Projectile.Kill();EarthshakerReturningHammer.Find(Player)?.Projectile.Kill();EndSkill();pepeUses=0;shakeTime=0;previousRight=RightHeld=LeftHeld=false;throwItem=null;}
+    public override void UpdateDead(){EarthshakerHeldHammer.Find(Player)?.Projectile.Kill();EarthshakerReturningHammer.Find(Player)?.Projectile.Kill();EndSkill();pepeUses=0;shakeTime=0;keyWasDown=false;}
 }

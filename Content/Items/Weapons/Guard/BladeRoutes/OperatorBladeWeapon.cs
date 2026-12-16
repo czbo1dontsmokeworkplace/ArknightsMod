@@ -30,7 +30,7 @@ public abstract class OperatorBladeWeapon : ExpansionWeaponBase
         Item.rare = Kind switch { 0 or 3 => ItemRarityID.Blue, 1 or 4 => ItemRarityID.Orange, _ => ItemRarityID.Pink };
         Item.value = Item.sellPrice(silver: 50 + Kind % 3 * 100);
     }
-    public override bool AltFunctionUse(Player player) => false;
+    public override bool AltFunctionUse(Player player) => Kind >= 3;
     public override bool CanUseItem(Player player) => !ArknightsKeybinds.SkillActivatePressed(player) && !BladeRouteCombat.Swinging(player);
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {

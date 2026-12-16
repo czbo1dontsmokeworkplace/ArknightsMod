@@ -13,7 +13,7 @@ internal static class ChargedSniperFlightVisuals
     private const float Wavelength = 192f;
 
     internal static bool UsesHelix(ChargedOperatorKind kind) => kind is
-        ChargedOperatorKind.Ambriel or ChargedOperatorKind.Andreana or ChargedOperatorKind.Firewatch;
+        ChargedOperatorKind.Firewatch;
 
     internal static void EmitHelix(Projectile projectile, ChargedOperatorKind kind, float traveled)
     {

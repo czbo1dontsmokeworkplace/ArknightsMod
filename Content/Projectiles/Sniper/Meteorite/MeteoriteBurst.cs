@@ -1,5 +1,5 @@
 using System;
-using ArknightsMod.Content.Projectiles.Sniper.Fiammetta;
+
 using ArknightsMod.Content.Projectiles.Sniper.Artillery;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -10,7 +10,7 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Projectiles.Sniper.Meteorite;
 
-/// <summary>陨星专用的范围伤害，复用本模组菲亚梅塔的灰度爆破模板。</summary>
+/// <summary>陨星专用的范围伤害。</summary>
 public sealed class MeteoriteBurst : ModProjectile
 {
     private const int Lifetime = 24;

@@ -29,8 +29,8 @@ internal static class BladeRouteArt
     internal static void Blade(Vector2 center, float angle, float length, int kind, Color color)
     {
         Texture2D texture = Read(BladeRouteRules.WeaponTexture(kind));
-        Vector2 grip = new(6, texture.Height - 6);
-        Vector2 axis = new(texture.Width - 9, 9 - texture.Height);
+        Vector2 grip = kind == 7 ? new(texture.Width - 8, 8) : new(6, texture.Height - 6);
+        Vector2 axis = (kind == 7 ? new Vector2(1, texture.Height - 1) : new Vector2(texture.Width - 3, 3)) - grip;
         Main.spriteBatch.Draw(texture, center - Main.screenPosition, null, color, angle - axis.ToRotation(), grip, length / axis.Length(), SpriteEffects.None, 0);
     }
     internal static void Aura(Vector2 center, float angle, float scale, float progress, int kind, float direction,Color lightColor)

@@ -228,11 +228,9 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 		}
 
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
-			// Visual only: orange-yellow metal sparks at the contact point instead of the blood spray
-			// (power-strike bites add the hit ring).
 			if (damageDone > 0)
-				BlazeVisuals.SpawnContactSparks(target.Hitbox.ClosestPointInRect(Vector2.Lerp(handWorld, tipWorld, 0.75f)),
-					aimAngle.ToRotationVector2(), powerStrikeCycle);
+				CenturionContact.Blaze(CenturionContact.Point(target, handWorld, tipWorld),
+					aimAngle.ToRotationVector2(), powerStrikeCycle, Extended, cycleTargets.Count);
 			if (damageDone > 0)
 				target.AddBuff(ModContent.BuffType<WeaponBleedingDebuff>(), 180);
 			cycleTargets.Add(target.whoAmI);

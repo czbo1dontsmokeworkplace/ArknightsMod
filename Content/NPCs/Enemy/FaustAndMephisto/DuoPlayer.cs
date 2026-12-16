@@ -16,7 +16,7 @@ internal static class DuoNet
     internal enum Action : byte { Hit, Dust, Execute }
     internal static void Apply(int player, Faust boss, Action action, int amount = 0, int direction = 0)
     {
-        if (!DuoEncounter.Authority || !DuoEncounter.Alive(Main.player[player])) return;
+        if (!DuoEncounter.Enabled || !DuoEncounter.Authority || !DuoEncounter.Alive(Main.player[player])) return;
         if (Main.netMode == NetmodeID.Server)
         {
             ModPacket packet = boss.Mod.GetPacket();
@@ -29,7 +29,7 @@ internal static class DuoNet
     internal static void Receive(BinaryReader reader)
     {
         // This message is server -> one owning client only. Client requests never mutate combat.
-        if (Main.netMode != NetmodeID.MultiplayerClient) return;
+        if (!DuoEncounter.Enabled || Main.netMode != NetmodeID.MultiplayerClient) return;
         Action action = (Action)reader.ReadByte(); int slot = reader.ReadInt16(), token = reader.ReadInt32();
         int amount = reader.ReadInt16(), direction = reader.ReadSByte();
         if (DuoEncounter.Owner(slot + 1, token) == null || !DuoEncounter.Alive(Main.LocalPlayer)) return;
@@ -57,13 +57,13 @@ public sealed class DuoPlayer : ModPlayer
 {
     internal int DustTicks, OutsideTicks;
     internal bool Watching;
-    private int encounterToken, lifeStealCooldown;
+    private int encounterToken;
     public override void OnEnterWorld() => ResetEncounter();
     private void ResetEncounter() { DustTicks = OutsideTicks = encounterToken = 0; Watching = false; }
     public override void UpdateDead() => ResetEncounter();
     public override void PostUpdate()
     {
-        if (lifeStealCooldown > 0) lifeStealCooldown--;
+        if (!DuoEncounter.Enabled) return;
         if (Player.whoAmI == Main.myPlayer && DustTicks > 0)
         {
             // Separate duration keeps gameplay and tooltip ticks in sync
@@ -91,15 +91,6 @@ public sealed class DuoPlayer : ModPlayer
             Main.NewText(Language.GetTextValue("Mods.ArknightsMod.FaustAndMephisto.Leaving"), new Color(225, 168, 119));
        
         
-    }
-    internal void StealLife(NPC target, int damage)
-    {
-        if (Player.whoAmI != Main.myPlayer || Player.dead || lifeStealCooldown > 0 || Player.moonLeech || Player.lifeSteal < 1 ||
-            target.friendly || target.type == NPCID.TargetDummy || target.lifeMax <= 5 || target.SpawnedFromStatue || damage <= 0) return;
-        int heal = Math.Min(2, Math.Min((int)Player.lifeSteal, Player.statLifeMax2 - Player.statLife));
-        if (heal <= 0) return;
-        lifeStealCooldown = 30; Player.lifeSteal -= heal; Player.Heal(heal);
-        if (Main.netMode == NetmodeID.MultiplayerClient) NetMessage.SendData(MessageID.PlayerLifeMana, -1, -1, null, Player.whoAmI);
     }
 }
 public sealed class DuoScreenSystem : ModSystem

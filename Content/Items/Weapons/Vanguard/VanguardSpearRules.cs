@@ -72,23 +72,11 @@ public static class VanguardSpearRules
     internal const float BagpipeVentProgress = .53f;
     internal static bool BagpipeStrikeActive(float progress) => progress >= .46f && progress < .72f;
 
-    private static float BagpipeRaise(float progress) =>
-        MathHelper.SmoothStep(.15f, 1f, progress / .31f)
-        * MathHelper.SmoothStep(1f, 0f, (progress - .31f) / (BagpipeVentProgress - .31f));
-
+    // The hand slides down a straight shaft. Bagpipe braces the lance briefly before the vent opens.
     internal static float BagpipeExtension(float progress) =>
-        MathHelper.SmoothStep(0f, 1f, (progress - .31f) / (BagpipeVentProgress - .31f))
-        * MathHelper.SmoothStep(1f, 0f, (progress - .67f) / .33f);
+        MathHelper.SmoothStep(0f, 1f, (progress - .18f) / (BagpipeVentProgress - .18f))
+        * MathHelper.SmoothStep(1f, 0f, (progress - .66f) / .27f);
 
-    internal static float BagpipeArmTravel(float progress, float extension) =>
-        .62f * (1f - extension) - 1.08f * BagpipeRaise(progress);
-
-    internal static void BagpipeThrustPose(Vector2 hand, Vector2 aim, float progress, float length, int facing, float gravity,
-        out Vector2 grip, out Vector2 tip)
-    {
-        Vector2 bladeAxis = aim.RotatedBy(-2.25f * BagpipeRaise(progress) * facing * gravity);
-        FixedGripPose(hand, bladeAxis, length, out grip, out tip);
-    }
     public static float ThrustExtension(float age, int duration)
     {
         duration = Math.Max(11, duration);
@@ -99,16 +87,17 @@ public static class VanguardSpearRules
             / (duration - forward - ThrustHoldFrames), 0, 1);
         return 1 - retract * retract * (3 - 2 * retract);
     }
-    // Preserve the old public entry point. The hand supplied by the animation is already
-    // in its extended position, so the shaft cannot slide away from it as progress changes.
     public static void ThrustPose(Vector2 hand, Vector2 aim, float progress, float length,
-        out Vector2 grip, out Vector2 tip, int duration = 14)
-        => FixedGripPose(hand, aim, length, out grip, out tip);
+        out Vector2 grip, out Vector2 tip, int duration = 14) =>
+        SlideShaft(hand, aim, ThrustExtension(progress * duration, duration), length, out grip, out tip);
 
-    private static void FixedGripPose(Vector2 hand, Vector2 axis, float length,
-        out Vector2 grip, out Vector2 tip)
+    internal static void SlideShaft(Vector2 hand, Vector2 axis, float extension, float length,
+        out Vector2 artAnchor, out Vector2 tip)
     {
-        grip = hand;
-        tip = hand + axis * Math.Clamp(length, 60f, 220f) * .78f;
+        // Grip moves from 84% to 6% of the shaft. Keep the renderer's 22% pivot at a
+        // fixed distance from the tip, otherwise changing reach would stretch the texture.
+        float gripFraction = MathHelper.Lerp(.84f, .06f, MathHelper.Clamp(extension, 0, 1));
+        tip = hand + axis * ((1f - gripFraction) * length);
+        artAnchor = tip - axis * (length * .78f);
     }
 }

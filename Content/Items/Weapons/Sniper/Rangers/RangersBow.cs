@@ -1,3 +1,6 @@
+using ArknightsMod.Content.Projectiles.Sniper.Rangers;
+using Microsoft.Xna.Framework;
+using Terraria.DataStructures;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -8,6 +11,9 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Rangers
 {
 	public class RangersBow : UpgradeWeaponBase
 	{
+		public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
+		public override bool AltFunctionUse(Player player) => true;
+
 		public override void SetDefaults() {
 			Item.damage = 16;
 			Item.DamageType = DamageClass.Ranged;
@@ -29,6 +35,20 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Rangers
 
 			Item.UseSound = SoundID.Item5; 
 		}
+
+        public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
+            Vector2 velocity, int type, int damage, float knockback)
+        {
+            if (!Archers.ArcherBasicAmmo.Converts(source.AmmoItemIdUsed))
+                return base.Shoot(player, source, position, velocity, type, damage, knockback);
+            if (player.whoAmI == Main.myPlayer)
+            {
+                // Three substeps smooth the trail without increasing actual launch speed.
+                Projectile.NewProjectile(source, position, velocity / 3f,
+                    ModContent.ProjectileType<RangersTideArrow>(), damage, knockback, player.whoAmI);
+            }
+            return false;
+        }
 
 		public override void AddRecipes() {
 			Recipe recipe = CreateRecipe()

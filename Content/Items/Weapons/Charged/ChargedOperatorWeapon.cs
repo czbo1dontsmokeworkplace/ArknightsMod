@@ -1,4 +1,5 @@
 using System;
+using ArknightsMod.Content.OperatorSupport;
 using ArknightsMod.Content.Projectiles.Charged;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
@@ -22,7 +23,11 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
     private bool consumingAmmo;
     private Vector2 remoteAim;
     private int lastRemoteAnimation;
-    public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
+    public override void SetStaticDefaults()
+    {
+        Item.ResearchUnlockCount = 1;
+        if (Melee) ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
+    }
     public override void SetDefaults()
     {
         Item.width = 52; Item.height = 52;
@@ -51,7 +56,7 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
         return clone;
     }
     public override bool CanConsumeAmmo(Item ammo, Player player) => consumingAmmo || !Melee && player.altFunctionUse != 2;
-    public override bool AltFunctionUse(Player player) => !Melee;
+    public override bool AltFunctionUse(Player player) => true;
     public override float UseSpeedMultiplier(Player player)
     {
         if (!Melee) return 1f;
@@ -64,9 +69,19 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
     {
         if (Melee) crit = player.GetModPlayer<DreadnoughtPlayer>().CritChance(crit);
     }
-    internal static bool WorldInputAllowed(Player player) => Main.hasFocus && !Main.gameMenu && !Main.playerInventory
-        && !Main.blockInput && !Main.drawingPlayerChat && !player.mouseInterface && player.talkNPC < 0
-        && player.sign < 0 && player.chest == -1 && !player.dead && !player.noItems && !player.CCed;
+    internal static bool WorldInputAllowed(Player player)
+    {
+        if (player.dead || player.noItems || player.CCed) return false;
+        // Remote and deployed operators do not use the local cursor or local UI.
+        if (player.whoAmI != Main.myPlayer || OperatorWeaponRuntime.IsSurrogate(player)) return true;
+        // An open inventory is not itself a UI click. Vanilla marks actual hovered panels on the player.
+        return Main.hasFocus && !Main.gameMenu && !Main.mapFullscreen && !Main.blockInput
+            && !Main.drawingPlayerChat && !player.mouseInterface
+            && player.talkNPC < 0 && player.sign < 0;
+    }
+
+    internal static bool SecondaryHeld(Player player) => player.whoAmI == Main.myPlayer
+        && (player.controlUseTile || Main.mouseRight || Terraria.GameInput.PlayerInput.Triggers.Current.MouseRight);
     public override void HoldItem(Player player)
     {
         base.HoldItem(player);
@@ -77,26 +92,15 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
                 if (p.owner == player.whoAmI && p.ModProjectile is ChargedOperatorHoldout)
                 { Item.noUseGraphic = true; break; }
         }
-        if (Melee) {
-            if (player.whoAmI == Main.myPlayer && !player.dead && !player.noItems && !player.CCed) {
-                bool exists = false;
-                foreach (Projectile p in Main.ActiveProjectiles)
-                    if (p.owner == player.whoAmI && p.ModProjectile is DreadnoughtDrawnBlade
-                        && (int)p.ai[0] == (int)Kind) { exists = true; break; }
-                if (!exists) Projectile.NewProjectile(player.GetSource_ItemUse(Item), player.MountedCenter,
-                    (Main.MouseWorld - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction),
-                    ModContent.ProjectileType<DreadnoughtDrawnBlade>(), 0, 0, player.whoAmI, (int)Kind);
-            }
-            return;
-        }
+        if (Melee) return;
         if (player.whoAmI != Main.myPlayer) return;
         var state = player.GetModPlayer<ChargedOperatorPlayer>();
         bool world = WorldInputAllowed(player);
-        if (!Main.mouseRight) state.SuppressSniperRight = false;
+        bool right = SecondaryHeld(player);
+        if (!right) state.SuppressSniperRight = false;
         else if (!world || player.tileInteractionHappened) state.SuppressSniperRight = true;
         if (!world || state.Recovery > 0 || ArknightsKeybinds.SkillActivatePressed(player)) return;
-        bool right = Main.mouseRight && !state.SuppressSniperRight;
-        if (!right || player.itemAnimation > 0 || !player.HasAmmo(Item)) return;
+        if (!right || state.SuppressSniperRight || player.itemAnimation > 0 || !player.HasAmmo(Item)) return;
         int holdoutType = ModContent.ProjectileType<ChargedOperatorHoldout>();
         foreach (Projectile held in Main.ActiveProjectiles)
         {
@@ -115,21 +119,20 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
     public override void ModifyTooltips(System.Collections.Generic.List<TooltipLine> tooltips)
     {
         base.ModifyTooltips(tooltips);
-        if (!Melee)
+        if (!Melee && Kind != ChargedOperatorKind.Fartooth)
             tooltips.Add(new TooltipLine(Mod, "ChargedPlaceholder", Language.GetTextValue("Mods.ArknightsMod.ChargedArsenal.Placeholder")));
     }
-    // Right hold is polled in HoldItem; left fire uses Terraria's normal item animation.
+    // Either button swings a dreadnought weapon. Rifles reserve right hold for the charge projectile.
     public override bool CanUseItem(Player player)
     {
         if (ArknightsKeybinds.SkillActivatePressed(player) || !WorldInputAllowed(player)) return false;
         if (Melee)
         {
-            if (player.altFunctionUse == 2 || Main.mouseRight) return false;
             foreach (Projectile swing in Main.ActiveProjectiles)
                 if (swing.owner == player.whoAmI && swing.ModProjectile is DreadnoughtSwing) return false;
             return true;
         }
-        return player.altFunctionUse != 2 && !Main.mouseRight
+        return player.altFunctionUse != 2 && !SecondaryHeld(player)
             && player.GetModPlayer<ChargedOperatorPlayer>().Recovery == 0
             && player.ownedProjectileCounts[ModContent.ProjectileType<ChargedOperatorHoldout>()] == 0;
     }
@@ -150,7 +153,7 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
             }
             return false;
         }
-        if (player.whoAmI == Main.myPlayer && player.altFunctionUse != 2)
+        if (player.whoAmI == Main.myPlayer)
         {
             var state = player.GetModPlayer<DreadnoughtPlayer>();
             int crit = player.GetWeaponCrit(Item);
@@ -164,9 +167,10 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
         return false;
     }
     public override Vector2? HoldoutOffset() => Melee ? null : new Vector2(-10, 8);
-    public override void UseItemFrame(Player player)
+    // UseStyle can run before the composite arm has been set on the first firing frame.
+    // Calculate the same angle from input and animation for both hooks.
+    private float RifleRotation(Player player)
     {
-        if (Melee || Item.noUseGraphic) return;
         if (player.whoAmI != Main.myPlayer)
         {
             // Cache the received aim once per animation; never feed recoil back into next frame's aim.
@@ -178,9 +182,16 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
             ? (Main.MouseWorld - player.Center).SafeNormalize(Vector2.UnitX * player.direction)
             : remoteAim.SafeNormalize(Vector2.UnitX * player.direction);
         if (player.whoAmI == Main.myPlayer) player.ChangeDir(aim.X < 0 ? -1 : 1);
-        float progress = 1 - player.itemTime / (float)Math.Max(1, player.itemTimeMax);
-        float rotation = (-aim).ToRotation() * player.gravDir + MathHelper.PiOver2;
-        if (progress < .5f) rotation -= .45f * MathF.Pow((.5f - progress) / .5f, 2) * player.direction;
+        int age = Math.Max(0, player.itemAnimationMax - player.itemAnimation);
+        float decay = Math.Max(0f, 1f - age * 2f / Math.Max(1, player.itemAnimationMax));
+        float recoil = Math.Min(1f, age / 3f) * decay * decay;
+        return aim.ToRotation() - .45f * recoil * player.direction * player.gravDir;
+    }
+    public override void UseItemFrame(Player player)
+    {
+        if (Melee || Item.noUseGraphic) return;
+        float rotation = RifleRotation(player) * player.gravDir - MathHelper.PiOver2;
+        float progress = 1 - player.itemAnimation / (float)Math.Max(1, player.itemAnimationMax);
         player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, rotation);
         if (progress > .5f)
             player.SetCompositeArmBack(true, MathF.Sin(MathHelper.Pi * (progress - .5f) / .36f) > .5f
@@ -189,7 +200,7 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
     public override void UseStyle(Player player, Rectangle heldItemFrame)
     {
         if (Melee || Item.noUseGraphic) return;
-        float rotation = player.compositeFrontArm.rotation + MathHelper.PiOver2 * player.gravDir;
+        float rotation = RifleRotation(player);
         Vector2 position = player.MountedCenter + rotation.ToRotationVector2() * 35;
         // Same center-anchor construction as Nitro's CleanHoldStyle, using this item's real dimensions.
         player.itemRotation = rotation + (player.direction < 0 ? MathHelper.Pi : 0);

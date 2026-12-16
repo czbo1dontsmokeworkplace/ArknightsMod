@@ -11,7 +11,7 @@ using ArknightsMod.Content;
 namespace ArknightsMod.Content.Items.Weapons.Vanguard.Plume
 {
 	// 翎羽的戈：长枪刺击。
-	// S1 迅捷打击·α型（攻击充能，右键激活）：攻击力+25%，攻击速度+25。
+	// S1 迅捷打击·α型（攻击充能，技能键激活）：攻击力+25%，攻击速度+25。
 	public class PlumePike : ExpansionWeaponBase
 	{
 		protected override int[] EliteDamage => [40, 52];
@@ -28,6 +28,7 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.Plume
 		public override void SetStaticDefaults() {
 			base.SetStaticDefaults();
 			ItemID.Sets.Spears[Item.type] = true;
+			ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
 			ItemID.Sets.SkipsInitialUseSound[Item.type] = true;
 		}
 
@@ -50,12 +51,12 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.Plume
 			Item.crit         = 4;
 		}
 
-		public override bool AltFunctionUse(Player player) => false;
+		public override bool AltFunctionUse(Player player) => true;
 
 		public override bool CanUseItem(Player player) {
 			var mp = player.GetModPlayer<WeaponPlayer>();
 
-			// 右键：激活技能
+			// 技能键激活
 			if (ArknightsKeybinds.SkillActivatePressed(player)) {
 				if (mp.StockCount > 0 && !mp.SkillActive) {
 					mp.SkillActive = true;

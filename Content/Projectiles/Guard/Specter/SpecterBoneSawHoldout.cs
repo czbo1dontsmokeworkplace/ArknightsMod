@@ -206,8 +206,8 @@ namespace ArknightsMod.Content.Projectiles.Guard.Specter
 
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
 			if (damageDone > 0)
-				CenturionHitVisuals.BloodSpray(target, aimAngle.ToRotationVector2(),
-					CenturionHitVisuals.SpecterIntensity, cycleTargets.Count, CenturionHitVisuals.SpecterColor);
+				CenturionContact.Specter(CenturionContact.Point(target, handWorld, tipWorld),
+					aimAngle.ToRotationVector2(), SkillMode, cycleTargets.Count);
 			cycleTargets.Add(target.whoAmI);
 			// Saw contact VFX remain; Specter no longer emits a damaging blood projectile.
 			if (!Main.dedServ) {

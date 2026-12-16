@@ -36,7 +36,9 @@ public sealed partial class NestGuardian
     internal static bool TryFindGround(Vector2 requested, out Vector2 grounded)
     {
         grounded = requested;
-        for (int down = 0; down <= 640; down += 8)
+        // The cursor marks the center of a 50 px tall guardian. Probe from above
+        // its feet so a click on the floor doesn't skip the supporting tile.
+        for (int down = -32; down <= 640; down += 8)
         {
             Vector2 center = requested + new Vector2(0, down), position = center - new Vector2(32, 25);
             if (position.X < 16 || position.Y < 16 || position.X + 64 > Main.maxTilesX * 16 - 16 || position.Y + 58 > Main.maxTilesY * 16 - 16) continue;

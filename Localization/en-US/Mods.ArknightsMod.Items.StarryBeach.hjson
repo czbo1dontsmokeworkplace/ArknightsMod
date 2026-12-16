@@ -1,0 +1,7 @@
+DisplayName: Dreams of the Starry Beach
+Tooltip:
+	'''
+	Left click: four area attacks that lock onto the nearest enemy within 30 tiles of the cursor.
+	Right click: ride Dolly in a burst toward the cursor. Releasing the button does not interrupt the dash, and momentum carries through the end. Shadow sheep heal you or allies.
+	Combo: keep attacking, then hits trigger corrosive mushroom clouds for a short time.
+	'''

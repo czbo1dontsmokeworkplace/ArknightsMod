@@ -340,6 +340,8 @@ public sealed partial class MaterialistAntagonizer : ModNPC
         normal.OnSuccess(ItemDropRule.Common(ModContent.ItemType<global::ArknightsMod.Content.Items.MaterialistArsenal.PlasmaProjector>(), 1));
         normal.OnSuccess(ItemDropRule.Common(ModContent.ItemType<global::ArknightsMod.Content.Items.MaterialistArsenal.RotorBladeCraft>(), 1));
         normal.OnSuccess(ItemDropRule.Common(ModContent.ItemType<DroneCommandCore>()));
+        normal.OnSuccess(ItemDropRule.Common(ModContent.ItemType<global::ArknightsMod.Content.Items.MaterialistArsenal.MaterialistEchoRifle>(), global::ArknightsMod.Content.Items.MaterialistArsenal.MaterialistEchoRifle.DropDenominator));
+        normal.OnSuccess(ItemDropRule.Common(ModContent.ItemType<global::ArknightsMod.Content.Items.BossArsenal.MaterialistBoomerang.MaterialistFluxBoomerang>(), global::ArknightsMod.Content.Items.BossArsenal.MaterialistBoomerang.MaterialistFluxBoomerang.DropDenominator));
         normal.OnSuccess(ItemDropRule.Common(ItemID.ChlorophyteBar, 1, 12, 18));
         loot.Add(normal);
     }

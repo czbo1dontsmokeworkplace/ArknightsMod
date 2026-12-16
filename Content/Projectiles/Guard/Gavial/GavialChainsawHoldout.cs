@@ -15,7 +15,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.Gavial;
 
 public sealed class GavialChainsawHoldout : ModProjectile
 {
-    private int age, impactCooldown, visualMode, bloodHitsThisCycle;
+    private int age, impactCooldown, visualMode, contactsThisCycle;
     private float aimAngle, spool, biteTimer;
     private Vector2 hand, drawHand, tip;
     private readonly GavialVisuals.CutMark[] marks = new GavialVisuals.CutMark[24];
@@ -100,7 +100,7 @@ public sealed class GavialChainsawHoldout : ModProjectile
         if (biteTimer <= 0f)
         {
             biteTimer += Mode == 3 ? GavialBalance.SoulBiteTicks : GavialBalance.NormalBiteTicks;
-            bloodHitsThisCycle = 0;
+            contactsThisCycle = 0;
             ejectaSpawnedThisCycle = false;
             Projectile.ResetLocalNPCHitImmunity();
         }
@@ -164,9 +164,9 @@ public sealed class GavialChainsawHoldout : ModProjectile
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
-        if (damageDone > 0)
-            CenturionHitVisuals.BloodSpray(target, aimAngle.ToRotationVector2(),
-                CenturionHitVisuals.GavialIntensity, bloodHitsThisCycle++, CenturionHitVisuals.GavialColor);
+        Vector2 contact = CenturionContact.Point(target, hand, tip);
+        if (damageDone > 0 && (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) == null || impactCooldown == 0 && age%3==0))
+            CenturionContact.Gavial(contact, aimAngle.ToRotationVector2(), Mode, contactsThisCycle++);
         Owner.GetModPlayer<GavialChainsawPlayer>().HealFromSaw(target, damageDone);
         if (damageDone > 0 && !ejectaSpawnedThisCycle)
         {
@@ -178,10 +178,9 @@ public sealed class GavialChainsawHoldout : ModProjectile
         if (damageDone > 0 && Projectile.owner == Main.myPlayer)
             Projectile.NewProjectile(Projectile.GetSource_OnHit(target), target.Center, Vector2.Zero,
                 ModContent.ProjectileType<GavialChainsawExplosion>(), Projectile.damage,
-                Projectile.knockBack, Projectile.owner);
+                Projectile.knockBack, Projectile.owner, ai0: 1f);
         if (Main.dedServ || impactCooldown > 0) return;
         impactCooldown = 4;
-        Vector2 contact = target.Hitbox.ClosestPointInRect(Vector2.Lerp(hand, tip, 0.75f));
         marks[nextMark] = new GavialVisuals.CutMark
         {
             Position = contact, Angle = aimAngle + Main.rand.NextFloat(-0.45f, 0.45f),

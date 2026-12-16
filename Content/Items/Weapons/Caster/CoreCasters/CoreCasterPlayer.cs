@@ -58,7 +58,10 @@ public sealed class CoreCasterPlayer : ModPlayer
         activeSkill = skills.Skill;
         if (nightmare)
         {
-            int count = System.Math.Min(3, targets.Count), duration = (int)(420 * WeaponPlayer.ActiveDurationMultiplier);
+            int rank = skills.CurrentSkill.ForceReplaceLevel ?? skills.CurrentSkill.Level;
+            int count = System.Math.Min(rank >= 10 ? 5 : rank >= 8 ? 4 : 3, targets.Count);
+            int seconds = rank <= 3 ? 5 : rank <= 6 ? 6 : rank;
+            int duration = (int)(seconds * 60 * WeaponPlayer.ActiveDurationMultiplier);
             for (int i = 0; i < count; i++)
             {
                 NPC target = targets[i];

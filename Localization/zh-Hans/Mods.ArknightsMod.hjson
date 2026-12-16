@@ -304,6 +304,7 @@ Projectiles: {
 	// MostimaCrossBurst.DisplayName: Mostima Cross Burst
 	// MostimaFocus.DisplayName: Mostima Focus
 	// MostimaSwing.DisplayName: Mostima Swing
+	MostimaField.DisplayName: 序时之匙
 	// MostimaTimeLock.DisplayName: Mostima Time Lock
 	// MeteoriteHoldout.DisplayName: Meteorite Holdout
 	// LavaBolt.DisplayName: Lava Bolt

@@ -14,15 +14,4 @@ namespace ArknightsMod.Content.Buffs.ArmorSets
 			Main.pvpBuff[Type] = true;
 		}
 	}
-
-	public class MostimaSlowGlobalNPC : GlobalNPC
-	{
-		public override void PostAI(NPC npc) {
-			if (!npc.HasBuff<MostimaSlowDebuff>())
-				return;
-
-			// 抵消本帧15%的速度位移，保留AI与攻击计时；不反复衰减存储的速度。
-			npc.position -= npc.velocity * MostimaSlowDebuff.SlowRatio;
-		}
-	}
 }

@@ -192,6 +192,16 @@ public sealed class CrusherHeldBlade : ModProjectile
             if (ThrowsAnchor && age >= length) { ThrowAnchor(owner); return; }
             sweepStartAngle = previousAngle; sweepEndAngle = Angle;
             sweepStartCenter = previousCenter; sweepEndCenter = grip;
+            if(before < .55f && Progress>=.55f && Kind!=CrusherKind.Quartz && !Main.dedServ)
+            {
+                global::ArknightsMod.Common.VisualEffects.OperatorContactLight.RecordSweep(Kind,grip,SwingAim,CurrentRadius,facing);
+            }
+            if (before < .36f && Progress >= .36f && special==3 && Kind==CrusherKind.WindChimes && Projectile.owner==Main.myPlayer)
+            {
+                int wave=Projectile.NewProjectile(Projectile.GetSource_FromThis(),grip,attackAim.ToRotationVector2()*16,
+                    ModContent.ProjectileType<CrusherWave>(),Projectile.damage,Projectile.knockBack,Projectile.owner,(int)Kind,0,1.8f);
+                if(Main.projectile.IndexInRange(wave)) Main.projectile[wave].CritChance=Projectile.CritChance;
+            }
             if (before < .36f && Progress >= .36f && !Main.dedServ) {
                 SoundEngine.PlaySound(SoundID.Item71 with { Pitch = -.3f + (int)Kind * .05f, Volume = .75f, MaxInstances = 4 }, grip);
             }
@@ -273,7 +283,19 @@ public sealed class CrusherHeldBlade : ModProjectile
         sampleAngle ??= AngleAt;
         if (age >= 0) DreadnoughtArcTrail.Draw(grip, SwingAim, facing, Progress, CurrentRadius,
             CrusherRules.Tint(Kind), CrusherRules.Tint(Kind) * .2f, CrusherRules.Edge(Kind), Opacity * MathHelper.Lerp(.35f, 1, swingCharge), sampleAngle);
-        CrusherVisuals.DrawBlade(grip, tip, Kind, Opacity, Swinging && swingCharge >= 1, Outline);
+        if (Swinging && Kind!=CrusherKind.Quartz)
+        {
+            for(int layer=0;layer<3;layer++)
+            {
+                float sample=Progress-.085f*layer;
+                if (sample<=0) continue;
+                float glow=MathF.Sin(MathHelper.Pi*sample)*Math.Clamp((1-Progress)*7,0,1);
+                ArtsPulse.Arc(grip,AngleAt(sample),CurrentRadius*(.94f-.09f*layer),1.46f,
+                    32-layer*7,CrusherRules.Tint(Kind),CrusherRules.Edge(Kind),glow*(.78f-.2f*layer));
+            }
+        }
+        if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) == null)
+            CrusherVisuals.DrawBlade(grip, tip, Kind, Opacity, Swinging && swingCharge >= 1, Outline);
         return false;
     }
     public override void SendExtraAI(BinaryWriter w)

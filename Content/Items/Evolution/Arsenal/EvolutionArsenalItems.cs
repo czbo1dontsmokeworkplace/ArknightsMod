@@ -15,7 +15,7 @@ public sealed class TerminusLight : ModItem
     public override void SetStaticDefaults() { Item.staff[Type] = true; Item.ResearchUnlockCount = 1; }
     public override void SetDefaults()
     {
-        Item.width = Item.height = 40; Item.damage = 73; Item.DamageType = DamageClass.Magic;
+        Item.width = Item.height = 40; Item.damage = 59; Item.DamageType = DamageClass.Magic;
         Item.mana = 22; Item.useTime = Item.useAnimation = 70; Item.useStyle = ItemUseStyleID.Shoot;
         Item.noMelee = true; Item.autoReuse = true; Item.knockBack = 3;
         Item.rare = ItemRarityID.Pink; Item.value = Item.sellPrice(gold: 7);
@@ -37,7 +37,7 @@ public sealed class OriginSever : ModItem
     public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
     public override void SetDefaults()
     {
-        Item.width = 40; Item.height = 50; Item.damage = 82; Item.DamageType = DamageClass.Melee;
+        Item.width = 40; Item.height = 50; Item.damage = 76; Item.DamageType = DamageClass.Melee;
         Item.useTime = Item.useAnimation = 16; Item.useStyle = ItemUseStyleID.Shoot; Item.noMelee = Item.noUseGraphic = true;
         Item.autoReuse = true; Item.knockBack = 6; Item.rare = ItemRarityID.Pink; Item.value = Item.sellPrice(gold: 7);
         Item.shoot = ModContent.ProjectileType<OriginSwing>(); Item.shootSpeed = 1;
@@ -82,7 +82,7 @@ public sealed class NestOfLife : ModItem
     }
     public override void SetDefaults()
     {
-        Item.width = Item.height = 40; Item.damage = 58; Item.DamageType = DamageClass.Summon;
+        Item.width = Item.height = 40; Item.damage = 64; Item.DamageType = DamageClass.Summon;
         Item.mana = 10; Item.useTime = Item.useAnimation = 30; Item.useStyle = ItemUseStyleID.Swing;
         Item.noMelee = true; Item.autoReuse = true; Item.knockBack = 3; Item.rare = ItemRarityID.Pink;
         Item.value = Item.sellPrice(gold: 7); Item.UseSound = SoundID.Item44;

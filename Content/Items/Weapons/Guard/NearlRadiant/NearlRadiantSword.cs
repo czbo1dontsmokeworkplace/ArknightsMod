@@ -8,6 +8,6 @@ public sealed class NearlRadiantSword : ChargedOperatorWeapon
     public override ChargedOperatorKind Kind => ChargedOperatorKind.NearlRadiant;
     protected override int PlaceholderItem => ItemID.DayBreak;
     protected override int Rarity => ItemRarityID.Red;
-    protected override int[] EliteDamage => [168, 198, 232];
+    protected override int[] EliteDamage => [349, 411, 482];
     public override void AddRecipes() => CreateRecipe().AddIngredient<FrankaRapier>().AddIngredient(ItemID.FragmentSolar, 14).AddIngredient(ItemID.HallowedBar, 16).AddTile(TileID.LunarCraftingStation).Register();
 }

@@ -11,7 +11,7 @@ public sealed class ChargedSniperHeadBar : WeaponHeadBar
     {
         request = default;
         if (Player.HeldItem.ModItem is not ChargedOperatorWeapon weapon || weapon.Kind is not
-            (ChargedOperatorKind.Ambriel or ChargedOperatorKind.Andreana or ChargedOperatorKind.Firewatch)) return false;
+            (ChargedOperatorKind.Ambriel or ChargedOperatorKind.Andreana or ChargedOperatorKind.Firewatch or ChargedOperatorKind.Fartooth)) return false;
         foreach (Projectile projectile in Main.ActiveProjectiles)
         {
             if (projectile.owner != Player.whoAmI || projectile.ModProjectile is not ChargedOperatorHoldout held

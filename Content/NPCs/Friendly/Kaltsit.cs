@@ -11,7 +11,6 @@ using Terraria.GameContent.Bestiary;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using Terraria.Utilities;
 
 namespace ArknightsMod.Content.NPCs.Friendly;
 
@@ -62,11 +61,13 @@ public sealed class Kaltsit : ModNPC
 
     public override string GetChat()
     {
-        var lines = new WeightedRandom<string>();
-        lines.Add(this.GetLocalizedValue("Chat.Examination"));
-        lines.Add(this.GetLocalizedValue("Chat.FieldCare"));
-        lines.Add(this.GetLocalizedValue("Chat.Rounds"));
-        return lines;
+        string service = Main.rand.Next(3) switch
+        {
+            0 => "Chat.Examination",
+            1 => "Chat.FieldCare",
+            _ => "Chat.Rounds"
+        };
+        return OperatorSmallTalk.Pick(this, this.GetLocalizedValue(service));
     }
 
     internal static bool PlayerCandidate(NPC doctor, Player player) =>

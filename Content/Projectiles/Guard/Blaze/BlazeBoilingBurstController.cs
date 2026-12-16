@@ -261,9 +261,9 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 			if (damageDone > 0 && !InFinalDamageWindow) {
 				if (bloodHitsThisPulse == 0)
 					CenturionHitVisuals.SawEjecta(Projectile, EffectMuzzle, AimDirection);
-				// Rework: hot metal sparks at the cut instead of a blood spray.
 				if (bloodHitsThisPulse++ < 2)
-					BlazeVisuals.SpawnContactSparks(target.Hitbox.ClosestPointInRect(EffectMuzzle), AimDirection, false);
+					CenturionContact.Blaze(CenturionContact.Point(target, handWorld, tipWorld),
+						AimDirection, false, true, bloodHitsThisPulse - 1);
 			}
 			if (damageDone > 0)
 				target.AddBuff(ModContent.BuffType<WeaponBleedingDebuff>(), 180);
@@ -402,7 +402,8 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 			Texture2D glow = TextureAssets.Extra[ExtrasID.ThePerfectGlow].Value;
 			bool faceLeft = MathF.Cos(sawAngle) < 0f;
 			int frame = BlazeChainsawSprite.FrameAt(age, 2);
-			if (age < DetonationTick) {
+			bool showHandheld = global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) == null;
+            if (age < DetonationTick && showHandheld) {
 				BaseHeldMeleeSupport.BeginAdditive(Main.spriteBatch);
 				Color edge = new Color(244, 12, 35, 150) * (0.58f + Ramp * 0.24f) * Spool * 1.5f;
 				for (int i = 0; i < 8; i++) {
@@ -416,7 +417,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 
 			BaseHeldMeleeSupport.BeginAdditive(Main.spriteBatch);
 			if (age < DetonationTick) {
-				BlazeChainsawSprite.DrawHeld(weapon, handWorld, sawAngle, faceLeft, CuttingReach,
+				if (showHandheld) BlazeChainsawSprite.DrawHeld(weapon, handWorld, sawAngle, faceLeft, CuttingReach,
 					new Color(235, 26, 38, 110) * MathHelper.Lerp(0.14f, 0.34f, Ramp), frame);
 				BlazeVisuals.DrawBladeHeat(handWorld, tipWorld, Ramp, chainPhase,
 					MathHelper.Lerp(0.55f, 0.92f, Spool), extended: true);

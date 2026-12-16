@@ -1,3 +1,4 @@
+using ArknightsMod.Content.Items.Weapons.Charged;
 using System;
 using ArknightsMod.Content;
 using ArknightsMod.Content.Projectiles.Sniper.Fiammetta;
@@ -28,7 +29,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Fiammetta
 		internal const int AttackIntervalTicks = 50;
 
 		// 在现有面板上提高10%，四舍五入，保持各精英档位一致。
-		protected override int[] EliteDamage => [721, 721, 721];
+		protected override int[] EliteDamage => [230, 230, 230];
 
 		private static SoundStyle SkillActiveSound;
 
@@ -135,6 +136,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Fiammetta
 		public override void HoldItem(Player player)
 		{
 			base.HoldItem(player);
+
 			WeaponPlayer weaponPlayer = player.GetModPlayer<WeaponPlayer>();
 			if (player.whoAmI != Main.myPlayer || weaponPlayer.Skill != 2 || !weaponPlayer.SkillActive)
 				return;
@@ -197,7 +199,6 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Fiammetta
 			{
 				Projectile held = Main.projectile[index];
 				held.CritChance = player.GetWeaponCrit(player.HeldItem);
-				((FiammettaCannonHoldout)held.ModProjectile).FireImmediately();
 			}
 			return index;
 		}

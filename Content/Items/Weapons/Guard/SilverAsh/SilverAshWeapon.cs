@@ -40,8 +40,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
             Item.width = 52;//丢出体积
             Item.height = 48;//丢出体积
             Item.scale = 1;//图片缩放
-            Item.useTime = 39;//使用一次时间 
-            Item.useAnimation = 39;//动画显示时间
+            Item.useTime = BladeRouteRules.LordTicks;// 1.3 s × 60 / 2
+            Item.useAnimation = Item.useTime;
 			Item.knockBack = 2f;//击退
             Item.value = 200000;//大概是价格吧 
             Item.rare = ModContent.RarityType<ArknightsRarities>();//稀有度
@@ -93,7 +93,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 				MaxInstances = 4,
 			};
 		}
-		public override bool AltFunctionUse(Player player) => false;
+		public override bool AltFunctionUse(Player player) => true;
 		public override bool CanUseItem(Player player) {
 			var modPlayer = player.GetModPlayer<WeaponPlayer>();
 			if (Main.myPlayer == player.whoAmI) {

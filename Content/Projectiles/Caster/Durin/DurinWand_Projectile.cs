@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework;
+﻿using ArknightsMod.Content.Items.Weapons.Caster.CoreCasters;
+using Microsoft.Xna.Framework;
 using Terraria;
 using System.IO;
 using Terraria.ID;
@@ -51,10 +52,12 @@ namespace ArknightsMod.Content.Projectiles.Caster.Durin
 			Projectile.rotation = Projectile.velocity.ToRotation();
 			Projectile.ai[0] += 1f;
 
-			if (flight.Time >= 30f)
+			if (flight.Time >= 78f)
 				Projectile.Kill();
 		}
-		public override void OnKill(int timeLeft) { CoreCasterVisuals.Retire(Projectile, CoreCasterKind.Durin, 0); CoreCasterVisuals.Impact(Projectile.Center, Projectile.velocity, CoreCasterKind.Durin); }
+		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
+            => modifiers.FinalDamage *= CoreCasterCadence.DirectHit(CoreCasterKind.Durin);
+        public override void OnKill(int timeLeft) { CoreCasterVisuals.Retire(Projectile, CoreCasterKind.Durin, 0); CoreCasterVisuals.Impact(Projectile.Center, Projectile.velocity, CoreCasterKind.Durin); }
 		public override bool PreDraw(ref Color lightColor) {
 			CoreCasterVisuals.Bolt(Projectile, CoreCasterKind.Durin);
 			return false;

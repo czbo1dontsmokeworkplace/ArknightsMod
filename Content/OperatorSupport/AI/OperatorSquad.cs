@@ -26,6 +26,9 @@ public sealed class OperatorSquad : ModPlayer
         {
             int id = ids[i];
             if (!OperatorCatalog.TryGet(id, out OperatorProfile profile)) continue;
+            // Keep the stored terminal plan intact: only the actor already on the landship
+            // is skipped. The squad automatically re-forms when the traveller returns.
+            if (RhodesIslandShip.AboardLandship && RhodesHomeCrew.IsPresent(id)) continue;
             bool duplicate = false;
             for (int j = 0; j < self.count; j++)
                 if (OperatorCatalog.TryGet(self.desired[j], out OperatorProfile prior) && prior.Identity == profile.Identity)
@@ -125,7 +128,8 @@ public sealed class OperatorSquad : ModPlayer
         field = null;
         if ((uint)index >= Main.maxProjectiles) return false;
         var p = Main.projectile[index];
-        if (!p.active || p.owner != Player.whoAmI || (int)p.ai[0] != id || p.ModProjectile is not FieldOperator found) return false;
+        if (!p.active || p.owner != Player.whoAmI || (int)p.ai[0] != id ||
+            p.ModProjectile is not FieldOperator { Terminal: null } found) return false;
         field = found;
         return true;
     }

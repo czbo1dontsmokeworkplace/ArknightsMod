@@ -16,7 +16,7 @@ public sealed class T_Electric_Pulse_Particle : global::ArknightsMod.Common.Part
     private readonly float intensity;
     private readonly bool impact;
     private readonly Texture2D flash;
-    public override string TexturePath => "ArknightsMod/Content/Textures/PassengerImpactRing";
+    public override string TexturePath => "ArknightsMod/Assets/Effects/TelegraphRing";
     public override BlendState DrawBlendState => BlendState.Additive;
 
     internal T_Electric_Pulse_Particle(Vector2 position, float intensity, bool impact)

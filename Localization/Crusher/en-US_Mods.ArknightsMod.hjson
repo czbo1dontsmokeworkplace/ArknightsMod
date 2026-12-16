@@ -3,7 +3,7 @@ Items: {
 		DisplayName: Greatsword [Quartz]
 		Tooltip:
 			'''
-			Hold left click to charge, then release a single custom swing; fully charges in 1 second before attack-speed modifiers
+			Hold left click to charge, then release a single custom swing. Attack speed affects charge speed.
 			Charge increases damage from 100% to 300%, gradually grows the weapon from its original size to 1.5x, and strengthens the outline and slash effects
 			A shared head bar shows charge; a crystal chime signals full charge
 			Only fully charged physical blade hits call a piercing golden crystal from below that homes in on the struck enemy
@@ -14,7 +14,7 @@ Items: {
 		DisplayName: Heavy Blade [Wind Chimes]
 		Tooltip:
 			'''
-			Hold left click to charge, then release a single custom swing; fully charges in 1 second before attack-speed modifiers
+			Hold left click to charge, then release a single custom swing. Attack speed affects charge speed.
 			Charge increases damage from 100% to 300%, gradually grows the weapon from its original size to 1.5x, and strengthens the outline and slash effects
 			A shared head bar shows charge; a crystal chime signals full charge
 			Only fully charged physical blade hits call two rising wind blades from below that home in on the struck enemy
@@ -25,7 +25,7 @@ Items: {
 		DisplayName: Greatsword [Hoederer]
 		Tooltip:
 			'''
-			Hold left click to charge, then release a single custom swing; fully charges in 1 second before attack-speed modifiers
+			Hold left click to charge, then release a single custom swing. Attack speed affects charge speed.
 			Charge increases damage from 100% to 300%, gradually grows the weapon from its original size to 1.5x, and strengthens the outline and slash effects
 			A shared head bar shows charge; a crystal chime signals full charge
 			Only fully charged physical blade hits erupt into three piercing flames from below that home in on the struck enemy
@@ -37,7 +37,7 @@ Items: {
 		DisplayName: Anchor [Ulpianus]
 		Tooltip:
 			'''
-			Hold left click to charge, then release to swing the anchor; fully charges in 1 second before attack-speed modifiers
+			Hold left click to charge, then release to swing the anchor. Attack speed affects charge speed.
 			Charge increases damage from 100% to 300% and gradually grows the weapon from its original size to 1.5x
 			A shared head bar shows charge; a crystal chime signals full charge
 			Only a fully charged first-skill attack at full SP throws the anchor; normal attacks and skills 2 and 3 swing it

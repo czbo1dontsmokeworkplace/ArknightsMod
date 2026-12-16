@@ -23,7 +23,7 @@ internal static class SchwarzTerminalFlight
         {
             Vector2 at = p.Center - aim * 16f + side * sign * (9f + MathF.Sin(phase) * 4f);
             new T_Smear_Particle(at, -aim * Main.rand.NextFloat(2f, 5f) + side * sign * 1.1f,
-                Main.rand.Next(10, 17), sign < 0 ? new Color(225, 208, 255) : new Color(137, 59, 235),
+                Main.rand.Next(10, 17), sign < 0 ? new Color(255, 100, 88) : new Color(206, 4, 25),
                 Main.rand.NextFloat(16f, 27f), height: 2.5f, damping: .9f,
                 fadeExponent: 1.7f, rotation: aim.ToRotation() + sign * .2f).Spawn();
         }
@@ -101,7 +101,7 @@ internal static class SchwarzTerminalFlight
         Texture2D arrow = ModContent.Request<Texture2D>("ArknightsMod/Content/Projectiles/Sniper/Schwarz/SchwarzArrow").Value;
         Vector2 center = p.Center - Main.screenPosition;
         float rotation = p.velocity.ToRotation() - MathHelper.PiOver2;
-        Main.spriteBatch.Draw(arrow, center, null, new Color(178, 105, 255, 0), rotation,
+        Main.spriteBatch.Draw(arrow, center, null, new Color(250, 28, 40, 0), rotation,
             arrow.Size() * .5f, new Vector2(18f, 66f) / arrow.Size(), SpriteEffects.None, 0);
         Main.spriteBatch.Draw(arrow, center, null, new Color(6, 3, 12), rotation,
             arrow.Size() * .5f, new Vector2(12f, 58f) / arrow.Size(), SpriteEffects.None, 0);

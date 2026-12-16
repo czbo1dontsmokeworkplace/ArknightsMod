@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -15,7 +16,13 @@ internal sealed class MostimaMaterials : ModSystem
     internal static Texture2D Get(string name)
     {
         if (!sources.TryGetValue(name, out Texture2D source))
-            sources[name] = source = ModContent.Request<Texture2D>(MostimaVisuals.Assets + name).Value;
+        {
+            // The first asynchronous Value may be a transparent placeholder. Only
+            // retain a texture once the content manager has finished loading it.
+            source = ModContent.Request<Texture2D>(MostimaVisuals.Assets + name,
+                AssetRequestMode.ImmediateLoad).Value;
+            sources.Add(name, source);
+        }
         if (name is not ("ChronoSigilV2" or "ChronoCrescentV2")) return source;
         if (masks.TryGetValue(name, out Texture2D result)) return result;
         Color[] pixels = new Color[source.Width * source.Height];

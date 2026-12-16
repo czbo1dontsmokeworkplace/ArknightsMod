@@ -16,7 +16,7 @@ public readonly record struct VectorWingInput(Vector2 Center, Vector2 Velocity, 
     }
 }
 
-public readonly record struct VectorWingPose(VectorWingFeather[] Pieces, Vector2 Center, float Gravity)
+public readonly record struct VectorWingPose(VectorWingFeather[] Pieces, Vector2 Center, float Gravity, float Facing = 0)
 {
     public float Presence {
         get { if (Pieces == null) return 0; float value = 0; foreach (var p in Pieces) if (p.Active) value = Math.Max(value, p.FadePower); return value; }
@@ -37,13 +37,15 @@ public sealed class VectorWingMotion
 {
     private readonly VectorWingFeather[] pieces = new VectorWingFeather[7];
     private float presence, phase, spread = .78f, lean, stroke;
-    private int age;
+    private int age, stableFacing, candidateFacing, facingTicks;
+    private float facing;
     public VectorWingPose Pose { get; private set; }
     public VectorWingMotion() { for (int i = 0; i < pieces.Length; i++) pieces[i] = new() { Index = i }; }
     public void Update(Player owner, int mode) => Step(VectorWingInput.From(owner), mode > 0 && !owner.dead);
     public void Step(VectorWingInput input, bool enabled)
     {
         age++;
+        UpdateFacing(input.Direction);
         presence = Math.Clamp(presence + (enabled ? 1f / 18 : -1f / 14), 0, 1);
         float reveal = presence * presence * (3 - 2 * presence);
         float rising = Math.Clamp(-input.Velocity.Y / 8, 0, 1), falling = Math.Clamp(input.Velocity.Y / 12, 0, 1);
@@ -64,10 +66,10 @@ public sealed class VectorWingMotion
             for (int side = -1; side <= 1; side += 2)
             {
                 // Feather roots stay joined to the shoulder / leading edge, even during a turn.
-                Vector2 root = input.Center + new Vector2(-input.Direction * 3 + side * (5 + t * 8), -10 + t * 6);
+                Vector2 root = input.Center + new Vector2(-facing * 3 + side * (5 + t * 8), -10 + t * 6);
                 float open = (.35f + spread * .65f) * (.2f + reveal * .8f);
                 float angle = (-1.0f + t * 1.45f) * open + stroke * (1 + t * .18f) + side * lean;
-                float layerScale = side == input.Direction ? 1 : .86f;
+                float layerScale = .93f + side * facing * .07f;
                 float length = (68 - t * 24) * spread * (.2f + reveal * .8f) * layerScale;
                 Vector2 direction = new(side * MathF.Cos(angle), MathF.Sin(angle));
                 float rotation = MathF.Atan2(direction.Y, direction.X) - MathHelper.PiOver2;
@@ -75,6 +77,32 @@ public sealed class VectorWingMotion
                 else { p.Back = root; p.BackRotation = rotation; p.BackLength = length; }
             }
         }
-        Pose = new(pieces, input.Center, input.Gravity);
+        Pose = new(pieces, input.Center, input.Gravity, facing);
+    }
+
+    private void UpdateFacing(int direction)
+    {
+        int target = direction < 0 ? -1 : 1;
+        if (stableFacing == 0)
+        {
+            stableFacing = candidateFacing = target;
+            facing = target;
+            return;
+        }
+
+        // Backwards flight and the gun holdout can briefly disagree about facing.
+        // Keep the two fans anchored until a genuine turn persists, then blend
+        // both shoulder offset and near/far feather length together.
+        if (target != candidateFacing)
+        {
+            candidateFacing = target;
+            facingTicks = 1;
+        }
+        else if (facingTicks < 3)
+            facingTicks++;
+
+        if (facingTicks >= 3)
+            stableFacing = candidateFacing;
+        facing = MathHelper.Lerp(facing, stableFacing, .22f);
     }
 }

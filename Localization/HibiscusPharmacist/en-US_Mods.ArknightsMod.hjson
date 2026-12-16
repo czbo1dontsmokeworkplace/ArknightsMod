@@ -1,0 +1,37 @@
+NPCs: {
+	HibiscusPharmacist: {
+		DisplayName: Hibiscus
+		Bestiary: A Rhodes Island medic who keeps adventurers supplied with herbs, bottles, and carefully measured potions.
+		Chat: Don't worry. It only tastes terrible. I double-checked the dose.
+		NextShop: What else?
+
+		ShopGreetings: {
+			Materials: Brewing your own potions? Here are the herbs and bottles. Need a hand?
+			Potions: I made these myself. Doctor, why are you making that face? You haven't even tried one yet!
+			Calamity: I worked on the flavor a little more, Doctor. Do these taste any less bitter?
+			Redemption: I made sure to label these. Lava almost mistook them for juice last time...
+		}
+
+		ProgressGate: Requires the corresponding progression
+
+		Shops: {
+			Materials: Materials
+			Potions: Potions
+			Calamity: Calamity Potions
+			Redemption: Redemption Potions
+		}
+
+		TownNPCMood: {
+			Content: 我很满足。
+			NoHome: 我讨厌没有家。
+			FarFromHome: 我离家太远了。
+			LoveSpace: 我非常喜欢有这么大的空间。
+			DislikeCrowded: 我不喜欢这么拥挤。
+			HateCrowded: 我讨厌这么拥挤。
+			LikeNPC_Princess: 我喜欢 {NPCName}。
+			Princess_LovesNPC: 我喜欢 {NPCName}。
+		}
+
+		Census.SpawnCondition: Conditions unknown
+	}
+}

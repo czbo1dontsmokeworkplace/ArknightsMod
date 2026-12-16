@@ -8,67 +8,48 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Projectiles.BlastCasters;
 
-// Independently authored soft bloom material, with layered body/core stamps rather
-// than a ribbon or a laser line. Stamp positions come only from actual flight.
+// The holdout owns a single steady light envelope. Moving highlights cannot
+// extinguish its core, no matter how frequently damage packets are fired.
 internal static class BlastCasterFluxTrail
 {
-    private static Effect material;
-    private static readonly VertexPositionColorTexture[] vertices = new VertexPositionColorTexture[BlastCasterRules.OpticalHistory * 12];
-    internal static void Unload() => material = null;
-    private static void Quad(ref int count, Vector2 at, Vector2 direction, Vector2 size, Color tint, float opacity)
+    private static Texture2D mask;
+    internal static void Unload()=>mask=null;
+    internal static void Stream(Vector2 at,Vector2 axis,float reach,BlastCasterKind kind,float width,int tick)
     {
-        Vector2 x = direction * size.X * .5f, y = new Vector2(-direction.Y, direction.X) * size.Y * .5f;
-        at -= Main.screenPosition;
-        tint.A = (byte)(Math.Clamp(opacity, 0, 1) * 255);
-        vertices[count++] = new(new Vector3(at - x - y, 0), tint, new Vector2(0, 0));
-        vertices[count++] = new(new Vector3(at + x - y, 0), tint, new Vector2(1, 0));
-        vertices[count++] = new(new Vector3(at - x + y, 0), tint, new Vector2(0, 1));
-        vertices[count++] = new(new Vector3(at - x + y, 0), tint, new Vector2(0, 1));
-        vertices[count++] = new(new Vector3(at + x - y, 0), tint, new Vector2(1, 0));
-        vertices[count++] = new(new Vector3(at + x + y, 0), tint, new Vector2(1, 1));
-    }
-    internal static void Draw(Vector2[] history, Vector2[] axes, float[] births, int count, float clock, BlastCasterKind kind, float widthScale)
-    {
-        if (Main.dedServ || count == 0) return;
-        int used = 0;
-        float maturity = Math.Clamp(clock / 5f, 0, 1);
-        Color body = Color.Lerp(BlastCasterRules.Tint(kind), BlastCasterRules.FluxAccent(kind), maturity * .55f);
-        Color core = Color.Lerp(body, new Color(255, 248, 221), .6f);
-        float scale = BlastCasterRules.FluxScale * widthScale;
-        // Match light per travelled distance across the three original cadences.
-        // Slow, closely spaced packets otherwise pile up into a white rectangle.
-        float density = Math.Clamp(BlastCasterRules.Step(kind) * BlastCasterRules.Updates(kind) / 72f
-            * BlastCasterRules.Interval(kind) / 5f, .2f, 1.05f);
-        for (int i = count - 1; i >= 0; i--)
+        if(reach<1 || Main.dedServ)return;
+        mask??=ModContent.Request<Texture2D>("ArknightsMod/Content/Textures/ShpcEnergy/BloomCircle",AssetRequestMode.ImmediateLoad).Value;
+        Color tint=BlastCasterRules.Tint(kind);
+        Color edge=BlastCasterRules.FluxAccent(kind);
+        Vector2 origin=at-Main.screenPosition;
+        Vector2 side=new(-axis.Y,axis.X);
+        float angle=axis.ToRotation();
+        Rectangle strip=new(mask.Width/2,0,1,mask.Height);
+        var batch=Main.spriteBatch;
+        Color Glow(Color c,float a)=>new Color(c.R,c.G,c.B,(byte)0)*a;
+        void Line(float len,float height,Color c,float intensity)
         {
-            float age = clock - births[i];
-            if (age < 0 || age >= BlastCasterRules.FluxAfterglow || !BlastCasterVisuals.Visible(history[i])) continue;
-            Vector2 axis = axes[i];
-            float fade = 1 - MathF.Pow(age / BlastCasterRules.FluxAfterglow, 3);
-            float shrink = MathF.Pow(.95f, age);
-            Vector2 bodySize = new Vector2(MathHelper.Lerp(104, 98, maturity) * MathF.Pow(1.12f, age),
-                MathHelper.Lerp(143, 49, maturity) * MathF.Pow(.88f, age)) * (scale * shrink);
-            Vector2 coreSize = new Vector2(MathHelper.Lerp(98, 56, maturity) * MathF.Pow(1.12f, age),
-                MathHelper.Lerp(49, 28, maturity) * MathF.Pow(.88f, age)) * (scale * shrink);
-            Vector2 at = history[i] - axis * (age * 1.7f);
-            Quad(ref used, at, axis, bodySize, body, fade * .40f * density);
-            if (age < 5) Quad(ref used, at, axis, coreSize, core, (1 - MathF.Pow(age / 5f, 3)) * .46f * density);
+            batch.Draw(mask,origin,strip,Glow(c,intensity),angle,new Vector2(0,mask.Height*.5f),
+                new Vector2(len,height*width/mask.Height),SpriteEffects.None,0);
         }
-        if (used == 0) return;
-        material ??= ModContent.Request<Effect>("ArknightsMod/Assets/Effects/BlastCasterFluxBloom", AssetRequestMode.ImmediateLoad).Value;
-        material.Parameters["WorldView"].SetValue(Main.GameViewMatrix.TransformationMatrix
-            * Matrix.CreateOrthographicOffCenter(0, Main.screenWidth, Main.screenHeight, 0, 0, 1));
-        material.Parameters["FlowTime"].SetValue(Main.GlobalTimeWrappedHourly);
-        GraphicsDevice device = Main.spriteBatch.GraphicsDevice;
-        Main.spriteBatch.End();
-        Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearClamp,
-            DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-        try
+        void Ball(Vector2 center,float w,float h,Color c,float intensity)
         {
-            material.CurrentTechnique.Passes["FluxBloom"].Apply();
-            device.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, used / 3);
+            batch.Draw(mask,center,null,Glow(c,intensity),angle,mask.Size()*.5f,
+                new Vector2(w,h*width)/mask.Size(),SpriteEffects.None,0);
         }
-        finally { BlastCasterVisuals.RestoreBatch(); }
+        Line(reach,58,tint,.32f);
+        Line(reach,26,tint,.73f);
+        Line(reach,13,edge,.59f);
+        Line(reach,5,Color.Lerp(edge,Color.White,.74f),.86f);
+        Ball(origin,45,37,edge,.61f);
+        Ball(origin+axis*reach,36,30,tint,.52f);
+        for(int j=0;j<19;j++)
+        {
+            float t=(tick%1200/40f+j*.618034f)%1;
+            float u=MathF.Sin(t*MathHelper.Pi);
+            float wave=MathF.Sin(j*3.78f+t*7.8f);
+            var pos=origin+axis*(t*reach)+side*(wave*width*(4+8*t));
+            Ball(pos,26+u*32,3+u*5,j%2==0?tint:edge,.28f*u);
+        }
     }
 }
 

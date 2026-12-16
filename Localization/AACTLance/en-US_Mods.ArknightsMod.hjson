@@ -1,0 +1,21 @@
+Items: {
+	ExtractionDirective: {
+		DisplayName: Extraction Directive
+		Tooltip:
+			'''
+			Left-click throws two blades in quick succession toward the cursor, piercing enemies along the way.
+			Hold right-click to repeatedly throw slow lances that detonate on contact or when their fuses expire
+			'''
+	}
+}
+
+Projectiles: {
+	ExtractionBlade.DisplayName: Extraction Blade
+	DirectiveChargeLance.DisplayName: Siege Lance
+	DirectiveCollapse.DisplayName: Collapse Pulse
+	NianFlameBurst.DisplayName: Nian Flame Burst
+	StaffCast.DisplayName: Staff Cast
+	MagallanCommand.DisplayName: Magallan Command
+	EthanOrbit.DisplayName: Ethan Orbit
+	RopeCursorCast.DisplayName: Rope Cursor Cast
+}

@@ -25,14 +25,23 @@ public sealed partial class IsharmlaDragon
             return;
         }
         Player p = Main.player[NPC.target];
-        if (PortalOpen && PortalCrossed && Spine.Travel - PortalCrossTravel > IsharmlaRules.SegmentDistance(IsharmlaRules.TailTipIndex) + 180)
+        if (PortalOpen && PortalCrossed && Spine.Travel - PortalCrossTravel > IsharmlaRules.SegmentDistance(IsharmlaRules.TailTipIndex) + IsharmlaRules.GateClearance)
         { PortalOpen = false; if (Authority) NPC.netUpdate = true; }
         if (previousStage != boss.Stage)
         {
             previousStage = boss.Stage; LocalTimer = 0; ContactActive = false;
-            if (boss.Stage == TideStage.LastTide) finalBreathCompleted = false;
             if (!PortalCrossed) PortalOpen = false;
-            if (Authority && boss.Stage != TideStage.Finale) SelectPattern(boss.Stage == TideStage.LastTide, true);
+            if (Authority && boss.Stage is TideStage.Leviathan or TideStage.LastTide) SelectPattern(boss.Stage == TideStage.LastTide, true);
+        }
+        if (boss.CovenantNetActive)
+        {
+            ContactActive = false;
+            NPC.damage = 0;
+            NPC.dontTakeDamage = true;
+            NPC.velocity = Vector2.Zero;
+            PortalOpen = false;
+            Charge = 0;
+            return;
         }
         if (Dying > 0 || boss.Stage == TideStage.Finale)
         { FinaleMovement(boss); return; }
@@ -45,7 +54,8 @@ public sealed partial class IsharmlaDragon
         if (boss.Stage == TideStage.LastTide && NPC.life <= 1)
         {
             NPC.dontTakeDamage = true;
-            if (Authority && DefeatReady(boss)) { CheckDead(); return; }
+            if (Authority) CheckDead();
+            return;
         }
         if (boss.Transition > 0)
         {
@@ -58,19 +68,14 @@ public sealed partial class IsharmlaDragon
         if (boss.Stage == TideStage.LastSong)
         {
             LocalTimer++;
-            Navigate(p.Center + new Vector2(MathF.Sin(LocalTimer * .004f) * 1200, 500), 20, .034f);
+            Navigate(p.Center + new Vector2(MathF.Sin(LocalTimer * .004f) * 1200, 500), 16, .027f);
             ContainMovement(); Face(); NPC.damage = 0; Jaw = MathHelper.Lerp(Jaw, 0, .08f); return;
         }
         LocalTimer++;
         bool final = boss.Stage == TideStage.LastTide;
-        if (final && Pattern == (int)TideMotion.AtomicBreath && LocalTimer >= FinalBreathEnd && !finalBreathCompleted)
-        {
-            finalBreathCompleted = true;
-            if (Authority) NPC.netUpdate = true;
-        }
         int duration = IsharmlaRules.MotionLength(Pattern, final);
         // Finish a live portal traversal before selecting a new movement.
-        bool busyPortal = Pattern == 3 && PortalOpen && (!PortalCrossed || Spine.Travel - PortalCrossTravel < IsharmlaRules.SegmentDistance(IsharmlaRules.TailTipIndex) + 180);
+        bool busyPortal = Pattern == 3 && PortalOpen && (!PortalCrossed || Spine.Travel - PortalCrossTravel < IsharmlaRules.SegmentDistance(IsharmlaRules.TailTipIndex) + IsharmlaRules.GateClearance);
         if (LocalTimer >= duration && !busyPortal && Authority) SelectPattern(final);
         if (busyPortal && LocalTimer > 840 && Authority)
         { PortalOpen = false; SelectPattern(final); }
@@ -82,7 +87,7 @@ public sealed partial class IsharmlaDragon
             case TideMotion.Gate: GateAssault(boss, p, final); break;
             case TideMotion.Undertow: TidalPass(boss, p, final, true); break;
             case TideMotion.AtomicBreath: FinalBreathAssault(boss, p); break;
-            case TideMotion.LaserWall: LaserWallAssault(boss,p); break;
+            case TideMotion.TideScissors or >= TideMotion.Ripples: OceanAssault(boss, p, final); break;
             case TideMotion.Tempest: TempestAssault(boss, p, final); break;
             case TideMotion.CloakedBarrage: CloakAssault(boss, p, final); break;
             case TideMotion.FanBurst or TideMotion.SoulFanBurst: FanBurstAssault(boss, p, final); break;
@@ -103,7 +108,7 @@ public sealed partial class IsharmlaDragon
             float along = Vector2.Dot(next, axis);
             float widthError = Math.Abs(next.X * axis.Y - next.Y * axis.X);
             float advertisedLength = Pattern == 2 ? 2550 : Pattern == 3 ? 2350 : 2200;
-            ContactActive = widthError < 52 && along >= 0 && along <= advertisedLength
+            ContactActive = widthError < CourseDrift && along >= 0 && along <= advertisedLength
                 && Vector2.Dot(heading, axis) > .96f;
         }
         Face(); WaterEvents(boss);
@@ -131,7 +136,7 @@ public sealed partial class IsharmlaDragon
         if (reset)
         {
             int opener = final ? 5 : Boss.Stage == TideStage.Leviathan ? 0 : 1;
-            int followUp = final ? 6 : Boss.Stage == TideStage.Leviathan ? 8 : 9;
+            int followUp = final ? (int)TideMotion.TideScissors : Boss.Stage == TideStage.Leviathan ? 8 : 9;
             int index = Array.IndexOf(patternBag, opener, 0, count);
             (patternBag[0], patternBag[index]) = (patternBag[index], patternBag[0]);
             int followIndex = Array.IndexOf(patternBag, followUp, 1, count - 1);
@@ -238,12 +243,12 @@ public sealed partial class IsharmlaDragon
         }
         wasAbove = above;
     }
-    private int nextDissolvingSection = IsharmlaRules.TailTipIndex;
-    private bool ashedHead;
+    private int nextBurstSection = IsharmlaRules.TailTipIndex;
+    private bool burstHead;
 
     private const int FragmentsPerPillar = 320;
 
-    // Index by order of dissolution, from tail tip to neck. Divide each pillar's
+    // Index by order of detonation, from tail tip to neck. Divide each pillar's
     // fixed total across its own sections, so the extra Solar section adds no bias.
     internal static (int Type, int Stack) FinaleFragmentDrop(int section)
     {
@@ -261,11 +266,11 @@ public sealed partial class IsharmlaDragon
         }, stack);
     }
 
-    private void ProcessFinaleDissolves()
+    private void ProcessFinaleBursts()
     {
-        while (nextDissolvingSection >= 0 && Dying >= IsharmlaSegment.DissolveAt(nextDissolvingSection))
+        while (nextBurstSection >= 0 && Dying >= IsharmlaSegment.BurstAt(nextBurstSection))
         {
-            int i = nextDissolvingSection--;
+            int i = nextBurstSection--;
             // The spine provides the same location even when a section uses the
             // visual-only fallback because the world's NPC slots are full.
             var pose = IsharmlaSegment.PoseAt(this, i, ref visualMirrors[i]);
@@ -275,16 +280,13 @@ public sealed partial class IsharmlaDragon
                 Item.NewItem(NPC.GetSource_Loot(), pose.Center, type, stack);
             }
             if (Main.dedServ || pose.Visibility <= .001f) continue;
-            var texture = IsharmlaVisuals.Art(IsharmlaSegment.ArtAt(i));
-            Vector2 origin = IsharmlaSegment.OriginAt(i);
-            float scale = IsharmlaRules.DragonScale;
-            IsharmlaDeathAsh.Emit(texture, texture.Bounds, scale, NPC.velocity, point =>
-                pose.Center + (IsharmlaRules.DragonReflection(point - origin, pose.Mirrored) * scale).RotatedBy(pose.Angle));
+            if (Vector2.DistanceSquared(pose.Center, Main.LocalPlayer.Center) < 2350f * 2350f)
+                IsharmlaPresentation.Impact(pose.Center, .86f);
         }
-        if (!Main.dedServ && !ashedHead && Dying >= IsharmlaPresentation.HeadAshAt)
+        if (!Main.dedServ && !burstHead && Dying >= IsharmlaPresentation.HeadBurstAt)
         {
-            ashedHead = true;
-            IsharmlaPresentation.EmitHeadAsh(this);
+            burstHead = true;
+            IsharmlaPresentation.Impact(NPC.Center, 1.9f);
         }
     }
 
@@ -296,7 +298,7 @@ public sealed partial class IsharmlaDragon
         else if (t < 570) Navigate(boss.Aim + new Vector2(650, -900), 18, .032f);
         else { NPC.velocity *= .97f; NPC.velocity.Y -= .025f; }
         ContainMovement(); Face(); Jaw = MathHelper.Lerp(Jaw, 0, .04f);
-        ProcessFinaleDissolves();
+        ProcessFinaleBursts();
         if (t == 540) IsharmlaPresentation.Impact(NPC.Center, 1.8f);
         if (t >= 810 && Authority)
         { NPC.life = 0; NPC.checkDead(); NPC.netUpdate = true; }

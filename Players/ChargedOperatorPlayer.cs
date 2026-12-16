@@ -51,7 +51,23 @@ public sealed class ChargedOperatorPlayer : ModPlayer, global::ArknightsMod.Play
             if (weapon.Kind == ChargedOperatorKind.Firewatch && skill == 2)
             {
                 Vector2 center = ClampTarget(1100f);
-                for (int i = -1; i <= 1; i++) SpawnField(weapon, center + new Vector2(i * 110, -Math.Abs(i) * 30), 2);
+                // Lock the nearest hostile to the cursor. All three missiles can converge on a single target.
+                int id = -1;
+                float best = float.MaxValue;
+                foreach (NPC n in Main.ActiveNPCs)
+                {
+                    if (!n.CanBeChasedBy() || !Player.WithinRange(n.Center, 1100)) continue;
+                    float d = Vector2.DistanceSquared(center, n.Center);
+                    if (d < best) { best = d; id = n.whoAmI; }
+                }
+                float phase = Main.rand.NextFloat(MathHelper.TwoPi);
+                for (int slot = 0; slot < 3; slot++)
+                {
+                    Vector2 offset = (phase + slot * MathHelper.TwoPi / 3f).ToRotationVector2() * Main.rand.NextFloat(30, 125);
+                    Vector2 at = id < 0 ? center + offset : Main.npc[id].Center;
+                    SpawnField(weapon, Vector2.Clamp(at, new Vector2(32), new Vector2(Main.maxTilesX * 16 - 32, Main.maxTilesY * 16 - 32)),
+                        2, (id + 1) * 3 + slot);
+                }
             }
         }
         keyDown = pressed;
@@ -63,12 +79,12 @@ public sealed class ChargedOperatorPlayer : ModPlayer, global::ArknightsMod.Play
         Vector2 point = Player.Center + offset;
         return Vector2.Clamp(point, new Vector2(32), new Vector2(Main.maxTilesX * 16 - 32, Main.maxTilesY * 16 - 32));
     }
-    private void SpawnField(ChargedOperatorWeapon weapon, Vector2 center, int mode)
+    private void SpawnField(ChargedOperatorWeapon weapon, Vector2 center, int mode, int designation = 0)
     {
         int damage = Player.GetWeaponDamage(weapon.Item);
         Projectile.NewProjectile(Player.GetSource_ItemUse(weapon.Item), center, Vector2.Zero,
             ModContent.ProjectileType<ChargedOperatorField>(), damage * (mode == 2 ? 4 : 1), 5, Player.whoAmI,
-            (int)weapon.Kind, mode, mode == 3 ? Player.GetModPlayer<WeaponPlayer>().CurrentSkill.CurrentLevelData.ActiveTime * 60 : 90);
+            (int)weapon.Kind, mode, mode == 3 ? Player.GetModPlayer<WeaponPlayer>().CurrentSkill.CurrentLevelData.ActiveTime * 60 : designation);
     }
     public override void PostUpdateRunSpeeds()
     {

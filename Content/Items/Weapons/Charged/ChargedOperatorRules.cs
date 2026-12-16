@@ -27,7 +27,7 @@ public static class ChargedOperatorRules
         ChargedOperatorKind.Matoimaru => new(147, 229, 203),
         ChargedOperatorKind.Franka => new(255, 127, 49),
         ChargedOperatorKind.NearlRadiant => new(255, 214, 98),
-        ChargedOperatorKind.Ambriel => new(241, 155, 194),
+        ChargedOperatorKind.Ambriel => new(90, 205, 255),
         ChargedOperatorKind.Andreana => new(136, 113, 205),
         ChargedOperatorKind.Firewatch => new(124, 203, 155),
         _ => new(236, 221, 149)

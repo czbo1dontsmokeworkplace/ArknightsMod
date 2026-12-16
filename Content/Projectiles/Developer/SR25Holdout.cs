@@ -18,7 +18,8 @@ public sealed class SR25Holdout : ModProjectile
     private Item boundItem;
     private int seenSerial, heartbeat;
     private float recoil, flash;
-    private Vector2 cursor;
+    private Vector2 cursor, lastSentAim;
+    private int facing;
     private ulong lastInputTick;
     public override string Texture => "ArknightsMod/Content/Items/Developer/SR25";
     internal Vector2 Aim => Projectile.velocity.SafeNormalize(Vector2.UnitX);
@@ -62,12 +63,15 @@ public sealed class SR25Holdout : ModProjectile
         {
             bool world = ChargedOperatorWeapon.WorldInputAllowed(owner);
             Vector2 nextCursor = Main.MouseWorld;
-            Vector2 next = (nextCursor - owner.MountedCenter).SafeNormalize(Aim);
+            Vector2 offset = nextCursor - owner.MountedCenter;
+            // A one-pixel camera step over the grip must not turn the idle pose around.
+            Vector2 next = offset.LengthSquared() < 64f && !(world && (Main.mouseLeft || Main.mouseRight))
+                ? Aim : offset.SafeNormalize(Aim);
+            Projectile.velocity = next;
             int scan = world && Main.mouseRight ? 1 : 0;
-            if (Vector2.DistanceSquared(next, Aim) > .0002f || scan != (int)Projectile.ai[2] || ++heartbeat >= 10)
+            if (Vector2.DistanceSquared(next, lastSentAim) > .0002f || scan != (int)Projectile.ai[2] || ++heartbeat >= 10)
             {
-                cursor = nextCursor;
-                Projectile.velocity = next;
+                lastSentAim = next;
                 Projectile.ai[2] = scan;
                 Projectile.netUpdate = true;
                 heartbeat = 0;
@@ -83,7 +87,12 @@ public sealed class SR25Holdout : ModProjectile
                 Projectile.netUpdate = true;
             }
         }
-        owner.ChangeDir(Aim.X < 0 ? -1 : 1);
+        // Keep the last facing through the vertical axis, independently of walking direction.
+        // The arms and sprite must flip together. Actual aim is free to cross the axis.
+        if (facing == 0) facing = owner.direction;
+        if (MathF.Abs(cursor.X - owner.MountedCenter.X) > 4f && MathF.Abs(Aim.X) > .001f)
+            facing = Aim.X < 0 ? -1 : 1;
+        owner.ChangeDir(facing);
         Projectile.rotation = DrawRotation;
         Projectile.Center = owner.MountedCenter + Aim * (16 - recoil);
         owner.heldProj = Projectile.whoAmI;
@@ -125,7 +134,7 @@ public sealed class SR25Holdout : ModProjectile
         Texture2D texture = TextureAssets.Projectile[Type].Value;
         Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition, null, lightColor,
             Projectile.rotation, texture.Size() / 2, 1,
-            Aim.X < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None);
+            facing < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None);
         SR25Visuals.DrawMuzzle(Muzzle, Projectile.rotation, flash);
         return false;
     }

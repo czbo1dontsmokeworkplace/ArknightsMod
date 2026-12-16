@@ -7,7 +7,7 @@ using Terraria.Utilities;
 
 namespace ArknightsMod.Content.NPCs.Friendly;
 
-/// <summary>Town contact for filing and deploying frontline contingency contracts.</summary>
+/// <summary>Legacy town NPC kept for older worlds; the tablet owns contracts.</summary>
 [AutoloadHead]
 public sealed class Wisadel : ModNPC
 {
@@ -36,13 +36,7 @@ public sealed class Wisadel : ModNPC
         AnimationType = NPCID.Guide;
     }
 
-    public override bool CanTownNPCSpawn(int numTownNPCs)
-    {
-        if (NPC.AnyNPCs(Type)) return false;
-        foreach (Player player in Main.ActivePlayers)
-            if (!player.dead && !player.ghost) return true;
-        return false;
-    }
+    public override bool CanTownNPCSpawn(int numTownNPCs) => false;
 
     public override List<string> SetNPCNameList() => [];
     public override bool CanGoToStatue(bool toQueenStatue) => toQueenStatue;
@@ -50,21 +44,5 @@ public sealed class Wisadel : ModNPC
     public override void SetBestiary(BestiaryDatabase database, BestiaryEntry entry) =>
         entry.Info.Add(new FlavorTextBestiaryInfoElement(this.GetLocalizationKey("Bestiary")));
 
-    public override string GetChat()
-    {
-        var lines = new WeightedRandom<string>();
-        lines.Add(this.GetLocalizedValue("Chat.Tags"));
-        lines.Add(this.GetLocalizedValue("Chat.Field"));
-        lines.Add(this.GetLocalizedValue("Chat.Waves"));
-        return lines;
-    }
-
-    public override void SetChatButtons(ref string button, ref string button2) =>
-        button = this.GetLocalizedValue("Buttons.Contracts");
-
-    public override void OnChatButtonClicked(bool firstButton, ref string shop)
-    {
-        if (firstButton && !Main.dedServ)
-            global::ArknightsMod.Content.Contracts.ContractPanel.OpenFromWisadel(NPC);
-    }
+    public override string GetChat() => OperatorSmallTalk.Pick(this, this.GetLocalizedValue("Chat.Terminal"));
 }

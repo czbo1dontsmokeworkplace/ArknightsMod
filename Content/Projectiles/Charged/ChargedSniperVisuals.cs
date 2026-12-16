@@ -185,6 +185,7 @@ internal static class ChargedSniperVisuals
     }
     internal static void MuzzleBurst(Vector2 center, Vector2 aim, ChargedOperatorKind kind, bool heavy)
     {
+        if (kind == ChargedOperatorKind.Fartooth) FartoothLight.Fan(center, aim, heavy, false);
         if (!ChargedOperatorVfx.Visible(center)) return;
         Color color = ChargedOperatorRules.ColorFor(kind);
         for (int i = 0; i < (heavy ? 12 : 5); i++)
@@ -202,6 +203,7 @@ internal static class ChargedSniperVisuals
     }
     internal static void HitBurst(Vector2 center, Vector2 aim, ChargedOperatorKind kind, bool heavy, bool critical)
     {
+        if (kind == ChargedOperatorKind.Fartooth) FartoothLight.Fan(center, aim, heavy, true);
         // Gameplay hooks only enqueue particles. All drawing stays in Particle.Draw.
         if (!ChargedOperatorVfx.Visible(center) || ParticleManager.activeParticles.Count >= 1000) return;
         float seed = Main.rand.NextFloat(MathHelper.TwoPi);
@@ -269,6 +271,17 @@ internal static class ChargedSniperVisuals
     }
     internal static void DrawThemedBullet(Projectile p, ChargedOperatorKind kind)
     {
+        if(kind==ChargedOperatorKind.Andreana)
+        {
+            Vector2 axis=p.velocity.SafeNormalize(Vector2.UnitX);
+            Vector2 normal=new(-axis.Y,axis.X);
+            for(int i=0;i<12;i++)
+            {
+                float t=i/12f;
+                Vector2 at=p.Center-axis*t*110+normal*(MathF.Sin(i*3.6f)*18*t);
+                ArtsPulse.Line(at,at-axis*(18-10*t),14*(1-t),new Color(29,13,46),.95f-t*.38f,true);
+            }
+        }
         if (neutralBullet == null)
         {
             // Retain Nitro's exact silhouette/alpha and brightness; remove its baked-in yellow at runtime.
@@ -298,6 +311,12 @@ internal static class ChargedSniperVisuals
         if (kind == ChargedOperatorKind.Andreana)
         {
             using var ink = new ChargedOperatorVfx.Pass(false);
+            for (int n=0;n<11;n++)
+            {
+                float u=n/11f;
+                Vector2 blot=p.Center-aim*(12+94*u)+normal*(MathF.Sin(n*2.4f+p.timeLeft*.16f)*(3+14*u));
+                ChargedOperatorVfx.Sprite("ImpactPetals",blot,new Vector2(25,18)*(1-u*.72f),new Color(22,9,43)*(.98f-u*.5f));
+            }
             ChargedOperatorVfx.Line(p.Center - aim * 60, p.Center, new Color(23, 17, 35) * .9f, 10);
         }
         using var pass = new ChargedOperatorVfx.Pass(true);

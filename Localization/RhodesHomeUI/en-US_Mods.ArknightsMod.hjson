@@ -1,0 +1,82 @@
+RhodesHomeUI: {
+	Title: Rhodes Island · Ship Log
+	StatusAboard: ON BOARD  /  LANDSHIP
+	StatusShore: ASHORE  /  REMOTE LOG
+	Hud: Ship log
+	Leave: Return to world
+	Tab0: Overview
+	Tab1: Crew roster
+	Tab2: Voyage support
+	Tab3: Ship duties
+	Welcome: Welcome home, Doctor.
+	WelcomeBody: Take a breath. Check who’s on board, stop by for a chat, and pick the support you want to bring back into the field.
+	Shore: There’s a place for you aboard.
+	ShoreBody: The roster is available from your terminal. Board the landship to meet the crew, report duties or change voyage support.
+	Staff: Staff
+	Pinned: Assigned
+	Visitor: Visitor
+	OffDuty: Off duty
+	Rotation: World day {0}  ·  Crew rotation in {1} day(s)
+	Footer: Visits {0}  ·  Registered crew {1}  ·  Esc to close
+	OnDuty: On duty
+	Registered: Dossiers
+	Page: Page {0} / {1}
+	Station: "{0}  ·  {1}"
+	Zone0: Bridge
+	Zone1: Infirmary
+	Zone2: Workshop
+	Zone3: Lounge
+	Known: Introductions made
+	Unknown: Not yet introduced
+	MeetHint: This operator is on the ship today. Say hello to read their entry and unlock their support.
+	InviteHint: Assign an eligible operator to a regular berth. The ship keeps two berths available for your choices.
+	Talk: Say hello
+	Pin: Assign a berth
+	Unpin: Release berth
+	Greeted: You checked in with the operator.
+	Unpinned: The berth is available again.
+	PinnedNotice: The operator has a regular berth.
+	PinUnavailable: Both berths are occupied, or this operator cannot be assigned.
+	Unregistered: Obtain this operator’s associated weapon to add them to the permanent roster.
+	ActionUnavailable: That action is not available right now.
+	TravelBusy: Travel is still busy. Try again shortly.
+	SupportTitle: Active support  {0} / 2
+	SupportIntro: Choose up to two operators you’ve met who are currently aboard. Assigned support remains active after disembarking.
+	SupportShore: Current support is shown below. Go aboard to assign or remove it.
+	Vacant: Slot {0}  ·  Empty
+	Remove: Remove
+	Removed: Support removed.
+	Available: Available crew
+	SupportAdded: Voyage support assigned.
+	NoSupport: Meet someone on board to arrange support.
+	DutyHeadline: Settle in on Rhodes Island
+	DutyIntro: Make the rounds at your own pace. You can leave between duties and pick up where you stopped.
+	Duty0: 01  ·  Welcome aboard
+	Duty1: 02  ·  Meet the staff
+	Duty2: 03  ·  Greet a visitor
+	Done: Completed
+	Current: In progress
+	Later: Upcoming
+	DutyComplete: All duties completed
+	ReportDuty: Report completion
+	DutySaved: Duty logged.
+	DutyNotReady: There are still introductions to make.
+	MedbayLocked: Infirmary rest unlocks after the introductory duties.
+	MedbayReady: Infirmary: restores life and mana, clears poison and bleeding.
+	MedbayUsed: Infirmary: today’s rest has already been used.
+	MedbayAway: Infirmary rest is available aboard once per world day.
+	MedbayAction: Rest in infirmary
+	Rested: You rested at the infirmary.
+	RestUnavailable: You cannot rest at the infirmary right now.
+	Search: Search registered operators
+	NoResults: No matching operators.
+	Locating: Position not yet available
+	Nearby: Nearby
+	West: "{0} tiles left"
+	East: "{0} tiles right"
+	Up: "{0} tiles up"
+	Down: "{0} tiles down"
+	Track: Track location
+	StopTracking: Stop tracking
+	Tracker: "{0} · {1}  ×"
+}

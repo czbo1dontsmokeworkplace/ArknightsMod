@@ -213,8 +213,7 @@ namespace ArknightsMod.Content.NPCs.Friendly
 			if (TouchCount >= TouchThreshold)
 				return Language.GetTextValue("Mods.ArknightsMod.Dialogue.Cannot.Touch3");
 
-			int rand = Main.rand.Next(1, 9);
-			return Language.GetTextValue($"Mods.ArknightsMod.Dialogue.Cannot.Dialogue{rand}");
+			return OperatorSmallTalk.Merchant(this);
 		}
 
 		public override void SetChatButtons(ref string button, ref string button2) {

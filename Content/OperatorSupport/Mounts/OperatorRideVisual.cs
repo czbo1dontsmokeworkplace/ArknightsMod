@@ -7,6 +7,7 @@ using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.Graphics;
 using Terraria.Graphics.Renderers;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.OperatorSupport;
@@ -111,7 +112,9 @@ public sealed class OperatorRideHeldWeaponLayer : PlayerDrawLayer
         // Existing spear inventory sprites point top-right along a 45-degree axis.
         // This compensating turn is fixed, so the tip never follows mouse, slope, or gait.
         float angle = MathHelper.PiOver4 * doll.direction * doll.gravDir;
-        float scale = Math.Min(1f, 44f / Math.Max(weapon.Width, weapon.Height));
+        // Keep the signature item's actual held dimensions; it is not an inventory icon.
+        float scale = ContentSamples.ItemsByType.TryGetValue(profile.WeaponType, out Item item)
+            ? item.scale : 1f;
         drawInfo.DrawDataCache.Add(new DrawData(weapon, hand.Floor(), null, drawInfo.colorArmorBody,
             angle, grip, scale, effects, 0));
     }

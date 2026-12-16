@@ -141,7 +141,8 @@ public sealed class PhalanxPlayer : ModPlayer, global::ArknightsMod.Players.IGua
             multiplier *= 1.4f + Math.Min(seconds / 8f, 1f) * 1.2f;
         }
         int style = broken ? 10 : Mode;
-        int id = Projectile.NewProjectile(Player.GetSource_ItemUse(Player.HeldItem), Player.Center, Vector2.Zero,
+        Vector2 origin = staff is CarnelianStaff ? PhalanxFocus.StaffTip(Player, staff) : Player.Center;
+        int id = Projectile.NewProjectile(Player.GetSource_ItemUse(Player.HeldItem), origin, Vector2.Zero,
             ModContent.ProjectileType<PhalanxWave>(), (int)(Player.GetWeaponDamage(Player.HeldItem) * multiplier),
             broken ? 9f : 4f, Player.whoAmI, staff.Tier, style, chargedAttack ? 1 : 0);
         if (Main.projectile.IndexInRange(id)) Main.projectile[id].CritChance = Player.GetWeaponCrit(Player.HeldItem);

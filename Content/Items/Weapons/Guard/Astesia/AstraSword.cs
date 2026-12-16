@@ -1,6 +1,7 @@
 using ArknightsMod.Content;
 using ArknightsMod.Content.Items.Material;
 using ArknightsMod.Content.Items.Weapons;
+using ArknightsMod.Content.Items.Weapons.Charged;
 using ArknightsMod.Content.Projectiles.Guard.Astesia;
 using ArknightsMod.Content.Projectiles.Guard.ArtsFighter;
 using ArknightsMod.Content.Tiles.Infrastructure;
@@ -44,7 +45,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Astesia
 			Item.useStyle = ItemUseStyleID.Shoot;
 			Item.useAnimation = ArtsFighterSwing.BaseUseTime;
 			Item.useTime = ArtsFighterSwing.BaseUseTime;
-			Item.damage = 312;
+			Item.damage = 178;
 			Item.DamageType = DamageClass.Melee;
 			Item.knockBack = 4.5f;
 			Item.width = 78;
@@ -61,7 +62,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Astesia
 			Item.autoReuse = true;
 		}
 
-		public override bool AltFunctionUse(Player player) => false;
+		public override bool AltFunctionUse(Player player) => ChargedOperatorWeapon.WorldInputAllowed(player);
 
 		public override bool CanUseItem(Player player) {
 			if (Main.myPlayer != player.whoAmI)
@@ -90,6 +91,12 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Astesia
 		public override void HoldItem(Player player) {
 			base.HoldItem(player);
 			var wp = player.GetModPlayer<WeaponPlayer>();
+			// Terraria turns the first right click into an item use, but subsequent channel
+			// ticks only follow the primary button. Track the initiating button until release.
+			if (player.whoAmI == Main.myPlayer && player.altFunctionUse == 2
+				&& player.ownedProjectileCounts[Item.shoot] > 0)
+				player.channel = ChargedOperatorWeapon.SecondaryHeld(player)
+					&& ChargedOperatorWeapon.WorldInputAllowed(player);
 			// Channelled attacks do not repeatedly enter CanUseItem.
 			if (player.whoAmI == Main.myPlayer && ArknightsKeybinds.SkillActivatePressed(player)
 				&& wp.StockCount > 0 && !wp.SkillActive) {
@@ -98,7 +105,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Astesia
 				wp.DelStockCount();
 				if (!Main.dedServ) SoundEngine.PlaySound(skillSound, player.Center);
 			}
-			Item.scale = (wp.SkillActive && wp.Skill == 1) ? 1.3f : 1f;
+			Item.scale = (wp.SkillActive && wp.Skill == 1) ? 1.3f : .85f;
 
 			if (player.whoAmI == Main.myPlayer && wp.SkillActive && wp.Skill == 1)
 				EnsureAura(player);

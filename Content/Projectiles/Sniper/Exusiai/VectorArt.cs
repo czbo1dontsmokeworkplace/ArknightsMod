@@ -127,7 +127,7 @@ public static class VectorArt
             }
         }
         float presence=pose.Presence;
-        Vector2 halo=center+new Vector2(-facing*2,-40);
+        Vector2 halo=center+new Vector2(-pose.Facing*2,-40);
         draw(ring,halo,null,Add(new Color(255,205,110),opacity*presence*.72f),-.12f,
             Size(ring)*.5f,new Vector2(33,11)/Size(ring));
     }

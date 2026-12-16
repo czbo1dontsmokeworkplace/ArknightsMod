@@ -1,5 +1,5 @@
 using System;
-using ArknightsMod.Common.VisualEffects.HelldiverExplosions;
+
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -10,7 +10,7 @@ using ArknightsMod.Content.Projectiles.Caster.SpreadArts;
 
 namespace ArknightsMod.Content.Projectiles.Caster.Leonhardt;
 
-/// <summary>一次性的圆形法术伤害。绘制寿命与判定寿命分开。</summary>
+/// <summary>普通光爆与二技能矩形判定。绘制寿命与判定寿命分开。</summary>
 public sealed class LeonhardtDetonation : ModProjectile
 {
     private const int Lifetime = 20;
@@ -35,21 +35,22 @@ public sealed class LeonhardtDetonation : ModProjectile
 
     public override void OnSpawn(Terraria.DataStructures.IEntitySource source)
     {
-        HelldiverExplosion.Spawn(Projectile, Projectile.Center, 6);
         Vector2 center = Projectile.Center;
-        Projectile.width = Projectile.height = Projectile.ai[1] > 0f
-            ? 360 : (int)MathHelper.Lerp(116f, 250f, Charge);
+        bool panel = Projectile.ai[1] > 0f;
+        Projectile.width = panel ? 480 : (int)MathHelper.Lerp(116f,250f,Charge);
+        Projectile.height = panel ? 320 : Projectile.width;
         Projectile.Center = center;
         if (Projectile.owner == Main.myPlayer)
             Projectile.NewProjectile(Projectile.GetSource_FromThis(), center, Vector2.Zero,
                 ModContent.ProjectileType<SpreadAfterfield>(), Math.Max(1, (int)(Projectile.damage * .28f)),
-                Projectile.knockBack, Projectile.owner, 2f);
+                Projectile.knockBack, Projectile.owner, 2f, panel ? 1f : 0f);
     }
 
     public override bool? CanDamage() => Age <= 2f ? null : false;
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
+        if (Projectile.ai[1] > 0f) return projHitbox.Intersects(targetHitbox);
         Vector2 closest = new(MathHelper.Clamp(Projectile.Center.X, targetHitbox.Left, targetHitbox.Right),
             MathHelper.Clamp(Projectile.Center.Y, targetHitbox.Top, targetHitbox.Bottom));
         return Vector2.DistanceSquared(Projectile.Center, closest) <= Radius * Radius;
@@ -70,21 +71,21 @@ public sealed class LeonhardtDetonation : ModProjectile
             { Volume = .62f, Pitch = -.24f, MaxInstances = 3 }, Projectile.Center);
         SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with
             { Volume = .29f, Pitch = .16f }, Projectile.Center);
-        LeonhardtVisuals.DetonationParticles(Projectile.Center, Radius);
-        for (int i = 0; i < 7; i++)
-        {
-            Vector2 direction = (MathHelper.TwoPi * i / 7f + Main.rand.NextFloat(-.11f, .11f))
-                .ToRotationVector2();
-            Dust dust = Dust.NewDustPerfect(Projectile.Center + direction * Main.rand.NextFloat(7f, 25f),
-                i % 4 == 0 ? DustID.GemDiamond : DustID.GemSapphire,
-                direction * Main.rand.NextFloat(3f, 9f) * (.65f + Charge * .55f),
-                80, default, Main.rand.NextFloat(.8f, 1.45f));
-            dust.noGravity = true;
-        }
+        Lighting.AddLight(Projectile.Center, .1f, .45f, .65f);
     }
 
     public override bool PreDraw(ref Color lightColor)
     {
+        if (Projectile.ai[1] > 0f) DelayedArts.Panel(Projectile.Center, Age);
+        else
+        {
+            float t=Age/Lifetime, fade=1-t;
+            Color c=Color.Lerp(ArtsPulse.Gold,ArtsPulse.Mint,MathHelper.Clamp(1.9f*t,0,1));
+            for(int k=0;k<4;k++)
+                StrikeLight.Ring(Projectile.Center,Radius*(.51f+.5f*t+k*.05f),k*.67f+t*2.4f,.51f,c,fade);
+            StrikeLight.Halo(Projectile.Center,Radius*2,c,fade*.6f);
+            StrikeLight.Star(Projectile.Center,97,t,c,fade);
+        }
         return false;
     }
 }

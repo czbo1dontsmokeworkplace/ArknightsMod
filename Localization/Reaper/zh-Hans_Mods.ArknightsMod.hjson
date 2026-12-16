@@ -1,12 +1,12 @@
 Items: {
 	HumusScythe: {
 		DisplayName: 休谟斯的切割镰
-		Tooltip: 挥动镰刀，朝准星发出红白色穿墙刀光
+		Tooltip: 左右键均可挥动切割镰，向前扫出炽热的锯齿刃弧。近战命中回复生命。
 	}
 
 	LaPlumaScythe: {
 		DisplayName: 羽毛笔的镰刀
-		Tooltip: 挥动镰刀，朝准星发出红白色穿墙刀光
+		Tooltip: 挥动镰刀横扫前方，近战命中时回复生命
 	}
 }
 
@@ -14,7 +14,7 @@ Skills: {
 	HumusScythe: {
 		1: {
 			Label: 固废切割
-			Desc: 近战命中回复技力。充满后下一轮攻击造成160%～260%伤害，且本轮左键吸血量翻倍。刀光不能吸血。
+			Desc: 近战命中回复技力。充满后下一轮攻击造成160%～260%伤害，且本轮吸血量翻倍。
 		}
 
 		2: {
@@ -26,7 +26,7 @@ Skills: {
 	LaPlumaScythe: {
 		1: {
 			Label: 高速切割
-			Desc: 近战命中回复技力。充满后下一轮攻击造成130%～165%伤害。刀光不能吸血。
+			Desc: 近战命中回复技力。充满后下一轮攻击连续挥斩两次，每次造成130%～165%伤害。
 		}
 
 		2: {
@@ -35,3 +35,5 @@ Skills: {
 		}
 	}
 }
+
+Projectiles.ReaperSwing.DisplayName: 收割斩

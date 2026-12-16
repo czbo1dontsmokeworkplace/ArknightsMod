@@ -1,17 +1,17 @@
 Items: {
 	NightmareStaff: {
 		DisplayName: 梦境法杖 [夜魔]
-		Tooltip: 连续发射三道沿直线飞行的梦境魂焰
+		Tooltip: 挥杖释放一道金色梦焰
 	}
 
 	AbsintheStaff: {
 		DisplayName: 执法法杖 [苦艾]
-		Tooltip: 连续发射三枚翠绿色术式针，对残血敌人造成更高伤害
+		Tooltip: 瞄准后射出金色术式针，对残血敌人造成更高伤害
 	}
 
 	EyjafjallaStaff: {
 		DisplayName: 火山法杖 [艾雅法拉]
-		Tooltip: 连续发射三枚熔火弹，灼烧命中的敌人
+		Tooltip: 投出熔火弹，灼烧命中的敌人
 	}
 }
 
@@ -19,12 +19,12 @@ Skills: {
 	NightmareStaff: {
 		1: {
 			Label: 灵魂汲取
-			Desc: 持续20秒：攻击提高15%，命中凝成返还自身的治疗魂丝
+			Desc: 持续60秒：攻击提高15%，命中凝成返还自身的治疗魂丝
 		}
 
 		2: {
 			Label: 夜魇魔影
-			Desc: 自动：为附近至多3个敌人施加7秒印记，按移动距离造成额外伤害；首领保持正常行动
+			Desc: 自动：为附近至多3～5个敌人施加5～10秒印记，减速60%，按移动距离造成额外伤害；首领保持正常行动
 		}
 	}
 
@@ -36,7 +36,7 @@ Skills: {
 
 		2: {
 			Label: 终结连射
-			Desc: 持续20秒：以四连射攻击生命比例不超过50%的目标，每发造成62%伤害
+			Desc: 持续25～30秒：以四连射攻击生命比例不超过50%的目标，每发造成62%伤害
 		}
 	}
 
@@ -74,6 +74,7 @@ Buffs: {
 }
 
 Projectiles: {
+	CoreCasterCast.DisplayName: 施术动作
 	CoreCasterBolt.DisplayName: 中坚术式
 	CoreCasterPulse.DisplayName: 术式爆发
 	CoreCasterMend.DisplayName: 返还魂丝

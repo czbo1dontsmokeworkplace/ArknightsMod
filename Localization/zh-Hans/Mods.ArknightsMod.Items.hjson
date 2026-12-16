@@ -43,12 +43,12 @@ YatoKatana: {
 
 NoirShield: {
 	DisplayName: 盾 [黑角]
-	Tooltip: 左键用盾牌推击敌人
+	Tooltip: 左键用盾牌推击敌人，按住右键举盾防御
 }
 
 DurinWand: {
 	DisplayName: 法杖 [杜林]
-	Tooltip: 连续发射三枚沿直线飞行的法术弹
+	Tooltip: 挥杖发射一颗薄荷色星珠
 }
 
 _12FWand: {
@@ -60,7 +60,7 @@ RangersBow: {
 	DisplayName: 弓 [巡林者]
 	Tooltip:
 		'''
-		左键保留所用箭矢；右键蓄力释放高速爆炸箭，仅直接命中一次
+		木箭转化为带有浅青色余迹的巡林箭，其他箭矢保持原效果
 		没想到您居然好这口
 		'''
 }
@@ -1180,7 +1180,7 @@ ExusiaiVector: {
 	DisplayName: KRISS-"Vector" [能天使]
 	Tooltip:
 		'''
-		安装一个40发的弹匣进行扫射
+		按住左键或右键连续射击，每个弹匣40发
 		将火枪子弹、无尽火枪袋、银子弹和钨子弹转换为维克托弹幕
 		换弹夹期间无法切换武器
 		“愿我的弹雨能熄灭你们的苦痛”
@@ -1202,8 +1202,8 @@ KroosAlterCrossbow: {
 	DisplayName: 弩 [寒芒克洛丝]
 	Tooltip:
 		'''
-		以手持弩进行三连发射击
-		将木箭转化为寒霜箭
+		手弩三连射，木箭化为寒霜箭
+		命中后留下短暂的液氮区
 		'''
 	FlavorText: “嘘，别再出声了哦”
 }
@@ -1214,13 +1214,13 @@ OrchidUmbrellla: {
 }
 
 ShawAxe: {
-	DisplayName: 消防斧 [阿消]
-	// Tooltip: ""
-}
-
-ShawWaterCannon: {
-	DisplayName: 水炮 [阿消]
-	// Tooltip: ""
+	DisplayName: 消防斧与水炮 [阿消]
+	Tooltip:
+		'''
+		左键挥斧，按住右键喷水
+		按住下键再右键切换技能
+		技力充满后按技能键或右键推敌
+		'''
 }
 
 OblivionisBody: {
@@ -1535,16 +1535,16 @@ PozyomkaBow: {
 BeagleWeapon: {
 	DisplayName: 剑盾 [米格鲁]
 	FlavorText: “保护大家是我的使命！不管有什么困难，这个信念都不会动摇！”
-	Tooltip: 左键挥剑攻击；技能期间防御力提高50%
+	Tooltip: 左键向前戳刺，按住右键举盾防御
 }
 
 TyphonBow: {
 	DisplayName: 弓 [提丰]
 	Tooltip:
 		'''
-		左键普攻与一技能发射提丰专属星晶箭，保留原有贯穿与特效
-		按住右键54帧拉弓装填一箭，松开射出3倍伤害的高速爆炸箭
-		爆炸箭仅直接命中一次，命中或撞墙后爆炸；木箭装填时额外追踪
+		按住左键瞄准，松手放箭
+		右键蓄满后射出爆炸箭
+		射击消耗箭矢
 		'''
 }
 
@@ -1885,9 +1885,8 @@ SilverAshWeapon: {
 	DisplayName: 手杖 [银灰]
 	Tooltip:
 		'''
-		“银灰，你的盟友，前来助力你不会让我失望的，对吗”
-		挥出银灰色棘刺式刀光，每次挥动都从玩家上空召唤丹增
-		丹增冲向鼠标附近最近的敌人，命中后减速并淡出
+		瞄准六格内的目标时向前戳刺，超出六格时用手杖指向目标
+		丹增俯冲攻击光标附近的敌人
 		'''
 }
 
@@ -3291,7 +3290,11 @@ PipeBlueLightBlock: {
 
 HazeMagicBook: {
 	DisplayName: 法杖 [夜烟]
-	Tooltip: 连续发射三枚沿直线飞行的蓝紫色法术弹
+	Tooltip:
+		'''
+		展开咒书，发射紫色符印
+		赤色之瞳期间改为赤红符印
+		'''
 }
 
 ReedFlameShadowStaff: {
@@ -3305,7 +3308,7 @@ ReedFlameShadowStaff: {
 
 DN_Weapon: {
 	DisplayName: 剑盾 [坚雷]
-	// Tooltip: ""
+	Tooltip: 左键挥剑攻击，按住右键举盾防御
 }
 
 RephasicEnantiomer: {
@@ -3539,15 +3542,20 @@ TexasDefault: {
 
 StewardStaff: {
 	DisplayName: 法杖 [史都华德]
-	Tooltip: 连续发射三枚直线法术弹，蓄力后射出强化法弹
+	Tooltip:
+		'''
+		射出冰蓝晶刺
+		优先追踪附近防御最高的敌人
+		充能后强化下一击
+		'''
 }
 
 GoldenglowWand: {
 	DisplayName: 法杖 [澄闪]
 	Tooltip:
 		'''
-		持续向鼠标附近的敌人放电，浮游单元协同攻击
-		连续施法后周期性进入强力放电
+		按住左键持续攻击光标附近的敌人，浮游单元协同攻击，有概率自爆后返回
+		持续施法进入强化阶段，放电加快并引落雷击
 		'''
 	BeaconCount: 浮游单元：{0}/{1}
 }
@@ -3622,16 +3630,16 @@ JessicaGun: {
 
 MeteorBow: {
 	DisplayName: 弓 [流星]
-	Tooltip: 左键保留所用箭矢；右键蓄力释放高速爆炸箭，仅直接命中一次
+	Tooltip:
+		'''
+		按住左键连续射击，每次射出一支箭
+		木箭会转化为专用箭矢，其他箭矢保留原有效果
+		'''
 }
 
 GravelDualBlades: {
 	DisplayName: 双刀 [砾]
-	Tooltip:
-		'''
-		以双刃快速交替斩击
-		技能可提供防御强化或逐渐衰减的护盾
-		'''
+	Tooltip: 使用双刃快速交替斩击
 }
 
 AnselClaw: {
@@ -3685,8 +3693,8 @@ CuoraWeapon: {
 	DisplayName: 盾牌 [蛇屠箱]
 	Tooltip:
 		'''
-		左键挥动球棒攻击，按住右键举盾；挥击与举盾无法同时进行
-		一技能提高防御力；二技能停止攻击、持续举盾并回复生命
+		左键挥动球棒，按住右键举盾防御
+		挥击与举盾无法同时进行
 		'''
 }
 
@@ -3717,7 +3725,7 @@ KaltsitLegs: {
 
 CardiWeapon: {
 	DisplayName: 盾牌 [卡缇]
-	Tooltip: 技能激活时立即恢复最大生命40%
+	Tooltip: 左键挥动武器攻击，按住右键举盾防御
 }
 
 EntelechiaScythe: {
@@ -3727,7 +3735,11 @@ EntelechiaScythe: {
 
 RopeClaw: {
 	DisplayName: 钩爪 [暗锁]
-	// Tooltip: ""
+	Tooltip:
+		'''
+		左键挥动链鞭
+		按住右键，命中后将敌人拉近
+		'''
 }
 
 PortableRhodesIslandSafehouse: {
@@ -4093,8 +4105,8 @@ FiammettaHandCannon: {
 	DisplayName: 手炮 [菲亚梅塔]
 	Tooltip:
 		'''
-		向高空发射火箭弹，从目标上方落下并爆炸
-		不消耗弹药
+		按住左键连续抛射榴弹，命中敌人或到达落点时爆炸
+		榴弹可以穿过地形，不消耗弹药
 		'''
 }
 
@@ -4102,8 +4114,8 @@ MeteoriteCannon: {
 	DisplayName: 榴弹弩 [陨星]
 	Tooltip:
 		'''
-		向高空发射爆破弹，从目标上方落下
-		炮弹爆炸时散射破片，不消耗弹药
+		抛射爆破弹，下落时威力提升
+		爆炸时散射破片，无需弹药
 		'''
 }
 
@@ -4119,7 +4131,7 @@ SpecterBoneSaw: {
 
 LeonhardtStaff: {
 	DisplayName: 法杖 [莱恩哈特]
-	Tooltip: 发射压缩的源石碎片，命中或抵达射程末端时爆破
+	Tooltip: 短暂蓄力后，在光标处引爆金绿光环
 	FlavorText: “让我甄别一下你们是金玉还是废料吧！”
 }
 
@@ -4174,7 +4186,7 @@ RedDagger: {
 
 HoolheyakWindArts: {
 	DisplayName: 御风羽饰 [霍尔海雅]
-	Tooltip: 连续发射三枚直线风弹，命中后形成追踪风旋
+	Tooltip: 挥动羽饰发射风刃，命中后形成追踪风旋
 }
 
 EbenholzStaff: {
@@ -4191,7 +4203,8 @@ EthanYoyo: {
 	DisplayName: 悠悠球 [伊桑]
 	Tooltip:
 		'''
-		操纵悠悠球持续打击敌人，有概率束缚普通敌人
+		左键沿椭圆轨迹挥出悠悠球，穿过敌人并在每次命中时释放烟雾
+		按住右键操纵普通悠悠球，命中时有概率束缚普通敌人
 		使用时有10%概率闪避伤害
 		'''
 }
@@ -4200,7 +4213,7 @@ HornGrenadeLauncher: {
 	DisplayName: 榴弹炮盾 [号角]
 	Tooltip:
 		'''
-		消耗火箭弹发射榴弹，造成远程范围伤害
+		无需弹药，发射榴弹造成远程范围伤害
 		举盾时防御力与伤害减免各加50%，仍可正常开火
 		'''
 }
@@ -4265,8 +4278,8 @@ NecrassScepter: {
 	DisplayName: 复燃权杖 [死芒]
 	Tooltip:
 		'''
-		交替发射双发伽马冲击波，附近敌人死亡时召来仆役协同攻击
-		仆役继承被塑灵敌人的接触伤害，不受武器面板影响；不占用仆从栏，切换武器后消散
+		左键释放追踪魂焰，附近敌人死亡时召来仆役
+		没有仆役时，右键消耗40点魔力在光标处召唤一名仆役，冷却5秒
 		'''
 }
 
@@ -4358,7 +4371,11 @@ MaterialistTreasureBag: {
 
 GitanoOrb: {
 	DisplayName: 水晶球 [远山]
-	Tooltip: 发射加速飞行的水晶，破碎时释放范围法术
+	Tooltip:
+		'''
+		在光标处短暂蓄力，引爆蓝色光环
+		命运向光标方向展开卡牌阵
+		'''
 	FlavorText: “请稍候，先来占卜一下这次战斗的结果吧。”
 }
 
@@ -4375,32 +4392,56 @@ RecoverySuppressorTest: {
 
 SkyfireStaff: {
 	DisplayName: 流星法杖 [天火]
-	Tooltip: 发射燃烧的流星，命中后引发范围爆炸
+	Tooltip:
+		'''
+		在光标处引爆火焰
+		开启技能可召下陨石
+		'''
 	FlavorText: “日炎将你焚尽！”
 }
 
 MostimaStaff: {
 	DisplayName: 法杖 [莫斯提马]
+	ManaPerCast: 每次时钟攻击或施放时锁消耗 {0} 魔力
 	Tooltip:
 		'''
-		按住左键在鼠标处展开时钟法阵，持续引发范围爆炸
-		法阵缓慢跟随鼠标，松手后消散
-		分针每步进一次消耗30魔力，造成一次范围伤害
+		按住左键持续引导时钟攻击
+		攻击跟随鼠标并按技能发生变化。
 		'''
 }
 
 PlatinumBow: {
 	DisplayName: 逐星弓 [白金]
-	Tooltip: 左键保留所用箭矢；右键蓄力释放单次命中的高速爆炸箭。技能：射速提升、伤害增加40%，持续12秒
+	Tooltip:
+		'''
+		木箭化为纯白逐星箭
+		命中敌人或地形时分裂
+		小箭短暂追踪后直飞
+		'''
 }
 
 ArchettoBow: {
 	DisplayName: 鸣弦弓 [空弦]
-	Tooltip: 左键保留所用箭矢；右键蓄力释放单次命中的高速爆炸箭。技能：双箭齐射、伤害增加15%，持续12秒，每次齐射消耗一支箭
+	Tooltip:
+		'''
+		木箭转化为鸣弦箭，命中时爆炸
+		每次射击消耗一支箭
+		'''
 }
 
 RosmontisSwordShield: {
 	DisplayName: 迷迭香的剑盾
 	Tooltip: 从上方投下战术大剑，砸中地面时产生余震。
 	ActivationHint: "{0} 或右键开启二、三技能"
+}
+
+ArtsTyrant: {
+	DisplayName: 艺术暴君 [伊冯]
+	Tooltip:
+		'''
+		左键：双枪交替射击，第五发为重击。
+		右键：发射冰冰弹，可冻结已有低温或自然附着的敌人。
+		连携：持续普攻后，短时间内命中会召出速冻仔。
+		终结：就绪后按住左键点右键，或按 [{SkillKey}]，开启「冷冻射手」。
+		'''
 }

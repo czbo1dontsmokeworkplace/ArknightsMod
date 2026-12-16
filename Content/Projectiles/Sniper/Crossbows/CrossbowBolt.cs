@@ -85,7 +85,11 @@ public sealed class CrossbowBolt : ModProjectile
     }
     public override bool? CanHitNPC(NPC target)
         => Kind == CrossbowKind.Pozemka && Projectile.ai[2] < 0f
-            || Kind == CrossbowKind.Provence && Projectile.ai[1] == 2 && target.life > target.lifeMax * .8f ? false : null;
+            || Kind == CrossbowKind.Provence && Projectile.ai[1] == 2 && target.life > target.lifeMax * .8f
+                && !ContractTarget(target) ? false : null;
+
+    private static bool ContractTarget(NPC npc) =>
+        global::ArknightsMod.Content.Contracts.ContractRun.Owns(npc.GetGlobalNPC<global::ArknightsMod.Content.Contracts.ContractNpc>().Encounter);
 
     private void UpdateRoseHoming()
     {
@@ -120,30 +124,36 @@ public sealed class CrossbowBolt : ModProjectile
         if (Kind == CrossbowKind.Schwarz)
             modifiers.SourceDamage *= CrossbowBallistics.PiercingMultiplier((int)Projectile.ai[2]);
         if (Kind == CrossbowKind.Melanite) modifiers.ArmorPenetration += Projectile.ai[1] == 2 ? 20 : 12;
-        if (Kind == CrossbowKind.Provence) modifiers.ArmorPenetration += 25;
+        if (Kind == CrossbowKind.Provence)
+        {
+            modifiers.ArmorPenetration += 25;
+            // Full-health contract waves still receive the normal bolt, without S2's execute bonus.
+            if (Projectile.ai[1]==2 && target.life > target.lifeMax*.8f && ContractTarget(target))
+                modifiers.SourceDamage /= CrossbowBranchSkills.DamageMultiplier(Kind,2);
+        }
         if (Kind == CrossbowKind.Provence && Projectile.ai[1] == 1)
             modifiers.SourceDamage *= 1f + .6f * (1f - target.life / (float)Math.Max(1, target.lifeMax));
     }
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
+        if(Kind==CrossbowKind.Kroos)OperatorStroke.Flash(target.Center,Color.Gold,22);
         // Local contact feedback also runs on piercing hits. It cannot deal damage or spawn arrows.
         CrossbowSignatureVfx.Hit(Projectile, Kind);
         lastVisualHitTick = Main.GameUpdateCount;
         if (Kind == CrossbowKind.BluePoison) target.AddBuff(BuffID.Venom, 240);
-        if (Kind == CrossbowKind.KroosAlter) target.AddBuff(BuffID.Frostburn, 180);
+        if (Kind == CrossbowKind.KroosAlter)
+        {
+            target.AddBuff(BuffID.Frostburn, 180);
+            if (Projectile.owner == Main.myPlayer)
+                Projectile.NewProjectile(Projectile.GetSource_OnHit(target), Projectile.Center, Vector2.Zero,
+                    ModContent.ProjectileType<KroosNitrogenPocket>(), Math.Max(1, (int)(Projectile.damage * .18f)),
+                    0f, Projectile.owner, Projectile.velocity.ToRotation());
+        }
         if (Kind == CrossbowKind.Schwarz)
         {
             // Apply decay to the NEXT target, preserving precision instead of flooring damage every hit.
             Projectile.ai[2]++;
             Projectile.netUpdate = true;
-            if (Projectile.owner == Main.myPlayer)
-            {
-                // 敌人中心是激光中点；随机量只改变天降方向，不能让线路绕过敌人。
-                Projectile.NewProjectile(Projectile.GetSource_OnHit(target), target.Center, Vector2.Zero,
-                    ModContent.ProjectileType<SchwarzRiftLaser>(),
-                    Math.Max(1, (int)(Projectile.damage * .72f)), Projectile.knockBack,
-                    Projectile.owner, Main.rand.NextFloat(-.12f, .12f));
-            }
         }
     }
     public override void OnKill(int timeLeft)
@@ -154,6 +164,16 @@ public sealed class CrossbowBolt : ModProjectile
     }
     public override bool PreDraw(ref Color lightColor)
     {
+        if(Kind is CrossbowKind.Schwarz or CrossbowKind.Provence)
+        {
+            Vector2 axis=Projectile.velocity.SafeNormalize(Vector2.UnitX);
+            bool terminal=Kind==CrossbowKind.Schwarz && Projectile.ai[1]==3;
+            Color beam=Kind==CrossbowKind.Provence?new Color(164,64,255):new Color(255,22,36);
+            Vector2 mid=Projectile.Center-axis*50;
+            if(terminal) StrikeLight.Ray(mid,axis.ToRotation(),163,41,new Color(18,2,12),.98f,true);
+            StrikeLight.Ray(mid,axis.ToRotation(),141,terminal?22:9,beam,1,true);
+            StrikeLight.Ray(mid,axis.ToRotation(),115,terminal?9:4,beam,.96f);
+        }
         if (Kind == CrossbowKind.Schwarz && Projectile.ai[1] == 3)
         {
             // Keep the terminal skill artwork and layer the shared branch trail beneath it.

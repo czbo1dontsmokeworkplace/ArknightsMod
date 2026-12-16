@@ -12,6 +12,20 @@ public sealed class EthanSpinningYoyo : ModProjectile
     // The speed below is per step, so overall reach speed stays at 26 pixels per game tick.
     private const int MovementUpdates = 3;
     private int pulseClock;
+    public override bool PreAI()
+    {
+        Player owner = Main.player[Projectile.owner];
+        if (!owner.active || owner.dead || owner.noItems || owner.CCed || owner.HeldItem.ModItem is not EthanYoyo)
+        {
+            Projectile.Kill();
+            return false;
+        }
+        // Vanilla clears channel when the primary button is up, before the yoyo AI runs.
+        if (Projectile.owner == Main.myPlayer && Projectile.ai[0] >= 0)
+            owner.channel = global::ArknightsMod.Content.Items.Weapons.Charged.ChargedOperatorWeapon.SecondaryHeld(owner)
+                && global::ArknightsMod.Content.Items.Weapons.Charged.ChargedOperatorWeapon.WorldInputAllowed(owner);
+        return true;
+    }
     public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.Chik;
     public override void SetStaticDefaults()
     {
@@ -49,12 +63,17 @@ public sealed class EthanSpinningYoyo : ModProjectile
             pulseClock = 0;
             if (Projectile.owner == Main.myPlayer)
             {
-                int index = Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, Vector2.Zero,
-                    ModContent.ProjectileType<EthanEcho>(), (int)(Projectile.damage * .65f * state.AttackMultiplier), 0f,
-                    Projectile.owner, 0, 112f, state.CrossSuspension ? 1f : 0f);
-                if (Main.projectile.IndexInRange(index)) Main.projectile[index].CritChance = Projectile.CritChance;
+                Pulse(Projectile, Projectile.damage);
             }
         }
+    }
+    internal static void Pulse(Projectile shot, int damage)
+    {
+        var state = Main.player[shot.owner].GetModPlayer<EthanYoyoPlayer>();
+        int index = Projectile.NewProjectile(shot.GetSource_FromThis(), shot.Center, Vector2.Zero,
+            ModContent.ProjectileType<EthanEcho>(), (int)(damage * .65f * state.AttackMultiplier), 0f,
+            shot.owner, 0, 112f, state.CrossSuspension ? 1f : 0f);
+        if (Main.projectile.IndexInRange(index)) Main.projectile[index].CritChance = shot.CritChance;
     }
     public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
         => modifiers.SourceDamage *= Main.player[Projectile.owner].GetModPlayer<EthanYoyoPlayer>().AttackMultiplier;

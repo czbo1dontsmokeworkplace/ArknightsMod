@@ -33,7 +33,19 @@ public sealed class DreadnoughtSwing : ModProjectile
     private Vector2 previousCenter;
     private readonly List<(float Angle, Vector2 Center, float Age)> bladeHistory = new();
     private float Progress => Math.Clamp(Age / duration, 0, 1);
-    private float Angle => DreadnoughtSwingMotion.Angle(Projectile.velocity.ToRotation(), facing, Progress);
+    private bool Overhead => Kind == ChargedOperatorKind.Matoimaru;
+    private float Stroke(float progress)
+    {
+        if (Kind == ChargedOperatorKind.Melantha)
+            return DreadnoughtSwingMotion.Angle(Projectile.velocity.ToRotation(),-facing,progress);
+        if (!Overhead) return DreadnoughtSwingMotion.Angle(Projectile.velocity.ToRotation(),facing,progress);
+        float up=-MathHelper.PiOver2*Main.player[Projectile.owner].gravDir;
+        float angle=progress < .4f ? MathHelper.SmoothStep(2.52f,-.38f,progress/.4f)
+            : progress < .65f ? MathHelper.SmoothStep(-.38f,2.52f,(progress-.4f)/.25f)
+            : MathHelper.SmoothStep(2.52f,2.6f,(progress-.65f)/.35f);
+        return up+angle*facing;
+    }
+    private float Angle => Stroke(Progress);
     private float Reach => ChargedOperatorRules.Reach(Kind, true) * DreadnoughtRules.WeaponScale
         * (Kind == ChargedOperatorKind.NearlRadiant && skill is 1 or 3 ? 1.15f : 1f);
 
@@ -53,7 +65,7 @@ public sealed class DreadnoughtSwing : ModProjectile
     }
 
     public override bool ShouldUpdatePosition() => false;
-    public override bool? CanDamage() => initialized && DreadnoughtSwingMotion.Striking(Progress) && DreadnoughtRules.CanStrike(targetsHit);
+    public override bool? CanDamage() => initialized && (!Overhead || Progress>=.4f) && DreadnoughtSwingMotion.Striking(Progress) && DreadnoughtRules.CanStrike(targetsHit);
     public override bool CanHitPvp(Player target) => false;
     public override bool? CanHitNPC(NPC target) => CanDamage() == true ? null : false;
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
@@ -129,7 +141,14 @@ public sealed class DreadnoughtSwing : ModProjectile
         sweepEndAngle = Angle;
         sweepStartCenter = previousCenter;
         sweepEndCenter = Projectile.Center;
-        BladeSwingTemplate.Pose(owner, Angle);
+        if (Kind == ChargedOperatorKind.Melantha)
+        {
+            float arm=Angle-facing*MathHelper.PiOver2-MathHelper.PiOver2;
+            owner.SetCompositeArmFront(true,Player.CompositeArmStretchAmount.Full,arm);
+            Projectile.Center=owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full,arm);
+            sweepEndCenter=Projectile.Center;
+        }
+        else BladeSwingTemplate.Pose(owner, Angle);
         if (!Main.dedServ && (before < .10f && Progress >= .10f || before < .40f && Progress >= .40f))
             SoundEngine.PlaySound(SoundID.Item71 with { Volume = Progress < .3f ? .35f : .75f,
                 Pitch = Progress < .3f ? .25f : -.2f }, owner.Center);
@@ -156,7 +175,7 @@ public sealed class DreadnoughtSwing : ModProjectile
     {
         return BladeSwingTemplate.Contact(box, sweepStartAngle, sweepEndAngle,
             sweepStartCenter, sweepEndCenter, Reach, 24 * DreadnoughtRules.WeaponScale,
-            -facing, out point, out tangent);
+            (Overhead || Kind == ChargedOperatorKind.Melantha) ? facing : -facing, out point, out tangent);
     }
 
     public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
@@ -209,13 +228,13 @@ public sealed class DreadnoughtSwing : ModProjectile
         Vector2 origin = layout.Origin(texture.Width, flip);
         float scale = Reach / layout.Axis(flip).Length();
         SpriteEffects effects = flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-        float fade = DreadnoughtSwingMotion.Intensity(Progress);
+        float fade = Overhead && Progress<.4f ? 0 : DreadnoughtSwingMotion.Intensity(Progress);
         if (fade > 0) {
             float start = Progress < DreadnoughtSwingMotion.BackEnd ? .08f : DreadnoughtSwingMotion.CutStart;
             Color tint = ChargedOperatorRules.ColorFor(Kind);
-            DreadnoughtArcTrail.Draw(center, Projectile.velocity.ToRotation(), -facing, Progress, Reach,
+            DreadnoughtArcTrail.Draw(center, Projectile.velocity.ToRotation(), facing, Progress, Reach,
                 tint, tint * .18f, Color.White, fade,
-                sample => DreadnoughtSwingMotion.Angle(Projectile.velocity.ToRotation(), facing, Math.Max(start, sample)));
+                sample => Stroke(Math.Max(start, sample)));
         }
         for (int i = 0; i < bladeHistory.Count - 1; i += 2)
         {
@@ -224,7 +243,9 @@ public sealed class DreadnoughtSwing : ModProjectile
             Main.EntitySpriteDraw(texture, sample.Center - Main.screenPosition, null, lightColor * opacity,
                 sample.Angle + correction, origin, scale, effects);
         }
-        Main.EntitySpriteDraw(texture, center - Main.screenPosition, null, lightColor, Angle + correction, origin,
+        float draw = MathHelper.SmoothStep(0, 1, Math.Min(Progress / .15f, (1 - Progress) / .22f));
+        center -= Angle.ToRotationVector2() * ((1 - draw) * Reach * .38f);
+        Main.EntitySpriteDraw(texture, center - Main.screenPosition, null, lightColor * draw, Angle + correction, origin,
             scale, effects);
         return false;
     }

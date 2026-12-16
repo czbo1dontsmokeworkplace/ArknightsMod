@@ -12,7 +12,7 @@ namespace ArknightsMod.Content.Items.Weapons.Defender.Horn;
 // By T
 public sealed class HornGrenadeLauncher : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [388, 462, 554]; // 原面板 × 850 / 230，取整。
+    protected override int[] EliteDamage => [181, 216, 258];
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Defender/Horn/HornMortar";
     public override void SetDefaults()
     {
@@ -26,7 +26,7 @@ public sealed class HornGrenadeLauncher : ExpansionWeaponBase
         Item.knockBack = 7f;
         Item.shootSpeed = 17f;
         Item.shoot = ModContent.ProjectileType<HornGrenade>();
-        Item.useAmmo = AmmoID.Rocket;
+        Item.useAmmo = AmmoID.None;
         Item.rare = ItemRarityID.Pink;
         Item.value = Item.sellPrice(gold: 6);
     }

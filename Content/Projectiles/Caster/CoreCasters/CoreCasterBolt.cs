@@ -88,7 +88,7 @@ public sealed class CoreCasterBolt : ModProjectile, ICoreCasterGuidance
         Projectile.rotation = Projectile.velocity.ToRotation();
         if (!Main.dedServ)
         {
-            var color = CoreCasterArt.ColorFor(Kind);
+            var color = CoreCastArt.Hue(Kind, Mode);
             Lighting.AddLight(Projectile.Center, color.ToVector3() * .42f);
             particleDistance += Projectile.velocity.Length();
             if (particleDistance >= (Volcano ? 64 : 30))
@@ -99,6 +99,12 @@ public sealed class CoreCasterBolt : ModProjectile, ICoreCasterGuidance
         && CoreCasterRules.LifeFraction(target) > .5f ? false : null;
     public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
     {
+        bool barrage = Kind == CoreCasterKind.Absinthe && Mode == 2;
+        if (!Volcano && !barrage)
+        {
+            float proc = Kind == CoreCasterKind.Eyjafjalla && Mode == 2 && Projectile.ai[2] < 0 ? -Projectile.ai[2] : 1f;
+            modifiers.FinalDamage *= CoreCasterCadence.DirectHit(Kind, proc);
+        }
         if (Kind == CoreCasterKind.Absinthe && CoreCasterRules.LifeFraction(target) <= .4f) modifiers.SourceDamage *= 1.25f;
     }
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)

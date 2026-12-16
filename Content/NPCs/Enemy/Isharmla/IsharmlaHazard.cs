@@ -75,11 +75,22 @@ public sealed partial class IsharmlaHazard : ModProjectile
         Main.npc[OwnerIndex].ModNPC is Isharmla b && b.Encounter == Encounter ? b : null;
     private bool Ray => IsharmlaRules.IsLineShot(Kind);
     private bool Area => Kind is TideShot.Bomb or TideShot.MistField;
-    private bool Armed => Tempest ? TempestArmed(Age - Delay) : Age >= Delay + (Ray ? 6 : 0) && (!(Ray || Area || Modern) || Age < Delay + Duration - 12) &&
+    private bool CovenantLaser => Kind == TideShot.Lattice &&
+        Style >= Isharmla.CovenantStyleStart && Style < Isharmla.CovenantStyleStart + Isharmla.Groups * Isharmla.NetsPerPhase;
+    internal bool IsWarningRail => Ray && Age < Delay + (CovenantLaser ? 0 : 6);
+    internal float RetirementOpacity => Age < Delay
+        ? .3f + .45f * IsharmlaRules.Smooth(Age / (float)Math.Max(1, Delay))
+        : Ray || Area || Modern
+            ? MathHelper.Clamp((Delay + Duration - Age) / (float)(CovenantLaser ? Isharmla.CovenantTail : 18), 0f, 1f)
+            : 1f;
+    private bool Armed => CovenantLaser ? Age >= Delay && Age < Delay + Duration - Isharmla.CovenantTail
+        : Tempest ? TempestArmed(Age - Delay) : Age >= Delay + (Ray ? 6 : 0) && (!(Ray || Area || Modern) || Age < Delay + Duration - 12) &&
         (Kind != TideShot.TideSeed || Age >= Delay + 76) && !ReefCutterRest &&
         (Kind != TideShot.PortalLance || HasAim && !Emerging) &&
         Kind is not (TideShot.RainCloud or TideShot.EchoSinger or TideShot.WakeMark or TideShot.Stillwater);
     public override bool ShouldUpdatePosition() => false;
+    internal const int RotorStyle = 299;
+    private bool RotorShard => Kind == TideShot.Harpoon && Style == RotorStyle;
     private bool DecorativeCurrent => Kind == TideShot.Harpoon && Projectile.damage <= 0;
     public override bool CanHitPlayer(Player target) => Projectile.damage > 0 && Armed && Boss != null;
     public override bool? CanDamage() => Projectile.damage > 0 && Armed && Boss != null ? null : false;
@@ -90,7 +101,7 @@ public sealed partial class IsharmlaHazard : ModProjectile
         if (!Main.dedServ && Projectile.active && Armed && !Ray && !Area && !Tempest && Boss != null)
         {
             bool dense = Kind == TideShot.TideRay || Kind == TideShot.Canticle && Style == VoiceCurtainStyle ||
-                Kind == TideShot.Harpoon && Duration == 91 || Kind == TideShot.FoamArc && Style == StillwaterDropStyle;
+                RotorShard || Kind == TideShot.FoamArc && Style == StillwaterDropStyle;
             IsharmlaNativeWake.Shot(Projectile.Center, Projectile.Center - before, Age - Delay, Projectile.identity, dense);
         }
     }
@@ -99,6 +110,16 @@ public sealed partial class IsharmlaHazard : ModProjectile
     {
         var boss = Boss;
         if (boss == null) { if (Main.netMode != NetmodeID.MultiplayerClient) Projectile.Kill(); return; }
+        if (CovenantLaser)
+        {
+            // Keep the full wall on the boss clock, including late projectile packets.
+            int cue = Style - Isharmla.CovenantStyleStart;
+            Age = Math.Max(0, boss.Timer - cue / Isharmla.NetsPerPhase * Isharmla.PhaseTicks -
+                Isharmla.Tell(cue % Isharmla.NetsPerPhase));
+            if (!boss.CovenantNetActive || Age >= Delay + Duration) { Projectile.Kill(); return; }
+            if (Age == Delay) boss.PlayCovenantIgnition(Style);
+            return;
+        }
         Age++;
         RecordArtPath();
         if (Modern) { ModernAI(boss); return; }
@@ -183,6 +204,12 @@ public sealed partial class IsharmlaHazard : ModProjectile
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
         if (Projectile.damage <= 0 || !Armed) return false;
+        if (RotorShard)
+        {
+            float t = 0;
+            return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
+                Projectile.Center - Direction, Projectile.Center, 13f, ref t);
+        }
         if (Tempest) return TempestCollision(targetHitbox);
         if (Kind == TideShot.ChorusWave) return ChorusCollision(targetHitbox);
         if (Area)

@@ -24,53 +24,30 @@ internal static class CoreCasterVisuals
         if (Visible(at)) new T_CoreCasterParticle(at, drift, kind, life, size, variant).Spawn();
     }
     internal static void Bolt(Projectile p, CoreCasterKind kind, int mode = 0)
-    {
-        if (!Ready()) return;
-        CoreCasterTrail.Draw(p, kind, mode);
-        CoreCasterArt.Bolt(Main.spriteBatch, p.Center - Main.screenPosition, p.velocity, p.oldPos,
-            p.Size / 2 - Main.screenPosition, kind, mode, Main.GlobalTimeWrappedHourly, p.identity);
-    }
+        => CoreCastArt.Bolt(p, kind, mode);
     internal static void Retire(Projectile p, CoreCasterKind kind, int mode = 0)
     {
-        if (Visible(p.Center)) new T_CoreCasterWake(p, kind, mode).Spawn();
+        // Keep only the trailing particles already laid along the actual path.
+        if (Visible(p.Center)) CoreCastArt.Trail(p, kind, mode);
     }
     internal static void Trail(Projectile p, CoreCasterKind kind, int mode = 0)
     {
-        if (!Visible(p.Center)) return;
-        Vector2 direction = p.velocity.SafeNormalize(Vector2.UnitX);
-        int palette = kind == CoreCasterKind.Haze && mode == 2 ? CoreCasterArt.CrimsonPalette : 0;
-        Vector2 side = direction.RotatedBy(MathHelper.PiOver2);
-        // Short detached luminous slivers: position belongs to the path, never an orbit around a ball.
-        Add(p.Center + side * Main.rand.NextFloat(-2, 2), -direction * Main.rand.NextFloat(.15f, .65f),
-            kind, 10, kind == CoreCasterKind.Absinthe ? 34 : 24, 7 + palette);
-        if (Main.rand.NextBool(3)) Add(p.Center, -direction.RotatedByRandom(.3f) * Main.rand.NextFloat(.6f, 2), kind, 14, 10, 5 + palette);
-        if (kind == CoreCasterKind.Eyjafjalla && Main.rand.NextBool(2))
-            Add(p.Center - direction * 5, -direction * .4f - Vector2.UnitY * .25f, kind, 15, 17, 3);
+        if (Visible(p.Center)) CoreCastArt.Trail(p, kind, mode);
     }
-    internal static void Muzzle(Vector2 at, Vector2 direction, CoreCasterKind kind, bool empowered)
+    internal static void Muzzle(Vector2 at, Vector2 direction, CoreCasterKind kind, bool empowered, int mode = 0)
     {
-        Add(at, direction * .01f, kind, 8, empowered ? 34 : 24, 8);
-        for (int i = 0; i < (empowered ? 5 : 3); i++)
-            Add(at, direction.RotatedByRandom(.38f) * Main.rand.NextFloat(2, 6), kind, 10, Main.rand.NextFloat(12, 23), 5);
+        if (Visible(at)) CoreCastArt.Flash(at, direction, kind, mode, empowered, false);
     }
     internal static void Impact(Vector2 at, Vector2 velocity, CoreCasterKind kind, bool empowered = false, int mode = 0)
     {
         if (!Visible(at)) return;
-        if (kind == CoreCasterKind.Eyjafjalla && empowered)
+        // Volcano and charged ignition own the splash, so each shell only needs its central spark here.
+        if (kind == CoreCasterKind.Eyjafjalla && mode >= 2)
         {
-            // The damaging splash owns the one fire bloom; do not stack a second flame cluster on every rapid hit.
-            for (int i = 0; i < 3; i++) Add(at, Main.rand.NextVector2Circular(2.2f, 2.2f), kind, 15, 10, 0);
+            Add(at, Vector2.Zero, kind, 11, 25, 8);
             return;
         }
-        int palette = kind == CoreCasterKind.Haze && mode == 2 ? CoreCasterArt.CrimsonPalette : 0;
-        Add(at, Vector2.Zero, kind, 12, empowered ? 34 : 23, 2 + palette);
-        Add(at, velocity.SafeNormalize(Vector2.UnitX) * .01f, kind, 15, empowered ? 74 : 50, 8 + palette);
-        int count = kind == CoreCasterKind.Eyjafjalla ? 7 : empowered ? 13 : 9;
-        Vector2 direction = velocity.SafeNormalize(Vector2.UnitX);
-        for (int i = 0; i < count; i++)
-            Add(at, (i % 3 == 0 ? Main.rand.NextVector2Unit() : direction.RotatedByRandom(1.15f)) * Main.rand.NextFloat(2, 8),
-                kind, Main.rand.Next(10, 21), Main.rand.NextFloat(13, 28), 5 + palette);
-        Add(at, -direction * .35f, kind, 22, empowered ? 34 : 22, 1 + palette);
+        CoreCastArt.Flash(at, velocity, kind, mode, empowered, true);
     }
     internal static void Burst(Vector2 at, CoreCasterKind kind, float radius)
     {

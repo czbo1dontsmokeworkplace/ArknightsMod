@@ -1,0 +1,11 @@
+Items: {
+	PompeiiVulcaniteLance: {
+		DisplayName: Vulcanite Lance
+		Tooltip: Throws a burning javelin that erupts repeatedly where it strikes an enemy or terrain
+	}
+}
+
+Projectiles: {
+	PompeiiVulcaniteFlight.DisplayName: Vulcanite Lance
+	PompeiiVulcaniteImpact.DisplayName: Vulcanite Impact
+}

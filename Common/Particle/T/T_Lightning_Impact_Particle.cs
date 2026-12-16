@@ -29,7 +29,7 @@ public sealed class T_Lightning_Impact_Particle : global::ArknightsMod.Common.Pa
         colors = palette ?? LightningPalette.Passenger;
         Lifetime = 24;
         flash = ModContent.Request<Texture2D>("ArknightsMod/Content/Textures/PassengerImpactFlash").Value;
-        ring = ModContent.Request<Texture2D>("ArknightsMod/Content/Textures/PassengerImpactRing").Value;
+        ring = ModContent.Request<Texture2D>("ArknightsMod/Assets/Effects/TelegraphRing").Value;
         for (int i = 0; i < arcPositions.Length; i++)
         {
             arcPositions[i] = center;

@@ -17,7 +17,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Leizi;
 public sealed class LeiziStaff : ExpansionWeaponBase
 {
 
-    protected override int[] EliteDamage => [133, 133, 133];
+    protected override int[] EliteDamage => [58, 60, 62];
     private static readonly float[] Skill1Bonus = [0.30f, 0.35f, 0.40f, 0.45f, 0.50f, 0.55f, 0.60f, 0.75f, 0.90f, 1f];
     private static readonly float[] Skill2Bonus = [0.60f, 0.65f, 0.70f, 0.80f, 0.85f, 0.90f, 1f, 1.15f, 1.30f, 1.50f];
     public override string Texture => "Terraria/Images/Item_" + ItemID.ThunderStaff;

@@ -30,18 +30,23 @@ Items: {
 	}
 
 	HeavensDeluge: {
-		DisplayName: Abyssal Jet
-		Tooltip: Consumes gel to spray a continuous stream of high-pressure water that pierces enemies
+		DisplayName: Heavens Deluge
+		Tooltip:
+			'''
+			Rapid fire converts musket balls, silver bullets and tungsten bullets into high-speed pressure rounds
+			Sustained fire sprays blue brine and launches homing torpedoes
+			Right-click calls down a tidal warhead. Uses no ammo; 10-second cooldown
+			'''
 	}
 
 	FinalTideFlute: {
-		DisplayName: Echo of the Undertow
-		Tooltip: Plays a tidal melody that releases three interweaving spirals of water
+		DisplayName: Abyssal Tide Codex
+		Tooltip: Sends four pairs of wyrms from behind you. They weave toward your aim and home in on nearby enemies
 	}
 
 	TidebornStaff: {
-		DisplayName: Tidebrood Conch
-		Tooltip: Summons a tidebrood wyrmling that attacks enemies with water
+		DisplayName: Returning Tide Tuning Fork
+		Tooltip: Summons a tidal note that winds up, rams enemies and turns around for another pass
 	}
 
 	HeartOfTheTides: {
@@ -85,13 +90,19 @@ Projectiles: {
 	TideCutterDisk.DisplayName: Tide Cutter Disk
 	TideGreatswordArc.DisplayName: Abyssal Slash
 	TideBolt.DisplayName: Tide Jet
-	TidebornMinion.DisplayName: Tidebrood Wyrmling
+	TideSeekingMissile.DisplayName: Tidal Missile
+	TidePressureRound.DisplayName: Pressure Round
+	TideBileDroplet.DisplayName: Brine Droplet
+	TideNukeWarhead.DisplayName: Tidal Warhead
+	TideNukeSurge.DisplayName: Tidal Shockwave
+	TideOrbitWyrm.DisplayName: Orbiting Tide Wyrm
+	TidebornMinion.DisplayName: Tidal Note
 }
 
 Buffs: {
 	TidebornBuff: {
 		DisplayName: Tideborn Seaborn
-		Description: A tideborn seaborn fights for you
+		Description: A tidal note fights for you
 	}
 }
 

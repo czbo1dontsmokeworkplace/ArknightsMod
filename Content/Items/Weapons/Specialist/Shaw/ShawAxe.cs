@@ -1,99 +1,134 @@
-using ArknightsMod.Content.Items.Weapons;
+using ArknightsMod.Content.Items.Material;
+using ArknightsMod.Content.Projectiles.Specialist.Shaw;
+using ArknightsMod.Content.Tiles.Infrastructure;
 using ArknightsMod.Players;
+using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using Microsoft.Xna.Framework;
-using ArknightsMod.Content;
 
-namespace ArknightsMod.Content.Items.Weapons.Specialist.Shaw
+namespace ArknightsMod.Content.Items.Weapons.Specialist.Shaw;
+
+// Both old item IDs now resolve to the upgradeable axe. Keep the cannon PNG as the alternate held sprite.
+[LegacyName("ShawWaterCannon")]
+public sealed class ShawAxe : ExpansionWeaponBase
 {
-	public class ShawAxe : ExpansionWeaponBase
-	{
-		protected override int[] EliteDamage => [39, 47, 57];
+    protected override int[] EliteDamage => [39, 47, 57];
+    internal const int SwingTime = 45, SprayTime = 80;
+    internal const string Art = "ArknightsMod/Content/Items/Weapons/Specialist/Shaw/";
 
-		private static SoundStyle SkillActiveSfx;
+    public override void SetDefaults()
+    {
+        Item.damage = EliteDamage[0];
+        Item.DamageType = DamageClass.MeleeNoSpeed;
+        Item.width = Item.height = 52;
+        Item.knockBack = 6f;
+        Item.crit = 4;
+        Item.value = Item.sellPrice(silver: 35);
+        Item.rare = ItemRarityID.Green;
+        Item.useTime = Item.useAnimation = SwingTime;
+        Item.useStyle = ItemUseStyleID.Shoot;
+        Item.noMelee = Item.noUseGraphic = Item.autoReuse = true;
+        Item.shoot = ModContent.ProjectileType<ShawPose>();
+        Item.shootSpeed = 1f;
+    }
 
-		public override void Load() {
-			SkillActiveSfx = new SoundStyle("ArknightsMod/Sounds/SkillActive1") { Volume = 0.5f, MaxInstances = 2 };
-		}
+    public override bool AltFunctionUse(Player player) => true;
 
-		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
-			Item.DamageType = DamageClass.Melee;
-			Item.width = 52;
-			Item.height = 52;
-			Item.useTime = 30;
-			Item.useAnimation = 30;
-			Item.knockBack = 6f;
-			Item.value = Item.sellPrice(silver: 35);
-			Item.rare = ItemRarityID.Green;
-			Item.autoReuse = true;
-			Item.useStyle = ItemUseStyleID.Swing;
-			Item.crit = 4;
-		}
+    internal static bool Ready(Player player, WeaponPlayer skills) =>
+        skills.CurrentSkill != null && skills.StockCount > 0 && !skills.SkillActive && !NecrosisPlayer.BlocksSkill(player);
 
-		public override bool AltFunctionUse(Player player) => false;
+    public override bool CanUseItem(Player player)
+    {
+        if (player.ownedProjectileCounts[Item.shoot] > 0 ||
+            player.ownedProjectileCounts[ModContent.ProjectileType<ShawSkillWater>()] > 0)
+            return false;
 
-		public override bool CanUseItem(Player player) {
-			var mp = player.GetModPlayer<WeaponPlayer>();
+        bool right = player.altFunctionUse == 2;
+        if (right && player.controlDown && player.GetModPlayer<ShawPlayer>().SwitchHeld) return false;
+        bool hotkey = ArknightsKeybinds.SkillActivatePressed(player);
+        // The shared activation key simulates a left click. Never turn an unready skill into an axe swing.
+        if (hotkey && !right && !Ready(player, player.GetModPlayer<WeaponPlayer>()))
+            return false;
+        Item.useTime = Item.useAnimation = right && player.controlDown ? 12 : right || hotkey ? SprayTime : SwingTime;
+        return true;
+    }
 
-			if (ArknightsKeybinds.SkillActivatePressed(player)) {
-				// S1 已改为自动释放，技能键对其不生效；此处仅保留 S2 的手动开启
-				if (mp.Skill == 1 && mp.StockCount > 0 && !mp.SkillActive) {
-					mp.SkillActive = true;
-					mp.SkillTimer = 0;
-					mp.DelStockCount();
-					SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+    public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
+        Vector2 velocity, int type, int damage, float knockback)
+    {
+        if (player.whoAmI != Main.myPlayer) return false;
+        var skills = player.GetModPlayer<WeaponPlayer>();
+        bool right = player.altFunctionUse == 2;
+        if (right && player.controlDown)
+        {
+            player.GetModPlayer<ShawPlayer>().SwitchHeld = true;
+            if (skills.TrySelectSkill(this, 1 - skills.Skill) && !Main.dedServ)
+                Main.NewText(skills.CurrentSkill.Label.Value, new Color(112, 218, 255));
+            return false;
+        }
 
-					// S2 高压水炮：立即击退并伤害前方范围内所有敌人
-					int dmg = (int)(player.GetWeaponDamage(Item) * 3.0f);
-					Vector2 knockDir = new Vector2(player.direction, -0.2f);
-					foreach (NPC npc in Main.npc) {
-						if (!npc.active || npc.friendly || npc.dontTakeDamage) continue;
-						if (Vector2.Distance(npc.Center, player.Center) > 160f) continue;
-						// 仅击退前方（同向）的敌人
-						if ((npc.Center.X - player.Center.X) * player.direction < -20f) continue;
-						npc.StrikeNPC(npc.CalculateHitInfo(dmg, player.direction, false, 14f, DamageClass.Melee));
-						npc.velocity += knockDir * 16f;
-					}
-					mp.SkillActive = false;
-				}
-				return false;
-			}
+        ShawAction action = ShawAction.Swing;
+        if (right || ArknightsKeybinds.SkillActivatePressed(player))
+            action = !Ready(player, skills) ? ShawAction.Spray : skills.Skill == 1 ? ShawAction.HighPressure : ShawAction.Steam;
+        float angle = velocity.SafeNormalize(Vector2.UnitX * player.direction).ToRotation();
+        Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero, type, damage, knockback,
+            player.whoAmI, angle, (int)action, right ? 1f : 0f);
+        return false;
+    }
 
-			mp.OffensiveRecovery();
-			return base.CanUseItem(player);
-		}
+    public override void AddRecipes()
+    {
+        CreateRecipe()
+            .AddIngredient<IntegratedDevice>()
+            .AddIngredient<Polyester>(2)
+            .AddIngredient(ItemID.AquaScepter)
+            .AddIngredient(ItemID.Gel, 25)
+            .AddRecipeGroup(OperatorWeaponRecipeGroups.IronOrLeadBar, 5)
+            .AddIngredient(ItemID.Switch)
+            .AddIngredient(ItemID.Wire, 25)
+            .AddTile<FactoryTile>()
+            .Register();
 
-		public override void HoldItem(Player player) {
-			base.HoldItem(player);
-			var mp = player.GetModPlayer<WeaponPlayer>();
-			// S1「水蒸气泵」改为自动释放：蓄满后下次攻击自动变为强化（×1.5 并大力击退），无需手动按键。
-			// !mp.SkillActive 充当"已上膛"标记，命中后 ModifyHitNPC 会置 false，待重新蓄满才会再次自动上膛。
-			if (mp.Skill == 0 && mp.StockCount > 0 && !mp.SkillActive) {
-				mp.SkillActive = true;
-				mp.SkillTimer = 0;
-				mp.DelStockCount();
-				SoundEngine.PlaySound(SkillActiveSfx, player.Center);
-			}
-		}
+        if (ModContent.TryFind<ModItem>(ShawCompatibility.PreviousItem, out var previous))
+            CreateRecipe().AddIngredient(previous.Type).AddTile(TileID.WorkBenches).Register();
+    }
+}
 
-		public override void ModifyWeaponDamage(Player player, ref StatModifier damage) {
-			base.ModifyWeaponDamage(player, ref damage);
-			var mp = player.GetModPlayer<WeaponPlayer>();
-			// S1 水蒸气泵：下次攻击 ×1.5
-			if (mp.SkillActive && mp.Skill == 0)
-				damage *= 1.5f;
-		}
+internal sealed class ShawCompatibility : ModSystem
+{
+    internal const string PreviousItem = "ArknightsLostAndFound/ShawAxeMotionReview";
 
-		public override void ModifyHitNPC(Player player, NPC target, ref NPC.HitModifiers modifiers) {
-			var mp = player.GetModPlayer<WeaponPlayer>();
-			if (!mp.SkillActive || mp.Skill != 0) return;
-			// S1：大力击退目标，单次触发后消耗
-			target.velocity += new Vector2(player.direction * 18f, -3f);
-			mp.SkillActive = false;
-		}
-	}
+    public override void PostAddRecipes()
+    {
+        // Retire only the old one-way preview recipe when the companion is installed.
+        if (!ModContent.TryFind<ModItem>(PreviousItem, out var previous)) return;
+        int axe = ModContent.ItemType<ShawAxe>();
+        for (int i = 0; i < Recipe.numRecipes; i++)
+        {
+            Recipe recipe = Main.recipe[i];
+            if (recipe.Mod == previous.Mod && recipe.createItem.type == previous.Type &&
+                recipe.requiredItem.Count == 1 && recipe.HasIngredient(axe))
+                recipe.DisableRecipe();
+        }
+    }
+}
+
+internal sealed class ShawPlayer : ModPlayer
+{
+    internal bool SwitchHeld;
+    public override void ResetEffects()
+    {
+        if (!Main.mouseRight || !Player.controlDown || Player.HeldItem.ModItem is not ShawAxe) SwitchHeld = false;
+    }
+
+    public override void ModifyHitByProjectile(Projectile proj, ref Player.HurtModifiers modifiers)
+    {
+        if (Player.HeldItem.ModItem is ShawAxe && proj.hostile &&
+            (proj.DamageType.CountsAsClass(DamageClass.Magic) ||
+             proj.type is ProjectileID.ShadowBeamHostile or ProjectileID.InfernoHostileBolt
+                or ProjectileID.InfernoHostileBlast or ProjectileID.CultistBossIceMist))
+            modifiers.FinalDamage *= .93f;
+    }
 }

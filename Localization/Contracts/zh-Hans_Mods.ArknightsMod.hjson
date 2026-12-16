@@ -5,12 +5,17 @@ ContractBoard: {
 	PocketFailed: 未能打开协议空间。
 	PocketOutside: 请先返回主世界，再启动危机合约。
 	File: 备案，稍后部署
-	FileReady: 可先在维什戴尔处备案，再于主世界按 {0} 进入。
+	FileReady: 可先在战术终端备案，再于主世界按 {0} 进入。
 	DeployReady: 可立即进入协议空间，也可按 {0} 启动已备案的合约。
-	Filed: 已向维什戴尔备案。在主世界按 {0} 进入协议空间。
-	VisitWisadel: 先和维什戴尔对话，选择「危机合约」备案。
+	Filed: 已在战术终端备案。在主世界按 {0} 进入协议空间。
+	VisitTerminal: 打开战术终端的「危机合约」页备案。
 	FieldUnbound: 设置中的「部署已备案合约」键
 	NativeEventName: 危机合约
+	ShortEventName: 合约
+	PrepCountdown: 整备 {0} 秒
+	PreparingWave: 第 {0}/{1} 波 · 整备剩余 {2} 秒
+	WaveProgress: 第 {0}/{1} 波 · 已清除 {2}/{3} · 剩余 {4}
+	StartEarly: 提前开波
 	Title: 危机合约 · 协议空间
 	Heading: 进入独立战场，存活并消灭每一波的所有敌人。
 	Stage0: 困难模式前
@@ -40,9 +45,10 @@ ContractBoard: {
 	Dead: 复活后才可部署。
 	Invalid: 无法识别选中的风险标签。
 	Busy: 已有首领、危机合约或入侵事件正在进行。
-	Started: "{0} · {1} 波 · 风险 {2}。击败所有来袭敌人！按 {3} 可撤离。"
+	Started: "{0} · {1} 波 · 风险 {2}。整备时可在战术终端的「危机合约」页选择「提前开波」。按 {3} 可撤离。"
 	Wave: 第 {0} 波，敌方部队 ×{1}！
-	FinalWave: 最后一波（第 {0} 波），敌军 ×{1}，精英已抵达！
+	FinalWave: 最后一波（第 {0} 波），共 {1} 名敌人分批来袭，精英部队压轴！
+	TimeWarning: 第 {0} 波仅剩 30 秒，还有 {1} 名敌人待清除！
 	WaveCleared: 第 {0} 波已清除（{1}/{2}）。下一波即将到来。
 	Reward: 合约完成！获得 {0} 金币及藏品：{1}。
 	Death: 合约失败：你受到致命攻击，已紧急撤离。
@@ -77,16 +83,6 @@ ContractBoard: {
 }
 
 Items: {
-	ContractBoardItem: {
-		DisplayName: 危机合约终端
-		Tooltip:
-			'''
-			进入维什戴尔处已备案的危机合约协议空间
-			在战场内再次使用可撤离，撤离不会获得奖励
-			仅限单人，旅途模式不可用
-			'''
-	}
-
 	ContractFieldKit: {
 		DisplayName: 战术急救包
 		Tooltip:

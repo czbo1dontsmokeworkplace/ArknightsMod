@@ -41,7 +41,7 @@ internal static class MousseVisuals
         float charge = MathHelper.Clamp(power / 1.5f, 0f, 1f);
         if (charge < .01f) return;
         Texture2D blade = MousseMaterials.GetStraight("MousseEnergyColumn");
-        Rectangle bounds = MousseMaterials.GetVisibleBounds("MousseEnergyColumn");
+        Rectangle bounds = MousseMaterials.ColumnBounds;
         float rotation = angle + MathHelper.PiOver2;
         BeginLayer(BlendState.NonPremultiplied);
         try
@@ -50,11 +50,8 @@ internal static class MousseVisuals
                 (byte)(tint.B * .5f), (byte)205);
             DrawPixels(blade, root, new Vector2(37f * charge, 145f * charge * charge) * scale,
                 body, rotation, new Vector2(.5f, 1f), source: bounds);
-        }
-        finally { EndGlow(); }
-        BeginLayer(BlendState.Additive);
-        try
-        {
+            // Move straight to the additive layers. Restore the world batch only once.
+            BeginLayer(BlendState.Additive);
             // Portrait Y is the long axis. Full charge reaches 135 * scale world pixels.
             DrawPixels(blade, root, new Vector2(27f * charge, 135f * charge * charge) * scale,
                 new Color(tint.R, tint.G, tint.B, (byte)180), rotation,
@@ -111,21 +108,20 @@ internal static class MousseVisuals
         Vector2 aim = p.velocity.SafeNormalize(Vector2.UnitX);
         Vector2 size = new Vector2(1f + stretch * .5f, 1.25f - stretch * 1.1f) * (156.8f * envelope * scale);
         SpriteEffects flip = (p.ai[0] % 2f != 0f) == (aim.X >= 0f) ? SpriteEffects.FlipVertically : SpriteEffects.None;
+        Texture2D crescent = MousseMaterials.GetStraight("MousseCrescent");
+        Vector2 center = p.Center + aim * 105f * scale;
+        float angle = aim.ToRotation();
         BeginLayer(BlendState.NonPremultiplied);
         try
         {
-            DrawPixels(MousseMaterials.GetStraight("MousseCrescent"), p.Center + aim * 105f * scale,
+            DrawPixels(crescent, center,
                 size, new Color((byte)(tint.R * .82f), (byte)(tint.G * .75f),
                     (byte)(tint.B * .63f), (byte)(200f * envelope)),
-                aim.ToRotation(), new Vector2(.85f, .5f), flip);
-        }
-        finally { EndGlow(); }
-        BeginLayer(BlendState.Additive);
-        try
-        {
-            DrawPixels(MousseMaterials.GetStraight("MousseCrescent"), p.Center + aim * 105f * scale,
+                angle, new Vector2(.85f, .5f), flip);
+            BeginLayer(BlendState.Additive);
+            DrawPixels(crescent, center,
                 size * new Vector2(.9f, .86f), new Color(tint.R, tint.G, tint.B, (byte)(90f * envelope)),
-                aim.ToRotation(), new Vector2(.85f, .5f), flip);
+                angle, new Vector2(.85f, .5f), flip);
         }
         finally { EndGlow(); }
     }

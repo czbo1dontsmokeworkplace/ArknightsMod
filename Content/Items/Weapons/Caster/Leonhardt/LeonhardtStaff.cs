@@ -1,3 +1,4 @@
+using ArknightsMod.Content.Projectiles.Caster.SpreadArts;
 using System;
 using ArknightsMod.Content;
 using ArknightsMod.Content.Items.Weapons.Caster.Gitano;
@@ -14,13 +15,16 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Leonhardt;
 /// <summary>莱恩哈特的法杖：发射一枚可引发范围爆破的源石核心。</summary>
 public sealed class LeonhardtStaff : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [158, 182, 209];
+    protected override int[] EliteDamage => [63, 65, 68];
     private static readonly float[] AttackBonus = [.30f, .35f, .40f, .45f, .50f, .55f, .60f, .75f, .90f, 1f];
 
     public override void SetStaticDefaults() => Item.staff[Type] = true;
 
+    public override bool AltFunctionUse(Player player) => true;
+
     public override void SetDefaults()
     {
+        Item.noUseGraphic = true;
         Item.width = 62;
         Item.height = 66;
         Item.damage = EliteDamage[0];
@@ -65,15 +69,10 @@ public sealed class LeonhardtStaff : ExpansionWeaponBase
         Microsoft.Xna.Framework.Vector2 position, Microsoft.Xna.Framework.Vector2 velocity,
         int type, int damage, float knockback)
     {
+        StaffCast.Begin(player, source);
         if (player.whoAmI == Main.myPlayer)
         {
-            Vector2 direction = velocity.SafeNormalize(Vector2.UnitX * player.direction);
-            Vector2 muzzle = player.MountedCenter + direction * 56f;
-            int index = Projectile.NewProjectile(source, muzzle, direction * (17f * 1.2f),
-                type, damage, knockback, player.whoAmI, 1f);
-            if (Main.projectile.IndexInRange(index))
-                Main.projectile[index].CritChance = player.GetWeaponCrit(Item);
-            if (!Main.dedServ) LeonhardtVisuals.FireParticles(muzzle, direction);
+            DelayedArts.Place(player,source,2,damage,knockback);
         }
         return false;
     }

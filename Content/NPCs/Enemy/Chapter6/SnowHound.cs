@@ -79,7 +79,6 @@ namespace ArknightsMod.Content.NPCs.Enemy.Chapter6
 				NPC.color = Color.Lerp(Color.Black, Color.White, 1f - fadeTimer / 60f);
 			}
 			if (NPC.velocity.X != 0) {
-				NPC.spriteDirection = -Math.Sign(NPC.velocity.X);
 				NPC.rotation = 0; // 如果需要取消旋转效果
 			}
 			NPC.ai[3]++;
@@ -127,8 +126,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.Chapter6
 				NPC.ai[3] = 0;
 				NPC.velocity = 5 * (p.Center - NPC.Center).SafeNormalize(Vector2.Zero);
 			}
-			NPC.direction = NPC.Center.X > p.Center.X ? 0 : 1;
-			NPC.spriteDirection = NPC.direction;
+			// Native walk frames face left; vanilla flips them for +1.
+			// Face the actual motion after acceleration; while stopped, retain the target-facing direction.
+			NPC.spriteDirection = Math.Abs(NPC.velocity.X) > 0.01f ? Math.Sign(NPC.velocity.X) : NPC.direction;
 		}
 		private bool HoleBelow() {
 			//width of npc in tiles

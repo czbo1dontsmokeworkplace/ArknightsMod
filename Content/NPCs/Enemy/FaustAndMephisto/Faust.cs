@@ -27,6 +27,7 @@ public sealed class Faust : ModNPC
     internal bool Retreating => DuoEncounter.Partner(this)?.Retreating == true;
     internal bool InArena(Player p) => DuoEncounter.Alive(p) && p.DistanceSQ(Arena) < DuoRules.EscapeRadius * DuoRules.EscapeRadius;
     internal bool LateTell => (int)NPC.ai[2] >= DuoRules.LockTick(FinalPhase);
+    public override bool IsLoadingEnabled(Mod mod) => DuoEncounter.Enabled;
     public override string LocalizationCategory => "FaustAndMephisto.NPCs";
     public override string Texture => DuoVisuals.FaustSheet;
     public override string BossHeadTexture => "ArknightsMod/Content/NPCs/Friendly/Wisadel_Head";
@@ -54,11 +55,6 @@ public sealed class Faust : ModNPC
     public override bool CheckActive() => false;
     public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
     public override bool CanHitNPC(NPC target) => false;
-    public override void ModifyNPCLoot(NPCLoot loot)
-    {
-        loot.Add(ItemDropRule.Common(ModContent.ItemType<FaustCrossbow>()));
-        loot.Add(ItemDropRule.Common(ModContent.ItemType<MephistoCenser>()));
-    }
     public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers) => modifiers.FinalDamage *= DuoRules.TurretMultiplier(DuoEncounter.Turrets(this));
     public override void OnKill()
     {

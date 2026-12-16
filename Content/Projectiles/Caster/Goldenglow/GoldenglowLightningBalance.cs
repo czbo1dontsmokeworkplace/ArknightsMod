@@ -3,7 +3,7 @@ namespace ArknightsMod.Content.Projectiles.Caster.Goldenglow;
 // Real ticks: attack-speed modifiers affect pulses, never the charge/burst duration.
 internal static class GoldenglowLightningBalance
 {
-    internal const int Damage = 187; // 208 * 0.9, rounded to whole damage.
+    internal const int Damage = 41; // Shared source for item defaults and the global override.
     internal const float FrequencyMultiplier = 1.3f;
     internal const int ChargeTicks = 150;
     internal const int BurstTicks = 36;

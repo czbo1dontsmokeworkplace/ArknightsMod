@@ -60,7 +60,8 @@ public sealed class TyphonAstralShot : ModProjectile
         Projectile.scale = Guided || LoadedPiercing ? RightScale : LeftScale;
         if (!Main.dedServ)
         {
-            TyphonAstralVisuals.Fire(Projectile.Center, Projectile.velocity.SafeNormalize(Vector2.UnitX), !Guided);
+            if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) == null)
+                TyphonAstralVisuals.Fire(Projectile.Center, Projectile.velocity.SafeNormalize(Vector2.UnitX), LoadedPiercing);
             if (Guided) SoundEngine.PlaySound(SoundID.Item9 with { Volume = .3f, Pitch = .25f, MaxInstances = 3 }, Projectile.Center);
             else if (SkillTwo) SoundEngine.PlaySound(TyphonBow.FireSound, Projectile.Center);
         }
@@ -106,10 +107,10 @@ public sealed class TyphonAstralShot : ModProjectile
         if (SkillTwo)
         {
             TyphonSkillArrowStun.TryApply(target, Main.player[Projectile.owner], Projectile);
-            if (Main.rand.NextFloat() < .4f) target.AddBuff(BuffID.Confused, 60);
         }
-        ChargedSniperVisuals.HitBurst(target.Hitbox.ClosestPointInRect(Projectile.Center), Projectile.velocity.SafeNormalize(Vector2.UnitX),
-            ChargedOperatorKind.Fartooth, true, hit.Crit);
+        if (Guided || LoadedPiercing)
+            ChargedSniperVisuals.HitBurst(target.Hitbox.ClosestPointInRect(Projectile.Center), Projectile.velocity.SafeNormalize(Vector2.UnitX),
+                ChargedOperatorKind.Fartooth, true, hit.Crit);
     }
     public override bool PreDraw(ref Color lightColor) { TyphonAstralVisuals.DrawShot(Projectile); return false; }
 }

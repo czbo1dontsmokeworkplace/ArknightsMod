@@ -11,13 +11,23 @@ public sealed partial class Isharmla
         // Retire the previous attack, never unrelated effects or actors.
         foreach (Projectile shot in Main.ActiveProjectiles)
             if ((shot.ModProjectile is IsharmlaHazard hazard && hazard.OwnerIndex == NPC.whoAmI
-                && hazard.Encounter == Encounter) || OwnsBorrowedAttack(shot))
+                && hazard.Encounter == Encounter) || OwnsBorrowedAttack(shot) || OwnsDragonPresentationShot(shot))
                 shot.Kill();
         foreach (NPC npc in Main.ActiveNPCs)
             if (npc.ModNPC is IsharmlaDrifter drift && drift.OwnerIndex == NPC.whoAmI
                 && drift.Encounter == Encounter)
                 IsharmlaWorld.Deactivate(npc);
     }
+
+    internal bool OwnsDragonPresentationShot(Projectile shot) => shot.ModProjectile switch
+    {
+        IsharmlaShadow shadow => shadow.OwnedBy(this),
+        IsharmlaFanPulse pulse => pulse.OwnedBy(this),
+        IsharmlaBoomerang rotor => rotor.OwnedBy(this),
+        IsharmlaFinalBreathRay => Dragon is { } dragon && (int)shot.ai[0] == dragon.NPC.whoAmI &&
+            (int)shot.ai[1] == dragon.Serial,
+        _ => false
+    };
 
     internal bool OwnsBorrowedAttack(Projectile shot) => shot.ModProjectile is IsharmlaNetherBlade blade
         ? blade.OwnedBy(this)
@@ -109,90 +119,5 @@ public sealed partial class Isharmla
                     LockedCurtain(anchor, false, time / 46 % 2 == 0 ? 1 : -1, time / 46, fierce, TideShot.ChorusWave, remaining);
                 break;
         }
-    }
-}
-
-public sealed partial class IsharmlaDragon
-{
-    internal const int FinalLaserNetLead = 180;
-    internal static int LaserNetStart(bool final) => final ? 46 + FinalLaserNetLead : 52;
-    internal static int LaserNetDuration(bool final) => final ? 480 + FinalLaserNetLead : 480;
-    internal static Vector2 LaserNetHalfReach(bool final) => final ? new(2240f, 1860f) : new(1470f, 1160f);
-    internal static float LaserWallVisibility(int timer) => LaserWallVisibilityByPhase(timer, false);
-    internal static float LaserWallVisibilityByPhase(int timer, bool final) =>
-        1f - .96f * IsharmlaRules.Envelope(timer, final ? 117 : 16, LaserNetDuration(final) - 1, 43);
-
-    internal static bool LaserWallGap(int lane, int gap) => Math.Abs(lane - gap) <= 1;
-
-    internal static int LaserNetWaveCount(bool final) => final ? 9 : 7;
-    internal static int LaserNetLaneRadius(bool final) => final ? 12 : 7;
-    internal static float LaserNetSpacing(bool final) => final ? 96f : 121f;
-    internal static bool LaserNetCrossed(bool final, int wave) => final ? wave is not (0 or 4) : wave is 2 or 5;
-
-    private void LaserWallAssault(Isharmla boss, Player player)
-    {
-        ContactActive = false; NPC.damage = 0; NPC.dontTakeDamage = true;
-        bool final = boss.Stage == TideStage.LastTide;
-        int start = LaserNetStart(final), step = final ? 43 : 52, waves = LaserNetWaveCount(final);
-        Navigate(Aim + new Vector2(AttackSide * 1300, 850), 28, .038f);
-        Charge = IsharmlaRules.Envelope(LocalTimer, final ? 117 : 1, start + 9, 20);
-        if (final && LocalTimer == start - 94) IsharmlaPresentation.Cue(5, NPC.Center);
-        if (final && LocalTimer == start && Authority)
-        {
-            // The prelude gives time to react, not a head start against an obsolete position.
-            Aim = IsharmlaRules.BoundedAim(player.Center + Vector2.Clamp(player.velocity * 8f, new(-144), new(144)));
-            NPC.netUpdate = true;
-        }
-        int tell = final ? 32 : 42, arm = tell + 6;
-        int waveTime = LocalTimer - start;
-        int impactTime = waveTime - arm;
-        if (impactTime >= 0 && impactTime < waves * step && impactTime % step == 0)
-        {
-            IsharmlaPresentation.Cue(3, Aim);
-            if (!Main.dedServ)
-            {
-                IsharmlaVisuals.Shake(final ? 7.4f : 4.3f);
-                if (final) IsharmlaPresentation.Impact(Aim, 1.85f);
-            }
-        }
-        if (final && !Main.dedServ && impactTime >= 6 && impactTime < waves * step &&
-            impactTime % step == 6 && LaserNetCrossed(true, impactTime / step))
-            IsharmlaVisuals.Shake(4.4f);
-        if (!Authority || waveTime < 0 || waveTime >= waves * step || waveTime % step != 0) return;
-        int wave = waveTime / step;
-        bool vertical = wave % 2 == 0;
-        Vector2 anchor = IsharmlaAbyss.ScoreCenter(Aim);
-        int gapX = (wave % 3 - 1) * AttackSide, gapY = (1 - (wave + 1) % 3) * AttackSide;
-        EmitGrid(vertical, vertical ? gapX : gapY, 0);
-        // The crossed axes always share a rectangular shelter. The shorter final-phase
-        // warning never removes the warning, or arms the second axis immediately.
-        if (LaserNetCrossed(final, wave)) EmitGrid(!vertical, !vertical ? gapX : gapY, final ? 6 : 7);
-
-        void EmitGrid(bool columns, int gap, int offsetTime)
-        {
-            int banks = LaserNetLaneRadius(final);
-            for (int lane = -banks; lane <= banks; lane++)
-            {
-                if (LaserWallGap(lane, gap)) continue;
-                float offset = lane * LaserNetSpacing(final);
-                Vector2 reach = LaserNetHalfReach(final);
-                Vector2 at = anchor + (columns ? new Vector2(offset, -reach.Y) : new Vector2(-reach.X, offset));
-                Vector2 axis = columns ? Vector2.UnitY : Vector2.UnitX;
-                Vector2 end = at + axis * (2f * (columns ? reach.Y : reach.X));
-                at = Vector2.Max(at, new Vector2(32));
-                end = Vector2.Min(end, new Vector2(Main.maxTilesX * 16f - 32f, Main.maxTilesY * 16f - 32f));
-                if (columns && Math.Abs(at.X - end.X) > 1f || !columns && Math.Abs(at.Y - end.Y) > 1f) continue;
-                float length = Vector2.Dot(end - at, axis);
-                if (length < 160f) continue;
-                boss.SpawnShot(TideShot.Lattice, at, axis, final ? 158 : 145, tell + offsetTime,
-                    length, final ? 29 : 25, final ? 37 : 35, style: wave);
-                // Dim silhouettes on the outer lane: readable motion, no hit volume.
-                for (int i = 0; i < (offsetTime == 0 ? 3 : 1); i++)
-                    if (90 + i * 245 < length)
-                        boss.SpawnShot(TideShot.Harpoon, at + axis * (90 + i * 245), axis * (7 + i * 1.9f),
-                            0, 29 + i * 7 + offsetTime, duration: IsharmlaHazard.LaserNetFillerLife, style: i);
-            }
-        }
-        IsharmlaPresentation.Cue(5, anchor);
     }
 }

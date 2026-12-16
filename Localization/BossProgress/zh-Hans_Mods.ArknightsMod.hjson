@@ -1,0 +1,45 @@
+Items: {
+	CTRLBoss: {
+		DisplayName: Boss进度修改器
+		Tooltip:
+			'''
+			左键打开进度面板，右键打开召唤面板
+			在进度面板左键点击头像切换击败状态，右键锁定或解锁未击败状态
+			直接修改当前世界的进度，切换手持物品可关闭面板
+			'''
+	}
+}
+
+BossProgress: {
+	Progress: Boss进度
+	Summon: Boss召唤
+	Pre: 困难模式前
+	Hard: 困难模式
+	PostMoon: 月亮领主后
+	Arknights: 泰拉方舟
+	All: 全部
+	ClearAll: 全清
+	Invert: 反选
+	Clear: 清除此组
+	Mark: 击败此组
+	Locked: 已锁定为未击败
+	ReadOnly: 仅展示头像，该 Boss 没有接入可编辑的世界进度
+	Defeated: 已击败
+	Undefeated: 未击败
+	UnlockHint: 右键解除锁定
+	EditHint: 左键切换击败状态，右键锁定为未击败
+	Shared: 世界吞噬怪和克苏鲁之脑共用击败记录
+	Wall: 同时切换困难模式，不生成或还原地形
+	SpawnHint: 左键召唤，需要夜晚的 Boss 会自动切换至夜晚
+	Twins: 双子魔眼
+	Rain1: 酸雨第一阶段
+	Rain2: 酸雨第二阶段
+	Success: 已召唤 {0}
+	NightSuccess: 已切换至夜晚并召唤 {0}
+	Failed: 未能召唤 {0}
+	NoRoom: NPC 栏位不足，无法召唤 {0}
+	AlreadyActive: "{0} 已在场上"
+	NeedUnderworld: 请前往地狱召唤血肉墙
+	NeedCorruption: 请前往腐化之地召唤世界吞噬怪
+	NeedCrimson: 请前往猩红之地召唤克苏鲁之脑
+}

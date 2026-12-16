@@ -12,14 +12,13 @@ namespace ArknightsMod.Content.Projectiles.Guard.Earthshaker;
 
 internal static class EarthshakerPaladinVisuals
 {
-    // The 1.4.5.8 particle counts, shapes, velocities and draw offsets are kept;
-    // only the two particle colors and hammer tint use the operator palette.
+    // Use each operator's existing palette on the moving hammer and on impact.
     internal static void Flight(Projectile shot, EarthshakerKind kind)
     {
-        if (Main.dedServ || shot.ai[1] < 30f) return;
+        if (Main.dedServ || shot.ai[1] < 1f) return;
         float spread = 16f * shot.scale;
         Vector2 normal = shot.velocity.SafeNormalize(Vector2.UnitX).RotatedBy(MathHelper.PiOver2);
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < 5; i++)
         {
             if (Main.rand.Next(2) == 0)
             {
@@ -82,7 +81,7 @@ internal static class EarthshakerPaladinVisuals
             }
         }
 
-        Point origin = position.ToTileCoordinates();
+        Point origin = center.ToTileCoordinates();
         for (int x = origin.X - 3; x <= origin.X + 3; x++)
         for (int y = origin.Y - 3; y <= origin.Y + 3; y++)
         {
@@ -121,31 +120,30 @@ internal static class EarthshakerPaladinVisuals
 
     internal static void Draw(Projectile shot, EarthshakerKind kind, Color light)
     {
-        Texture2D texture = TextureAssets.Projectile[ProjectileID.PaladinsHammerFriendly].Value;
-        Vector2 origin = new(texture.Width * .5f, shot.height * .5f);
-        Vector2 position = shot.Center - Main.screenPosition + new Vector2(0f, shot.gfxOffY);
+        // Odda and Pepe use their own original held items. Zima also has a
+        // dedicated thrown sprite. No dependency on another mod's hammer art.
+        string art = kind == EarthshakerKind.Zima
+            ? "ArknightsMod/Content/Items/Weapons/Guard/Earthshaker/ZimaThrownHammer"
+            : EarthshakerRules.Art(kind);
+        Texture2D texture = ModContent.Request<Texture2D>(art).Value;
+        Vector2 origin = texture.Size() * new Vector2(.61f, .39f);
+        float drawScale = shot.scale * shot.width / Math.Max(texture.Width, texture.Height);
+        Vector2 half = shot.Size * .5f + new Vector2(0f, shot.gfxOffY);
         Color tint = EarthshakerRules.Tint(kind);
-        Color source = shot.ai[0] == 1f ? light : new Color(250, 250, 250, 50);
-        Color color = new(source.R * tint.R / 255, source.G * tint.G / 255, source.B * tint.B / 255, source.A);
-        SpriteEffects effects = shot.spriteDirection == -1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-        Vector2 offset = (shot.rotation - MathHelper.PiOver4).ToRotationVector2() * 16f * shot.scale;
-        for (int i = 9; i >= 0; i -= 2)
+        Color body = Color.Lerp(light, Color.White, .67f);
+        Color trail = Color.Lerp(tint, EarthshakerRules.Accent(kind), .32f);
+        int length = shot.oldPos.Length;
+        for (int i = length - 1; i > 0; i -= 2)
         {
-            Color trail = color * ((9f - i) / 9f);
-            if (shot.ai[0] == 1f) trail *= .5f;
-            // Preserve the source's ai[0] test: outbound afterimages are hidden.
-            if (shot.ai[0] == 0f) trail *= 0f;
-            float rotation = shot.rotation - shot.direction * (MathHelper.Pi / 10f) * (i + 1);
-            Vector2 trailOffset = (rotation - MathHelper.PiOver4).ToRotationVector2() * 4f * shot.scale;
-            Main.EntitySpriteDraw(texture, position + trailOffset - shot.velocity * i * .45f, null,
-                trail * .5f, rotation, origin, shot.scale, effects);
-            Main.EntitySpriteDraw(texture, position - trailOffset, null,
-                trail * .05f, rotation + MathHelper.Pi, origin, shot.scale * .8f, effects);
+            if (shot.oldPos[i] == Vector2.Zero) continue;
+            float fade = 1f - i / (float)length;
+            Main.EntitySpriteDraw(texture, shot.oldPos[i] + half - Main.screenPosition, null,
+                trail * (fade * .53f), shot.oldRot[i], origin, drawScale * (.86f + .14f * fade), SpriteEffects.None);
         }
-        Main.EntitySpriteDraw(texture, position - offset, null, color * .1f,
-            shot.rotation + MathHelper.Pi, origin, shot.scale * .8f, effects);
-        Main.EntitySpriteDraw(texture, position + offset, null, color,
-            shot.rotation, origin, shot.scale, effects);
+        Vector2 position = shot.position + half - Main.screenPosition;
+        Main.EntitySpriteDraw(texture, position, null, (trail * .43f) with { A = 0 },
+            shot.rotation, origin, drawScale * 1.08f, SpriteEffects.None);
+        Main.EntitySpriteDraw(texture, position, null, body, shot.rotation, origin, drawScale, SpriteEffects.None);
     }
 }
 

@@ -3,8 +3,8 @@ Items: {
 		DisplayName: Standard Sword [Melantha]
 		Tooltip:
 			'''
-			Swing the weapon to slash enemies
-			Rest for 3 seconds to gain Striking Moment and guarantee a critical strike on your next swing
+			Left-click to slash
+			After 3 seconds without attacking, your next swing is a guaranteed critical hit
 			'''
 	}
 
@@ -53,6 +53,15 @@ Items: {
 			Converts bullets into straight-flying special rounds
 			Release right-click after a full charge to fire a powerful piercing laser; releasing early cancels the shot
 			Each shot consumes 1 bullet; charging does not reduce movement speed
+			'''
+	}
+
+	FartoothRifle: {
+		DisplayName: Lightchaser [Fartooth]
+		Tooltip:
+			'''
+			Left-click to fire a piercing round. Hold right-click to full charge and release for a beam. Each shot uses one bullet.
+			After 5 seconds without taking damage, gain 20% attack power.
 			'''
 	}
 
@@ -176,6 +185,23 @@ Skills: {
 		}
 	}
 
+	FartoothRifle: {
+		1: {
+			Label: Swift Strike γ
+			Desc: Gain 45% attack power and 45% normal fire rate for 35 seconds.
+		}
+
+		2: {
+			Label: Ally Support
+			Desc: For 35 seconds, gain 110% normal fire rate. Fully charged shots send a half-damage round at a foe near an ally, or near you if no ally needs support.
+		}
+
+		3: {
+			Label: Feathershine Arrows
+			Desc: For 20 seconds, gain 140% attack power, 3200 pixels of range and 35 armor penetration. Hits beyond 800 pixels deal 1.4 times as much damage.
+		}
+	}
+
 	FirewatchRifle: {
 		1: {
 			Label: Camouflage
@@ -212,7 +238,7 @@ Skills: {
 
 		2: {
 			Label: Scent of Prey
-			Desc: Manual: shots deal 240% damage, but can only hit enemies at or below 80% life.
+			Desc: Manual: shots deal 240% damage at or below 80% life. Above this threshold only contract wave enemies take normal damage.
 		}
 	}
 

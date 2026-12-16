@@ -1,3 +1,4 @@
+using ArknightsMod.Content.Projectiles.Caster.SpreadArts;
 using ArknightsMod.Content.Projectiles.Caster._12F;
 using Microsoft.Xna.Framework;
 
@@ -19,11 +20,14 @@ namespace ArknightsMod.Content.Items.Weapons.Caster._12F
             };
         }
 
-		public override void SetDefaults() {
+		public override bool AltFunctionUse(Player player) => true;
+
+    public override void SetDefaults() {
+        Item.noUseGraphic = true;
 			Item.damage = 30;
 			Item.mana = 8;
 			Item.knockBack = 4f;
-			Item.useStyle = ItemUseStyleID.Swing; 
+			Item.useStyle = ItemUseStyleID.Shoot;
 			Item.useAnimation = 87;
 			Item.useTime = 87;
 			Item.width = 20;
@@ -48,26 +52,11 @@ namespace ArknightsMod.Content.Items.Weapons.Caster._12F
             recipe.AddTile(TileID.WorkBenches);
             recipe.Register();
         }
-		public override void UseItemFrame(Player player)
-		{
-			float progress = 1f - player.itemAnimation / (float)player.itemAnimationMax;
-
-			if (progress < 0.66f)
-			{
-				float holdRotation = -MathHelper.PiOver2 * 0.7f;
-				player.itemRotation = holdRotation * player.direction;
-			}
-			else
-			{
-				float swingProgress = (progress - 0.66f) / 0.34f;
-
-				float startRot = -MathHelper.PiOver2 * 0.7f;
-				float endRot = MathHelper.PiOver2 * 0.8f;
-
-				player.itemRotation = MathHelper.Lerp(startRot, endRot, swingProgress) * player.direction;
-			}
-		}
-
-
-	}
+        public override bool Shoot(Player player, Terraria.DataStructures.EntitySource_ItemUse_WithAmmo source,
+            Vector2 position, Vector2 velocity, int type, int damage, float knockback)
+        {
+            StaffCast.Begin(player, source);
+            return true;
+        }
+    }
 }

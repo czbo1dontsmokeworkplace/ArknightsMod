@@ -21,8 +21,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Specter
 		public const float Skill2DamageMultiplier = 2.6f;
 
 		// 五星强攻手：基础咬合略低于煌，但仍以每 7 帧一次的接触群攻作为主要输出。
-		// 幽灵鲨五星：精二 1 级 551 攻击 × 17.5%，四舍五入为 96。
-		protected override int[] EliteDamage => [96, 96, 96];
+		// Pre-Hardmode: tune the shared panel for a fixed seven-frame bite cycle.
+		protected override int[] EliteDamage => [20, 20, 20];
 
 		private static SoundStyle SkillActiveSfx;
 

@@ -38,13 +38,14 @@ internal static class PuddingVisuals
     {
         if (Main.dedServ) return;
         Vector2 center = Vector2.Lerp(start, end, .65f);
+        float spread = Passenger.ChainArtsVfx.Spread(Vector2.Distance(start, end) * (phase + .65f));
         if (phase % 3 == 0)
-            CasterSparkles.Spawn(center + Main.rand.NextVector2Circular(5f, 5f),
-                -Vector2.UnitY * Main.rand.NextFloat(.1f, .7f), White, .48f, 10);
+            CasterSparkles.Spawn(center + Main.rand.NextVector2Circular(5f, 5f) * spread,
+                -Vector2.UnitY * Main.rand.NextFloat(.1f, .7f) * spread, White, .48f * spread, 10);
         if (phase % 6 == 0)
         {
             Passenger.PassengerLightningVisuals.ColoredDust(center,
-                Main.rand.NextVector2Circular(.7f, .7f), Cyan, .8f);
+                Main.rand.NextVector2Circular(.7f, .7f) * spread, Cyan, .8f * spread);
         }
         Lighting.AddLight(center, new Vector3(.04f, .30f, .46f) * intensity);
     }

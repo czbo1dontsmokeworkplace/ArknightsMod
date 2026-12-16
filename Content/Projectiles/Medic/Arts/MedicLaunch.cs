@@ -25,6 +25,12 @@ internal static class MedicLaunch
         }
         if (!float.IsFinite(target.X) || !float.IsFinite(target.Y)) target = player.MountedCenter + Vector2.UnitX * player.direction * 120;
         target = ClampPoint(target);
+        if (id==2)
+        {
+            Projectile.NewProjectile(source,target,Vector2.Zero,Terraria.ModLoader.ModContent.ProjectileType<SussurroHalo>(),
+                0,0,player.whoAmI, power, MedicCastPlayer.CooldownTicks);
+            return;
+        }
         MedicBranch branch = MedicCatalog.Get(id).Branch;
         if (branch == MedicBranch.MultiTarget) {
             // Routed medical fields charge at the real floor without reading local player

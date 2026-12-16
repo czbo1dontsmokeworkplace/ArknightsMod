@@ -1,6 +1,7 @@
 using System;
 using ArknightsMod.Content;
 using ArknightsMod.Content.Items.Weapons.Guard.Reaper;
+using ArknightsMod.Content.Projectiles.Guard.Reaper;
 using ArknightsMod.Systems.Gameplay.Skill;
 using Microsoft.Xna.Framework;
 using ArknightsMod.Content.OperatorSupport;
@@ -18,7 +19,7 @@ public sealed class ReaperPlayer : ModPlayer, IActiveSkillTimeReset
     private int healMultiplier = 1;
 
     private bool Holding => !Player.dead && Player.HeldItem.ModItem is ReaperWeapon;
-    private bool Active => Holding && remaining > 0 && activeItem == Player.HeldItem && slot == Player.selectedItem
+    internal bool Active => Holding && remaining > 0 && activeItem == Player.HeldItem && slot == Player.selectedItem
         && Player.GetModPlayer<WeaponPlayer>().Skill == 1;
     private bool IsHumus => Player.HeldItem.ModItem is HumusScythe;
 
@@ -101,6 +102,7 @@ public sealed class ReaperPlayer : ModPlayer, IActiveSkillTimeReset
         shared.SkillActive = true;
         shared.SkillTimer = 0;
         keyWasDown = true;
+        ReaperSwing.Transition(Player, ScytheMove.Raise);
         return true;
     }
 
@@ -134,6 +136,8 @@ public sealed class ReaperPlayer : ModPlayer, IActiveSkillTimeReset
 
     private void EndSkill()
     {
+        if (Holding && remaining <= 0 && activeItem == Player.HeldItem && slot == Player.selectedItem)
+            ReaperSwing.Transition(Player, ScytheMove.Lower);
         if (activeItem == Player.HeldItem && Player.GetModPlayer<WeaponPlayer>().Skill == 1) {
             var shared = Player.GetModPlayer<WeaponPlayer>();
             shared.SkillActive = false;

@@ -10,7 +10,7 @@ public class HongdouLance : VanguardSpearWeapon
 {
     public override VanguardSpearKind Kind => VanguardSpearKind.Vigna;
     protected override int Rarity => ItemRarityID.Green;
-    protected override int[] EliteDamage => [24, 29, 34];
+    protected override int[] EliteDamage => [16, 19, 22];
     public override void AddRecipes() => CreateRecipe().AddIngredient<FangSpear>()
         .AddRecipeGroup(OperatorWeaponRecipeGroups.GoldOrPlatinumBar, 8).AddIngredient(ItemID.Ruby, 2)
         .AddTile(TileID.Anvils).Register();

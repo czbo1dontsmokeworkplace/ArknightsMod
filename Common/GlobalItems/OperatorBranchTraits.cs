@@ -13,7 +13,7 @@ public sealed class OperatorBranchTraits : GlobalItem
     internal static string Branch(Item item) => item.ModItem?.Mod.Name == "ArknightsMod"
         ? global::ArknightsMod.Content.Items.Weapons.Defender.DefenderRouteCatalog.Find(item)?.Branch ?? (item.ModItem.Name switch
     {
-        "AnselStaff" or "HibiscusStaff" or "MyrrhStaff" or "WarfarinStaff" or "SussurroStaff" or "SilenceStaff"
+        "AnselStaff" or "HibiscusStaff" or "MyrrhStaff" or "WarfarinStaff" or "SilenceStaff"
             or "TuyeStaff" or "ShiningStaff" => "Medic",
         "PurestreamStaff" or "CeylonStaff" or "NowellStaff" or "WhisperainStaff" or "LumenStaff" => "MedicTherapist",
         "PerfumerStaff" or "BreezeStaff" or "PtilopsisStaff" or "NightingaleStaff" => "MedicMultiTarget",
@@ -41,8 +41,10 @@ public sealed class OperatorBranchTraits : GlobalItem
         "PuddingStaff" or "LeiziStaff" or "PassengerConductor" => "ChainCaster",
         "CorroserumFlamethrower" or "AphrissaProjector" => "BlastCaster",
         "Lava_Dagger" or "GitanoOrb" or "LeonhardtStaff" or "SkyfireStaff" or "MostimaStaff" => "SplashCaster",
-        "AmbrielRifle" or "AndreanaRifle" or "FirewatchRifle" => "Deadeye",
-        "RangersBow" or "MeteorBow" or "PlatinumBow" or "ArchettoBow" or "TyphonBow" => "Archer",
+        "AmbrielRifle" or "AndreanaRifle" or "FirewatchRifle" or "FartoothRifle" => "Deadeye",
+        "SussurroStaff" => "MedicHalo",
+        "MeteorBow" => "Marksman",
+        "RangersBow" or "PlatinumBow" or "ArchettoBow" or "TyphonBow" => "Archer",
         "NecrassScepter" => "PrimalCaster",
         "DurinWand" or "StewardStaff" or "HazeMagicBook" or "NightmareStaff" or "AbsintheStaff"
             or "HoolheyakWindArts" or "EyjafjallaStaff" => "CoreCaster",
@@ -63,10 +65,10 @@ public sealed class OperatorBranchTraits : GlobalItem
         "Mystic" or "ChainCaster" or "MechAccord" or "SplashCaster" or "Phalanx"
             or "PrimalCaster" or "BlastCaster" or "CoreCaster" => "Caster",
         "ArtsFighter" or "PrimalGuard" or "Dreadnought" or "Musha" or "Centurion" or "Crusher" or "Reaper" or "Earthshaker" or "Swordmaster" or "Lord" => "Guard",
-        "Artilleryman" or "Deadeye" or "Crossbowman" or "Archer" or "Spreadshooter" => "Sniper",
+        "Artilleryman" or "Deadeye" or "Crossbowman" or "Marksman" or "Archer" or "Spreadshooter" => "Sniper",
         "Executor" or "Ambusher" => "Specialist",
         "Charger" or "StandardBearer" => "Vanguard",
-        "Medic" or "MedicTherapist" or "MedicMultiTarget" or "MedicChain" or "MedicWandering" => "Medic",
+        "Medic" or "MedicHalo" or "MedicTherapist" or "MedicMultiTarget" or "MedicChain" or "MedicWandering" => "Medic",
         "Fortress" or "Protector" or "ArtsProtector" or "SentinelProtector" or "Juggernaut" or "Duelist" or "PrimalProtector" => "Defender",
         "Summoner" => "Supporter",
         _ => null
@@ -91,6 +93,47 @@ public sealed class OperatorBranchTraits : GlobalItem
             }
             tooltips.Add(new TooltipLine(Mod, "OperatorBranch", Language.GetTextValue("Mods.ArknightsMod.BranchTraits." + branch)));
         }
+        if (item.ModItem?.Mod == Mod && item.damage > 0 && Language.ActiveCulture.Name == "zh-Hans")
+        {
+            foreach (var line in tooltips)
+                if ((line.Mod == Mod.Name || line.Mod == "Terraria" && line.Name.StartsWith("Tooltip"))
+                    && line.Text.Length > 23)
+                    line.Text = WrapDescription(line.Text);
+        }
+    }
+
+    // Prefer sentence boundaries. Keep Terraria tags and runs of Latin text intact.
+    private static string WrapDescription(string text)
+    {
+        var output = new System.Text.StringBuilder();
+        int start = 0, lastBreak = -1, width = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '\n') { start = i + 1; width = 0; lastBreak = -1; output.Append(c); continue; }
+            int end = c == '[' ? text.IndexOf(']', i) : -1;
+            if (end >= 0)
+            {
+                int colon = text.IndexOf(':', i, end - i);
+                width += colon < 0 || text[i+1] == 'i' ? 2 : (end - colon - 1) * 2;
+                output.Append(text, i, end - i + 1);
+                i = end;
+            }
+            else
+            {
+                output.Append(c);
+                width += c < 128 ? 1 : 2;
+                if ("，。；、！？".Contains(c) && width >= 16) lastBreak = i;
+            }
+            if (width < 44 || i + 1 >= text.Length || text[i+1] == '\n') continue;
+            if (lastBreak < start && (char.IsAsciiLetterOrDigit(c) || char.IsSurrogate(c))) continue;
+            int cut = lastBreak >= start ? lastBreak : i;
+            output.Insert(output.Length - (i - cut), '\n');
+            width = (i - cut) * 2;
+            start = cut + 1;
+            lastBreak = -1;
+        }
+        return output.ToString();
     }
 
     public override void HoldItem(Item item, Player player)

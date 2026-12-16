@@ -14,7 +14,8 @@ MiniGatling: {
 	Tooltip:
 		'''
 		Spins up briefly, then pours sustained machine-gun fire toward the cursor
-		Converts bullets into fast, straight-flying tracer rounds that do not home
+		Left click converts ammunition into fast, straight tracers
+		Right click fires a single helix at 1.5× damage; each round splits into two ricocheting fragments
 		Has 20 armor penetration
 		'''
 }

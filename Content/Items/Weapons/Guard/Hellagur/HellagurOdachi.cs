@@ -17,8 +17,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Hellagur
 	/// <summary>赫拉格的大太刀：低血提速、母刀吸血，并以月相区分三种技能。</summary>
 	public class HellagurOdachi : ExpansionWeaponBase
 	{
-		// 裸装实测 1300 DPS 按目标 2100 等比例调整：91 × 2100 / 1300 = 147。
-		protected override int[] EliteDamage => [147, 147, 147];
+		// Use a shared panel; low-health action speed and both skill strikes are separate.
+		protected override int[] EliteDamage => [110, 110, 110];
 
 		private static SoundStyle SkillActiveSfx;
 

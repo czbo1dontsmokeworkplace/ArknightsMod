@@ -1,3 +1,4 @@
+using ArknightsMod.Content.Items.BossArsenal;
 using ArknightsMod.Content.NPCs.Enemy.Evolution;
 using ArknightsMod.Content.Items.Evolution.Arsenal;
 using Terraria;
@@ -13,7 +14,7 @@ public sealed class EvolutionTreasureBag : ModItem
     {
         Item.ResearchUnlockCount = 3;
         ItemID.Sets.BossBag[Type] = true;
-        // Every bag guarantees both accessories and all four weapons.
+        // Cosmetic flag: do not append developer armor.
         ItemID.Sets.PreHardmodeLikeBossBag[Type] = true;
     }
     public override void SetDefaults()
@@ -25,11 +26,13 @@ public sealed class EvolutionTreasureBag : ModItem
     public override bool CanRightClick() => true;
     public override void ModifyItemLoot(ItemLoot itemLoot)
     {
-        itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<EvolutionOrigin>()));
-        itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<EvolutionTerminus>()));
-        itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<TerminusLight>()));
-        itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<OriginSever>()));
-        itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<NestOfLife>()));
-        itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<RushingEnd>()));
+        itemLoot.Add(BossBagWeaponPool.WithGuaranteedPick(
+            ModContent.ItemType<EvolutionOrigin>(),
+            ModContent.ItemType<EvolutionTerminus>(),
+            ModContent.ItemType<TerminusLight>(),
+            ModContent.ItemType<OriginSever>(),
+            ModContent.ItemType<NestOfLife>(),
+            ModContent.ItemType<RushingEnd>(),
+            ModContent.ItemType<BloodstoneLongblade.DragonbloodLongblade>()));
     }
 }

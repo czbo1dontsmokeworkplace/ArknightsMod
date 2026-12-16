@@ -43,7 +43,7 @@ public sealed class CrusherWave : ModProjectile
         Projectile.scale = MathHelper.Lerp(1.5f, 1, contraction) * scale;
         Projectile.Opacity = Math.Clamp(age / 6f, 0, 1) * Math.Clamp((ActiveLifetime - age) / 12f, 0, 1);
         if (Projectile.velocity.LengthSquared() > 64) Projectile.velocity *= .94f;
-        if (age < DamageEndTime) {
+        if (age < DamageEndTime && Kind != CrusherKind.WindChimes) {
             for (int i = 0; i < CoreEmissionCount; i++) {
                 if (age < EmissionFrame(i) || (emittedMask & (1 << i)) != 0) continue;
                 emittedMask |= 1 << i;

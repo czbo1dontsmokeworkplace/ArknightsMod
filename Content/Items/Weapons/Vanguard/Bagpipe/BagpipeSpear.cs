@@ -13,7 +13,7 @@ public class BagpipeSpear : VanguardSpearWeapon
 {
     public override VanguardSpearKind Kind => VanguardSpearKind.Bagpipe;
     protected override int Rarity => ItemRarityID.Yellow;
-    protected override int[] EliteDamage => [116, 137, 158];
+    protected override int[] EliteDamage => [118, 139, 160];
     public override void SetDefaults()
     {
         base.SetDefaults();

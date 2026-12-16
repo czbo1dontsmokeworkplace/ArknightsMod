@@ -26,6 +26,8 @@ public sealed partial class Isharmla : ModNPC
     public float Gesture, Lean;
     public bool Cleaning { get; private set; }
     public bool Mounted => Stage is TideStage.Covenant or TideStage.LastTide;
+    // All peers derive the interlude from synced NPC.ai[0] and ExtraAI Transition.
+    internal bool CovenantNetActive => Stage is (TideStage.Covenant or TideStage.LastNet) && Transition == 0;
     public int SpawnedShots { get; private set; }
     public int SpawnedLines { get; private set; }
     public TideStage Stage => (TideStage)Math.Max(1, (int)NPC.ai[0]);
@@ -51,6 +53,7 @@ public sealed partial class Isharmla : ModNPC
         NPC.boss = NPC.noGravity = NPC.noTileCollide = NPC.netAlways = true;
         NPC.aiStyle = -1; NPC.knockBackResist = 0; NPC.npcSlots = 12; NPC.value = Item.buyPrice(gold: 45);
         NPC.HitSound = SoundID.NPCHit5; NPC.DeathSound = SoundID.NPCDeath7;
+        NPC.BossBar = ModContent.GetInstance<IsharmlaBossBar>();
         if (!Main.dedServ) Music = MusicID.Boss5;
     }
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment) =>
@@ -80,7 +83,7 @@ public sealed partial class Isharmla : ModNPC
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
     {
         cooldownSlot = ImmunityCooldownID.Bosses;
-        return Dashing;
+        return !CovenantNetActive && Dashing;
     }
     public override bool CanHitNPC(NPC target) => false;
     public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
@@ -110,7 +113,7 @@ public sealed partial class Isharmla : ModNPC
     public override void AI()
     {
         RunEncounterAI();
-        if (!Main.dedServ && Initialized && NPC.active && Stage != TideStage.Finale && MissingPlayers == 0)
+        if (!Main.dedServ && Initialized && NPC.active && !CovenantNetActive && Stage != TideStage.Finale && MissingPlayers == 0)
             nativeWake.Follow(NPC.Center, NPC.velocity, NPC.whoAmI, 32, false);
     }
     internal const int WipeGraceTicks = 180;
@@ -132,8 +135,8 @@ public sealed partial class Isharmla : ModNPC
         return nearest;
     }
 
-    internal const int HumanAshAt = IsharmlaRules.FinaleTime - 10;
-    private bool deathAshPlayed;
+    internal const int HumanBurstAt = IsharmlaRules.FinaleTime - 10;
+    private bool deathBurstPlayed;
 
     private void RunEncounterAI()
     {
@@ -169,14 +172,9 @@ public sealed partial class Isharmla : ModNPC
                     ChangeStage(TideStage.Covenant, 150, p);
                 break;
             case TideStage.Covenant:
-                if (Dragon is { } mount)
-                {
-                    if (Mounted) { NPC.dontTakeDamage |= mount.Visibility < .65f; Ride(mount); }
-                    CastTogether(p, mount);
-                    if (Authority && Timer >= 240 && NPC.life <= floor && mount.NPC.life <= mount.NPC.lifeMax / 2)
-                        ChangeStage(TideStage.LastSong, 150, p);
-                }
-                break;
+            case TideStage.LastNet:
+                RunCovenantNet(p);
+                return; // No regular attack selection or body presentation during this one-shot act.
             case TideStage.LastSong:
                 CastSpells(p, true);
                 if (Authority && Timer >= 180 && NPC.life <= 1) ChangeStage(TideStage.LastTide, 150, p);
@@ -190,10 +188,10 @@ public sealed partial class Isharmla : ModNPC
                 break;
             case TideStage.Finale:
                 RunFinale(p);
-                if (!Main.dedServ && !deathAshPlayed && Timer >= HumanAshAt)
+                if (!Main.dedServ && !deathBurstPlayed && Timer >= HumanBurstAt)
                 {
-                    deathAshPlayed = true;
-                    IsharmlaHumanAnimation.EmitAsh(this);
+                    deathBurstPlayed = true;
+                    IsharmlaPresentation.Impact(NPC.Center, 1.1f);
                 }
                 if (Authority && Timer >= IsharmlaRules.FinaleTime)
                 {
@@ -249,17 +247,21 @@ public sealed partial class Isharmla : ModNPC
                 IsharmlaVisuals.Shake((1 - Transition / 300f) * 5);
                 IsharmlaVisuals.Transition(NPC.Center, Transition);
             }
-            if (Transition == 45 && Authority)
+            if (Authority && !DragonSummoned && Transition <= 45 && (Transition == 1 || Transition % 5 == 0))
             {
                 Portal = IsharmlaRules.BoundedAim(p.Center + new Vector2(0, 500));
                 Vector2 arrival = IsharmlaRules.BoundedAim(Portal + new Vector2(0, 680));
                 DragonIndex = NPC.NewNPC(NPC.GetSource_FromAI(), (int)arrival.X, (int)arrival.Y, ModContent.NPCType<IsharmlaDragon>());
-                if (DragonIndex < Main.maxNPCs && Main.npc[DragonIndex].ModNPC is IsharmlaDragon dragon)
+                if ((uint)DragonIndex < Main.maxNPCs && Main.npc[DragonIndex].ModNPC is IsharmlaDragon dragon)
                 {
                     dragon.Bind(this); DragonSummoned = true; Main.npc[DragonIndex].netUpdate = true;
+                    NPC.netUpdate = true;
                 }
-                NPC.netUpdate = true;
             }
+            // A temporarily full NPC pool can reject the spawn. Don't leave
+            // the intro for an invulnerable stage with no dragon to fight.
+            if (Transition == 1 && !DragonSummoned)
+                return;
         }
         else
         {
@@ -275,9 +277,9 @@ public sealed partial class Isharmla : ModNPC
         Transition--;
         if (Transition == 0) { NPC.ai[1] = 0; if (Authority) NPC.netUpdate = true; }
     }
-    internal void DragonDefeated()
+    internal void BeginLastNet()
     {
-        if (Authority && Stage == TideStage.LastTide) ChangeStage(TideStage.Finale, 90, Main.player[NPC.target]);
+        if (Authority && Stage == TideStage.LastTide) ChangeStage(TideStage.LastNet, 0, Main.player[NPC.target]);
     }
     internal void Cleanup(bool removeNpcs)
     {
@@ -285,7 +287,7 @@ public sealed partial class Isharmla : ModNPC
         Cleaning = true;
         foreach (Projectile shot in Main.ActiveProjectiles)
             if ((shot.ModProjectile is IsharmlaHazard h && h.OwnerIndex == NPC.whoAmI && h.Encounter == Encounter) ||
-                OwnsBorrowedAttack(shot)) shot.Kill();
+                OwnsBorrowedAttack(shot) || OwnsDragonPresentationShot(shot)) shot.Kill();
         foreach (NPC n in Main.ActiveNPCs)
         {
             bool bound = n.ModNPC is IsharmlaSeaborn s && s.OwnerIndex == NPC.whoAmI && s.Encounter == Encounter;
@@ -309,7 +311,7 @@ public sealed partial class Isharmla : ModNPC
     public override void OnKill() { if (Victorious) IsharmlaWorld.MarkDowned(); }
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
-        if (Stage != TideStage.Finale || Timer < HumanAshAt)
+        if (!CovenantNetActive && (Stage != TideStage.Finale || Timer < HumanBurstAt))
         {
             IsharmlaVisuals.DrawHuman(spriteBatch, this, screenPos);
             IsharmlaHumanShield.Draw(spriteBatch, this, screenPos);

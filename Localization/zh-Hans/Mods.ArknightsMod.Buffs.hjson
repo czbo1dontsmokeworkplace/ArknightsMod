@@ -326,7 +326,7 @@ CarnelianSandBind: {
 
 MostimaTemporalDrag: {
 	DisplayName: 主观缓时
-	Description: 移动速度降低50%
+	Description: 移动速度降低15%，序时之匙期间降低45%
 }
 
 MortisSubstituteBuff: {
@@ -342,4 +342,9 @@ NecrosisAfflictionBuff: {
 FrostDroneChill: {
 	DisplayName: 寒霜冷雾
 	Description: 移动速度降低50%
+}
+
+ArtsFrozenPause: {
+	DisplayName: 冻结
+	Description: 被冰冰弹短暂冻结
 }

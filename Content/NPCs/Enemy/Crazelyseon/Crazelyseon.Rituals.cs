@@ -1,0 +1,206 @@
+using System;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.Localization;
+
+namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
+
+// One signature sequence at the head of each phase. These replace the regular
+// dash + two motifs for their entire duration, including the recovery period.
+public sealed partial class Crazelyseon
+{
+    private const int FractureDuration = 278;
+    private const int MirrorPeriod = 113, MirrorDuration = 3 * MirrorPeriod;
+    private const int SpiralDuration = 300;
+    private const int PalindromeDuration = 370;
+    private const int EclipseDuration = 464;
+    private const int MirrorWarning = 48, FoldAt = 16;
+    internal float FoldVisibility
+    {
+        get
+        {
+            int age = Attack switch
+            {
+                Move.MirrorPass => Math.Max(0, Tick - 1) % MirrorPeriod,
+                Move.Eclipse => Tick - 262,
+                _ => -1
+            };
+            return age < 0 ? 1 : .18f + .82f * Smooth(Math.Abs(age - FoldAt) / 16f);
+        }
+    }
+
+    internal bool IsRitual => Attack is Move.Fracture or Move.MirrorPass or Move.InwardSpiral or Move.Palindrome or Move.Eclipse;
+    private static Vector2 ArenaPoint(Vector2 center)
+    {
+        // Only the landmarks are clamped. Never reposition or trap a player.
+        Vector2 margin = new(605, 558);
+        return Vector2.Clamp(center, margin, new Vector2(Main.maxTilesX * 16f, Main.maxTilesY * 16f) - margin);
+    }
+
+    private void RunRitual(Player player)
+    {
+        if (Tick == 7 && !Main.dedServ)
+            CombatText.NewText(NPC.Hitbox, new Color(211,188,253),
+                Language.GetTextValue("Mods.ArknightsMod.CrazelyseonCue." + Attack), true);
+        switch (Attack)
+        {
+            case Move.Fracture: RunFracture(); break;
+            case Move.MirrorPass:
+                int pass = Math.Min(2, Tick / MirrorPeriod);
+                Vector2 axis = pass == 0 ? Vector2.UnitX : pass == 1 ? -Vector2.UnitY : .59f.ToRotationVector2();
+                Mirror(Tick - pass * MirrorPeriod, axis, pass == 1 ? 176f : -176f);
+                break;
+            case Move.InwardSpiral: RunSpiral(); break;
+            case Move.Palindrome: RunPalindrome(player); break;
+            case Move.Eclipse: RunEclipse(player); break;
+        }
+        FinishAt(CurrentScore.Length, player);
+    }
+
+    private void Seam(Vector2 axis, float offset, int delay)
+    {
+        Spawn(HazardKind.Seam, anchor + new Vector2(-axis.Y, axis.X) * offset, axis, delay);
+    }
+
+    private void RunFracture()
+    {
+        int wave = Math.Min(Tick / 86, 2);
+        int t = Tick - wave * 86;
+        const int warning = 50;
+        float angle = wave == 0 ? 0 : wave == 1 ? MathHelper.PiOver2 : -.63f;
+        Vector2 axis = angle.ToRotationVector2();
+        if (t == 6)
+        {
+            // Start with parallel seams, rotate their broad passage, then tilt it.
+            Seam(axis, -190, warning);
+            if (wave != 1) Seam(-axis, 0, warning);
+            Seam(axis, 190, warning);
+        }
+        CuePulse(t - 6, warning);
+        Glide(anchor + new Vector2(-295 * MathF.Cos(Tick * .019f), -255 - MathF.Sin(Tick * .032f) * 72), 15f, .13f);
+    }
+
+    private void Mirror(int t, Vector2 axis, float separation)
+    {
+        Vector2 entry = anchor - axis * CrazelyseonHazard.MirrorRange;
+        if (t == 0)
+        {
+            Vector2 twin = anchor + new Vector2(-axis.Y, axis.X) * separation;
+            Spawn(HazardKind.MirrorGate, anchor, axis, MirrorWarning);
+            Spawn(HazardKind.MirrorShade, twin, -axis, MirrorWarning);
+        }
+        CuePulse(t, MirrorWarning);
+        int run = t - MirrorWarning;
+        if (run < 0)
+        {
+            // Fold into the already visible entry. Both departure and arrival
+            // are harmless. The body is visible at the gate for another 32 ticks.
+            if (t < FoldAt)
+            {
+                NPC.velocity *= .79f;
+                return;
+            }
+            if (t == FoldAt)
+            {
+                if (!Main.dedServ) CrazelyseonVisuals.EmitFold(NPC.Center, entry, axis);
+                Play(SoundID.Item8 with { Pitch = -.68f, Volume = .41f }, entry);
+                if (Authority) NPC.netUpdate = true;
+            }
+            NPC.velocity = Vector2.Zero;
+            NPC.Center = entry;
+        }
+        else if (run < CrazelyseonHazard.MirrorTravel)
+        {
+            NPC.velocity = Vector2.Zero;
+            NPC.Center = CrazelyseonHazard.MirrorPosition(anchor, axis, run);
+            NPC.damage = NPC.defDamage;
+            DashGlow = Smooth((CrazelyseonHazard.MirrorTravel - run) / 8f);
+        }
+        else
+            Glide(anchor + new Vector2(axis.X * 264, -222), 14f, .12f);
+    }
+
+    private void Spiral(int count, float hand, int warning)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            float angle = (i + .5f) * MathHelper.TwoPi / count;
+            Spawn(HazardKind.Spiral, anchor, angle.ToRotationVector2(), warning, hand);
+        }
+    }
+
+    private void RunSpiral()
+    {
+        int t = Tick < 143 ? Tick : Tick - 143;
+        bool reverse = Tick >= 143;
+        const int warning = 44;
+        if (t == 0) Spiral(reverse ? 8 : 6, reverse ? -1 : 1, warning);
+        CuePulse(t, warning);
+        float angle = (reverse ? -1 : 1) * MathHelper.Pi * Smooth(t / 135f);
+        Glide(anchor + new Vector2(MathF.Cos(angle) * (reverse ? -302 : 302),
+            -194 - MathF.Abs(MathF.Sin(angle)) * 123), 19f, .15f);
+    }
+
+    private void RunPalindrome(Player player)
+    {
+        // Three distinct world snapshots. The last imprint is the first to open.
+        // Their damaging intervals never overlap, even if all three were placed
+        // on the same tile. A fresh, brief audio cue precedes each release.
+        if (Tick is 8 or 48 or 88)
+        {
+            int i = (Tick - 8) / 40;
+            Spawn(HazardKind.Resonance, player.Center, Vector2.Zero, 267 - 106 * i, (i - 1) * .72f);
+            Play(SoundID.Item8 with { Pitch = .12f * i, Volume = .54f }, player.Center);
+        }
+        if (Tick >= 100)
+        {
+            int release = Math.Clamp((Tick - 100) / 66, 0, 2) * 66 + 143;
+            CuePulse(Tick - release + 42, 42);
+        }
+        float phase = Tick * MathHelper.TwoPi / PalindromeDuration;
+        Glide(anchor + new Vector2(348 * MathF.Sin(phase), -253 + 74 * MathF.Sin(phase * 2)), 19f, .13f);
+    }
+
+    private void RunEclipse(Player player)
+    {
+        // Previously learned signals now overlap *during wind-up*, never while live.
+        if (Tick == 8 || Tick == 369)
+        {
+            Vector2 axis = (Tick == 8 ? .67f : -.67f).ToRotationVector2();
+            if (Tick == 8)
+            {
+                Seam(axis, 0, 47);
+                Seam(new Vector2(-axis.Y, axis.X), 0, 47);
+            }
+            else
+            {
+                Seam(axis, 138, 47);
+                Seam(-axis, 138, 47);
+                Seam(new Vector2(-axis.Y, axis.X), 0, 47);
+            }
+        }
+        if (Tick == 65) Spiral(8, -1, 48);
+        if (Tick == 159)
+            Spawn(HazardKind.Resonance, player.Center, Vector2.Zero, 56, -.67f);
+        if (Tick is >= 261 and < 369)
+        {
+            Mirror(Tick - 261, .41f.ToRotationVector2(), 190f);
+            return;
+        }
+        if (Tick < 65) CuePulse(Tick - 8, 47);
+        else if (Tick < 159) CuePulse(Tick - 65, 48);
+        else if (Tick < 261) CuePulse(Tick - 159, 56);
+        else CuePulse(Tick - 369, 47);
+        Glide(anchor + new Vector2(308 * MathF.Sin(Tick * .027f), -212 - 75 * MathF.Cos(Tick * .047f)), 21f, .15f);
+    }
+
+    private void CuePulse(int t, int warning)
+    {
+        ChargeGlow = Smooth(t / (float)warning) * Smooth((warning + 17 - t) / 17f);
+        if (t == warning - 20)
+            Play(SoundID.Item122 with { Volume = .48f, Pitch = -.52f + .10f * Phase }, NPC.Center);
+        if (t == warning)
+            Play(SoundID.Item109 with { Volume = .61f, Pitch = -.28f + Phase * .08f }, NPC.Center);
+    }
+}

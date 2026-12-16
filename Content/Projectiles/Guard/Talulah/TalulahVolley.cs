@@ -12,10 +12,10 @@ namespace ArknightsMod.Content.Projectiles.Guard.Talulah;
 
 public sealed class TalulahChannel : ModProjectile
 {
-    internal const int Interval = 160;
-    internal const int OverloadInterval = 120;
-    internal const int LaneSpacing = 32;
-    private const float CinderDamageMultiplier = 2.5f;
+    internal const int Interval = 80;
+    internal const int OverloadInterval = 60;
+    internal const int LaneSpacing = 96;
+    private const float CinderDamageMultiplier = 1f;
     private int age;
     private int lastWave;
     private int facing;
@@ -61,7 +61,10 @@ public sealed class TalulahChannel : ModProjectile
         Vector2 forward = Projectile.velocity.SafeNormalize(Vector2.UnitX * player.direction);
         if (owned)
         {
-            forward = (Main.MouseWorld - Projectile.Center).SafeNormalize(forward);
+            Vector2 delta = Main.MouseWorld - Projectile.Center;
+            if (delta.LengthSquared() > .01f)
+                forward = MathF.Abs(delta.X) >= MathF.Abs(delta.Y)
+                    ? Vector2.UnitX * Math.Sign(delta.X) : Vector2.UnitY * Math.Sign(delta.Y);
             if (Vector2.DistanceSquared(forward, Projectile.velocity) > .0009f)
             {
                 Projectile.velocity = forward;
@@ -154,7 +157,8 @@ public sealed class TalulahCinder : ModProjectile
 {
     internal const int Updates = 3;
     internal const float Speed = 20f;
-    internal const int Diameter = 32;
+    internal const int Diameter = 160;
+    internal const int Breadth = 96;
     private const int Lifetime = 114 * Updates;
     private const float Radius = Diameter * .5f;
     public override string Texture => "Terraria/Images/MagicPixel";
@@ -166,7 +170,7 @@ public sealed class TalulahCinder : ModProjectile
         Projectile.timeLeft = Lifetime;
         Projectile.tileCollide = false;
         Projectile.ignoreWater = true;
-        Projectile.DamageType = DamageClass.Melee;
+        Projectile.DamageType = DamageClass.Magic;
     }
 
     public override bool? CanDamage() => false;
@@ -174,6 +178,10 @@ public sealed class TalulahCinder : ModProjectile
     public override void AI()
     {
         Vector2 here = Projectile.Center;
+        bool horizontal = Projectile.velocity.X != 0;
+        Projectile.width = horizontal ? Diameter : Breadth;
+        Projectile.height = horizontal ? Breadth : Diameter;
+        Projectile.Center = here;
         if (Projectile.owner == Main.myPlayer)
         {
             NPC target = FirstContact(here, here + Projectile.velocity);
@@ -201,11 +209,10 @@ public sealed class TalulahCinder : ModProjectile
 
             Rectangle box = target.Hitbox;
             box.Offset(target.netOffset.ToPoint());
-            float distance = 0f;
-            bool inside = Vector2.DistanceSquared(box.ClosestPointInRect(from), from) <= Radius * Radius;
-            if (!inside && !Collision.CheckAABBvLineCollision(box.TopLeft(), box.Size(), from, to, Radius * 2f, ref distance))
-                continue;
-
+            bool horizontal = from.X != to.X;
+            box.Inflate(horizontal ? Diameter/2 : Breadth/2, horizontal ? Breadth/2 : Diameter/2);
+            if (!box.Contains(from.ToPoint()) && !box.Contains(to.ToPoint())) continue;
+            float distance = Vector2.DistanceSquared(from,target.Hitbox.ClosestPointInRect(from));
             if (distance < best)
             {
                 nearest = target;

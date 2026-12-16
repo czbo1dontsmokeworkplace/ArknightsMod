@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using ArknightsMod.Content.Projectiles.Medic.Sussurro;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
@@ -49,7 +49,8 @@ public sealed class SussurroStaffPlayer : ModPlayer
             * WeaponPlayer.ActiveDurationMultiplier) + (mode == 2 ? 45 : 20) * 60;
         Projectile.NewProjectile(Player.GetSource_ItemUse(Player.HeldItem), Player.MountedCenter, Vector2.Zero,
             ModContent.ProjectileType<SussurroHealingBloom>(), 0, 0f, Player.whoAmI, mode == 2 ? 1.5f : 1f, Player.whoAmI);
-        SoundEngine.PlaySound(SoundID.Item29 with { Volume = .45f, Pitch = .2f }, Player.Center);
+        if (!SussurroOriginalAudio.TryPlay(Player.whoAmI, Player.Center, skillStart: true))
+            SoundEngine.PlaySound(SoundID.Item29 with { Volume = .45f, Pitch = .2f }, Player.Center);
     }
 
     internal void RegisterCast(bool allyMode)
@@ -144,9 +145,11 @@ public sealed class SussurroStaffPlayer : ModPlayer
             return;
         int heal = HealAmount(TreatmentActive ? mode : 0, rank);
         Vector2 start = Player.MountedCenter + new Vector2(Player.direction * 26f, -22f);
-        Projectile.NewProjectile(Player.GetSource_ItemUse(Player.HeldItem), start,
+        int butterfly = Projectile.NewProjectile(Player.GetSource_ItemUse(Player.HeldItem), start,
             new Vector2(Player.direction * 2.4f, -2.8f), ModContent.ProjectileType<SussurroHealingButterfly>(),
             0, 0f, Player.whoAmI, target.whoAmI, heal, DeepTreatment ? 1f : 0f);
+        if (Main.projectile.IndexInRange(butterfly))
+            SussurroOriginalAudio.TryPlay(Player.whoAmI, start, skillStart: false);
     }
 
     public override void UpdateDead()

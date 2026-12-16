@@ -54,7 +54,7 @@ internal static class TyphonAstralVisuals
         BlendState blend = darkTrailBlend; darkTrailBlend = null;
         Main.QueueMainThreadAction(() => { foreach (Texture2D t in owned) t.Dispose(); outline?.Dispose(); blend?.Dispose(); });
     }
-    internal static Color Tint(float phase) => Color.Lerp(new Color(246, 189, 104), new Color(190, 124, 244), .5f + MathF.Sin(phase) * .5f);
+    internal static Color Tint(float phase) => Color.Lerp(new Color(232, 139, 255), new Color(164, 52, 255), .5f + MathF.Sin(phase) * .5f);
     internal static Color DarkTint(float amount) => Color.Lerp(new Color(78, 24, 112), new Color(7, 3, 13), Math.Clamp(amount, 0, 1));
     internal static int ArrowLength => Texture("OriginalArrow").Height;
     internal static void DrawHead(Vector2 center, float rotation, float scale, float phase, float opacity = 1, float flash = 0)
@@ -81,7 +81,7 @@ internal static class TyphonAstralVisuals
                 Main.EntitySpriteDraw(arrowSilhouette, position + (MathHelper.TwoPi * i / 8).ToRotationVector2() * 1.4f,
                     null, Color.White * opacity, angle, origin, scale, SpriteEffects.None);
         }
-        Color tint = outlined ? Color.Lerp(Tint(Main.GlobalTimeWrappedHourly * 2 + phase), Color.White, .3f) : new Color(177, 141, 204);
+        Color tint = outlined ? Color.Lerp(Tint(Main.GlobalTimeWrappedHourly * 2 + phase), Color.White, .3f) : new Color(239, 165, 255);
         Main.EntitySpriteDraw(arrow, position, null, Color.Lerp(tint, Color.White, flash) * opacity, angle, origin, scale, SpriteEffects.None);
         if (outlined && flash > 0)
             Main.EntitySpriteDraw(arrowSilhouette, position, null, Color.White * (flash * opacity * .65f), angle, origin, scale, SpriteEffects.None);
@@ -89,6 +89,14 @@ internal static class TyphonAstralVisuals
     internal static void DrawShot(Projectile projectile)
     {
         DrawTrail(projectile);
+        if (projectile.ai[0] is 0 or 2)
+        {
+            float dir=projectile.velocity.ToRotation();
+            Vector2 trail=projectile.Center-dir.ToRotationVector2()*67;
+            StrikeLight.Ray(trail,dir,181,27,new Color(138,44,232),.97f,true);
+            StrikeLight.Ray(trail,dir,167,12,new Color(226,104,255),.94f);
+            StrikeLight.Star(projectile.Center,41,dir+.55f,new Color(192,75,255),.88f);
+        }
         DrawArrow(projectile.Center, projectile.rotation, projectile.scale, projectile.identity * .17f, projectile.ai[0] == 1);
     }
     internal static void DrawTrail(Projectile p)
@@ -107,7 +115,7 @@ internal static class TyphonAstralVisuals
         if (points.Count < 3) return;
         shader ??= ModContent.Request<Effect>("ArknightsMod/Assets/Effects/TyphonAstralTrail", AssetRequestMode.ImmediateLoad).Value;
         Texture2D flow = Texture("EternityStreak"), noise = TextureAssets.Extra[189].Value;
-        bool dark = p.ai[0] != 1;
+        bool dark = p.ai[0] is not (0 or 1 or 2);
         shader.Parameters["uColor"].SetValue((dark ? new Color(20, 2, 32) : Tint(Main.GlobalTimeWrappedHourly * 2)).ToVector3());
         shader.Parameters["uSecondaryColor"].SetValue((dark ? Color.Black : Tint(Main.GlobalTimeWrappedHourly * 2 + 1.3f)).ToVector3());
         shader.Parameters["uTime"].SetValue(Main.GlobalTimeWrappedHourly);
@@ -167,7 +175,7 @@ internal static class TyphonAstralVisuals
     internal static void Flight(Projectile p)
     {
         if (!ChargedOperatorVfx.Visible(p.Center) || ParticleManager.activeParticles.Count > 1000 || p.timeLeft % 2 != 0) return;
-        bool dark = p.ai[0] != 1;
+        bool dark = p.ai[0] is not (0 or 1 or 2);
         new TyphonStarParticle(p.Center - p.velocity * 2, -p.velocity * .05f,
             dark ? DarkTint(.55f) : Tint(p.identity + Main.GlobalTimeWrappedHourly), p.scale * .32f, 15, dark).Spawn();
         if (dark && p.timeLeft % 4 == 0)

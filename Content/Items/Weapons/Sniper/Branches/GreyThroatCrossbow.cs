@@ -9,7 +9,7 @@ public sealed class GreyThroatCrossbow : BranchCrossbowWeapon
     public override CrossbowKind Kind => CrossbowKind.GreyThroat;
     protected override int PlaceholderItem => ItemID.MythrilRepeater;
     protected override int Rarity => ItemRarityID.Pink;
-    protected override int[] Damages => [44, 52, 60];
+    protected override int[] Damages => [35, 41, 47];
     public override void AddRecipes() => CreateRecipe()
         .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Sniper.KroosAlter.KroosAlterCrossbow>()
         .AddIngredient(ItemID.SoulofFlight, 12).AddIngredient(ItemID.SoulofMight, 8).AddTile(TileID.MythrilAnvil).Register();

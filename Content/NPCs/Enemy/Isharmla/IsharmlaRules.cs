@@ -4,13 +4,14 @@ using Terraria;
 
 namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
-public enum TideStage { Cantor = 1, Leviathan, Covenant, LastSong, LastTide, Finale }
+public enum TideStage { Cantor = 1, Leviathan, Covenant, LastSong, LastTide, Finale, LastNet }
 public enum TideShot { Pearl, Seeker, Column, RainCloud, Rain, Wave, Breath, Gate, Lattice, Mine, Bubble, Typhoon, Tornado, Shark,
     Note, CharmNote, StormSpark, Bomb, MistField,
     Canticle, EchoSinger, WakeMark, FoamArc, Current, TideHeart, Harpoon, TideSeed, TideRay, PortalLance, StormVeil, StormBolt, SeaFunnel, SurgeColumn, HomingRay, ChorusWave, Stillwater, ReefCutter }
 
-public enum TideMotion { Breach, Broadside, Spiral, Gate, Undertow, AtomicBreath, LaserWall, Tempest, CloakedBarrage, FanBurst,
-    ReefTurn, RiftRelay, Counterflow, PearlCarillon, NetherCurrent, PelagicHunt, SoulFanBurst, AbyssalRise }
+public enum TideMotion { Breach, Broadside, Spiral, Gate, Undertow, AtomicBreath, TideScissors, Tempest, CloakedBarrage, FanBurst,
+    ReefTurn, RiftRelay, Counterflow, PearlCarillon, NetherCurrent, PelagicHunt, SoulFanBurst, AbyssalRise,
+    Ripples, FallingStars, SplitWake, Breakwater, ReverseSpiral, Starfish, CrossSwell, Crown }
 
 // All progression and geometry rules are independent of rendering and networking.
 public static class IsharmlaRules
@@ -28,10 +29,10 @@ public static class IsharmlaRules
     public static int MotionLength(int pattern, bool final) => pattern switch
     {
         0 => 320, 1 => 320, 2 => 350, 3 => 360, 4 => 320, 5 => IsharmlaDragon.FinalBreathPatternLength,
-        6 => IsharmlaDragon.LaserNetDuration(final), 7 => 465, 8 => IsharmlaDragon.CloakDuration, 9 => IsharmlaDragon.FanBurstDuration,
+        6 => 330, 7 => 465, 8 => IsharmlaDragon.CloakDuration, 9 => IsharmlaDragon.FanBurstDuration,
         10 => 420, 11 => 375, 12 => 408, 13 => 433,
         (int)TideMotion.NetherCurrent => 418, (int)TideMotion.PelagicHunt => 404,
-        (int)TideMotion.SoulFanBurst => IsharmlaDragon.FanBurstDuration, (int)TideMotion.AbyssalRise => 460, _ => 360
+        (int)TideMotion.SoulFanBurst => IsharmlaDragon.SoulFanBurstDuration, (int)TideMotion.AbyssalRise => 460, >= (int)TideMotion.Ripples => 330, _ => 360
     };
     public static float Envelope(float age, float start, float end, float fade = 24) =>
         Smooth((age - start) / fade) * Smooth((end - age) / fade);
@@ -40,8 +41,13 @@ public static class IsharmlaRules
         MathHelper.Clamp(aim.Y, 500, Main.maxTilesY * 16 - 640));
     public const float BodyArtAngle = .2692f;
     public const float HeadArtAngle = .43f;
-    public const float DragonSizeFactor = .70f;
-    public const float DragonScale = .82f * DragonSizeFactor;
+    // All dragon layers now use the artist's native 2px grid. Gameplay sockets
+    // and hitboxes were authored against the previous 0.82-scale rig.
+    public const float DragonScale = 1f;
+    public const float DragonSizeFactor = DragonScale / .82f;
+    internal const float TangentRadius = 96f * DragonScale;
+    internal const float GateFade = 200f * DragonScale;
+    internal const float GateClearance = 300f * DragonScale;
     public static readonly Vector2 DragonMuzzleOffset = new Vector2(125, 20) * DragonSizeFactor;
     internal static bool MirrorDragon(Vector2 facing, bool previous) =>
         facing.X < -.16f || facing.X <= .16f && previous;
@@ -54,10 +60,10 @@ public static class IsharmlaRules
         order == TailMidIndex ? 184 : order == TailBaseIndex ? 206.7f : 232.4f) * DragonScale;
     public static float SegmentDistance(int order)
     {
-        // Sample from head travel, not the neck socket that swings when the head aims.
-        float distance = 154f * DragonSizeFactor;
-        // Scale the authored join overlap and arc-length spacing together.
-        for (int i = 1; i <= order; i++) distance += (SegmentSpan(i - 1) + SegmentSpan(i)) * .5f - 42f * DragonSizeFactor;
+        // Keep the first scale under the skull even when the jaw turns independently.
+        // ~160px pitch for the trunk, with tighter spacing at the tapered tail.
+        float distance = 144f * DragonScale;
+        for (int i = 1; i <= order; i++) distance += (SegmentSpan(i - 1) + SegmentSpan(i)) * .5f - 72f * DragonScale;
         return distance;
     }
     public static Vector2 BoltSize(TideShot kind) => kind switch

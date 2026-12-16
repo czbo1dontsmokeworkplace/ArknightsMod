@@ -9,6 +9,7 @@ namespace ArknightsMod.Content.OperatorSupport;
 public sealed class OperatorTerminalPlacement : ModPlayer
 {
     private const int CoordinateLimit = 32768;
+    internal TerminalPage LastPage { get; set; }
     internal Point? Position { get; private set; }
 
     internal void Set(Point point) => Position = new Point(Math.Clamp(point.X, -CoordinateLimit, CoordinateLimit),
@@ -18,6 +19,7 @@ public sealed class OperatorTerminalPlacement : ModPlayer
 
     public override void SaveData(TagCompound tag)
     {
+        tag["terminalPage"] = (int)LastPage;
         if (Position is not Point point) return;
         tag["terminalX"] = point.X;
         tag["terminalY"] = point.Y;
@@ -25,6 +27,7 @@ public sealed class OperatorTerminalPlacement : ModPlayer
 
     public override void LoadData(TagCompound tag)
     {
+        LastPage = (TerminalPage)Math.Clamp(tag.GetInt("terminalPage"), 0, 3);
         Position = null;
         if (tag.ContainsKey("terminalX") && tag.ContainsKey("terminalY"))
             Set(new Point(tag.GetInt("terminalX"), tag.GetInt("terminalY")));

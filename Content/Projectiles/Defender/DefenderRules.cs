@@ -29,9 +29,9 @@ internal static class DefenderRules
         && SkillIndex(player) == index;
     internal static float WeaponLength(Item item) => item.ModItem?.Name switch
     {
-        "CardiWeapon" => 32.56f,
-        "CuoraWeapon" => 50.92f,
-        "DN_Weapon" => 39.60f,
+        "CardiWeapon" => 52.56f,
+        "CuoraWeapon" => 70.92f,
+        "DN_Weapon" => 59.60f,
         "Vulcan_Weapon" => 36f,
         "CroissantHammer" => 80f,
         "MudrockHammer" or "EunectesAxe" => 112f,

@@ -201,6 +201,7 @@ public static class OperatorCatalog
         AddUncostumed<CorroserumFlamethrower>(70, "Corroserum", 1, 520, OperatorAttack.Bolt, male: true);
         AddUncostumed<IfritFlamethrower>(71, "Ifrit", 2, 726, OperatorAttack.Bolt);
         AddUncostumed<AphrissaProjector>(72, "Aphrissa", 2, 1222, OperatorAttack.Bolt);
+        Add<FartoothRifle>(73, "Fartooth", 2, false, 900, OperatorAttack.Bolt, "Sniper/Fartooth/FartoothDefault");
         return entries;
     }
 

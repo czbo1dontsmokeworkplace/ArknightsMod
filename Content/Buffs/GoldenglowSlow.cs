@@ -19,9 +19,4 @@ public sealed class GoldenglowSlowNPC : GlobalNPC
     internal static bool IsBoss(NPC npc) => npc.boss ||
         (npc.realLife >= 0 && npc.realLife < Main.maxNPCs && Main.npc[npc.realLife].boss);
 
-    public override void PostAI(NPC npc)
-    {
-        if (!IsBoss(npc) && npc.HasBuff<GoldenglowSlow>())
-            npc.position -= npc.velocity * 0.8f;
-    }
 }

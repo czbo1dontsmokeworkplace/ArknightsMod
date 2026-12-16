@@ -11,9 +11,6 @@ namespace ArknightsMod.Content.Projectiles.BlastCasters;
 // A stationary, one-second flame bound to the actual struck tile face.
 public sealed class IfritSurfaceFlame : ModProjectile
 {
-    private readonly Vector2[] positions = new Vector2[3];
-    private readonly Vector2[] axes = new Vector2[3];
-    private readonly float[] births = new float[3];
     private Vector2 Normal => Projectile.ai[2].ToRotationVector2();
     public override string Texture => "ArknightsMod/Common/Particle/DefaultParticle";
 
@@ -83,15 +80,13 @@ public sealed class IfritSurfaceFlame : ModProjectile
     public override bool PreDraw(ref Color lightColor)
     {
         Vector2 normal = Normal, tangent = normal.RotatedBy(MathHelper.PiOver2);
-        float clock = (float)(Main.GameUpdateCount % 36000) / 60f;
-        for (int i = 0; i < 3; i++)
+        for (int i = -1; i <= 1; i++)
         {
-            positions[i] = Projectile.Center + tangent * ((i - 1) * 13f) + normal * 9f;
-            axes[i] = normal;
-            // Reuse the flowing flame material while keeping every stamp on this face.
-            births[i] = clock - (1f - Projectile.Opacity) * BlastCasterRules.FluxAfterglow * .95f;
+            float height = 27f + 5f * MathF.Sin(Main.GameUpdateCount * .13f + 2f * i);
+            BlastCasterFluxTrail.Stream(Projectile.Center + tangent * (i * 13f), normal,
+                height * Projectile.Opacity, BlastCasterKind.Ifrit, .48f * Projectile.Opacity,
+                (int)(Main.GameUpdateCount % 1200) + 13 * (i + 1));
         }
-        BlastCasterFluxTrail.Draw(positions, axes, births, 3, clock, BlastCasterKind.Ifrit, .48f);
         return false;
     }
 }

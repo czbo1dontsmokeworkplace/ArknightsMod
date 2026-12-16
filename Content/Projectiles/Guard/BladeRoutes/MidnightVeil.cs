@@ -40,8 +40,8 @@ public sealed class MidnightVeil : ModProjectile
     public override bool PreDraw(ref Color lightColor)
     {
         float fade = Math.Min(1, (180 - Projectile.timeLeft + 1) / 10f) * Math.Min(1, Projectile.timeLeft / 24f);
-        MidnightVeilMaterial.Draw(Projectile.Center - Projectile.velocity.SafeNormalize(Vector2.UnitX) * 78,
-            new Vector2(224, 70), Projectile.rotation, fade, 0, Main.GlobalTimeWrappedHourly + Projectile.identity * .17f);
+        MidnightVeilMaterial.Draw(Projectile.Center - Projectile.velocity.SafeNormalize(Vector2.UnitX) * 37.5f,
+            new Vector2(108, 34), Projectile.rotation, fade, 0, Main.GlobalTimeWrappedHourly + Projectile.identity * .17f);
         return false;
     }
 }
@@ -64,7 +64,7 @@ public sealed class MidnightVeilImpact : ModProjectile
     public override bool PreDraw(ref Color lightColor)
     {
         float progress = 1 - Projectile.timeLeft / 20f, size = Projectile.ai[1] > 0 ? Projectile.ai[1] : 1;
-        MidnightVeilMaterial.Draw(Projectile.Center, new Vector2(92, 76) * size, Projectile.velocity.ToRotation(),
+        MidnightVeilMaterial.Draw(Projectile.Center, new Vector2(64, 52) * size, Projectile.velocity.ToRotation(),
             MathF.Pow(1 - progress, 1.35f), 1, progress);
         return false;
     }

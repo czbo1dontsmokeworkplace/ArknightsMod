@@ -15,7 +15,7 @@ public sealed class T_Wave_Particle : global::ArknightsMod.Common.Particle.Parti
 {
     private readonly float diameter;
     private readonly Color tint;
-    public override string TexturePath => OperatorFlightVfx.Assets + "RuptureRing";
+    public override string TexturePath => "ArknightsMod/Assets/Effects/TelegraphRing";
     public override BlendState DrawBlendState => BlendState.Additive;
     internal T_Wave_Particle(Vector2 position, Color tint, float diameter, int life)
     { Position = position; Color = this.tint = tint; this.diameter = MathHelper.Clamp(diameter, 12f, 260f); Lifetime = life; }

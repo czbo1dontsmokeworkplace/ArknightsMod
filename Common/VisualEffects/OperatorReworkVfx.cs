@@ -165,22 +165,39 @@ public sealed class OperatorReworkVfx : ModSystem
         foreach (RfxCrescent c in crescents) QueueCrescent(c);
         // Alpha-blended pass (smoke, slime bodies).
         DrawStrips(false);
-        SpriteBatch sb = Main.spriteBatch;
-        sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None,
-            RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-        foreach (RfxParticle p in particles) if (p.Delay <= 0 && p.Kind == RfxKind.Smoke) DrawParticle(sb, p);
-        sb.End();
+        DrawParticlePass(smoke: true);
         DrawStrips(true);
-        sb.Begin(SpriteSortMode.Deferred, BlendState.Additive, Main.DefaultSamplerState, DepthStencilState.None,
-            RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-        foreach (RfxParticle p in particles) if (p.Delay <= 0 && p.Kind != RfxKind.Smoke) DrawParticle(sb, p);
-        sb.End();
+        DrawParticlePass(smoke: false);
         if (flash > 0.01f)
         {
+            SpriteBatch sb = Main.spriteBatch;
             sb.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.PointClamp, DepthStencilState.None,
                 RasterizerState.CullNone, null, Matrix.Identity);
-            sb.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight),
-                flashColor * Math.Min(1f, flash));
+            try
+            {
+                sb.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight),
+                    flashColor * Math.Min(1f, flash));
+            }
+            finally
+            {
+                sb.End();
+            }
+        }
+    }
+
+    private static void DrawParticlePass(bool smoke)
+    {
+        SpriteBatch sb = Main.spriteBatch;
+        sb.Begin(SpriteSortMode.Deferred, smoke ? BlendState.AlphaBlend : BlendState.Additive, Main.DefaultSamplerState,
+            DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+        try
+        {
+            foreach (RfxParticle p in particles)
+                if (p.Delay <= 0 && (p.Kind == RfxKind.Smoke) == smoke)
+                    DrawParticle(sb, p);
+        }
+        finally
+        {
             sb.End();
         }
     }

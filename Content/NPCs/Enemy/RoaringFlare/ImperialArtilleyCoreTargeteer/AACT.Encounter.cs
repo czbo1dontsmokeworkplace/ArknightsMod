@@ -54,6 +54,9 @@ public partial class AACT : ModNPC
         loot.Add(ItemDropRule.Common(ModContent.ItemType<IncandescentAlloyBlock>(), 2, 5, 8));
         loot.Add(ItemDropRule.Common(ModContent.ItemType<CrystallineCircuit>(), 2, 5, 8));
         loot.Add(ItemDropRule.Common(ModContent.ItemType<OptimizedDevice>(), 2, 5, 8));
+        loot.Add(ItemDropRule.ByCondition(new Conditions.NotExpert(),
+            ModContent.ItemType<global::ArknightsMod.Content.Items.BossArsenal.AACTLance.ExtractionDirective>(),
+            global::ArknightsMod.Content.Items.BossArsenal.AACTLance.ExtractionDirective.DropDenominator));
     }
     public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
     public override void HitEffect(NPC.HitInfo hit) {

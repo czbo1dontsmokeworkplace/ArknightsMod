@@ -483,7 +483,7 @@ namespace ArknightsMod.Players
 				if (initSP == maxSP) {
 					SkillCharge = 0;
 					StockCount++;
-					SP = StockCount == StockMax[Skill] ? GetEffectiveSkillSP((int)MaxSP[Skill]) : 0;
+					SP = StockCount == StockMax[Skill] ? maxSP : 0;
 				}
 
 				SummonMode = false;
@@ -1268,7 +1268,7 @@ namespace ArknightsMod.Players
 			}
 
 			if (HowManySkills > 0) {
-				SetSkill(Skill);
+				SetSkill(Skill >= 0 && Skill < HowManySkills ? Skill : 0);
 			}
 		}
 	}

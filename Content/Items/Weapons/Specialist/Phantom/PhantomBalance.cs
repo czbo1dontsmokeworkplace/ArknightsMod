@@ -5,7 +5,7 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Phantom;
 // 本模组适配数值：近战高速连切，技能等级沿用十级表。
 internal static class PhantomBalance
 {
-    internal const int Damage = 118;
+    internal const int Damage = 61;
     internal const int Duration = 600;
     internal const int Redeploy = 720;
     internal const int EchoCooldown = 1500;

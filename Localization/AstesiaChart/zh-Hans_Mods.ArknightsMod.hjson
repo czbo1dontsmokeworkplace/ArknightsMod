@@ -1,0 +1,363 @@
+NPCs: {
+	Astesia: {
+		DisplayName: 星极
+		Bestiary: 罗德岛的占星师。她让星辉记录旅程本身，而非旅人的生日。
+		Chat: 博士，今晚想从哪颗星看起？只有首次击败原版首领，才能为这张星图添上新的星辉。
+		ChartButton: 星图
+		WaitForNight: 白天的星还看不清。等天黑了再来，我带你看。
+
+		TownNPCMood: {
+			// Content: 我很满足。
+			// NoHome: 我讨厌没有家。
+			// FarFromHome: 我离家太远了。
+			// LoveSpace: 我非常喜欢有这么大的空间。
+			// DislikeCrowded: 我不喜欢这么拥挤。
+			// HateCrowded: 我讨厌这么拥挤。
+			// LikeNPC_Princess: 我喜欢 {NPCName}。
+			// Princess_LovesNPC: 我喜欢 {NPCName}。
+		}
+
+		// Census.SpawnCondition: Conditions unknown
+	}
+
+	// RhodesHomeResident.DisplayName: Rhodes Home Resident
+}
+
+AstesiaChart: {
+	Title: 星图
+	Status: 可用 {0}　已用 {1}　已得 {2}/{3}
+	Close: 关闭
+	Hub: 北辰 · 起点
+	Hint: 北辰免费点亮。沿任一方向起步，每颗星消耗 1 点。单环是支线终星，双环是主线终星。解锁同区任意两颗支线终星后，即可沿主线前往终点。
+	Budget: 每项原版首通记 1 点。血肉墙、世纪之花、石巨人、猪龙鱼公爵、光之女皇、拜月教邪教徒和月亮领主各记 2 点。世吞与克脑共用一项，双子合算一项。模组首领不计点。
+	Controls: 左键点亮　右键退点　可跨职业搭配
+	Unlocked: 已点亮
+	Refund: 右键退回 1 点
+	Dependent: 请先退回依赖这颗星的后续星点。
+	Cost: 消耗 1 点星辉
+	Insufficient: 还需要 1 点星辉
+	Needs: 前置星　{0}
+	NeedsTips: 本区需点亮两颗支线终星　{0}/2
+	Crown: 主线终星
+	Tip: 支线终星
+	Spine: 主线
+	Base: 支线
+
+	Path: {
+		Melee: 战士
+		Ranged: 射手
+		Magic: 法师
+		Summon: 召唤师
+		Rogue: 盗贼
+	}
+
+	Nodes: {
+		Melee0: {
+			Name: 赤锋
+			Description: 近战伤害 +2%。
+		}
+
+		Melee1: {
+			Name: 铠甲
+			Description: 防御 +2。
+		}
+
+		Melee2: {
+			Name: 疾刃
+			Description: 近战攻击速度 +4%。
+		}
+
+		Melee3: {
+			Name: 四方斩
+			Description: 每 5 次近战命中，从四个方向召出星刃，稍作停顿后交叉斩向命中位置。冷却 2.5 秒。
+		}
+
+		Melee4: {
+			Name: 心火
+			Description: 最大生命 +10。
+		}
+
+		Melee5: {
+			Name: 回身架势
+			Description: 在 10 格内近战命中后，接下来 1.5 秒可格挡一次敌人的接触伤害。成功格挡后冷却 12 秒。
+		}
+
+		Melee6: {
+			Name: 锐目
+			Description: 近战暴击率 +2%。
+		}
+
+		Melee7: {
+			Name: 截浪
+			Description: 在 10 格内近战命中后，剑气穿过目标继续攻击其身后的敌人。冷却 1 秒。
+		}
+
+		Melee8: {
+			Name: 破甲
+			Description: 近战护甲穿透 +3。
+		}
+
+		Melee9: {
+			Name: 踏星
+			Description: 腾空时在 10 格内近战命中，再按跳跃可踏星起跳一次。落地后重置。
+		}
+
+		Melee10: {
+			Name: 温脉
+			Description: 生命再生 +1。
+		}
+
+		Melee11: {
+			Name: 迎击
+			Description: 手持近战武器受到敌人或敌弹伤害时，向八方斩出星刃。冷却 5 秒。
+		}
+
+		Ranged0: {
+			Name: 准星
+			Description: 远程伤害 +2%。
+		}
+
+		Ranged1: {
+			Name: 轻步
+			Description: 移动速度 +4%。
+		}
+
+		Ranged2: {
+			Name: 明目
+			Description: 远程暴击率 +2%。
+		}
+
+		Ranged3: {
+			Name: 伴飞星
+			Description: 每 5 次远程命中召来一颗伴飞星，持续 4 秒。手持远程武器时，它会自动寻找视野内的敌人并连续射击。冷却 5 秒。
+		}
+
+		Ranged4: {
+			Name: 劲弦
+			Description: 远程伤害 +2%。
+		}
+
+		Ranged5: {
+			Name: 跳弹
+			Description: 远程命中时，一枚星弹会弹向附近的另一名敌人。冷却 0.6 秒。
+		}
+
+		Ranged6: {
+			Name: 猎鹰
+			Description: 远程暴击率 +2%。
+		}
+
+		Ranged7: {
+			Name: 延时焰标
+			Description: 远程命中后在原地布下焰标，0.8 秒后爆开，波及范围内的敌人。冷却 2.5 秒。
+		}
+
+		Ranged8: {
+			Name: 贯甲
+			Description: 远程护甲穿透 +3。
+		}
+
+		Ranged9: {
+			Name: 借风
+			Description: 空中用远程攻击命中 25 格以外的敌人，立即补满翅膀飞行时间。每次离地限一次。
+		}
+
+		Ranged10: {
+			Name: 越岭
+			Description: 跳跃速度 +0.25。
+		}
+
+		Ranged11: {
+			Name: 屏息
+			Description: 静止手持远程武器并停火 1 秒，下一次射击会沿瞄准方向附带一道穿透星芒。
+		}
+
+		Magic0: {
+			Name: 秘仪
+			Description: 魔法伤害 +2%。
+		}
+
+		Magic1: {
+			Name: 碧泉
+			Description: 最大魔力 +20。
+		}
+
+		Magic2: {
+			Name: 节律
+			Description: 魔力消耗 −4%。
+		}
+
+		Magic3: {
+			Name: 引力井
+			Description: 魔法武器累计消耗 80 魔力后，下一次魔法命中会展开持续 2 秒的引力井。它会牵引可击退的普通敌人，并持续伤害范围内的敌人。冷却 3 秒。
+		}
+
+		Magic4: {
+			Name: 回流
+			Description: 魔力再生加成 +5。
+		}
+
+		Magic5: {
+			Name: 秘藏
+			Description: 魔法武器施放时若所缺魔力不超过 40，自动补充最多 40 魔力以完成施法。冷却 15 秒。
+		}
+
+		Magic6: {
+			Name: 棱镜
+			Description: 魔法暴击率 +2%。
+		}
+
+		Magic7: {
+			Name: 折光
+			Description: 魔法暴击时折射出三枚晶片。晶片先向外散开，再折返追击敌人。冷却 1.5 秒。
+		}
+
+		Magic8: {
+			Name: 穿透
+			Description: 魔法护甲穿透 +3。
+		}
+
+		Magic9: {
+			Name: 拾辉
+			Description: 魔法命中后在目标处留下持续 3 秒的星屑。靠近拾取可恢复 10 魔力。冷却 1.5 秒。
+		}
+
+		Magic10: {
+			Name: 星池
+			Description: 最大魔力 +10。
+		}
+
+		Magic11: {
+			Name: 逆相
+			Description: 手持魔法武器时，自动消耗 40 魔力抵消一次敌方弹幕命中。冷却 16 秒。
+		}
+
+		Summon0: {
+			Name: 呼唤
+			Description: 召唤伤害 +2%。
+		}
+
+		Summon1: {
+			Name: 长鞭
+			Description: 鞭子范围 +6%。
+		}
+
+		Summon2: {
+			Name: 共鸣
+			Description: 召唤伤害 +2%。
+		}
+
+		Summon3: {
+			Name: 群星协奏
+			Description: 每 7 次召唤命中，最多 6 个仆从和哨兵会向目标同时发射追踪星弹。目标已倒下时改为追击附近的敌人。冷却 3 秒。
+		}
+
+		Summon4: {
+			Name: 哨位
+			Description: 哨兵栏 +1。
+		}
+
+		Summon5: {
+			Name: 可控黑洞
+			Description: 哨兵会浮到你的上方，列队随你穿越地形并照常开火。不会延长持续时间，也不会改变占用的哨兵栏。
+		}
+
+		Summon6: {
+			Name: 同伴
+			Description: 仆从栏 +1。
+		}
+
+		Summon7: {
+			Name: 救护星
+			Description: 受伤时用召唤攻击击败敌人，召来一颗飞回身边的救护星，为你恢复 8 生命。冷却 4 秒。
+		}
+
+		Summon8: {
+			Name: 钩刺
+			Description: 召唤护甲穿透 +3。
+		}
+
+		Summon9: {
+			Name: 落鞭成阵
+			Description: 鞭子命中时在落点留下持续 1.2 秒的星阵，对其中的敌人造成三次脉冲伤害。冷却 2 秒。
+		}
+
+		Summon10: {
+			Name: 庇护
+			Description: 最大生命 +10。
+		}
+
+		Summon11: {
+			Name: 继猎
+			Description: 召唤攻击击败敌人时，若没有其他指定目标，仆从会自动锁定倒下敌人附近的下一名敌人。
+		}
+
+		Rogue0: {
+			Name: 暗锋
+			Description: 盗贼伤害 +2%。
+		}
+
+		Rogue1: {
+			Name: 疾行
+			Description: 移动速度 +4%。
+		}
+
+		Rogue2: {
+			Name: 藏刃
+			Description: 盗贼伤害 +2%。
+		}
+
+		Rogue3: {
+			Name: 五重残像
+			Description: 每 4 次盗贼命中，从过去 1 秒内走过的五处位置各射出一枚追踪影刃，合围目标。冷却 2.75 秒。
+		}
+
+		Rogue4: {
+			Name: 腾挪
+			Description: 跳跃速度 +0.25。
+		}
+
+		Rogue5: {
+			Name: 回锋
+			Description: 盗贼命中后，一枚影刃会从目标处飞回手中，穿透沿途的敌人。冷却 0.8 秒。
+		}
+
+		Rogue6: {
+			Name: 锐光
+			Description: 盗贼暴击率 +2%。
+		}
+
+		Rogue7: {
+			Name: 背袭
+			Description: 从敌人背后造成盗贼伤害时，召出两枚交叉影刃夹击敌人。冷却 1.5 秒。
+		}
+
+		Rogue8: {
+			Name: 凿甲
+			Description: 盗贼护甲穿透 +3。
+		}
+
+		Rogue9: {
+			Name: 夜行
+			Description: 手持盗贼武器并停手 1.5 秒后隐身，降低敌人对你的关注。再次出手或切换职业时解除。对战模式下无效。
+		}
+
+		Rogue10: {
+			Name: 敛息
+			Description: 仇恨 −100。
+		}
+
+		Rogue11: {
+			Name: 牵丝
+			Description: 3 秒内用盗贼攻击先后命中两个不同的敌人，若两次落点相距不足 45 格，会在其间拉出伤害沿途敌人的星线。冷却 0.75 秒。
+		}
+	}
+}
+
+Projectiles: {
+	AstesiaEcho.DisplayName: 星辉
+	// BrokenPlate.DisplayName: Broken Plate
+	// EmeraldVolley.DisplayName: Emerald Volley
+	// SussurroHalo.DisplayName: Sussurro Halo
+	// OperatorAreaPulse.DisplayName: Operator Area Pulse
+}

@@ -17,6 +17,8 @@ public abstract class ArcherBow : ExpansionWeaponBase
     protected abstract bool Advanced { get; }
     public override string Texture => "Terraria/Images/Item_" + (Advanced ? ItemID.Tsunami : ItemID.Marrow);
     protected override int[] EliteDamage => Advanced ? [100, 118, 138] : [49, 59, 70];
+    public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
+    public override bool AltFunctionUse(Player player) => true;
     public override void SetDefaults() {
         Item.damage = EliteDamage[0]; Item.DamageType = DamageClass.Ranged;
         Item.width = 28; Item.height = 56; Item.noMelee = true; Item.autoReuse = true;
@@ -39,12 +41,19 @@ public abstract class ArcherBow : ExpansionWeaponBase
         base.ModifyWeaponDamage(player, ref damage);
         if (player.GetModPlayer<WeaponPlayer>().SkillActive) damage *= Advanced ? 1.15f : 1.4f;
     }
+    protected virtual int ResolveShotType(EntitySource_ItemUse_WithAmmo source, int projectileType) => projectileType;
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
         if (player.whoAmI != Main.myPlayer) return false;
+        type = ResolveShotType(source, type);
         int count = Advanced && player.GetModPlayer<WeaponPlayer>().SkillActive ? 2 : 1;
         for (int i = 0; i < count; i++) {
             Vector2 v = velocity.RotatedBy(count == 1 ? 0 : (i == 0 ? -.035f : .035f));
-            Projectile.NewProjectile(source, position, v, type, damage, knockback, player.whoAmI);
+            int index=Projectile.NewProjectile(source, position, v, type, damage, knockback, player.whoAmI);
+            if (Advanced && Main.projectile.IndexInRange(index))
+            {
+                Projectile q=Main.projectile[index];
+                q.GetGlobalProjectile<global::ArknightsMod.Content.Projectiles.ArcherWake>().Mark(q,(byte)(count==2?3:2));
+            }
         }
         return false;
     }
@@ -52,11 +61,38 @@ public abstract class ArcherBow : ExpansionWeaponBase
 public sealed class PlatinumBow : ArcherBow
 {
     protected override bool Advanced => false;
+    protected override int ResolveShotType(EntitySource_ItemUse_WithAmmo source, int projectileType) =>
+        ArcherBasicAmmo.Converts(source.AmmoItemIdUsed)
+            ? ModContent.ProjectileType<global::ArknightsMod.Content.Projectiles.Sniper.Platinum.PlatinumMiracleArrow>()
+            : projectileType;
     public override void AddRecipes() => CreateRecipe().AddIngredient<global::ArknightsMod.Content.Items.Weapons.Sniper.Meteor.MeteorBow>()
         .AddRecipeGroup("ArknightsMod:ArcherHardmodeBars", 12).AddIngredient(ItemID.SoulofLight, 8).AddTile(TileID.MythrilAnvil).Register();
 }
 public sealed class ArchettoBow : ArcherBow
 {
+    public override string Texture => "ArknightsMod/Content/Items/Weapons/Sniper/Adnachiel/AdnachielCrossbow";
+
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.noUseGraphic = true;
+    }
+
+    public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
+        Vector2 velocity, int type, int damage, float knockback)
+    {
+        if (player.whoAmI != Main.myPlayer) return false;
+        // Reuse Blue Poison's crossbow pose through the existing single-shot holdout.
+        // The item still picks and spends one arrow per use, including twin volleys.
+        Vector2 muzzle = global::ArknightsMod.Content.Projectiles.Sniper.Crossbows.CrossbowRecovery.Begin(player, source, velocity);
+        return base.Shoot(player, source, muzzle, velocity, type, damage, knockback);
+    }
+
+    protected override int ResolveShotType(EntitySource_ItemUse_WithAmmo source, int projectileType) =>
+        ArcherBasicAmmo.Converts(source.AmmoItemIdUsed)
+            ? ModContent.ProjectileType<global::ArknightsMod.Content.Projectiles.Sniper.BowAmmoPorts.ArchettoGeodeArrow>()
+            : projectileType;
+
     protected override bool Advanced => true;
     public override void AddRecipes() => CreateRecipe().AddIngredient<PlatinumBow>().AddIngredient(ItemID.ChlorophyteBar, 14)
         .AddIngredient(ItemID.Ectoplasm, 8).AddTile(TileID.MythrilAnvil).Register();

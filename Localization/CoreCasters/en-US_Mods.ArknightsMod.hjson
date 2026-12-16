@@ -1,17 +1,17 @@
 Items: {
 	NightmareStaff: {
 		DisplayName: Dream Staff [Nightmare]
-		Tooltip: Fires three dreamflames in a straight-line burst
+		Tooltip: Casts a golden dreamflame
 	}
 
 	AbsintheStaff: {
 		DisplayName: Enforcement Staff [Absinthe]
-		Tooltip: Fires three green Arts needles in a burst, dealing more damage to weakened enemies
+		Tooltip: Fires a golden Arts needle that deals more damage to wounded enemies
 	}
 
 	EyjafjallaStaff: {
 		DisplayName: Volcano Staff [Eyjafjalla]
-		Tooltip: Fires three molten bolts in a burst, burning enemies on hit
+		Tooltip: Casts a molten bolt that burns enemies on impact
 	}
 }
 
@@ -19,12 +19,12 @@ Skills: {
 	NightmareStaff: {
 		1: {
 			Label: Drain Soul
-			Desc: For 20 seconds: +15% damage; hits release healing wisps that return to you
+			Desc: For 60 seconds: +15% damage; hits release healing wisps that return to you
 		}
 
 		2: {
 			Label: Night Phantom
-			Desc: Automatic: mark up to 3 nearby enemies for 7 seconds, dealing additional damage based on movement; never changes boss behavior
+			Desc: Automatic: mark up to 3–5 nearby enemies for 5–10 seconds, slowing them by 60%, dealing additional damage based on movement; never changes boss behavior
 		}
 	}
 
@@ -36,7 +36,7 @@ Skills: {
 
 		2: {
 			Label: Ultimatum
-			Desc: For 20 seconds: four-shot bursts against enemies at or below 50% life; each shot deals 62% damage
+			Desc: For 25–30 seconds: four-shot bursts against enemies at or below 50% life; each shot deals 62% damage
 		}
 	}
 
@@ -74,6 +74,7 @@ Buffs: {
 }
 
 Projectiles: {
+	CoreCasterCast.DisplayName: Casting Motion
 	CoreCasterBolt.DisplayName: Core Arts
 	CoreCasterPulse.DisplayName: Arts Burst
 	CoreCasterMend.DisplayName: Returning Soul

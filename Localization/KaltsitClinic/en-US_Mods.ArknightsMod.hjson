@@ -4,9 +4,9 @@ NPCs: {
 		Bestiary: Rhodes Island's medical lead. Her treatments can reach the whole base, even through walls.
 
 		Chat: {
-			Examination: Stay nearby if you're wounded. I'll treat half of the injury first, then follow up over five seconds.
-			FieldCare: One injection now. Five follow-up doses, one second apart. You may leave once I've administered the first dose.
-			Rounds: I'll make rounds without leaving this room. Even behind a wall, an injured resident is within reach if they're still in the base.
+			Examination: Come closer, Doctor. Let me see the wound. Once the worst is taken care of, the rest will take five seconds.
+			FieldCare: You can walk away after the first injection. It’ll keep working for a while. I said walk, Doctor.
+			Rounds: There are still patients in town. I’ll make the rounds. You should get some rest.
 		}
 
 		TownNPCMood: {
@@ -19,5 +19,7 @@ NPCs: {
 			LikeNPC_Princess: 我喜欢 {NPCName}。
 			Princess_LovesNPC: 我喜欢 {NPCName}。
 		}
+
+		Census.SpawnCondition: Conditions unknown
 	}
 }

@@ -68,14 +68,14 @@ namespace ArknightsMod.Common
 			},
 
 			// FrostleafAxe - 霜叶 - 战斧 (EliteDamage=[40,48,58])
-			// 当前值: damage=40, useTime=14, useAnimation=14, knockBack=7
+			// 当前值: damage=40, useTime=39, useAnimation=39, knockBack=7
 			[typeof(Content.Items.Weapons.Guard.Frostleaf.FrostleafAxe)] = new() {
-				Damage = 40, UseTime = 14, UseAnimation = 14, KnockBack = 7f
+				Damage = 40, UseTime = Content.Projectiles.Guard.BladeRoutes.BladeRouteRules.LordTicks, UseAnimation = Content.Projectiles.Guard.BladeRoutes.BladeRouteRules.LordTicks, KnockBack = 7f
 			},
 
 			// 红豆重做：与先锋长枪基础值一致；实际连招时长由持握控制器管理。
 			[typeof(Content.Items.Weapons.Guard.Hongdou.HongdouLance)] = new() {
-				Damage = 24, UseTime = 28, UseAnimation = 28, KnockBack = 4f, ShootSpeed = 1f
+				Damage = 16, UseTime = 28, UseAnimation = 28, KnockBack = 4f, ShootSpeed = 1f
 			},
 
 			// LupineScarlet - 狼德 - 赤红
@@ -84,21 +84,21 @@ namespace ArknightsMod.Common
 				Damage = 60, UseTime = 30, UseAnimation = 30, KnockBack = 6f
 			},
 
-			// 缠丸重做：无畏者路线，EliteDamage=[67,79,92]
+			// 缠丸重做：无畏者路线，EliteDamage=[135,159,185]
 			// 每圈时长由 DreadnoughtSwing 管理。
 			[typeof(Content.Items.Weapons.Guard.Matoimaru.MataimaruGlaive)] = new() {
-				Damage = 67, UseTime = 28, UseAnimation = 28, KnockBack = 6f
+				Damage = 135, UseTime = 28, UseAnimation = 28, KnockBack = 6f
 			},
 
-			// 玫兰莎重做：开局无畏者，EliteDamage=[24,29]
+			// 玫兰莎重做：开局无畏者，EliteDamage=[44,53]
 			// 每圈时长由 DreadnoughtSwing 管理。
 			[typeof(Content.Items.Weapons.Guard.Melantha.MelanthasSword)] = new() {
-				Damage = 24, UseTime = 28, UseAnimation = 28, KnockBack = 6f, ShootSpeed = 16f
+				Damage = 44, UseTime = 28, UseAnimation = 28, KnockBack = 6f, ShootSpeed = 16f
 			},
 
-			// MousseGlove - 慕斯 - 拳套 (EliteDamage=[34,42,50])
+			// MousseGlove - 慕斯 - 拳套 (EliteDamage=[76,94,113])
 			[typeof(Content.Items.Weapons.Guard.Mousse.MousseGlove)] = new() {
-				Damage = 34, UseTime = 22, UseAnimation = 22, KnockBack = 4f, ShootSpeed = 16f
+				Damage = 76, UseTime = 22, UseAnimation = 22, KnockBack = 4f, ShootSpeed = 16f
 			},
 
 			// OblivionisSword - 乌萨斯教官 - 之剑
@@ -110,7 +110,7 @@ namespace ArknightsMod.Common
 			// SilverAshWeapon - 银灰 - 真银斩
 			// 原始值: damage=142, useTime=39, useAnimation=39, knockBack=2, shootSpeed=4
 			[typeof(Content.Items.Weapons.Guard.SilverAsh.SilverAshWeapon)] = new() {
-				Damage = 142, UseTime = 39, UseAnimation = 39, KnockBack = 2f, ShootSpeed = 4f
+				Damage = 142, UseTime = Content.Projectiles.Guard.BladeRoutes.BladeRouteRules.LordTicks, UseAnimation = Content.Projectiles.Guard.BladeRoutes.BladeRouteRules.LordTicks, KnockBack = 2f, ShootSpeed = 4f
 			},
 
 			// SkadisGreatsword - 斯卡蒂 - 巨剑 (EliteDamage=[78,96,113])
@@ -122,13 +122,13 @@ namespace ArknightsMod.Common
 			// SurtrLaevatain - 史尔特尔 - 炎阳之剑
 			// 面板与武器本体一致；其余覆写字段沿用原配置。
 			[typeof(Content.Items.Weapons.Guard.Surtr.SurtrLaevatain)] = new() {
-				Damage = 231, UseTime = 15, UseAnimation = 15, KnockBack = 10f
+				Damage = 163, UseTime = 15, UseAnimation = 15, KnockBack = 10f
 			},
 
 			// ThornsWeapon - 棘刺 - 至高之术
 			// 原始值: damage=142, useTime=39, useAnimation=39, knockBack=2, shootSpeed=16
 			[typeof(Content.Items.Weapons.Guard.Thorns.ThornsWeapon)] = new() {
-				Damage = 142, UseTime = 39, UseAnimation = 39, KnockBack = 2f, ShootSpeed = 16f
+				Damage = 142, UseTime = Content.Projectiles.Guard.BladeRoutes.BladeRouteRules.LordTicks, UseAnimation = Content.Projectiles.Guard.BladeRoutes.BladeRouteRules.LordTicks, KnockBack = 2f, ShootSpeed = 16f
 			},
 
 			// ══════════════════════════════════════════════════════════════
@@ -156,13 +156,13 @@ namespace ArknightsMod.Common
 			// KroosCrossbow - 克洛丝 - 十字弩
 			// 原始值: damage=19, useTime=30, useAnimation=30, knockBack=2, shootSpeed=9, crit=16
 			[typeof(Content.Items.Weapons.Sniper.Kroos.KroosCrossbow)] = new() {
-				Damage = 19, UseTime = 10, UseAnimation = 10, KnockBack = 2f, ShootSpeed = 9f, Crit = 16
+				Damage = 9, UseTime = 10, UseAnimation = 10, KnockBack = 2f, ShootSpeed = 9f, Crit = 16
 			},
 
 			// KroosAlterCrossbow - 克洛丝(寒芒) - 十字弩
 			// 寒芒克洛丝的弩：面板提高约 5%。
 			[typeof(Content.Items.Weapons.Sniper.KroosAlter.KroosAlterCrossbow)] = new() {
-				Damage = 76, UseTime = 10, UseAnimation = 10, KnockBack = 3f, ShootSpeed = 21f
+				Damage = 31, UseTime = 10, UseAnimation = 10, KnockBack = 3f, ShootSpeed = 21f
 			},
 
 			// MeteorBow - 流星 - 弓 (EliteDamage=[35,42,51])
@@ -174,7 +174,7 @@ namespace ArknightsMod.Common
 			// PozemkaCrossbow - 帕捷契卡 - 十字弩
 			// 原始值: damage=175, useTime=48, useAnimation=48, knockBack=5, shootSpeed=20
 			[typeof(Content.Items.Weapons.Sniper.Pozemka.PozemkaCrossbow)] = new() {
-				Damage = 51, UseTime = 10, UseAnimation = 10, KnockBack = 5f, ShootSpeed = 20f
+				Damage = 40, UseTime = 10, UseAnimation = 10, KnockBack = 5f, ShootSpeed = 20f
 			},
 
 			// RangersBow - 猎人 - 弓
@@ -220,7 +220,7 @@ namespace ArknightsMod.Common
 			// DurinWand - 杜林 - 法杖
 			// 原始值: damage=24, useTime=40, useAnimation=40, knockBack=4, shootSpeed=16, mana=5, crit=2
 			[typeof(Content.Items.Weapons.Caster.Durin.DurinWand)] = new() {
-				Damage = 24, UseTime = 4, UseAnimation = 12, KnockBack = 4f, ShootSpeed = 16f, Mana = 5, Crit = 2
+				Damage = 11, UseTime = 45, UseAnimation = 45, KnockBack = 4f, ShootSpeed = 16f, Mana = 9, Crit = 2
 			},
 
 			// GoldenglowWand - 澄闪 - 月后持续闪电法杖
@@ -231,19 +231,19 @@ namespace ArknightsMod.Common
 
 			// 夜烟：中坚术师路线的困难模式初期法杖，保留旧内部名称兼容存档。
 			[typeof(Content.Items.Weapons.Caster.Haze.HazeMagicBook)] = new() {
-				Damage = 86, UseTime = 4, UseAnimation = 12, KnockBack = 3f, ShootSpeed = 8f, Mana = 8
+				Damage = 49, UseTime = 25, UseAnimation = 25, KnockBack = 3f, ShootSpeed = 8f, Mana = 8
 			},
 
 			// Lava_Dagger - 炎熔 - 直接施放的扩散术师武器
 			// 与物品基础值保持一致，避免开启全局覆写后恢复旧蓄力数值。
 			[typeof(Content.Items.Weapons.Caster.Lava.Lava_Dagger)] = new() {
-				Damage = 48, UseTime = 65, UseAnimation = 65, KnockBack = 3f, ShootSpeed = 12f
+				Damage = 27, UseTime = 65, UseAnimation = 65, KnockBack = 3f, ShootSpeed = 12f
 			},
 
-			// StewardStaff - 史都华德 - 法杖 (EliteDamage=[43,54])
+			// StewardStaff - 史都华德 - 法杖 (EliteDamage=[11,13])
 			// 原始值: damage=43, useTime=30, useAnimation=30, knockBack=2, shootSpeed=11, mana=7, crit=4
 			[typeof(Content.Items.Weapons.Caster.Steward.StewardStaff)] = new() {
-				Damage = 43, UseTime = 4, UseAnimation = 12, KnockBack = 2f, ShootSpeed = 11f, Mana = 7, Crit = 4
+				Damage = 11, UseTime = 26, UseAnimation = 26, KnockBack = 2f, ShootSpeed = 11f, Mana = 7, Crit = 4
 			},
 
 			// ValarqvinWeapon - 瓦尔薇 - 法杖
@@ -259,31 +259,31 @@ namespace ArknightsMod.Common
 			// BeagleWeapon - 米格鲁 - 盾牌
 			// 原始值: damage=23, useTime=25, useAnimation=25, knockBack=7, crit=2
 			[typeof(Content.Items.Weapons.Defender.Beagle.BeagleWeapon)] = new() {
-				Damage = 23, UseTime = 25, UseAnimation = 25, KnockBack = 7f, Crit = 2
+				Damage = 37, UseTime = 25, UseAnimation = 25, KnockBack = 7f, Crit = 2
 			},
 
 			// CuoraWeapon - 蛇屠箱 - 盾牌
 			// 原始值: damage=23, useTime=25, useAnimation=25, knockBack=7, crit=2
 			[typeof(Content.Items.Weapons.Defender.Cuora.CuoraWeapon)] = new() {
-				Damage = 23, UseTime = 25, UseAnimation = 25, KnockBack = 7f, Crit = 2
+				Damage = 38, UseTime = 25, UseAnimation = 25, KnockBack = 7f, Crit = 2
 			},
 
 			// DN_Weapon - 杜纳 - 盾牌
 			// 原始值: damage=23, useTime=25, useAnimation=25, knockBack=7, crit=2
 			[typeof(Content.Items.Weapons.Defender.Durnar.DN_Weapon)] = new() {
-				Damage = 23, UseTime = 25, UseAnimation = 25, KnockBack = 7f, Crit = 2
+				Damage = 45, UseTime = 25, UseAnimation = 25, KnockBack = 7f, Crit = 2
 			},
 
 			// NianWeapon - 年 - 棱镜
 			// 原始值: damage=124, useTime=45, useAnimation=45, knockBack=2.5, crit=21
 			[typeof(Content.Items.Weapons.Defender.Nian.NianWeapon)] = new() {
-				Damage = 124, UseTime = 45, UseAnimation = 45, KnockBack = 2.5f, Crit = 21
+				Damage = 397, UseTime = 45, UseAnimation = 45, KnockBack = 2.5f, Crit = 21
 			},
 
 			// NoirShield - 黑角 - 盾牌
 			// 原始值: damage=12, useTime=36, useAnimation=36, knockBack=12, crit=2
 			[typeof(Content.Items.Weapons.Defender.NoirCorne.NoirShield)] = new() {
-				Damage = 12, UseTime = 36, UseAnimation = 36, KnockBack = 12f, Crit = 2
+				Damage = 44, UseTime = 36, UseAnimation = 36, KnockBack = 12f, Crit = 2
 			},
 
 			// ══════════════════════════════════════════════════════════════
@@ -330,8 +330,8 @@ namespace ArknightsMod.Common
 			//  Specialist (特种)
 			// ══════════════════════════════════════════════════════════════
 
-			// GravelDualBlades - 暗索 - 双刀 (EliteDamage=[25,30,36])
-			// 原始值: damage=25, useTime=22, useAnimation=22, knockBack=3, shootSpeed=1
+			// GravelDualBlades - 砾 - 双刀 (EliteDamage=[15,15,15])
+			// 持握体决定出刀频率；两技能只提供防御。
 			[typeof(Content.Items.Weapons.Specialist.Gravel.GravelDualBlades)] = new() {
 				Damage = 15, UseTime = 22, UseAnimation = 22, KnockBack = 3f, ShootSpeed = 1f
 			},
@@ -348,16 +348,10 @@ namespace ArknightsMod.Common
 				Damage = 24, UseTime = 30, UseAnimation = 30, KnockBack = 0f, ShootSpeed = 11f, Mana = 8
 			},
 
-			// ShawAxe - 阿消 - 斧头 (EliteDamage=[39,47,57])
-			// 原始值: damage=39, useTime=30, useAnimation=30, knockBack=6
+			// ShawAxe - 阿消 - 消防斧与水炮 (EliteDamage=[39,47,57])
 			[typeof(Content.Items.Weapons.Specialist.Shaw.ShawAxe)] = new() {
-				Damage = 39, UseTime = 30, UseAnimation = 30, KnockBack = 6f
-			},
-
-			// ShawWaterCannon - 阿消 - 水炮
-			// 原始值: damage=18, useTime=45, useAnimation=45, knockBack=10, shootSpeed=12
-			[typeof(Content.Items.Weapons.Specialist.Shaw.ShawWaterCannon)] = new() {
-				Damage = 18, UseTime = 45, UseAnimation = 45, KnockBack = 10f, ShootSpeed = 12f
+				Damage = 39, UseTime = Content.Items.Weapons.Specialist.Shaw.ShawAxe.SwingTime,
+				UseAnimation = Content.Items.Weapons.Specialist.Shaw.ShawAxe.SwingTime, KnockBack = 6f
 			},
 
 			// DarkChocolate - 德克萨斯(异格) - 黑巧克力

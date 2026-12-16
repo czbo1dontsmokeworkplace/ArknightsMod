@@ -36,7 +36,8 @@ internal static class ChargedOperatorVfx
     private static Texture2D Mask(string name)
     {
         if (masks.TryGetValue(name, out Texture2D mask)) return mask;
-        Texture2D source = ModContent.Request<Texture2D>(Assets + name).Value;
+        string path = name == "RuptureRing" ? "ArknightsMod/Content/NPCs/Enemy/Isharmla/Assets/SeaSearing/BloomRing" : Assets + name;
+        Texture2D source = ModContent.Request<Texture2D>(path, ReLogic.Content.AssetRequestMode.ImmediateLoad).Value;
         Color[] pixels = new Color[source.Width * source.Height]; source.GetData(pixels);
         bool straight = false;
         foreach (Color pixel in pixels)

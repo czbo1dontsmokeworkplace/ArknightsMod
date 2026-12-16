@@ -1,0 +1,17 @@
+Items: {
+	MaterialistFluxBoomerang: {
+		DisplayName: 电动力回旋镖
+		Tooltip:
+			'''
+			左键掷出回旋刃，飞出时首次命中放出八枚可穿透的电池。回收途中可无限穿透敌人，不触发电池爆炸。
+			投掷和飞出时首次命中会蓄电，最多 100 点；达到 40 和 80 点时，回旋刃伤害提升。
+			蓄电达到 10 点后，右键消耗蓄电，放出会追踪敌人并跳向下一目标的球状闪电。
+			'''
+	}
+}
+
+Projectiles: {
+	MaterialistFluxBlade.DisplayName: 电动力回旋镖
+	MaterialistFluxBattery.DisplayName: 金源电池
+	MaterialistFluxLightning.DisplayName: 金源球状闪电
+}

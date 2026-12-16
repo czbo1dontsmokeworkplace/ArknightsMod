@@ -29,7 +29,7 @@ Skills: {
 
 		3: {
 			Label: Raging Corona
-			Desc: Stop swinging and aim the blade with the cursor. Launch parallel cinders from behind you. Overload adds rows and fires them faster
+			Desc: Fire 5 rows of cinders every 1.33 seconds in a cardinal direction, 6 tiles apart. Each blast deals 100% area Arts damage. Overload fires 13 rows every second
 		}
 	}
 }

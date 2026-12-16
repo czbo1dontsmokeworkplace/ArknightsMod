@@ -7,7 +7,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Click;
 
 public sealed class ClickStaff : MechAccordStaffBase
 {
-    protected override int[] EliteDamage => [52, 52, 52];
+    protected override int[] EliteDamage => [32, 32, 32];
     internal override bool IsRockrock => false;
     // Goldenglow's ordinary cursor acquisition disk is 225 px.
     internal override float SearchRadius => 225f * 1.5f;

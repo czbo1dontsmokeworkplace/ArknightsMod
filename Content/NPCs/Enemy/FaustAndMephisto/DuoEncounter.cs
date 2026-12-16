@@ -8,6 +8,8 @@ namespace ArknightsMod.Content.NPCs.Enemy.FaustAndMephisto;
 
 internal static class DuoEncounter
 {
+    // Temporarily withdrawn from the live encounter roster; old downed flags remain intact.
+    internal static bool Enabled => false;
     private static int nextToken;
     internal static bool Authority => Main.netMode != NetmodeID.MultiplayerClient;
     internal static bool Alive(Player p) => p != null && p.active && !p.dead && !p.ghost;
@@ -62,11 +64,11 @@ internal static class DuoEncounter
         return false;
     }
 
-    internal static bool CanStage(Player player) => Alive(player) && FindStage(player, out _, out _);
+    internal static bool CanStage(Player player) => Enabled && Alive(player) && FindStage(player, out _, out _);
 
     internal static void Initialize(NPC seed)
     {
-        if (!Authority || seed.ai[3] != 0) return;
+        if (!Enabled || !Authority || seed.ai[3] != 0) return;
         foreach (NPC npc in Main.ActiveNPCs)
             if (npc.whoAmI != seed.whoAmI && npc.ModNPC is Faust or Mephisto)
             { Remove(seed); return; }

@@ -40,6 +40,7 @@ public sealed class MechAccordHeldStaff : ModProjectile
     }
     public override bool? CanDamage() => false;
     public override bool ShouldUpdatePosition() => false;
+    public override void OnKill(int timeLeft) => VerticalStaffBase.ReleaseHeldPose(Projectile);
     public override void SendExtraAI(BinaryWriter writer) { writer.Write(aim.X); writer.Write(aim.Y); }
     public override void ReceiveExtraAI(BinaryReader reader)
     {
@@ -51,7 +52,7 @@ public sealed class MechAccordHeldStaff : ModProjectile
     {
         if (Main.dedServ)
             return Projectile.Center + new Vector2(-6.6f * player.direction, -37.2f * player.gravDir);
-        Texture2D texture = TextureAssets.Item[staff.IsRockrock ? ItemID.SpectreStaff : ItemID.InfernoFork].Value;
+        Texture2D texture = TextureAssets.Item[staff.Type].Value;
         float rotation = -MathHelper.PiOver4 * player.direction * player.gravDir;
         return VerticalStaffBase.HeldStaffPoint(player, texture, Projectile.Center,
             staff.VerticalTip, rotation, staff.VerticalOrigin, 1f);
@@ -64,16 +65,12 @@ public sealed class MechAccordHeldStaff : ModProjectile
         if (!player.active || player.dead || player.noItems || player.CCed ||
             player.HeldItem.ModItem is not MechAccordStaffBase staff ||
             player.selectedItem != (int)Projectile.ai[1] ||
-            (owned && (sourceItem != null && sourceItem != player.HeldItem)))
+            (owned && (!player.channel || (sourceItem != null && sourceItem != player.HeldItem))))
         { Projectile.Kill(); return; }
         sourceItem ??= player.HeldItem;
         Projectile.timeLeft = 2;
         Projectile.spriteDirection = player.direction;
         Projectile.Center = VerticalStaffBase.HeldStaffCenter(player, staff);
-        player.heldProj = Projectile.whoAmI;
-        player.itemTime = player.itemAnimation = 2;
-        Vector2 tip = StaffTip(player, staff);
-        if(owned&&!player.channel){Projectile.Kill();return;}
         if (owned)
         {
             Vector2 offset = Main.MouseWorld - player.MountedCenter;
@@ -90,6 +87,9 @@ public sealed class MechAccordHeldStaff : ModProjectile
             if (staff.IsRockrock) EnsureDrone(player, staff);
             else ClickDrone.Ensure(player);
         }
+        player.heldProj = Projectile.whoAmI;
+        player.itemTime = player.itemAnimation = 2;
+        Vector2 tip = StaffTip(player, staff);
         WeaponPlayer skills = player.GetModPlayer<WeaponPlayer>();
         LockedTarget = GoldenglowHeldStaff.FindTargetNPC(aim, player.Center, staff.Reach, staff.SearchRadius);
         attackTicks++;
@@ -148,11 +148,10 @@ public sealed class MechAccordHeldStaff : ModProjectile
     {
         Player player = Main.player[Projectile.owner];
         if (player.HeldItem.ModItem is not MechAccordStaffBase staff) return false;
-        int heldStaffItem = staff.IsRockrock ? ItemID.SpectreStaff : ItemID.InfernoFork;
-        Texture2D texture = TextureAssets.Item[heldStaffItem].Value;
+        Texture2D texture = TextureAssets.Item[staff.Type].Value;
         float rotation = -MathHelper.PiOver4 * player.direction * player.gravDir;
         VerticalStaffBase.DrawHeldStaff(player, texture, Projectile.Center, lightColor,
-            Vector2.Zero, rotation, new Vector2(.28f, .75f));
+            Vector2.Zero, rotation, staff.VerticalOrigin);
         Vector2 tip = StaffTip(player, staff);
         MechAccordVfx.DrawLens(tip, staff.IsRockrock, 24f, (float)Projectile.ai[0]);
 

@@ -1,0 +1,78 @@
+NPCs: {
+	NianForge: {
+		DisplayName: 年
+		Welcome: 把武器拿在手上。每件武器一次只能留一道锻印，换印之前，先把得失看明白。
+		Inspect: 查看锻印
+		Next: 下一种锻印
+		Confirm: 锻印（15 金）
+		Installed: 已锻入
+		Remove: 拆除（15 金）
+		Empty: 手上没东西啊。把要改的武器切到手上再来。
+		EmptySlot: 未选择武器
+		Unsupported: "{0} 不是可附魔的武器。"
+		NotSupported: 「{0}」不适用：{1}
+		Already: "{0}已有「{1}」。{2}"
+		Preview: "{0} → 「{1}」（15 金，覆盖旧锻印）。{2} 技能与原有词缀保留。"
+		RemovePreview: 支付 15 金币移除 {0} 上的 {1}，保留前缀与技能。
+		Poor: 还差点钱。这把我没动。
+		Applied: "{0}：已锻入「{1}」。"
+		Removed: "{0}：「{1}」已拆除。"
+		Tooltip: 锻印：{0}。{1}
+		Terminal: 年 · 锻印终端
+		Unmarked: 未锻印
+		Guide: 选择一道锻印查看效果。暗色选项不适用于手中武器，悬停可查看原因。
+		Selected: 已选「{0}」· 将覆盖原锻印
+		Retain: 保留原有词缀与技能
+		Waiting: 正在确认锻印…
+		InvalidOrder: 武器或锻造条件发生变化，请重新选择。
+		RedFurnaceName: 红炉
+		RedFurnaceShort: 短时强化，连续攻击会过热减伤。
+		RedFurnaceRule: 适用于召唤师武器以外的所有武器。
+		RedFurnaceEffect: 停火 1.6 秒后，前 8 次击发伤害 ×1.65；第 9 次起过热，伤害 ×0.65。
+		SunderingName: 破阵
+		SunderingShort: 重创高防目标，对低防目标伤害降低。
+		SunderingRule: 适用于所有武器。
+		SunderingEffect: 攻击防御不低于 25 的敌人时，伤害 ×1.40、穿甲 +8。攻击其他敌人时，伤害 ×0.78。
+		ReversalName: 余烬
+		ReversalShort: 对濒危敌人增伤，其余目标减伤。
+		ReversalRule: 适用于所有武器。
+		ReversalEffect: 攻击剩余生命不超过一半的敌人时，伤害 ×1.35。攻击其他敌人时，伤害 ×0.78。
+		BloodPactName: 魔契
+		BloodPactShort: 魔力充盈时强化，魔力不足时减伤。
+		BloodPactRule: 仅适用于魔法武器。
+		BloodPactEffect: 出手时剩余魔力至少一半，弹幕伤害 ×1.45；低于一半时，弹幕伤害 ×0.70。
+		AmmoSealName: 藏锋
+		AmmoSealShort: 武器不再消耗弹药。
+		AmmoSealRule: 仅适用于需要弹药的射手武器。
+		AmmoSealEffect: 仍需要至少一发可用弹药；开火不消耗弹药。
+		FlameBurstName: 焰铸
+		FlameBurstShort: 挥剑时以近身火焰爆炸取代原有弹幕。
+		FlameBurstRule: 仅适用于可以发射弹幕的挥砍型剑。
+		FlameBurstEffect: 保留挥砍伤害，取消原有弹幕。每次挥剑在剑锋前引发一次爆炸，额外造成面板伤害 1.5 倍的近战伤害。
+		SoftHomingName: 引星
+		SoftHomingShort: 弹幕缓慢追踪前方敌人，武器伤害降低 20%。
+		SoftHomingRule: 适用于召唤师武器以外的武器。
+		SoftHomingEffect: 武器伤害降低 20%。适用的飞行弹幕保持原速，缓慢转向视线内的前方敌人。
+		OrbitTrinityName: 三旋
+		OrbitTrinityShort: 额外投出三枚悠悠球，攻击距离缩短 20%，最远到屏幕边缘。
+		OrbitTrinityRule: 仅适用于近战悠悠球。
+		OrbitTrinityEffect: 三枚分身围绕本体旋转，各继承 20% 伤害和原有弹幕效果。本体与分身的攻击距离缩短 20%，无限射程的悠悠球最远到屏幕边缘。
+		SmallWondersName: 缩灵
+		SmallWondersShort: 召唤物更小、伤害更低，占用栏位更少。
+		SmallWondersRule: 适用于召唤仆从或炮台的武器，不适用于鞭子。
+		SmallWondersEffect: 仆从和炮台的体积与伤害减少 40%，各自占用的栏位减半。
+
+		TownNPCMood: {
+			// Content: I am content.
+			// NoHome: I hate not having a home.
+			// FarFromHome: I am too far from home.
+			// LoveSpace: I love having so much space.
+			// DislikeCrowded: I dislike how crowded I am.
+			// HateCrowded: I hate how crowded I am.
+			// LikeNPC_Princess: I like {NPCName}.
+			// Princess_LovesNPC: I like {NPCName}.
+		}
+
+		// Census.SpawnCondition: Conditions unknown
+	}
+}

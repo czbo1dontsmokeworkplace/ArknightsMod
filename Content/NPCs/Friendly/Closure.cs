@@ -185,18 +185,7 @@ namespace ArknightsMod.Content.NPCs.Friendly
 		public int HelpCount = -1;
 		public bool Helping;
 
-		public override string GetChat() {
-			WeightedRandom<string> chat = new();
-			chat.Add(Language.GetTextValue("Mods.ArknightsMod.Dialogue.Closure.Dialogue1"));
-			chat.Add(Language.GetTextValue("Mods.ArknightsMod.Dialogue.Closure.Dialogue2"));
-			chat.Add(Language.GetTextValue("Mods.ArknightsMod.Dialogue.Closure.Dialogue3"));
-			chat.Add(Language.GetTextValue("Mods.ArknightsMod.Dialogue.Closure.Dialogue4"));
-			chat.Add(Language.GetTextValue("Mods.ArknightsMod.Dialogue.Closure.Dialogue5"));
-			chat.Add(Language.GetTextValue("Mods.ArknightsMod.Dialogue.Closure.Dialogue6"));
-			chat.Add(Language.GetTextValue("Mods.ArknightsMod.Dialogue.Closure.Dialogue7"));
-			chat.Add(Language.GetTextValue("Mods.ArknightsMod.Dialogue.Closure.Dialogue8"));
-			return chat;
-		}
+		public override string GetChat() => OperatorSmallTalk.Merchant(this);
 
 		public override void SetChatButtons(ref string button, ref string button2) {
 			button = GetSwitchOptionDisplayName(ButtonCount);

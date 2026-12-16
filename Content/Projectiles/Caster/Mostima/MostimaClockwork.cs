@@ -16,8 +16,10 @@ internal static class MostimaClockwork
 {
     internal const float Radius = 280f;
     internal const int Lifetime = 325;
-    internal const int MoveTicks = 12;
-    internal const int BeatTicks = 17;
+    // char_213_mostma at 2x: 0.70 s to OnAttack, 2.90 s between hits.
+    // Key of Chronology has no attack interval modifier at any rank.
+    internal const int MoveTicks = 21;
+    internal const int BeatTicks = 87;
     internal const int FadeTicks = 15;
     internal const float BlastRadius = 620f;
     internal static bool IsBeat(int age) => age >= MoveTicks && age % BeatTicks == MoveTicks;

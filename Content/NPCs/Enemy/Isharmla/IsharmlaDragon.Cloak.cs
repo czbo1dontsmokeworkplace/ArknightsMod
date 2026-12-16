@@ -6,18 +6,14 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
 public sealed partial class IsharmlaDragon
 {
-    internal const int CloakDuration = 356;
-    internal const float CloakLaneHalfWidth = 130f;
-    private const int CloakLock = 51, CloakLaunch = 89, CloakRelease = 105, CloakReleaseStep = 10, CloakWaves = 8;
-    private const int MaximumRotors = 80, RotorSectionCooldown = 13, RotorSectionCap = 5;
+    internal const int CloakDuration = 446;
+    private const int CloakLock = 51, CloakLaunch = 89, CloakBrake = 124, CloakRelease = 146, CloakWaves = 24;
+    private const int MaximumRotors = CloakWaves, RotorSectionCooldown = 13, RotorSectionCap = 5;
     private int cloakRotorSerial = -1, cloakRotorTotal;
     private readonly int[] cloakSectionLast = new int[IsharmlaRules.DragonSegments];
     private readonly int[] cloakSectionUses = new int[IsharmlaRules.DragonSegments];
     private readonly Vector2[] cloakRotorStops = new Vector2[MaximumRotors];
     private readonly int[] cloakRotorTimes = new int[MaximumRotors];
-
-    // Aim is synchronized on the charge lock and never bends the lane afterwards.
-    internal float CloakLaneY => MathHelper.Clamp(Aim.Y, 410f, Main.maxTilesY * 16 - 470f);
 
     internal float CloakVisibility => Pattern != 8 || Dying > 0 || Boss is not { Transition: 0 }
         ? 1f : 1f - .85f * IsharmlaRules.Smooth((LocalTimer - 16) / 62f)
@@ -51,7 +47,7 @@ public sealed partial class IsharmlaDragon
                 MathHelper.Lerp(-315, -60, ease));
             Navigate(station, MathHelper.Lerp(34, 26, ease), .047f);
         }
-        else if (t < 184)
+        else if (t < CloakBrake)
         {
             if (t == CloakLock && Authority)
             {
@@ -64,30 +60,29 @@ public sealed partial class IsharmlaDragon
             if (t < CloakLaunch) NPC.velocity = IsharmlaMotion.WindUp(NPC.velocity, Direction, heading);
             else NPC.velocity = IsharmlaMotion.PowerPass(NPC.velocity, heading, t - CloakLaunch, final ? 42f : 38f);
         }
-        else if (t < 228) NPC.velocity = IsharmlaMotion.Brake(NPC.velocity, .051f, 1.5f);
+        else if (t < CloakRelease + (CloakWaves - 1) * (final ? 6 : 7))
+        {
+            // Slow before the first rotor leaves, then coast while the remaining scales shed.
+            if (NPC.velocity.LengthSquared() > 9f)
+                NPC.velocity = IsharmlaMotion.Brake(NPC.velocity, .083f, 1.85f);
+        }
         else
             Navigate(IsharmlaRules.BoundedAim(player.Center) + new Vector2(-AttackSide * 910f, -415f), 25, .039f);
 
         if (!Main.dedServ)
         {
             if (t == 37) IsharmlaPresentation.Cue(5, NPC.Center);
-            if (t == 106) IsharmlaPresentation.Cue(2, NPC.Center);
+            if (t == CloakRelease) IsharmlaPresentation.Cue(2, NPC.Center);
         }
 
         int release = t - CloakRelease;
-        if (!Authority || release < 0 || release >= CloakReleaseStep * CloakWaves || cloakRotorTotal >= MaximumRotors)
-            return;
-        int wave = release / CloakReleaseStep, slot = release % CloakReleaseStep;
-        if (!CloakReleaseSlot(final, slot)) return;
-        // One rotor per tick, offsetting the bursts without creating a single frame spike.
-        int side = (wave + (slot & 1) + slot / 2) % 2 == 0 ? -1 : 1;
-        if (ReleaseScaleRotor(boss, player, final, wave, slot, side) ||
-            ReleaseScaleRotor(boss, player, final, wave, slot, -side)) return;
-        if (!ReleaseScaleRotor(boss, player, final, wave, slot, side, relaxed: true))
-            ReleaseScaleRotor(boss, player, final, wave, slot, -side, relaxed: true);
+        int cadence = final ? 6 : 7;
+        if (!Authority || release < 0 || release % cadence != 0 || release / cadence >= CloakWaves) return;
+        int number = release / cadence;
+        int side = number % 2 == 0 ? 1 : -1;
+        if (!ReleaseScaleRotor(boss, player, final, number, side, false))
+            ReleaseScaleRotor(boss, player, final, number, -side, true);
     }
-
-    internal static bool CloakReleaseSlot(bool final, int slot) => slot >= 0 && slot < (final ? 10 : 8);
 
     private void DrawCloakPassGuide()
     {
@@ -95,13 +90,13 @@ public sealed partial class IsharmlaDragon
         DrawDashGuide(Start, PassDirection, 2200f, 39f, LocalTimer - CloakLock, CloakLaunch - CloakLock);
     }
 
-    private bool ReleaseScaleRotor(Isharmla boss, Player player, bool final, int wave, int slot, int side, bool relaxed = false)
+    private bool ReleaseScaleRotor(Isharmla boss, Player player, bool final, int number, int side, bool relaxed)
     {
         IsharmlaSegment chosen = null;
         float score = float.MaxValue;
         Vector2 chosenOrigin = Vector2.Zero, chosenStop = Vector2.Zero, chosenVelocity = Vector2.Zero;
-        float y = CloakLaneY, maxX = Main.maxTilesX * 16 - 190f, maxY = Main.maxTilesY * 16 - 290f;
-        int hand = (wave + slot + (side < 0 ? 1 : 0)) % 2 == 0 ? -1 : 1;
+        float maxX = Main.maxTilesX * 16 - 190f, maxY = Main.maxTilesY * 16 - 290f;
+        int hand = number % 2 == 0 ? -1 : 1;
         foreach (NPC npc in Main.ActiveNPCs)
         {
             if (npc.ModNPC is not IsharmlaSegment part || part.HeadIndex != NPC.whoAmI ||
@@ -114,30 +109,19 @@ public sealed partial class IsharmlaDragon
             Vector2 point = part.NPC.Center;
             if (point.X < 190 || point.Y < 240 || point.X > maxX || point.Y > maxY) continue;
             float distance = Vector2.Distance(player.Center, point);
-            if (distance < (relaxed ? 270 : 330) || distance > (relaxed ? 2460 : 1900) ||
-                (point.Y - y) * side < (relaxed ? -188f : -88f)) continue;
+            if (distance < (relaxed ? 300 : 400) || distance > (relaxed ? 1760 : 1200)) continue;
             Vector2 axis = Spine.Sample(IsharmlaRules.SegmentDistance(order)).Forward.SafeNormalize(Direction);
             Vector2 normal = axis.RotatedBy(MathHelper.PiOver2);
             if (normal.Y * side < 0) normal = -normal;
             Vector2 origin = point + normal * 22f;
             if (origin.X < 180 || origin.Y < 232 || origin.X > maxX || origin.Y > maxY) continue;
 
-            // Solve the curving flight backwards from a well-spaced stop. The blades
-            // begin the radial burst clear of the original pass; once released, shards can cross it.
-            int travelSign = (wave + slot + order) % 2 == 0 ? 1 : -1;
-            if (origin.X < 490f) travelSign = 1;
-            if (origin.X > maxX - 310f) travelSign = -1;
-            float down = Math.Max(CloakLaneHalfWidth + 44f + ((wave + order) % 3) * 21f,
-                (origin.Y - y) * side + 64f + (slot % 3) * 14f);
-            float destY = MathHelper.Clamp(y + side * down, 251f, maxY - 10f);
-            float destX = MathHelper.Clamp(origin.X + travelSign * (95f + (slot % 3) * 46f), 205f, maxX - 12f);
-            Vector2 stop = new(destX, destY);
-            if ((stop.Y - y) * side < CloakLaneHalfWidth + 35f || Vector2.DistanceSquared(stop, origin) < 5100f)
-                continue;
+            float drift = side * (.28f + 1.28f * Math.Abs(MathF.Sin(number * 2.4f + order * .63f)));
+            Vector2 axisToStop = (player.Center - origin).SafeNormalize(normal).RotatedBy(drift);
+            Vector2 stop = origin + axisToStop * IsharmlaBoomerang.Travel;
+            if (stop.X < 180 || stop.Y < 220 || stop.X > maxX || stop.Y > maxY ||
+                Vector2.DistanceSquared(stop, player.Center) < 220f * 220f) continue;
             Vector2 velocity = IsharmlaBoomerang.LaunchTo(origin, stop, hand);
-            float peak = final ? 16.5f : 15.3f;
-            if (relaxed) peak += 2.8f;
-            if (velocity.LengthSquared() > peak * peak) continue;
             bool crowded = false;
             float spacing = relaxed ? 39f : 56f;
             for (int j = cloakRotorTotal - 1; j >= 0 && LocalTimer - cloakRotorTimes[j] < 30; j--)
@@ -149,7 +133,7 @@ public sealed partial class IsharmlaDragon
             if (crowded) continue;
 
             float cost = Math.Abs(distance - (side < 0 ? 710 : 895))
-                + 17f * Math.Abs(order - (3 + wave * 2)) + cloakSectionUses[order] * 88f;
+                + 17f * Math.Abs(order - (number % 18)) + cloakSectionUses[order] * 88f;
             if (cost >= score) continue;
             chosen = part;
             score = cost;
@@ -157,7 +141,7 @@ public sealed partial class IsharmlaDragon
             chosenStop = stop;
             chosenVelocity = velocity;
         }
-        if (chosen == null || !IsharmlaBoomerang.Spawn(this, boss, chosenOrigin, chosenVelocity, hand, wave, slot, final ? 118 : 102))
+        if (chosen == null || !IsharmlaBoomerang.Spawn(this, boss, chosenOrigin, chosenVelocity, hand, number / 10, number % 10, final ? 118 : 102))
             return false;
         cloakSectionLast[chosen.Order] = LocalTimer;
         cloakSectionUses[chosen.Order]++;

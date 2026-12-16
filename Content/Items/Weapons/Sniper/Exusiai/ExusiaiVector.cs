@@ -19,6 +19,7 @@ public class ExusiaiVector : UpgradeWeaponBase
     public VectorMagazine Magazine { get; private set; } = new();
     private bool pickingAmmo;
     private ulong lastTick = ulong.MaxValue;
+    private ulong triggerTick = ulong.MaxValue;
     internal static readonly SoundStyle FireSound = new("ArknightsMod/Sounds/ExusiaiVectorA") { Volume = .48f, MaxInstances = 4 };
     internal static readonly SoundStyle SkillSound = new("ArknightsMod/Sounds/SkillActive1") { Volume = .4f, MaxInstances = 2 };
     public override void AddRecipes()
@@ -33,6 +34,7 @@ public class ExusiaiVector : UpgradeWeaponBase
             .AddRecipeGroup(OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 5)
             .AddIngredient(ItemID.IllegalGunParts).AddTile(TileID.Anvils).Register();
     }
+    public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
     public override void SetDefaults()
     {
         Item.width = 54; Item.height = 28; Item.damage = VectorBalance.PanelDamage;
@@ -53,12 +55,23 @@ public class ExusiaiVector : UpgradeWeaponBase
     public override ModItem Clone(Item newEntity)
     {
         var copy = (ExusiaiVector)base.Clone(newEntity);
-        copy.Magazine = Magazine.Copy(); copy.pickingAmmo = false; copy.lastTick = ulong.MaxValue;
+        copy.Magazine = Magazine.Copy(); copy.pickingAmmo = false; copy.lastTick = copy.triggerTick = ulong.MaxValue;
         return copy;
     }
-    public override bool AltFunctionUse(Player player) => false;
-    // The owner-controlled holdout handles actual left input, not the skill key's synthetic click.
-    public override bool CanUseItem(Player player) => false;
+    public override bool AltFunctionUse(Player player) => true;
+    public override bool CanUseItem(Player player) => Magazine.CanFire && !ArknightsKeybinds.SkillActivatePressed(player);
+
+    // Accept the native item-use event even on a one-tick tap. The held gun is the only
+    // place that spends a round, so an item-use event and continuous input cannot fire twice.
+    public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
+        Vector2 velocity, int type, int damage, float knockback)
+    {
+        if (player.whoAmI == Main.myPlayer) triggerTick = Main.GameUpdateCount;
+        return false;
+    }
+
+    internal bool Triggered => triggerTick == Main.GameUpdateCount;
+
     public override bool CanConsumeAmmo(Item ammo, Player player) => pickingAmmo;
     public override void UpdateInventory(Player player)
     {

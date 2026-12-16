@@ -120,15 +120,24 @@ public sealed partial class IsharmlaDragon
         // can be on the other side of the screen from the head and must not arm blindly.
         if (order > 3) return false;
         Vector2 offset = center - NPC.Center, axis = Pattern == 3 ? PortalOutgoing : PassDirection;
-        return Vector2.Dot(offset, axis) <= 45 &&
-            Math.Abs(offset.X * axis.Y - offset.Y * axis.X) < 76;
+        Vector2 lane = center - (Pattern == 3 ? PortalExit : Start);
+        return Vector2.Dot(offset, axis) <= 45 && Vector2.Dot(lane, axis) >= 0 &&
+            Math.Abs(offset.X * axis.Y - offset.Y * axis.X) < 76 &&
+            Math.Abs(lane.X * axis.Y - lane.Y * axis.X) + ProjectedHalfWidth(axis, 120, 106) <= PassHalfWidth(axis);
     }
+
+    // NPC hitboxes stay axis-aligned when the sprite banks. Cover their projection
+    // onto the normal of the announced lane, including allowable course drift.
+    private const float CourseDrift = 52f;
+    private static float ProjectedHalfWidth(Vector2 axis, int width, int height) =>
+        .5f * (Math.Abs(axis.Y) * IsharmlaRules.DragonHitbox(width) + Math.Abs(axis.X) * IsharmlaRules.DragonHitbox(height));
+    private static float PassHalfWidth(Vector2 axis) => CourseDrift + ProjectedHalfWidth(axis, 180, 160);
 
     private void DrawPassGuide()
     {
         if (!PassTelegraph || Boss is not { Transition: 0 } || Dying > 0) return;
         Vector2 axis = PassDirection;
-        DrawDashGuide(Start, axis, 2200, 55, PassBeat - PassLock, PassLaunch - PassLock);
+        DrawDashGuide(Start, axis, 2200, PassHalfWidth(axis), PassBeat - PassLock, PassLaunch - PassLock);
     }
 
     internal static float DashGuideOpacity(int elapsed, int windup)

@@ -1,5 +1,7 @@
 BranchTraits: {
-	Archer: Archer: hold right-click to draw the bow and charge a stronger attack
+	Marksman: Marksman: rapid single shots
+	MedicHalo: Physician: heal allies around the cursor after a delay
+	Archer: Archer: wooden arrows can become signature projectiles. Special arrows keep their effects.
 	Artilleryman: Artilleryman:  Fires in a distinctive mortar arc; shells deal increased damage while descending
 	Crusher: Crusher:  While held, defense becomes zero; maximum life, life regeneration and healing from potions are increased by 30%
 	Reaper: Reaper
@@ -10,7 +12,7 @@ BranchTraits: {
 	Mystic: Mystic:  Store additional projectiles while not attacking and release them together
 	Phalanx: Phalanx Caster:  Gain higher defense while not attacking; attacking temporarily disables the energy shield
 	Spreadshooter: Spreadshooter:  Standing still improves spread accuracy; deals increased damage at close range
-	Executor: Executor:  Moving quickly, dashing, landing, or respawning counts as triggering a skill
+	Executor: Executor: Moving quickly, dashing, landing or respawning triggers deployment
 	Centurion:
 		'''
 		Centurion:  Attacks all nearby enemies at an extremely high frequency

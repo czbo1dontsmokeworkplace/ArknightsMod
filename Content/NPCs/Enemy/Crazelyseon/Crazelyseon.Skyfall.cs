@@ -1,0 +1,56 @@
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+
+namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
+
+public sealed partial class Crazelyseon
+{
+    internal const int SkyfallWarning = 48;
+    internal const int SkyfallTravel = 53;
+    private const int SkyfallFade = 22;
+    private const int SkyfallWavePeriod = 132;
+    private const int SkyfallWaves = 3;
+    internal const int SkyfallKnotLifetime = SkyfallWarning + SkyfallTravel + SkyfallFade;
+    internal const int SkyfallDuration = SkyfallWavePeriod * SkyfallWaves;
+    internal const float SkyfallHeight = 445f;
+    internal const float SkyfallDistance = 825f;
+    private const float SkyfallLaneSpacing = 176f;
+
+    private void RunSkyfall(Player player)
+    {
+        int wave = Tick / SkyfallWavePeriod;
+        int local = Tick % SkyfallWavePeriod;
+        if (wave < SkyfallWaves)
+        {
+            if (local == 0 && Authority)
+            {
+                // Keep the route fixed from tell to impact, including near world edges.
+                if (wave == 0)
+                {
+                    Vector2 edge = new(2f * SkyfallLaneSpacing + 80f, SkyfallHeight + 80f);
+                    anchor = Vector2.Clamp(player.Center, edge,
+                        new Vector2(Main.maxTilesX * 16f, Main.maxTilesY * 16f) - edge);
+                    NPC.netUpdate = true;
+                }
+                // Five lanes, omit adjacent lanes to leave a traversable corridor.
+                int gap = wave switch { 0 => 1, 1 => 2, _ => 0 };
+                for (int lane = 0; lane < 5; lane++)
+                {
+                    if (lane == gap || lane == gap + 1)
+                        continue;
+                    float offset = (lane - 2) * SkyfallLaneSpacing;
+                    Spawn(HazardKind.SkyfallKnot, anchor + new Vector2(offset, -SkyfallHeight), Vector2.Zero, offset);
+                }
+            }
+            if (local == 8)
+                Play(SoundID.Item122 with { Volume = .54f, Pitch = -.43f }, anchor);
+            if (local == SkyfallWarning)
+                Play(SoundID.Item109 with { Volume = .68f, Pitch = -.45f }, anchor);
+            ChargeGlow = Smooth(local / (float)SkyfallWarning)
+                * Smooth((SkyfallWarning + SkyfallTravel - local) / 38f);
+        }
+        Glide(anchor + new Vector2(wave % 2 == 0 ? -135f : 135f, -238f), 13f, .085f);
+        FinishAt(SkyfallDuration, player);
+    }
+}

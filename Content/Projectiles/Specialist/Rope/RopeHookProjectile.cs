@@ -72,7 +72,15 @@ namespace ArknightsMod.Content.Projectiles.Specialist.Rope
 
 		// 伸出：直线飞行，超出射程则收回（命中交给 OnHitNPC 处理）
 		private void ExtendPhase(Player owner) {
-			if (Vector2.Distance(Projectile.Center, owner.Center) >= MaxReach) {
+			if (Projectile.ai[2] > 0) {
+				int id = (int)Projectile.ai[2] - 1;
+				if (Main.npc.IndexInRange(id) && Main.npc[id].CanBeChasedBy()) {
+					Vector2 delta = Main.npc[id].Center - Projectile.Center;
+					Projectile.velocity = delta.SafeNormalize(Vector2.UnitX) * System.Math.Min(32f, delta.Length());
+				}
+				else Projectile.ai[2] = -1;
+			}
+			if (Vector2.Distance(Projectile.Center, owner.Center) >= (Projectile.ai[2] == 0 ? MaxReach : 1000f)) {
 				BeginRetract();
 			}
 		}
@@ -93,7 +101,10 @@ namespace ArknightsMod.Content.Projectiles.Specialist.Rope
 
 			// Boss 与不可击退单位不被强拽，仅保留伤害
 			if (!npc.boss && npc.knockBackResist > 0f) {
-				npc.Center = Vector2.Lerp(npc.Center, frontPos, 0.22f);
+				Vector2 step = (frontPos - npc.Center) * .22f;
+				if (Projectile.ai[2] != 0)
+					step = Collision.TileCollision(npc.position, step, npc.width, npc.height);
+				npc.position += step;
 				npc.velocity *= 0.6f;
 				npc.netUpdate = true;
 
@@ -116,11 +127,15 @@ namespace ArknightsMod.Content.Projectiles.Specialist.Rope
 
 		private void BeginRetract() {
 			State = 2;
+			Projectile.netUpdate = true;
 			Projectile.friendly = false; // 收回不再误伤其他敌人
 		}
 
+		public override bool? CanHitNPC(NPC target) =>
+			State != 0 || (Projectile.ai[2] > 0 && target.whoAmI != (int)Projectile.ai[2] - 1) ? false : null;
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
 			if (State != 0) return;       // 仅伸出阶段抓取
+			Projectile.netUpdate = true;
 			Hooked = target.whoAmI + 1;
 			State = 1;
 			reelTimer = 0;

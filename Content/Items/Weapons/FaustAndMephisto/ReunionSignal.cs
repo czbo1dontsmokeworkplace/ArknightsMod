@@ -7,6 +7,7 @@ namespace ArknightsMod.Content.Items.Weapons.FaustAndMephisto;
 
 public sealed class ReunionSignal : ModItem
 {
+    public override bool IsLoadingEnabled(Mod mod) => DuoEncounter.Enabled;
     public override string LocalizationCategory => "FaustAndMephisto.Items";
     public override string Texture => "ArknightsMod/Content/Items/Material/OriginiumShard";
     public override void SetStaticDefaults()
@@ -27,13 +28,14 @@ public sealed class ReunionSignal : ModItem
     }
     public override bool CanUseItem(Player player)
     {
-        if (!NPC.downedBoss3 || NPC.AnyNPCs(ModContent.NPCType<Faust>()) || NPC.AnyNPCs(ModContent.NPCType<Mephisto>())) return false;
+        if (!DuoEncounter.Enabled || !NPC.downedBoss3 || NPC.AnyNPCs(ModContent.NPCType<Faust>()) || NPC.AnyNPCs(ModContent.NPCType<Mephisto>())) return false;
         foreach (NPC npc in Main.ActiveNPCs)
             if (npc.boss) return false;
         return DuoEncounter.CanStage(player);
     }
     public override bool? UseItem(Player player)
     {
+        if (!DuoEncounter.Enabled) return false;
         if (player.whoAmI != Main.myPlayer) return true;
         int boss = ModContent.NPCType<Mephisto>();
         if (Main.netMode == NetmodeID.MultiplayerClient)

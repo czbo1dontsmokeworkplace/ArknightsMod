@@ -24,6 +24,9 @@ public sealed class IsharmlaTorpedoFish : ModProjectile
     private int Impact => Warning + travel;
     private int Detonate => Impact + Arming;
     private Vector2 Destination => origin + Projectile.velocity;
+    internal float RetirementOpacity => age < Detonate ? MathHelper.Clamp(age / 12f, 0f, 1f) :
+        (1f - MathHelper.Clamp((age - Detonate) / (float)FadeTicks, 0f, 1f)) *
+        (1f - MathHelper.Clamp((age - Detonate) / (float)FadeTicks, 0f, 1f));
     private Isharmla Boss
     {
         get
