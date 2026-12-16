@@ -1173,7 +1173,7 @@ AACTSummon: {
 
 SpicyCandy: {
 	DisplayName: 辣味糖
-	// Tooltip: ""
+	Tooltip: 在雪地召唤霜星
 }
 
 ExusiaiVector: {
@@ -2939,7 +2939,7 @@ MlynarLegs: {
 
 TheFirstToTalkSummon: {
 	DisplayName: 真言者召唤物
-	// Tooltip: ""
+	Tooltip: 在海边召唤真言者
 }
 
 OblivionisSword: {
@@ -3024,7 +3024,7 @@ DehydratedSeasonedJerky: {
 }
 
 PompeiiSummon: {
-	Tooltip: 在任意群系召唤庞贝
+	Tooltip: 可在任意地点召唤庞贝
 	DisplayName: 庞贝召唤器
 }
 
