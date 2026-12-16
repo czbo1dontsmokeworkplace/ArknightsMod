@@ -15,9 +15,20 @@ public class CannotProgressionSystem : ModSystem
     public CannotStockLedger Stock { get; private set; } = new();
     private ShopBossOrder order;
     private readonly Dictionary<string, float> wins = new();
+    private readonly List<string> recentBossVictories = new();
     private bool migrateSlots;
     internal int RotationSeed { get; private set; }
     internal int MaterialSlots(int tier) => ShopBossOrder.MaterialSlots(tier, wins);
+    internal int[] GetRecentWaveTiers() {
+        // Waves without a recorded first kill stay at tier 1, regardless of world progress.
+        int[] tiers = Enumerable.Repeat(1, CannotWaves.WaveCount).ToArray();
+        for (int wave = 0; wave < Math.Min(recentBossVictories.Count, tiers.Length); wave++) {
+            string key = recentBossVictories[recentBossVictories.Count - 1 - wave];
+            if (wins.TryGetValue(key, out float rank))
+                tiers[wave] = Math.Clamp(ShopBossOrder.RelicTier(rank), 1, 5);
+        }
+        return tiers;
+    }
     internal void RotateMaterials() {
         RotationSeed = Main.rand.Next();
         if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.WorldData);
@@ -38,6 +49,7 @@ public class CannotProgressionSystem : ModSystem
     public override void OnWorldLoad() {
         Stock = new();
         wins.Clear();
+        recentBossVictories.Clear();
         order = new();
         order.Load(Mod);
         migrateSlots = true;
@@ -56,6 +68,7 @@ public class CannotProgressionSystem : ModSystem
 
     public override void SaveWorldData(TagCompound tag) {
         tag["ShopVictories"] = wins.Select(kv => new TagCompound { ["Key"] = kv.Key, ["Rank"] = kv.Value }).ToList();
+        tag["RecentBossVictoryKeys"] = recentBossVictories.ToList();
         tag["MaterialRotationSeed"] = RotationSeed;
         tag["CannotStockV1"] = Stock.Slots.Select(s => new TagCompound {
             ["Boss"] = s.BossKey, ["Tier"] = s.Tier, ["Item"] = ItemIO.Save(CreateShopItem(s))
@@ -71,6 +84,20 @@ public class CannotProgressionSystem : ModSystem
                 migrateSlots |= key != oldKey || rank != saved;
                 wins[key] = rank;
             }
+            if (tag.ContainsKey("RecentBossVictoryKeys")) {
+                foreach (string key in tag.GetList<string>("RecentBossVictoryKeys")) {
+                    string canonical = order.Canonical(key);
+                    if (wins.ContainsKey(canonical) && !recentBossVictories.Contains(canonical))
+                        recentBossVictories.Add(canonical);
+                }
+                if (recentBossVictories.Count > CannotWaves.WaveCount)
+                    recentBossVictories.RemoveRange(0, recentBossVictories.Count - CannotWaves.WaveCount);
+            }
+            else {
+                // Older saves tracked defeated bosses but did not explicitly keep their order.
+                // Preserve the serialized win order as the best available estimate.
+                recentBossVictories.AddRange(wins.Keys.TakeLast(CannotWaves.WaveCount));
+            }
             RotationSeed = tag.GetInt("MaterialRotationSeed");
         }
         if (!tag.ContainsKey("CannotStockV1")) return;
@@ -84,6 +111,8 @@ public class CannotProgressionSystem : ModSystem
         writer.Write(RotationSeed);
         writer.Write(wins.Count);
         foreach (var (key, rank) in wins) { writer.Write(key); writer.Write(rank); }
+        writer.Write((byte)recentBossVictories.Count);
+        foreach (string key in recentBossVictories) writer.Write(key);
         writer.Write(Stock.Slots.Count);
         foreach (var slot in Stock.Slots) {
             writer.Write(slot.BossKey);
@@ -98,6 +127,9 @@ public class CannotProgressionSystem : ModSystem
         wins.Clear();
         int victories = reader.ReadInt32();
         for (int i = 0; i < victories; i++) wins[reader.ReadString()] = reader.ReadSingle();
+        recentBossVictories.Clear();
+        int recentCount = reader.ReadByte();
+        for (int i = 0; i < recentCount; i++) recentBossVictories.Add(reader.ReadString());
         int count = reader.ReadInt32();
         for (int i = 0; i < count; i++)
             Stock.Slots.Add(new(reader.ReadString(), reader.ReadByte(), reader.ReadInt32()));
@@ -133,8 +165,15 @@ public class CannotProgressionSystem : ModSystem
     public void RecordVictory(string key, int minimumTier = 1) {
         if (Main.netMode == NetmodeID.MultiplayerClient) return;
         key = order.Canonical(key);
-        wins.TryAdd(key, RankOf(key, Math.Max(CurrentTier, minimumTier)));
-        Stock.RecordVictory(key, ShopBossOrder.RelicTier(wins[key]), PickItem);
+        if (!wins.TryGetValue(key, out float rank)) {
+            rank = RankOf(key, Math.Max(CurrentTier, minimumTier));
+            wins.Add(key, rank);
+            recentBossVictories.Remove(key);
+            recentBossVictories.Add(key);
+            if (recentBossVictories.Count > CannotWaves.WaveCount)
+                recentBossVictories.RemoveAt(0);
+        }
+        Stock.RecordVictory(key, ShopBossOrder.RelicTier(rank), PickItem);
         stockChanged = true;
     }
 

@@ -5,6 +5,10 @@ using ArknightsMod.Systems;
 using ArknightsMod.Content.NPCs.Enemy.Chapter6;
 using ArknightsMod.Content.NPCs.Enemy.ThroughChapter4;
 using ArknightsMod.Content.NPCs.Enemy.TillChapter7;
+using ArknightsMod.Content.NPCs.Enemy.OF.Apostle;
+using ArknightsMod.Content.NPCs.Enemy.OF.Red_Label_Penetration;
+using ArknightsMod.Content.NPCs.Enemy.OF.Red_label_Erase;
+using ArknightsMod.Content.NPCs.Enemy.OF.Mudstone_Colossus;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
@@ -43,9 +47,8 @@ namespace ArknightsMod.Content.NPCs.Friendly
 	/// ── 以后怎么按游戏阶段更新阵容 ──
 	/// 在 <see cref="BuildStages"/> 里往列表末尾追加一个 <see cref="CannotWaveStage"/>：
 	/// Condition 写解锁条件（例如 () => NPC.downedMechBossAny），Waves 写这个阶段的五波阵容。
-	/// 战斗开始那一刻会从后往前找第一个 Condition 满足的阶段，整场战斗锁定用它
-	/// （打到一半击败了新 Boss 也不会中途换阵容）。第一个阶段的 Condition 必须恒为 true，
-	/// 保证任何时候都至少有一套阵容可用。
+	/// 每波可以按最近首次击败的 Boss 阶级选取对应阵容。Boss 阶级列表在战斗开始时锁定，
+	/// 打到一半击败新 Boss 不会改变本场后续波次。
 	/// </summary>
 	public static class CannotWaves
 	{
@@ -60,6 +63,18 @@ namespace ArknightsMod.Content.NPCs.Friendly
 					return _stages[i];
 			}
 			return _stages[0];
+		}
+
+		public static int[] GetWave(int tier, int oneBasedWaveIndex) {
+			_stages ??= BuildStages();
+			CannotWaveStage selected = _stages[0];
+			for (int i = _stages.Count - 1; i >= 0; i--) {
+				if (_stages[i].Tier <= tier) {
+					selected = _stages[i];
+					break;
+				}
+			}
+			return selected.GetWave(oneBasedWaveIndex);
 		}
 
 		internal static void Unload() => _stages = null;
@@ -98,16 +113,24 @@ namespace ArknightsMod.Content.NPCs.Friendly
             },
             new() {
                 Name = "四阶", Tier = 4, Condition = () => CannotProgressionSystem.CurrentTier >= 4,
-                // TODO: 红标渗透者、红标根除者、泥岩巨像缺少可用 NPC 帧图。
                 Waves = [
-                    () => [ModContent.NPCType<Raptor>()],
-                    () => [ModContent.NPCType<InsaneZombieL>()],
-                    () => [ModContent.NPCType<InsaneZombieL>(), ModContent.NPCType<Raptor>()],
-                    () => [ModContent.NPCType<InsaneZombieL>(), ModContent.NPCType<InsaneZombieL>()],
-                    () => [ModContent.NPCType<InsaneZombieL>(), ModContent.NPCType<Raptor>(), ModContent.NPCType<Raptor>()]
+                    () => [ModContent.NPCType<Red_Label_Penetration>()],
+                    () => [ModContent.NPCType<Red_label_Erasee>()],
+                    () => [ModContent.NPCType<Raptor>(), ModContent.NPCType<InsaneZombieL>()],
+                    () => [ModContent.NPCType<Red_Label_Penetration>(), ModContent.NPCType<Mudstone_Colossus>()],
+                    () => [ModContent.NPCType<Red_label_Erasee>(), ModContent.NPCType<Raptor>(), ModContent.NPCType<InsaneZombieL>(), ModContent.NPCType<Mudstone_Colossus>()]
+                ]
+            },
+            new() {
+                Name = "五阶", Tier = 5, Condition = () => CannotProgressionSystem.CurrentTier >= 5,
+                Waves = [
+                    () => [ModContent.NPCType<Apostle>()],
+                    () => [ModContent.NPCType<Apostle>()],
+                    () => [ModContent.NPCType<Apostle>()],
+                    () => [ModContent.NPCType<Apostle>()],
+                    () => [ModContent.NPCType<Apostle>()]
                 ]
             }
-            // TODO: 五阶枯朽萃聚使徒缺少帧图；未完成前沿用四阶，绝不生成空波次。
         ];
 	}
 

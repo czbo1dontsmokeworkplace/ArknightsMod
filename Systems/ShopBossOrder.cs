@@ -58,7 +58,7 @@ internal sealed class ShopBossOrder
         Entries.Sort((a,b) => a.Rank.CompareTo(b.Rank));
     }
 
-    internal static int RelicTier(float r) => r >= Fishron ? 5 : r >= Plantera ? 4 : r >= Skeletron ? 3 : r > Eye ? 2 : 0;
+    internal static int RelicTier(float r) => r >= Fishron ? 5 : r >= Plantera ? 4 : r >= Skeletron ? 3 : r >= Eye ? 2 : 0;
 
     internal static int MaterialSlots(int tier, IReadOnlyDictionary<string,float> wins) {
         if (tier == 0) return 3;

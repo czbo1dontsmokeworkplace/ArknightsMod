@@ -109,7 +109,7 @@ namespace ArknightsMod.Content.NPCs.Friendly
 		private int portalTimer;
 		private int abandonTimer;
 		private Queue<int> spawnQueue;
-		private CannotWaveStage battleStage;
+		private int[] battleWaveTiers;
 		private int supportTimer;
 		private const int SupportFirstDelay = 6 * 60;
 		private const int SupportInterval = 16 * 60;
@@ -421,7 +421,7 @@ namespace ArknightsMod.Content.NPCs.Friendly
 			waveInProgress = false;
 			abandonTimer = 0;
 			spawnQueue.Clear();
-			battleStage = CannotWaves.GetCurrentStage();
+			battleWaveTiers = CannotProgressionSystem.Instance.GetRecentWaveTiers();
 			supportTimer = SupportFirstDelay;
             NPCShopSystem.TryUpdateCannotShop(Mod, true);
             int bestPrice = NPCShopSystem.CannotShopItems.Select(i => i.value).DefaultIfEmpty(0).Max();
@@ -474,7 +474,10 @@ namespace ArknightsMod.Content.NPCs.Friendly
 			portalTimer = 0;
 			supportTimer = SupportFirstDelay;
 
-			foreach (int type in battleStage.GetWave(WaveIndex))
+			int tier = battleWaveTiers != null && WaveIndex > 0 && WaveIndex <= battleWaveTiers.Length
+				? battleWaveTiers[WaveIndex - 1]
+				: 1;
+			foreach (int type in CannotWaves.GetWave(tier, WaveIndex))
 				spawnQueue.Enqueue(type);
 
 			Broadcast("Mods.ArknightsMod.NPCs.Cannot.Wave.Incoming", Color.OrangeRed, WaveIndex, WaveCount);
