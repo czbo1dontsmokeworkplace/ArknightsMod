@@ -50,8 +50,8 @@ internal static class CrusherAnchorVisuals
         }
         Vector2 axis=q.velocity.SafeNormalize(Vector2.UnitX);
         float reach=CrusherRules.Reach(Kind)*1.1f;
-        for(int i=Math.Min(samples-1,9);i>=3;i-=3){
-            Vector2 at=history[i];float fade=.12f*(1-i/12f);
+        for(int i=Math.Min(samples-1,15);i>=3;i-=3){
+            Vector2 at=history[i];float fade=.22f*(1-i/18f);
             CrusherVisuals.DrawBlade(at-axis*reach*.5f,at+axis*reach*.5f,Kind,fade,false);
         }
         CrusherVisuals.DrawBlade(q.Center-axis*reach*.5f,q.Center+axis*reach*.5f,Kind,1,false);

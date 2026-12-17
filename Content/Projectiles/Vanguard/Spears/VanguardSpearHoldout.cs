@@ -71,7 +71,7 @@ public sealed class VanguardSpearHoldout : ModProjectile
         owner.itemTime = owner.itemAnimation = 2;
         owner.itemRotation = (direction * owner.direction).ToRotation();
         poseProgress = Projectile.ai[2] / duration;
-        MeleePose(owner, poseProgress, out grip, out tip, out var stretch, out float armRotation);
+        MeleePose(owner, poseProgress, out grip, out tip, out _, out var stretch, out float armRotation);
         owner.SetCompositeArmFront(true, stretch, armRotation);
         bool release = IsBagpipe ? poseProgress >= VanguardSpearRules.BagpipeVentProgress : VanguardSpearRules.Active(poseProgress);
         if (release && !soundPlayed)
@@ -80,7 +80,8 @@ public sealed class VanguardSpearHoldout : ModProjectile
             if (!Main.dedServ) SoundEngine.PlaySound(SoundID.Item1 with { Volume = .45f, Pitch = -.1f }, grip);
             if (IsBagpipe && !Main.dedServ)
             {
-                BagpipeVfx.Thrust(tip, direction, skill);
+                if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner)==null)
+                    BagpipeVfx.Thrust(tip, direction, skill);
                 SoundEngine.PlaySound(SoundID.Item40 with { Volume = .3f, Pitch = .1f, MaxInstances = 4 }, tip);
             }
         }
@@ -88,7 +89,7 @@ public sealed class VanguardSpearHoldout : ModProjectile
             OperatorReworkVfx.Spawn(RfxKind.Bloom, tip, Vector2.Zero, new Vector2(18), BagpipeVfx.Flame * .7f, 8);
         if (++Projectile.ai[2] >= duration) Projectile.Kill();
     }
-    private void MeleePose(Player owner, float progress, out Vector2 hand, out Vector2 head,
+    private void MeleePose(Player owner, float progress, out Vector2 artAnchor, out Vector2 head, out Vector2 hand,
         out Player.CompositeArmStretchAmount stretch, out float armRotation)
     {
         Vector2 direction = Projectile.velocity.SafeNormalize(Vector2.UnitX * owner.direction);
@@ -101,14 +102,14 @@ public sealed class VanguardSpearHoldout : ModProjectile
             < .83f => Player.CompositeArmStretchAmount.ThreeQuarters,
             _ => Player.CompositeArmStretchAmount.Full
         };
-        float armTravel = IsBagpipe ? VanguardSpearRules.BagpipeArmTravel(progress, extension) : .72f * (1f - extension);
-        armRotation = direction.ToRotation() + armTravel * owner.direction * owner.gravDir - MathHelper.PiOver2;
-        Vector2 anchor = owner.GetFrontHandPosition(stretch, armRotation);
-        float length = VanguardSpearRules.Length(Kind) * size;
-        if (IsBagpipe)
-            VanguardSpearRules.BagpipeThrustPose(anchor, direction, progress, length, owner.direction, owner.gravDir, out hand, out head);
-        else
-            VanguardSpearRules.ThrustPose(anchor, direction, progress, length, out hand, out head, duration);
+        float brace = (IsBagpipe ? .20f : .38f) * (1f - extension);
+        armRotation = owner.gravDir * direction.ToRotation() + brace * owner.direction - MathHelper.PiOver2;
+        hand = owner.GetFrontHandPosition(stretch, armRotation);
+        float artLength = VanguardSpearRules.Length(Kind) * size;
+        // Match Vigna/Wild Mane's thrust stroke without resizing Bagpipe's longer sprite.
+        float strokeLength = (IsBagpipe ? VanguardSpearRules.Length(VanguardSpearKind.Vigna) * size : artLength);
+        VanguardSpearRules.SlideShaft(hand, direction, extension, strokeLength, out artAnchor, out head);
+        if (IsBagpipe) artAnchor = head - direction * (artLength * .78f);
     }
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
@@ -118,7 +119,7 @@ public sealed class VanguardSpearHoldout : ModProjectile
         {
             float p = Math.Max(.2f, poseProgress - i / (4f * duration));
             if (IsBagpipe && !VanguardSpearRules.BagpipeStrikeActive(p)) break;
-            MeleePose(owner, p, out Vector2 a, out Vector2 b, out _, out _);
+            MeleePose(owner, p, out _, out Vector2 b, out Vector2 a, out _, out _);
             float point = 0;
             if (Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), a, b, 12 * size, ref point)) return true;
         }
@@ -128,7 +129,8 @@ public sealed class VanguardSpearHoldout : ModProjectile
     {
         if (target.friendly || target.immortal || damageDone <= 0) return;
         Vector2 impact = target.Hitbox.ClosestPointInRect(tip);
-        VanguardSpearVfx.Impact(impact, (tip - grip).SafeNormalize(Vector2.UnitX), Kind, false);
+        if (!IsBagpipe || global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) == null)
+            VanguardSpearVfx.Impact(impact, (tip - grip).SafeNormalize(Vector2.UnitX), Kind, false);
         if (Projectile.owner != Main.myPlayer) return;
         VanguardSpearSpark.Release(Projectile, target.Center, Kind, false);
         if (Kind == VanguardSpearKind.Bagpipe && skill is 2 or 3 && echoTargets++ < 6)

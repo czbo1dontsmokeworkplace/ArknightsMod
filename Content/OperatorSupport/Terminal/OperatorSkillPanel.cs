@@ -20,8 +20,8 @@ public sealed class OperatorSkillPanel : ModSystem
     private static Asset<Texture2D> panelArt, slotArt, buttonArt, closeArt;
     private static int selected;
     private static bool fromTerminal, hudInventory;
-    private static ulong rejectedAmmoUntil;
-    private static ulong openedAt;
+    private static long rejectedAmmoUntil;
+    private static OperatorPanelInputGate inputGate;
     private static ulong lastSquadTick = ulong.MaxValue;
     private static readonly int[] cachedSquad = new int[OperatorDispatcher.SlotCount];
     private static int cachedCount;
@@ -58,7 +58,7 @@ public sealed class OperatorSkillPanel : ModSystem
         // The battle portrait uses the same cursor inventory as the terminal. Open the
         // backpack to make a real stack available; this neither equips nor consumes anything.
         if (hudInventory) Main.playerInventory = true;
-        openedAt = Main.GameUpdateCount;
+        inputGate.Open(Main.mouseLeft, Main.mouseRight);
         Main.mouseLeftRelease = false;
         SoundEngine.PlaySound(SoundID.MenuOpen);
         return true;
@@ -78,6 +78,7 @@ public sealed class OperatorSkillPanel : ModSystem
 
     private static int TacticCount(int id)
     {
+        if (EditingSentry && id == AdvancedOperatorDispatcher.Bagpipe) return 0;
         if (OperatorTactics.IsDefender(id)) return 0; // Attack/Defense replaces the normal orders row.
         int count = OperatorTactics.Options(id).Count;
         return count == 0 && OperatorTactics.Preference(null, id) != OperatorTactic.Default ? 1 : count;
@@ -97,7 +98,7 @@ public sealed class OperatorSkillPanel : ModSystem
             cachedCount = 0;
             foreach (Projectile actor in Main.ActiveProjectiles)
             {
-                if (actor.owner != Main.myPlayer || actor.ModProjectile is not FieldOperator) continue;
+                if (actor.owner != Main.myPlayer || actor.ModProjectile is not FieldOperator { Terminal: null }) continue;
                 int slot = (int)actor.ai[1], id = (int)actor.ai[0];
                 if ((uint)slot >= cachedSquad.Length || cachedSquad[slot] != 0 || !OperatorCatalog.TryGet(id, out _)) continue;
                 cachedSquad[slot] = id;
@@ -279,7 +280,8 @@ public sealed class OperatorSkillPanel : ModSystem
         var sb = Main.spriteBatch;
         bool hoverPane = box.Contains(mouse);
         if (hoverPane) Capture();
-        bool left = hoverPane && Main.mouseLeft && Main.mouseLeftRelease && Main.GameUpdateCount != openedAt;
+        inputGate.Observe(Main.mouseLeft, Main.mouseRight);
+        bool left = hoverPane && Main.mouseLeft && Main.mouseLeftRelease && inputGate.LeftReady;
         bool hoverClose = layout.Close.Contains(mouse);
         if (hoverClose && left)
         {
@@ -342,31 +344,35 @@ public sealed class OperatorSkillPanel : ModSystem
         }
     }
 
+    private static bool EditingSentry => fromTerminal && OperatorTerminalPanel.EditingAdvanced;
+
     private static void DrawFireOrder(ConfigLayout layout, Player player, OperatorProfile profile, Point mouse, bool left)
     {
         var squadOrder = player.GetModPlayer<OperatorAttackOrderPlayer>();
-        Label(Text(profile.Defender ? "DefenderOrderTitle" : "FireOrderTitle"), layout.Box(15, layout.FireOrderTop, ConfigLayout.Width - 30, 17),
+        bool guard = profile.Defender && !EditingSentry;
+        Label(Text(guard ? "DefenderOrderTitle" : "FireOrderTitle"), layout.Box(15, layout.FireOrderTop, ConfigLayout.Width - 30, 17),
             .76f * layout.Scale, White, false);
         for (int i = 0; i < 2; i++)
         {
             bool direct = i == 1;
             var stance = direct ? OperatorTactic.DefenderAttack : OperatorTactic.Defensive;
-            bool selected = profile.Defender ? OperatorTactics.Preference(player, profile.Id) == stance
+            bool selected = guard ? OperatorTactics.Preference(player, profile.Id) == stance
                 : squadOrder.DirectAttackFor(profile.Id) == direct;
             var button = layout.FireOrderChoice(i);
             bool hovered = button.Contains(mouse);
             DrawButton(button, selected, hovered);
-            string caption = profile.Defender ? Text(direct ? "DefenderAttack" : "DefenderDefense")
+            string caption = guard ? Text(direct ? "DefenderAttack" : "DefenderDefense")
                 : OperatorTerminalPanel.Text(direct ? "DirectAttack" : "CommandAttack");
             Label(caption,
                 Padding(button, 4, 5, 19, layout.Scale), .72f * layout.Scale, selected ? LightBlue : White);
             if (!hovered) continue;
-            Main.instance.MouseText(profile.Defender ? Text(direct ? "DefenderAttackHover" : "DefenderDefenseHover")
+            Main.instance.MouseText(guard ? Text(direct ? "DefenderAttackHover" : "DefenderDefenseHover")
+                : EditingSentry ? OperatorTerminalPanel.Text(direct ? "SentryDirect" : "SentryCommand")
                 : OperatorTerminalPanel.Text(direct ? "DirectAttackHover" : "CommandAttackHover"));
             if (!left) continue;
             Main.mouseLeftRelease = false;
             if (selected) continue;
-            if (profile.Defender) OperatorTactics.SetPreference(player, profile.Id, stance);
+            if (guard) OperatorTactics.SetPreference(player, profile.Id, stance);
             else squadOrder.SetDirectAttack(profile.Id, direct);
             SoundEngine.PlaySound(SoundID.MenuTick);
         }
@@ -472,7 +478,7 @@ public sealed class OperatorSkillPanel : ModSystem
             }
             else if (!cursor.IsAir)
             {
-                rejectedAmmoUntil = Main.GameUpdateCount + 180;
+                rejectedAmmoUntil = OperatorPanelClock.Now + OperatorPanelClock.NoticeDuration;
                 SoundEngine.PlaySound(SoundID.MenuTick);
             }
         }
@@ -498,7 +504,7 @@ public sealed class OperatorSkillPanel : ModSystem
         }
         Label(loaded ? Text("LoadedAmmo", stored.Name, stored.stack) : Text("EmptyAmmo"),
             layout.Box(69, top + 23, ConfigLayout.Width - 83, 20), .71f * scale, loaded ? LightBlue : White, false);
-        bool rejected = Main.GameUpdateCount < rejectedAmmoUntil;
+        bool rejected = OperatorPanelClock.Now < rejectedAmmoUntil;
         Label(Text(rejected ? "AmmoRejected" : "AmmoAction"), layout.Box(69, top + 45, ConfigLayout.Width - 83, 30),
             .67f * scale, rejected ? new Color(255, 217, 146) : White, false);
         if (hover) Main.instance.MouseText(Text(loaded ? "AmmoLoadedHover" : "AmmoEmptyHover", loaded ? stored.Name : string.Empty));

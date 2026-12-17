@@ -1,4 +1,5 @@
 using System;
+using ArknightsMod.Content.Contracts;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -15,12 +16,14 @@ using Terraria.UI;
 namespace ArknightsMod.Content.OperatorSupport;
 
 /// <summary>Pack editor. Only the real item instance may edit its own sockets.</summary>
-public sealed class OperatorTerminalPanel : ModSystem
+public sealed partial class OperatorTerminalPanel : ModSystem
 {
     private static OperatorDispatcher editing;
-    private static ulong openedAt;
+    internal static bool EditingAdvanced => editing is AdvancedOperatorDispatcher;
+    private static bool returnToDeployment;
+    private static OperatorPanelInputGate inputGate;
     private static string notice;
-    private static ulong noticeExpires;
+    private static long noticeExpires;
     private static bool dragging, handledDrag;
     private static Point dragOffset;
     private const string UpgradeArt = "ArknightsMod/Common/UI/BattleRecord/Images/";
@@ -39,9 +42,9 @@ public sealed class OperatorTerminalPanel : ModSystem
                 Math.Max(1, Bounds.Y + (int)MathF.Round((y + h) * Scale) - top));
         }
 
-        public Rectangle Slot(int i) => Box(20 + i % Columns * 92, 77 + i / Columns * 122, 82, 94);
-        public Rectangle SkillButton(int i) => Box(20 + i % Columns * 92, 172 + i / Columns * 122, 82, 20);
-        public Rectangle TitleBar => Box(11, 5, Width - 53, 60);
+        public Rectangle Slot(int i) => Box(20 + i % Columns * 92, 109 + i / Columns * 122, 82, 94);
+        public Rectangle SkillButton(int i) => Box(20 + i % Columns * 92, 204 + i / Columns * 122, 82, 20);
+        public Rectangle TitleBar => Box(11, 5, Width - 53, page == TerminalPage.Contract ? 38 : 60);
         public Rectangle AttackModeButton(bool direct) => Box(Width - (direct ? 110 : 200), 42, 88, 22);
         public Rectangle CloseButton => Box(Width - 38, 10, 30, 30);
         public Rectangle EjectButton => Box(Width - 127, Height - 45, 108, 32);
@@ -99,16 +102,17 @@ public sealed class OperatorTerminalPanel : ModSystem
         float sw = (float)viewportWidth, sh = (float)viewportHeight;
         // At compact scales use a 4 + 3 grid. Both the weapons and their
         // configuration buttons must remain above the footer in either layout.
-        int columns = sw < 1010f ? 4 : OperatorDispatcher.SlotCount;
-        int width = columns * 92 + 30;
-        int rows = (OperatorDispatcher.SlotCount + columns - 1) / columns;
-        int height = 128 + rows * 122;
+        bool advanced = page == TerminalPage.Squad && editing is AdvancedOperatorDispatcher;
+        int columns = !advanced && sw < 1010f ? 4 : OperatorDispatcher.SlotCount;
+        int width = page == TerminalPage.Contract ? 790 : columns * 92 + 30;
+        int rows = advanced ? 3 : (OperatorDispatcher.SlotCount + columns - 1) / columns;
+        int height = page == TerminalPage.Contract ? 574 : Math.Max(page == TerminalPage.Ship ? 350 : 315, 160 + rows * 122);
         float scale = Math.Min(1f, Math.Min(Math.Max(1f, sw - 28f) / width, Math.Max(1f, sh - 28f) / height));
         // Fit under the five normal inventory rows at reduced UI viewports, where
         // docking at full size would otherwise cover their bottom row.
         const int inventoryBottom = 258, bottomMargin = 18;
         float dockScale = (sh - inventoryBottom - bottomMargin) / height;
-        if (dockScale >= .52f) scale = Math.Min(scale, dockScale);
+        if (dockScale >= (advanced ? .76f : .52f)) scale = Math.Min(scale, dockScale);
         Point size = new((int)MathF.Round(width * scale), (int)MathF.Round(height * scale));
         int x = Math.Max(0, (int)((sw - size.X) / 2));
         int roomBelowInventory = (int)sh - size.Y - bottomMargin;
@@ -131,16 +135,29 @@ public sealed class OperatorTerminalPanel : ModSystem
     }
 
     /// <summary>Open the actual held or equipped terminal; re-opening is idempotent.</summary>
+    internal static void CloseForShipLog() { if (editing != null || guestContract) Close(); }
+
+    internal static void OpenForDeployment(AdvancedOperatorDispatcher terminal)
+    {
+        if (OpenSquad(terminal)) returnToDeployment = true;
+    }
+
     internal static bool OpenSquad(OperatorDispatcher dispatcher)
     {
         if (dispatcher == null || Main.dedServ || Main.gameMenu || Main.LocalPlayer.dead ||
             Find(Main.LocalPlayer, dispatcher) < 0) return false;
+        RhodesHomePanel.Dismiss();
         if (editing != null && !Main.playerInventory) Close();
         if (!ReferenceEquals(editing, dispatcher))
         {
-            RestorePosition(Main.LocalPlayer);
+            guestContract = false;
+            returnToDeployment = false;
+            page = dispatcher is AdvancedOperatorDispatcher ? TerminalPage.Squad
+                : Main.LocalPlayer.GetModPlayer<OperatorTerminalPlacement>().LastPage;
+            if (page == TerminalPage.Contract) ContractPanel.ResetDraft(Main.LocalPlayer);
             editing = dispatcher;
-            openedAt = Main.GameUpdateCount;
+            RestorePosition(Main.LocalPlayer);
+            inputGate.Open(Main.mouseLeft, Main.mouseRight);
             notice = null;
             SoundEngine.PlaySound(SoundID.MenuOpen);
         }
@@ -160,8 +177,14 @@ public sealed class OperatorTerminalPanel : ModSystem
 
     private static void Close()
     {
+        if (returnToDeployment && !Main.gameMenu && Main.mouseItem.IsAir)
+            Main.playerInventory = false;
+        returnToDeployment = false;
         editing = null;
+        guestContract = false;
+        searchFocus = false;
         notice = null;
+        inputGate = default;
         dragging = handledDrag = false;
         dragOffset = default;
         OperatorSkillPanel.CloseTerminalPanel();
@@ -173,6 +196,7 @@ public sealed class OperatorTerminalPanel : ModSystem
         On_ItemSlot.MouseHover_ItemArray_int_int += HoverRealSlot;
         On_ItemSlot.LeftClick_ItemArray_int_int += ProtectLeftClick;
         On_ItemSlot.RightClick_ItemArray_int_int += ProtectRightClick;
+        OpenKey = KeybindLoader.RegisterKeybind(Mod, "Open Rhodes Island Terminal", "O");
         panelArt = ModContent.Request<Texture2D>(UpgradeArt + "Panel");
         slotArt = ModContent.Request<Texture2D>(UpgradeArt + "WeaponSlot");
         closeArt = ModContent.Request<Texture2D>(UpgradeArt + "CloseButton");
@@ -189,6 +213,7 @@ public sealed class OperatorTerminalPanel : ModSystem
             On_ItemSlot.LeftClick_ItemArray_int_int -= ProtectLeftClick;
             On_ItemSlot.RightClick_ItemArray_int_int -= ProtectRightClick;
         }
+        OpenKey = null;
         panelArt = slotArt = closeArt = actionArt = null;
         Close();
     }
@@ -196,14 +221,15 @@ public sealed class OperatorTerminalPanel : ModSystem
     internal static bool ContainsOperatorForSkills(int id)
     {
         if (editing == null || !Main.playerInventory || Find(Main.LocalPlayer, editing) < 0) return false;
+        if (editing is AdvancedOperatorDispatcher) return AdvancedOperatorDispatcher.ArtName(id) != null;
         for (int i = 0; i < OperatorDispatcher.SlotCount; i++)
             if (OperatorDispatcher.TryProfile(editing.Stored(i), out OperatorProfile profile) && profile.Id == id)
                 return true;
         return false;
     }
 
-    private static bool OwnsPointer() => editing != null && !Main.gameMenu && Main.playerInventory &&
-        !Main.LocalPlayer.dead && Find(Main.LocalPlayer, editing) >= 0
+    private static bool OwnsPointer() => (editing != null || guestContract) && !Main.gameMenu && Main.playerInventory &&
+        !Main.LocalPlayer.dead && (guestContract || Find(Main.LocalPlayer, editing) >= 0)
         && (dragging || handledDrag || GetLayout().Bounds.Contains(Pointer()));
 
     // On exceptionally short UI viewports an inventory slot might still be behind
@@ -232,7 +258,7 @@ public sealed class OperatorTerminalPanel : ModSystem
 
 
     private static bool CanQuickStoreFrom(Item[] inventory, int context, int slot) =>
-        editing != null && Main.playerInventory && !Main.gameMenu && !Main.LocalPlayer.dead &&
+        editing != null && editing is not AdvancedOperatorDispatcher && page == TerminalPage.Squad && Main.playerInventory && !Main.gameMenu && !Main.LocalPlayer.dead &&
         Main.mouseItem.IsAir && context == ItemSlot.Context.InventoryItem && (uint)slot < 50 &&
         ReferenceEquals(inventory, Main.LocalPlayer.inventory) &&
         Find(Main.LocalPlayer, editing) >= 0 && Main.cursorOverride is not (2 or 3) &&
@@ -241,7 +267,7 @@ public sealed class OperatorTerminalPanel : ModSystem
     // Shared by both click gestures. Rejections leave the exact item in its slot.
     internal static string QuickStore(Item[] inventory, int slot, OperatorDispatcher dispatcher)
     {
-        if ((uint)slot >= 50 || dispatcher == null) return "OnlyOperatorWeapons";
+        if ((uint)slot >= 50 || dispatcher == null || dispatcher is AdvancedOperatorDispatcher) return "OnlyOperatorWeapons";
         Item weapon = inventory[slot];
         if (weapon is not { favorited: false } || !OperatorDispatcher.TryProfile(weapon, out var profile))
             return "OnlyOperatorWeapons";
@@ -296,6 +322,7 @@ public sealed class OperatorTerminalPanel : ModSystem
     {
         int at = layers.FindIndex(l => l.Name == "Vanilla: Mouse Text");
         if (at < 0) return;
+        layers.Insert(at++, new LegacyGameInterfaceLayer("ArknightsMod: Operator deployment", AdvancedDeployment.Draw, InterfaceScaleType.UI));
         layers.Insert(at, new LegacyGameInterfaceLayer("ArknightsMod: Operator dispatcher", Draw, InterfaceScaleType.UI));
         // Drawing order is explicit: the shared popup must sit above the physical terminal.
         layers.Insert(at + 1, new LegacyGameInterfaceLayer("ArknightsMod: Operator skills", OperatorSkillPanel.Draw, InterfaceScaleType.UI));
@@ -303,9 +330,9 @@ public sealed class OperatorTerminalPanel : ModSystem
 
     private static bool StillOpen()
     {
-        if (editing == null) return false;
+        if (editing == null && !guestContract) return false;
         if (!Main.gameMenu && Main.playerInventory && !Main.LocalPlayer.dead &&
-            Find(Main.LocalPlayer, editing) >= 0 &&
+            (guestContract || Find(Main.LocalPlayer, editing) >= 0) &&
             !(Main.keyState.IsKeyDown(Keys.Escape) && Main.oldKeyState.IsKeyUp(Keys.Escape))) return true;
         Close();
         return false;
@@ -318,7 +345,7 @@ public sealed class OperatorTerminalPanel : ModSystem
         var layout = GetLayout();
         var pointer = Pointer();
         handledDrag = UpdateDrag(player.GetModPlayer<OperatorTerminalPlacement>(), layout, pointer,
-            Main.mouseLeft, Main.mouseLeftRelease && !OperatorSkillPanel.OwnsPointer());
+            Main.mouseLeft, Main.mouseLeftRelease && inputGate.LeftReady && !OperatorSkillPanel.OwnsPointer());
         if (handledDrag && Main.mouseLeft) Main.mouseLeftRelease = false;
         if (!OwnsPointer()) return;
         player.mouseInterface = true;
@@ -348,7 +375,8 @@ public sealed class OperatorTerminalPanel : ModSystem
 
     private static bool Draw()
     {
-        if (Main.dedServ || !StillOpen()) return true;
+        if (Main.dedServ) return true;
+        if (!StillOpen()) return true;
         var dispatcher = editing;
         Player player = Main.LocalPlayer;
         int inventorySlot = Find(player, dispatcher);
@@ -356,14 +384,21 @@ public sealed class OperatorTerminalPanel : ModSystem
         var sb = Main.spriteBatch;
         Point hover = Pointer();
         bool pointer = layout.Bounds.Contains(hover);
-        bool left = !dragging && !handledDrag && pointer && Main.GameUpdateCount != openedAt && Main.mouseLeft && Main.mouseLeftRelease;
-        bool right = !dragging && !handledDrag && pointer && Main.GameUpdateCount != openedAt && Main.mouseRight && Main.mouseRightRelease;
+        inputGate.Observe(Main.mouseLeft, Main.mouseRight);
+        bool left = !dragging && !handledDrag && pointer && inputGate.LeftReady && Main.mouseLeft && Main.mouseLeftRelease;
+        bool right = !dragging && !handledDrag && pointer && inputGate.RightReady && Main.mouseRight && Main.mouseRightRelease;
         bool shift = Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
         if (pointer)
         {
             player.mouseInterface = true;
             PlayerInput.LockVanillaMouseScroll("ArknightsMod/OperatorDispatcher");
         }
+
+        if (HandleTabs(layout, hover, left)) return true;
+        if (page != TerminalPage.Squad) return DrawAuxiliary(layout, player, hover, left, right);
+
+        if (dispatcher is AdvancedOperatorDispatcher advanced)
+            return DrawAdvanced(advanced, inventorySlot, player, layout, hover, left, right);
 
         int hoveredSlot = -1, skillHover = -1;
         for (int i = 0; i < OperatorDispatcher.SlotCount; i++)
@@ -435,7 +470,7 @@ public sealed class OperatorTerminalPanel : ModSystem
 
         for (int i = 0; i < OperatorDispatcher.SlotCount; i++)
         {
-            int sx = 20 + i % layout.Columns * 92, sy = 77 + i / layout.Columns * 122;
+            int sx = 20 + i % layout.Columns * 92, sy = 109 + i / layout.Columns * 122;
             bool locked = i >= capacity;
             Item stored = dispatcher.Stored(i);
             bool staged = OperatorDispatcher.TryProfile(stored, out var profile);
@@ -489,7 +524,7 @@ public sealed class OperatorTerminalPanel : ModSystem
             canEject ? ejectHover ? Color.White : new Color(223, 223, 223) : new Color(125, 125, 125));
         Label(layout, Text("Eject"), layout.Width - 123, layout.Height - 39, .76f, canEject ? Ink : Dim, 100, center: true);
 
-        bool hasNotice = notice != null && Main.GameUpdateCount < noticeExpires;
+        bool hasNotice = notice != null && OperatorPanelClock.Now < noticeExpires;
         bool hoveredLocked = hoveredSlot >= capacity;
         string status = hasNotice ? notice : hoveredLocked ? Text("SlotLocked", Text("Lock" + hoveredSlot)) : Text("Controls");
         if (layout.Columns < OperatorDispatcher.SlotCount)
@@ -505,6 +540,7 @@ public sealed class OperatorTerminalPanel : ModSystem
         if (commandHover || directHover)
             Main.instance.MouseText(Text(directHover ? "DirectAttackHover" : "CommandAttackHover") + " " + Text("AttackModeApplyAll"));
 
+        DrawTabs(layout, hover);
         if (ejectHover && canEject)
             Main.instance.MouseText(Text("EjectHover"));
         return true;
@@ -621,7 +657,7 @@ public sealed class OperatorTerminalPanel : ModSystem
     private static void Warn(string key)
     {
         notice = Text(key);
-        noticeExpires = Main.GameUpdateCount + 180;
+        noticeExpires = OperatorPanelClock.Now + OperatorPanelClock.NoticeDuration;
         SoundEngine.PlaySound(SoundID.MenuTick);
     }
 

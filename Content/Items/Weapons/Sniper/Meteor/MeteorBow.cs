@@ -41,7 +41,8 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Meteor
 		}
 
         public override void AddRecipes() => CreateRecipe().AddIngredient<Rangers.RangersBow>().AddIngredient(ItemID.HellstoneBar, 12).AddTile(TileID.Anvils).Register();
-		public override bool AltFunctionUse(Player player) => false;
+		public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
+		public override bool AltFunctionUse(Player player) => true;
 
 		public override bool CanUseItem(Player player) {
 			var mp = player.GetModPlayer<WeaponPlayer>();
@@ -52,22 +53,28 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Meteor
 					mp.SkillActive = true;
 					mp.SkillTimer = 0;
 					mp.DelStockCount();
-					SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+					if (!MeteorOriginalAudio.TryPlay(player.whoAmI, player.Center, MeteorCue.SkillTwoStart))
+						SoundEngine.PlaySound(SkillActiveSfx, player.Center);
 
-					// S2 碎甲击·扩散：立即对最近5个敌人造成伤害并碎甲
-					int dmg = (int)(player.GetWeaponDamage(Item) * 2.0f);
-					int hits = 0;
-					// 按距离排序取最近5个
-					foreach (NPC npc in Main.npc) {
-						if (hits >= 5) break;
-						if (!npc.active || npc.friendly || npc.dontTakeDamage) continue;
-						if (Vector2.Distance(npc.Center, player.Center) > 700f) continue;
-						int dir = npc.Center.X >= player.Center.X ? 1 : -1;
-						npc.StrikeNPC(npc.CalculateHitInfo(dmg, dir, false, 2f, DamageClass.Ranged));
-						npc.AddBuff(BuffID.BrokenArmor, 5 * 60);
-						hits++;
-					}
-					mp.SkillActive = false;
+					// Each shaft applies its own damage and armor break on contact.
+                    if (player.whoAmI == Main.myPlayer)
+                    {
+                        var targets = new System.Collections.Generic.List<NPC>();
+                        foreach (NPC npc in Main.ActiveNPCs)
+                            if (npc.CanBeChasedBy() && npc.DistanceSQ(player.Center) <= 700f*700f) targets.Add(npc);
+                        targets.Sort((x,y)=>x.DistanceSQ(player.Center).CompareTo(y.DistanceSQ(player.Center)));
+                        Vector2 aim=(Main.MouseWorld-player.MountedCenter).SafeNormalize(Vector2.UnitX*player.direction);
+                        for (int n=0;n<5;n++)
+                        {
+                            NPC npc=n<targets.Count ? targets[n] : null;
+                            Vector2 start=player.MountedCenter+aim.RotatedBy(MathHelper.PiOver2)*((n-2)*6);
+                            Vector2 axis=npc==null?aim.RotatedBy((n-2)*.14f):(npc.Center-start).SafeNormalize(aim);
+                            Projectile.NewProjectile(player.GetSource_ItemUse(Item),start,axis*17,
+                                ModContent.ProjectileType<global::ArknightsMod.Content.Projectiles.EmeraldVolley>(),
+                                player.GetWeaponDamage(Item)*2,Item.knockBack,player.whoAmI,npc?.whoAmI??-1);
+                        }
+                    }
+                    mp.SkillActive = false;
 				}
 				return false;
 			}
@@ -100,17 +107,31 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Meteor
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source,
 				Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
 			var mp = player.GetModPlayer<WeaponPlayer>();
+			int shot = Archers.ArcherBasicAmmo.Converts(source.AmmoItemIdUsed)
+				? ModContent.ProjectileType<global::ArknightsMod.Content.Projectiles.Sniper.BowAmmoPorts.MeteorSootArrow>()
+				: type;
 
 			if (mp.SkillActive && mp.Skill == 0) {
-				// Enhance the selected ammunition without replacing its projectile.
+				// The skill enhances the selected projectile after the wooden-arrow conversion.
 				if (player.whoAmI == Main.myPlayer) {
-					int index = Projectile.NewProjectile(source, position, velocity, type, damage, knockback, player.whoAmI);
-					if (Main.projectile.IndexInRange(index))
-						Main.projectile[index].GetGlobalProjectile<Archers.MeteorArrowEnhancement>().Configure(Main.projectile[index]);
+					int index = Projectile.NewProjectile(source, position, velocity, shot, damage, knockback, player.whoAmI);
+					if (Main.projectile.IndexInRange(index)) {
+						Projectile arrow = Main.projectile[index];
+						arrow.GetGlobalProjectile<Archers.MeteorArrowEnhancement>().Configure(arrow);
+                        arrow.GetGlobalProjectile<global::ArknightsMod.Content.Projectiles.ArcherWake>().Mark(arrow,1);
+						arrow.GetGlobalProjectile<MeteorOriginalContact>().SuppressNormal = true;
+						MeteorOriginalAudio.TryPlay(player.whoAmI, position, MeteorCue.SkillOneRelease);
+					}
 				}
 				mp.SkillActive = false;
 				return false;
 			}
+            if (shot != type)
+            {
+                if (player.whoAmI == Main.myPlayer)
+                    Projectile.NewProjectile(source, position, velocity, shot, damage, knockback, player.whoAmI);
+                return false;
+            }
             return base.Shoot(player, source, position, velocity, type, damage, knockback);
 		}
 	}

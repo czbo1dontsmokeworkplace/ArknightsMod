@@ -20,7 +20,9 @@ public sealed partial class IsharmlaDragon
     internal static bool IsSoulSalvo(int age) => age >= 0 && age < SoulSalvoInterval * SoulSalvoCount &&
         age % SoulSalvoInterval == 0;
     internal const int FanBurstDuration = FanBurstRecovery + 51;
-    internal bool FanBurstFacing => FanPattern && LocalTimer is >= FanBurstAim and < FanBurstRecovery
+    internal const int SoulFanBurstDuration = FanBurstFire + SoulSalvoInterval * SoulSalvoCount + 13 + 51;
+    internal int FanRecoveryClock => fanUsesSouls ? SoulFanBurstDuration - 51 : FanBurstRecovery;
+    internal bool FanBurstFacing => FanPattern && LocalTimer >= FanBurstAim && LocalTimer < FanRecoveryClock
         && Dying == 0 && Boss is { Transition: 0 };
 
     private void FanBurstAssault(Isharmla boss, Player player, bool final)
@@ -29,7 +31,7 @@ public sealed partial class IsharmlaDragon
         ContactActive = false;
         NPC.damage = 0;
         float gather = IsharmlaRules.Smooth((clock - FanBurstAim) / (float)(FanBurstFire - FanBurstAim));
-        float vent = 1f - IsharmlaRules.Smooth((clock - FanBurstFire) / (float)IsharmlaFanPulse.GlowTicks);
+        float vent = 1f - IsharmlaRules.Smooth((clock - FanBurstFire) / (float)(FanRecoveryClock - FanBurstFire));
         Charge = gather * vent;
         Jaw = MathHelper.Lerp(Jaw, Charge * .44f, .12f);
         if (clock < FanBurstBrake)
@@ -80,7 +82,7 @@ public sealed partial class IsharmlaDragon
 
             if (clock == FanBurstAim + 7) IsharmlaPresentation.Cue(5, Muzzle);
         }
-        else if (clock < FanBurstRecovery)
+        else if (clock < FanRecoveryClock)
         {
             if (clock == FanBurstLock && Authority)
             {
@@ -94,7 +96,16 @@ public sealed partial class IsharmlaDragon
                 NPC.netUpdate = true;
             }
             if (SweepDirection.LengthSquared() > .5f)
-                Direction = SweepDirection; // No new tracking after a lane has committed.
+            {
+                // The warning locks the initial heading. Live beams then follow the moving mouth
+                // and turn very gently rather than sweeping or leaving the head behind.
+                if (!fanUsesSouls && clock > FanBurstFire && IsharmlaFanPulse.IsLive(clock))
+                    SweepDirection = SweepDirection.ToRotation().AngleTowards(
+                        (player.Center - Muzzle).SafeNormalize(SweepDirection).ToRotation(), .0028f).ToRotationVector2();
+                Direction = SweepDirection;
+                if (Authority && !fanUsesSouls && IsharmlaFanPulse.IsLive(clock) && (clock - FanBurstFire) % 15 == 0)
+                    NPC.netUpdate = true;
+            }
             if (fanUsesSouls && Authority && IsSoulSalvo(clock - FanBurstFire))
                 EmitSoulSalvo(boss, (clock - FanBurstFire) / SoulSalvoInterval, final);
             if (clock == FanBurstFire)

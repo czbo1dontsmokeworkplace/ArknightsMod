@@ -8,13 +8,12 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Rockrock;
 
 public sealed class RockrockStaff : MechAccordStaffBase
 {
-    protected override int[] EliteDamage => [91, 91, 91];
+    protected override int[] EliteDamage => [50, 52, 54];
     internal override bool IsRockrock => true;
     internal override float SearchRadius => 225f * 1.5f;
     internal override float Reach => 1200f;
     internal override int PulseInterval => 17;
-    // Vanilla Spectre Staff gives Rockrock its own recognizable wand silhouette.
-    public override string Texture => "Terraria/Images/Item_" + ItemID.SpectreStaff;
+    public override string Texture => "ArknightsMod/Content/Items/Weapons/Caster/Rockrock/RockrockStaff";
 
     internal override float AttackSpeedBonus(WeaponPlayer skills) => skills.SkillActive
         ? skills.Skill == 0 ? 1.3f + .035f * SkillRank(skills) : 1.3f + .04f * SkillRank(skills)

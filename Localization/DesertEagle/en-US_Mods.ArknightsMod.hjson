@@ -1,0 +1,18 @@
+Items: {
+	DesertEagle: {
+		SilverTitle: Silver Marksman’s Pact
+		DisplayName: Desert Eagle
+		Tooltip:
+			'''
+			Left-click alternates between scattering kinetic-infused bullets and firing powerful life-stealing shots
+			Hold right-click to spin the Desert Eagle at high speed, shredding enemies on contact
+			When fully charged, left-click unleashes a powerful piercing round
+			'''
+	}
+}
+
+Projectiles: {
+	DesertEagleHoldout.DisplayName: Desert Eagle Holdout
+	DesertEagleHeavyRound.DisplayName: Desert Eagle Heavy Round
+	DesertEagleLifeRound.DisplayName: Desert Eagle Life Round
+}

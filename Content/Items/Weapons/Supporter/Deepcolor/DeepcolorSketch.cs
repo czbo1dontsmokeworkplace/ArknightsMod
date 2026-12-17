@@ -49,6 +49,8 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Deepcolor
 		}
 
 		// 左右键功能对调：左键 LOGO 攻击（弹幕另按魔法伤害单独结算），右键部署触手（原来是反过来）。
+		public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
+
 		public override bool AltFunctionUse(Player player) => true;
 
 		public override string GetSkillActivateKeyHint()
@@ -98,7 +100,8 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Deepcolor
 			modPlayer.SkillActive = true;
 			modPlayer.SkillTimer = 0;
 			modPlayer.DelStockCount();
-			SoundEngine.PlaySound(SkillActiveSound, player.Center);
+			if (modPlayer.Skill != 0 || !DeepcolorOriginalAudio.TryPlay(player.whoAmI, player.Center, skillStart: true))
+				SoundEngine.PlaySound(SkillActiveSound, player.Center);
 			return true;
 		}
 	}

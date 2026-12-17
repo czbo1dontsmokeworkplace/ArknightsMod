@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System.Collections.Generic;
@@ -74,7 +74,9 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
                     Projectile.netUpdate = true;
                 Projectile.ai[0] = target.X; Projectile.ai[1] = target.Y; Projectile.ai[2] = angle;
             }
-            Projectile.Center = owner.MountedCenter + Projectile.ai[2].ToRotationVector2() * ForwardOffset;
+            var field = global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner);
+            Projectile.Center = field?.RaisedBow(Projectile.ai[0] < owner.Center.X ? -1 : 1)
+                ?? owner.MountedCenter + Projectile.ai[2].ToRotationVector2() * ForwardOffset;
         }
 
         public override void AI()

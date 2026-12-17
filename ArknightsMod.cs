@@ -210,6 +210,18 @@ namespace ArknightsMod
 		public override void HandlePacket(BinaryReader reader, int whoAmI) {
 			short id = reader.ReadInt16();
 			switch ((ArkMessageID)id) {
+                case ArkMessageID.NianForge:
+                    NianForge.Receive(reader, whoAmI);
+                    break;
+                case ArkMessageID.BossProgress:
+                    Content.Items.Developer.BossProgress.BossProgressLockSystem.HandleRequest(reader, whoAmI);
+                    break;
+                case ArkMessageID.AstesiaChart:
+                    global::ArknightsMod.Content.Astrology.AstesiaRecords.Receive(reader, whoAmI);
+                    break;
+                case ArkMessageID.CrazelyseonReaver:
+                    global::ArknightsMod.Content.Items.BossArsenal.Crazelyseon.CrazelyseonReaverNet.Receive(reader, whoAmI);
+                    break;
                 case ArkMessageID.ManticoreStealth:
                     Content.Items.Armor.Specialist.Manticore.ManticoreSetPlayer.Receive(reader, whoAmI);
                     break;
@@ -286,7 +298,8 @@ namespace ArknightsMod
 					global::ArknightsMod.Content.Items.Accessories.Rogue.Rarity_l4.RoundStoneAltarPlayer.ReceiveState(reader, whoAmI);
 					break;
 				case ArkMessageID.FaustAndMephisto:
-					global::ArknightsMod.Content.NPCs.Enemy.FaustAndMephisto.DuoNet.Receive(reader);
+					if (global::ArknightsMod.Content.NPCs.Enemy.FaustAndMephisto.DuoEncounter.Enabled)
+						global::ArknightsMod.Content.NPCs.Enemy.FaustAndMephisto.DuoNet.Receive(reader);
 					break;
 				case ArkMessageID.EvolutionAccessory:
 					global::ArknightsMod.Content.Items.Evolution.EvolutionAccessoryPlayer.Receive(reader, whoAmI);
@@ -436,6 +449,10 @@ namespace ArknightsMod
             SaintBellFrostSource,
             TalulahHit,
             KaltsitRecoveryGrant,
+            CrazelyseonReaver,
+            AstesiaChart,
+            BossProgress,
+            NianForge,
 		}
 	}
 	//public class Ex : GlobalNPC

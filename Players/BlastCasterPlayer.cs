@@ -1,6 +1,8 @@
 using System;
 using ArknightsMod.Content;
 using ArknightsMod.Content.Items.Weapons.BlastCasters;
+using ArknightsMod.Content.Items.Weapons.Charged;
+using ArknightsMod.Content.OperatorSupport;
 using ArknightsMod.Content.Projectiles.BlastCasters;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -15,6 +17,31 @@ public sealed class BlastCasterPlayer : ModPlayer
     private bool skillHeld;
     private int activeType = -1;
     internal ulong NextScorch;
+    private bool rightConsumed;
+    internal static bool WorldReady(Player player) => ChargedOperatorWeapon.WorldInputAllowed(player)
+        && !Main.playerInventory && !Main.blockMouse && !player.tileInteractionHappened;
+
+    internal void CheckQuasar(BlastCasterWeapon weapon)
+    {
+        if (Player.whoAmI != Main.myPlayer || OperatorWeaponRuntime.IsSurrogate(Player)
+            || rightConsumed || !ChargedOperatorWeapon.SecondaryHeld(Player)) return;
+        rightConsumed = true;
+        if (!WorldReady(Player) || weapon.EnergyCooldown > 0 || Player.itemAnimation > 0 || Player.controlUseItem
+            || ArknightsKeybinds.SkillActivatePressed(Player) || !Player.HasAmmo(weapon.Item)) return;
+        int type = ModContent.ProjectileType<BlastCasterHoldout>();
+        foreach (var p in Main.ActiveProjectiles)
+        {
+            if (p.owner != Player.whoAmI || p.type != type) continue;
+            if (p.ModProjectile is BlastCasterHoldout holdout && holdout.IsBoundToOther(weapon))
+            { p.Kill(); continue; }
+            return;
+        }
+        Vector2 aim = (Main.MouseWorld - Player.MountedCenter).SafeNormalize(Vector2.UnitX * Player.direction);
+        int slot = Projectile.NewProjectile(Player.GetSource_ItemUse(weapon.Item), Player.MountedCenter, aim,
+            type, 0, 0, Player.whoAmI, (int)weapon.Kind, BlastCasterHoldout.QuasarMode);
+        if (Main.projectile.IndexInRange(slot) && Main.projectile[slot].ModProjectile is BlastCasterHoldout charge)
+            charge.BindCharge(weapon);
+    }
     internal int Rank => Math.Clamp(Player.GetModPlayer<WeaponPlayer>().CurrentSkill?.ForceReplaceLevel
         ?? Player.GetModPlayer<WeaponPlayer>().CurrentSkill?.Level ?? 1, 1, 10);
     internal int Mode(BlastCasterWeapon weapon)
@@ -61,6 +88,8 @@ public sealed class BlastCasterPlayer : ModPlayer
     }
     public override void PostUpdate()
     {
+        if (Player.whoAmI == Main.myPlayer)
+            rightConsumed = ChargedOperatorWeapon.SecondaryHeld(Player);
         if (!ArknightsKeybinds.SkillActivatePressed(Player)) skillHeld = false;
         if (Player.HeldItem.ModItem is not BlastCasterWeapon) activeType = -1;
     }

@@ -1,3 +1,4 @@
+using ArknightsMod.Content.Projectiles.Guard.BladeRoutes;
 using ArknightsMod.Content.Buffs;
 using ArknightsMod.Content.Rarities;
 using ArknightsMod.Content.Tiles.Infrastructure;
@@ -22,7 +23,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Thorns
 {
     public class ThornsWeapon : UpgradeWeaponBase
 	{
-        public override float UseSpeedMultiplier(Player player) => 1.3f;
         public override void AddRecipes() => CreateRecipe()
             .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Guard.SilverAsh.SilverAshWeapon>()
             .AddIngredient(ItemID.FragmentSolar, 12).AddIngredient(ItemID.VialofVenom, 10)
@@ -71,8 +71,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Thorns
             Item.width = 71;//丢出体积
             Item.height = 104;//丢出体积
             Item.scale = 1;//图片缩放
-            Item.useTime = 39;//使用一次时间 
-            Item.useAnimation = 39;//动画显示时间
+            Item.useTime = BladeRouteRules.LordTicks;
+            Item.useAnimation = BladeRouteRules.LordTicks;//动画显示时间
             Item.knockBack = 2f;//击退
             Item.value = 200000;//大概是价格吧
             Item.rare = ModContent.RarityType<ArknightsRarities>();//稀有度
@@ -85,7 +85,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Thorns
             Item.useStyle = 13;//?
             Item.channel = true;
         }
-		public override bool AltFunctionUse(Player player) => false;
+		public override bool AltFunctionUse(Player player) => true;
 		public override void HoldItem(Player player) {
 			var modPlayer = Main.LocalPlayer.GetModPlayer<WeaponPlayer>();
 			if (Main.myPlayer == player.whoAmI) {

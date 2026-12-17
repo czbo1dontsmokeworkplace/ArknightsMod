@@ -72,6 +72,10 @@ public sealed class CrossbowShotData : GlobalProjectile
             target.AddBuff(BuffID.Confused, 6);
         if (Kind == (int)CrossbowKind.Schwarz)
         {
+            if (hit.Crit && projectile.owner == Main.myPlayer)
+                Projectile.NewProjectile(projectile.GetSource_OnHit(target), target.Center, Vector2.Zero,
+                    ModContent.ProjectileType<global::ArknightsMod.Content.Projectiles.Sniper.Schwarz.SchwarzRiftLaser>(),
+                    global::System.Math.Max(1, (int)(projectile.damage * .72f)), projectile.knockBack, projectile.owner);
             float chance = Skill switch { 1 => .8f, 2 => .5f, 3 => 1f, _ => .2f };
             if (Main.rand.NextFloat() < chance) target.AddBuff(BuffID.BrokenArmor, 300);
         }

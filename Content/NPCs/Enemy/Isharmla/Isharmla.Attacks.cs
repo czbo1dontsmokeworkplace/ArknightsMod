@@ -212,10 +212,13 @@ public sealed partial class Isharmla
         else Hover(Aim + new Vector2(0, -180), .08f, 14);
         if (Timer is 90 or 210 or 330)
         {
+            float rotation = (Timer - 210) * .0058f;
             for (int side = -1; side <= 1; side += 2)
                 for (int lane = -4; lane <= 4; lane++)
-                    if (Math.Abs(lane) > 1) SpawnShot(TideShot.Canticle, Aim + new Vector2(side * 850, lane * 105),
-                        new Vector2(-side * 8, 0), 90, 60, duration: 215, style: side > 0 ? 1 : 0);
+                    if (Math.Abs(lane) > 1) SpawnShot(TideShot.Canticle,
+                        Aim + new Vector2(side * 850, lane * 105).RotatedBy(rotation),
+                        new Vector2(-side * 8, lane * .32f).RotatedBy(rotation), 90, 60,
+                        duration: 215, style: side > 0 ? 1 : 0);
             IsharmlaPresentation.Cue(1, NPC.Center);
         }
         if(Timer>=420&&Timer<780)RunTrialScore(p,Timer-372,1,true,Aim,NPC.Center);

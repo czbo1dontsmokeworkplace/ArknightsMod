@@ -208,6 +208,9 @@ AndreanaRifle,0,1,1,0,1,0,0,0,0
 AndreanaRifle,1,2,1,0,1,0,0,0,0
 FirewatchRifle,0,1,1,0,1,0,0,0,0
 FirewatchRifle,1,2,1,0,1,0,0,0,0
+FartoothRifle,0,1,1,0,1,0,0,0,0
+FartoothRifle,1,2,1,0,1,0,0,0,0
+FartoothRifle,2,3,1,0,1,0,0,0,0
 BluePoisonCrossbow,0,1,2,1,1,0,0,0,0
 BluePoisonCrossbow,1,2,1,0,1,0,0,0,0
 ProvenceCrossbow,0,1,2,1,1,0,0,0,0

@@ -30,8 +30,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Frostleaf
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 60;
 			Item.height = 62;
-			Item.useTime = 31;
-			Item.useAnimation = 31;
+			Item.useTime = BladeRouteRules.LordTicks;
+			Item.useAnimation = BladeRouteRules.LordTicks;
 			Item.knockBack = 7f;
 			Item.value = Item.sellPrice(silver: 35);
 			Item.rare = ItemRarityID.Green;
@@ -43,7 +43,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Frostleaf
             Item.UseSound=SoundID.Item1;
 		}
 
-		public override bool AltFunctionUse(Player player) => false;
+		public override bool AltFunctionUse(Player player) => true;
 
 		public override void HoldItem(Player player) {
 			if (Main.myPlayer != player.whoAmI)

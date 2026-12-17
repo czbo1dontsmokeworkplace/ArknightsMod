@@ -1,3 +1,5 @@
+using ArknightsMod.Content.Projectiles.Caster.SpreadArts;
+using ArknightsMod.Players;
 using System.IO;
 using ArknightsMod.Content.Items.Weapons.Caster.Mostima;
 using Microsoft.Xna.Framework;
@@ -11,6 +13,9 @@ namespace ArknightsMod.Content.Projectiles.Caster.Mostima;
 public sealed class MostimaFocus : ModProjectile
 {
     private Vector2 target;
+    private float poseAge;
+    private void Animate(Player owner, Color? light) => StaffCast.Apply(owner, Projectile.rotation.ToRotationVector2(),
+        (poseAge % MostimaClockwork.BeatTicks) / MostimaClockwork.BeatTicks, owner.GetModPlayer<WeaponPlayer>().SkillActive, light);
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Caster/Mostima/MostimaStaff";
     public override void SetDefaults()
     {
@@ -25,6 +30,12 @@ public sealed class MostimaFocus : ModProjectile
     {
         Player owner = Main.player[Projectile.owner];
         if (!owner.active || owner.dead) { Projectile.Kill(); return; }
+        if (Projectile.owner == Main.myPlayer && MostimaStaff.SkillActive(owner, 1))
+        {
+            owner.itemTime = owner.itemAnimation = 0;
+            Projectile.Kill();
+            return;
+        }
         Projectile clock = null;
         foreach (Projectile p in Main.ActiveProjectiles)
             if (p.owner == Projectile.owner && p.type == ModContent.ProjectileType<MostimaCrossBurst>()
@@ -55,7 +66,8 @@ public sealed class MostimaFocus : ModProjectile
             owner.ChangeDir(System.MathF.Cos(Projectile.rotation) < 0f ? -1 : 1);
             owner.heldProj = Projectile.whoAmI;
             owner.itemTime = owner.itemAnimation = 2;
-            owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, Projectile.rotation - MathHelper.PiOver2);
+            poseAge++;
+            Animate(owner, null);
         }
     }
     public override void SendExtraAI(BinaryWriter writer) { writer.Write(target.X); writer.Write(target.Y); }
@@ -71,7 +83,7 @@ public sealed class MostimaFocus : ModProjectile
     public override bool PreDraw(ref Color lightColor)
     {
         Player owner = Main.player[Projectile.owner];
-        if (owner.HeldItem.ModItem is MostimaStaff) DrawStaff(owner.MountedCenter, Projectile.rotation, lightColor);
+        if (owner.HeldItem.ModItem is MostimaStaff) Animate(owner, lightColor);
         return false;
     }
 }

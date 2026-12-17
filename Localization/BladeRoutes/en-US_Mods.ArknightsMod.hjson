@@ -60,4 +60,38 @@ Items: {
 	}
 }
 
-Projectiles.LapplandNoxShard.DisplayName: Wolfspirit Light Bolt
+Projectiles: {
+	LapplandNoxShard.DisplayName: Wolfspirit Light Bolt
+	CrazelyseonBoundVortex.DisplayName: Crazelyseon Bound Vortex
+	CrazelyseonCnBurst.DisplayName: Crazelyseon Cn Burst
+	CrazelyseonCnHomingShard.DisplayName: Crazelyseon Cn Homing Shard
+	CrazelyseonCnSpear.DisplayName: Crazelyseon Cn Spear
+	CrazelyseonCnWell.DisplayName: Crazelyseon Cn Well
+	CrazelyseonEclipseShard.DisplayName: Crazelyseon Eclipse Shard
+	CrazelyseonEclipseShot.DisplayName: Crazelyseon Eclipse Shot
+	CrazelyseonGravityWell.DisplayName: Crazelyseon Gravity Well
+	CrazelyseonNadirBolt.DisplayName: Crazelyseon Nadir Bolt
+	CrazelyseonNadirEssence.DisplayName: Crazelyseon Nadir Essence
+	CrazelyseonNadirImpact.DisplayName: Crazelyseon Nadir Impact
+	CrazelyseonNadirLance.DisplayName: Crazelyseon Nadir Lance
+	CrazelyseonNadirSwing.DisplayName: Crazelyseon Nadir Swing
+	CrazelyseonNadirTentacle.DisplayName: Crazelyseon Nadir Tentacle
+	CrazelyseonNadirWell.DisplayName: Crazelyseon Nadir Well
+	CrazelyseonReturningBlade.DisplayName: Crazelyseon Returning Blade
+	CrazelyseonSpellShard.DisplayName: Crazelyseon Spell Shard
+	CrazelyseonSummonShard.DisplayName: Crazelyseon Summon Shard
+	CrazelyseonVoidpiercerHoldout.DisplayName: Crazelyseon Voidpiercer Holdout
+	DesertEagleTransfusionTrail.DisplayName: Desert Eagle Transfusion Trail
+	GoldenglowCultistArc.DisplayName: Goldenglow Cultist Arc
+	ArchettoGeodeArrow.DisplayName: Archetto Geode Arrow
+	ArchettoGeodeBlast.DisplayName: Archetto Geode Blast
+	MeteorSootArrow.DisplayName: Meteor Soot Arrow
+	MeteorSootStrikeVisual.DisplayName: Meteor Soot Strike Visual
+	RangersTideArrow.DisplayName: Rangers Tide Arrow
+	WandererCrosscut.DisplayName: Wanderer Crosscut
+	WandererOrbitalDrop.DisplayName: Wanderer Orbital Drop
+	WandererPulse.DisplayName: Wanderer Pulse
+	WandererStrike.DisplayName: Wanderer Strike
+	OperatorTownWeaponAction.DisplayName: Operator Town Weapon Action
+	RedForgeFlare.DisplayName: Red Forge Flare
+}

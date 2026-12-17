@@ -4,7 +4,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Gavial;
 
 internal static class GavialBalance
 {
-    internal const int Damage = 240;
+    internal const int Damage = 32;
     internal const float Reach = 112f;
     internal const float AssaultReach = 158f;
     internal const float Width = 42f;

@@ -1,0 +1,18 @@
+Items: {
+	MaterialistFluxBoomerang: {
+		DisplayName: Electric Returning Boomerang
+		Tooltip:
+			'''
+			Formerly: Electrodynamic Boomerang
+			Left click to throw the blade. Its first outbound hit releases eight penetrating batteries. On the way back it can pierce any number of enemies without releasing batteries.
+			Throws and the first outbound hit build up to 100 charge. At 40 and 80 charge the blade grows stronger.
+			Right click at 10 charge or more to spend the meter on ball lightning that hunts and jumps to new enemies.
+			'''
+	}
+}
+
+Projectiles: {
+	MaterialistFluxBlade.DisplayName: Electric Returning Boomerang
+	MaterialistFluxBattery.DisplayName: Auric Flux Battery
+	MaterialistFluxLightning.DisplayName: Auric Ball Lightning
+}

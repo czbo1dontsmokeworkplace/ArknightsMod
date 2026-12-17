@@ -15,7 +15,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Ebenholz;
 // By T
 public sealed class EbenholzStaff : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [97, 109, 124]; // 原面板提高 5%，取整。
+    protected override int[] EliteDamage => [61, 69, 78];
     public override string Texture => "Terraria/Images/Item_" + ItemID.ShadowbeamStaff;
     public override void SetStaticDefaults() => Item.staff[Type] = true;
     public override void SetDefaults()

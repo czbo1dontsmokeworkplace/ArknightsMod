@@ -15,7 +15,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Pudding;
 public sealed class PuddingStaff : ExpansionWeaponBase
 {
 
-    protected override int[] EliteDamage => [54, 59, 64];
+    protected override int[] EliteDamage => [30, 33, 36];
     private static readonly float[] ChantSpeed = [.15f, .20f, .25f, .30f, .35f, .40f, .45f, .55f, .65f, .75f];
     private static readonly float[] DiffusionDamage = [.30f, .35f, .45f, .50f, .55f, .60f, .80f, .90f, 1f, 1.10f];
     public override void SetStaticDefaults() => Item.staff[Type] = true;

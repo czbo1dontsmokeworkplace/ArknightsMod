@@ -16,28 +16,37 @@ public sealed class VectorWingPlayer : ModPlayer
 
     public override void ResetEffects() => EquippedVisual = false;
 
-    internal bool VisualEnabled()
+    private Projectile FindVectorHoldout()
     {
-        if (!Player.active || Player.dead) return false;
-        if (EquippedVisual) return true;
-        if (Player.HeldItem.ModItem is not ExusiaiVector gun) return false;
-        if (Player.whoAmI == Main.myPlayer) return gun.Mode(Player) > 0;
-        // The owner synchronizes ai[2]; do not read another client's local skill state.
         int held = ModContent.ProjectileType<ExusiaiVectorHoldout>();
         foreach (Projectile projectile in Main.ActiveProjectiles)
-            if (projectile.owner == Player.whoAmI && projectile.type == held && projectile.ai[2] > 0)
-                return true;
-        return false;
+            if (projectile.owner == Player.whoAmI && projectile.type == held &&
+                (int)projectile.ai[0] == Player.selectedItem)
+                return projectile;
+        return null;
     }
 
     public override void PostUpdate()
     {
         if (Main.dedServ) return;
         if (!Player.active || Player.dead) { wings = null; return; }
-        bool enabled = VisualEnabled();
+
+        var gun = Player.HeldItem.ModItem as ExusiaiVector;
+        bool local = Player.whoAmI == Main.myPlayer;
+        Projectile holdout = gun != null && !local ? FindVectorHoldout() : null;
+        bool enabled = EquippedVisual || gun != null && (local ? gun.Mode(Player) > 0 : holdout?.ai[2] > 0);
         if (!enabled && wings == null) return;
+
+        // While the Vector is held, take facing from the same aim as its holdout
+        // instead of sampling the movement direction before the holdout's update.
+        var input = VectorWingInput.From(Player);
+        if (gun != null)
+        {
+            float aimX = local ? Main.MouseWorld.X - Player.MountedCenter.X : holdout?.velocity.X ?? 0f;
+            if (aimX != 0f) input = input with { Direction = aimX < 0f ? -1 : 1 };
+        }
         wings ??= new();
-        wings.Update(Player, enabled ? 3 : 0);
+        wings.Step(input, enabled);
         VectorVisualEffects.Wings(Player, 3, wings.Pose);
         if (!enabled && Pose.Presence <= .001f) wings = null;
     }

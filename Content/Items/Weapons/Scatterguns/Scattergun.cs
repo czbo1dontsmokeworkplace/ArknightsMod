@@ -11,7 +11,7 @@ namespace ArknightsMod.Content.Items.Weapons.Scatterguns;
 public abstract class Scattergun : ExpansionWeaponBase
 {
     public abstract int Tier { get; }
-    public override string Texture => "Terraria/Images/Item_" + new[] { ItemID.NailGun, ItemID.Shotgun, ItemID.WaterGun }[Tier];
+    public override string Texture => "ArknightsMod/Content/Items/Weapons/Scatterguns/" + Name;
     public override void SetDefaults()
     {
         Item.width = 56; Item.height = 24;
@@ -78,6 +78,7 @@ public abstract class Scattergun : ExpansionWeaponBase
             if (Main.projectile.IndexInRange(id))
             {
                 Main.projectile[id].CritChance = player.GetWeaponCrit(Item);
+                if (Tier < 2) Main.projectile[id].GetGlobalProjectile<global::ArknightsMod.Content.Projectiles.ArcherWake>().Mark(Main.projectile[id],(byte)(4+Tier));
                 if (Tier == 0) ConfigureNailImmunity(Main.projectile[id]);
             }
         }
@@ -103,8 +104,7 @@ public abstract class Scattergun : ExpansionWeaponBase
 public sealed class PineconeNailgun : Scattergun
 {
     public override int Tier => 0;
-    public override string Texture => "ArknightsMod/Content/Items/Weapons/Scatterguns/PineconeNailgun";
-    protected override int[] EliteDamage => [14, 17, 20];
+    protected override int[] EliteDamage => [6, 7, 8];
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.Polyketon>(1)
      .AddIngredient<global::ArknightsMod.Content.Items.Material.OrironShard>(2).AddIngredient(ItemID.Boomstick)
@@ -114,8 +114,7 @@ public sealed class PineconeNailgun : Scattergun
 public sealed class ExecutorShotgun : Scattergun
 {
     public override int Tier => 1;
-    public override string Texture => "ArknightsMod/Content/Items/Weapons/Scatterguns/ExecutorShotgun";
-    protected override int[] EliteDamage => [12, 14, 16];
+    protected override int[] EliteDamage => [3, 4, 5];
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.Grindstone>(1)
      .AddIngredient<global::ArknightsMod.Content.Items.Material.Device>(2).AddIngredient<PineconeNailgun>()
@@ -126,7 +125,7 @@ public sealed class ExecutorShotgun : Scattergun
 public sealed class ChalterWatergun : Scattergun
 {
     public override int Tier => 2;
-    protected override int[] EliteDamage => [23, 27, 32];
+    protected override int[] EliteDamage => [53, 59, 66];
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.BipolarNanoflake>(1)
      .AddIngredient<global::ArknightsMod.Content.Items.Material.IncandescentAlloyBlock>(2).AddIngredient<ExecutorShotgun>()

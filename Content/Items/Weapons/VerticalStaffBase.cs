@@ -20,11 +20,15 @@ public abstract class VerticalStaffBase : ExpansionWeaponBase
 
     protected void ApplyVerticalStaffPose() => Item.useStyle = ItemUseStyleID.HoldUp;
 
-    // HoldUp selects this body frame during item animation. Persistent staves can use
-    // the same frame while idle without keeping itemAnimation active and locking slots.
-    public override void HoldItemFrame(Player player)
+    internal static void ReleaseHeldPose(Projectile staff)
     {
-        player.bodyFrame.Y = player.bodyFrame.Height * 2;
+        // The player's HoldUp frame has already been selected when projectile AI
+        // detects release or a missed mana payment. Clear only that last pose.
+        Player player = Main.player[staff.owner];
+        if (player.HeldItem.shoot == staff.type && player.selectedItem == (int)staff.ai[1]
+            && player.heldProj < 0 && player.itemAnimation == 1
+            && player.bodyFrame.Y == player.bodyFrame.Height * 2)
+            player.bodyFrame.Y = player.legFrame.Y;
     }
 
     internal static Vector2 HeldStaffCenter(Player player, VerticalStaffBase staff) =>

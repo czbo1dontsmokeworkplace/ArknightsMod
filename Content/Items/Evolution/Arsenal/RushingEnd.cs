@@ -26,7 +26,7 @@ public sealed class RushingEnd : ModItem
     public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
     public override void SetDefaults()
     {
-        Item.width = 50; Item.height = 24; Item.damage = 42; Item.DamageType = DamageClass.Ranged;
+        Item.width = 50; Item.height = 24; Item.damage = 31; Item.DamageType = DamageClass.Ranged;
         Item.useTime = RushingEndRules.UseTicks; Item.useAnimation = RushingEndRules.AnimationTicks;
         Item.useStyle = ItemUseStyleID.Shoot; Item.noMelee = true; Item.autoReuse = true;
         Item.useAmmo = AmmoID.Gel; Item.consumeAmmoOnFirstShotOnly = true;

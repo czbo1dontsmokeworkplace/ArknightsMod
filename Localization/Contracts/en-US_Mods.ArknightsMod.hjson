@@ -5,12 +5,17 @@ ContractBoard: {
 	PocketFailed: Could not open the pocket arena.
 	PocketOutside: Return to the main world before deploying a contract.
 	File: FILE FOR LATER
-	FileReady: File with Wis'adel, then press {0} to enter from your world.
+	FileReady: File in the Tactical Terminal, then press {0} to enter from your world.
 	DeployReady: Enter the pocket arena now, or deploy a filed plan with {0}.
-	Filed: Plan filed with Wis'adel. Press {0} in the main world to deploy.
-	VisitWisadel: Speak with Wis'adel and select Contingency Contract to file a plan.
+	Filed: Plan filed in the Tactical Terminal. Press {0} in the main world to deploy.
+	VisitTerminal: Open Contingency Contract in the Tactical Terminal to file a plan.
 	FieldUnbound: the Deploy Filed Contract key in Controls
 	NativeEventName: Contingency Contract
+	ShortEventName: CC
+	PrepCountdown: Prep {0}s
+	PreparingWave: Wave {0}/{1} · Prep ends in {2}s
+	WaveProgress: Wave {0}/{1} · Cleared {2}/{3} · {4} left
+	StartEarly: START WAVE EARLY
 	Title: CONTINGENCY CONTRACT · POCKET OPERATIONS
 	Heading: Enter the pocket arena, survive, and defeat every enemy in each wave.
 	Stage0: Pre-Hardmode
@@ -40,9 +45,10 @@ ContractBoard: {
 	Dead: Deploy after respawning.
 	Invalid: The selected risk tags are invalid.
 	Busy: A boss, contract or invasion is already active.
-	Started: "{0} · {1} waves · Risk {2}. Defeat every attacker! Press {3} to withdraw."
+	Started: "{0} · {1} waves · Risk {2}. During prep, choose Start Wave Early on the Tactical Terminal's Contingency Contract tab. Press {3} to withdraw."
 	Wave: Wave {0}: {1} attackers incoming!
-	FinalWave: Final wave ({0}): {1} attackers. Elites incoming!
+	FinalWave: Final wave ({0})! {1} enemies will arrive in groups, with elites in the last group.
+	TimeWarning: Wave {0} · 30 seconds left · {1} still to clear!
 	WaveCleared: Wave {0} cleared ({1}/{2}). The next wave is preparing.
 	Reward: Contract cleared! Received {0} gold in coins and collectibles: {1}.
 	Death: Contract failed: you took a lethal hit and were extracted.
@@ -77,16 +83,6 @@ ContractBoard: {
 }
 
 Items: {
-	ContractBoardItem: {
-		DisplayName: Contract Terminal
-		Tooltip:
-			'''
-			Enter the pocket space for a contract filed with Wis'adel
-			Use again inside the arena to withdraw without a reward
-			Single-player only; unavailable in Journey Mode
-			'''
-	}
-
 	ContractFieldKit: {
 		DisplayName: Tactical Field Kit
 		Tooltip:

@@ -4,6 +4,7 @@ using ArknightsMod.Content;
 using ArknightsMod.Content.Items.Weapons.Charged;
 using ArknightsMod.Content.Items.Weapons.Sniper.Exusiai;
 using ArknightsMod.Players;
+using ArknightsMod.Content.NPCs.Friendly;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -32,6 +33,7 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
     private float flash, recoil;
     internal bool ReleasingShot => recoil > .12f || flash > .04f;
     private bool wasReloading;
+    private bool secondaryHeld;
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Sniper/Exusiai/ExusiaiVector";
     private Vector2 Aim => Projectile.velocity.SafeNormalize(Vector2.UnitX);
     private Vector2 Muzzle => Projectile.Center + Aim * 25;
@@ -63,11 +65,22 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
             if (Vector2.DistanceSquared(next, Aim) > .0002f) { Projectile.velocity = next; Projectile.netUpdate = true; }
             int mode = gun.Mode(owner);
             if ((int)Projectile.ai[2] != mode) { Projectile.ai[2] = mode; Projectile.netUpdate = true; }
-            if (Main.mouseLeft && ChargedOperatorWeapon.WorldInputAllowed(owner)
+            // The engine clears altFunctionUse for one tick between alternate uses. Keep the
+            // accepted right trigger held across that gap so both buttons use the same 3-tick cadence.
+            bool world = ChargedOperatorWeapon.WorldInputAllowed(owner);
+            secondaryHeld = world && ChargedOperatorWeapon.SecondaryHeld(owner)
+                && (secondaryHeld || owner.altFunctionUse == 2 || gun.Triggered);
+            if (world && (gun.Triggered || owner.controlUseItem || secondaryHeld)
                 && !ArknightsKeybinds.SkillActivatePressed(owner) && gun.Magazine.CanFire
                 && gun.PickRound(owner, mode, out int type, out float speed, out int damage, out float knockback, out int ammo))
             {
                 Vector2 axis = Aim, normal = axis.RotatedBy(MathHelper.PiOver2);
+                int forgePhase = owner.GetModPlayer<ForgeRhythm>().RegisterRound(Main.GameUpdateCount,
+                    owner.HeldItem.TryGetGlobalItem(out ForgeImprint imprint) && imprint.RedForge);
+                damage = ForgeRhythm.Apply(damage, forgePhase);
+                if (forgePhase is 2 or -2)
+                    RedForgeFlare.Spawn(owner.GetSource_ItemUse(owner.HeldItem), Muzzle, axis, owner.whoAmI,
+                        forgePhase > 0 ? 1 : -1);
                 // Main stays on the aim axis; secondaries diverge slightly like SHPC's beam chains.
                 int lanes = VectorBalance.Lanes(mode);
                 for (int i = 0; i < lanes; i++)

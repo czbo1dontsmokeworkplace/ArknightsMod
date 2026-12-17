@@ -93,7 +93,7 @@ public sealed class IsharmlaPresentation : ModSystem
     public static void DrawHuman(SpriteBatch batch, Isharmla boss, Vector2 screen)
     {
         float visibility = boss.Stage == TideStage.Finale ?
-            (boss.Timer >= Isharmla.HumanAshAt ? 0f : 1f - .2f * IsharmlaRules.Smooth((boss.Timer - 800) / 150f)) : 1f;
+            (boss.Timer >= Isharmla.HumanBurstAt ? 0f : 1f - .2f * IsharmlaRules.Smooth((boss.Timer - 800) / 150f)) : 1f;
         if (boss.Mounted && boss.Dragon is { } dragon) visibility *= dragon.Visibility;
         if (visibility < .01f) return;
         Vector2 at = boss.NPC.Center;
@@ -104,7 +104,6 @@ public sealed class IsharmlaPresentation : ModSystem
             for (int i = 4; i > 0; i--)
                 DrawSinger(batch, at - boss.NPC.velocity * i * 1.2f, screen, IsharmlaHumanAnimation.SingerFrame(boss, i * 2), boss.NPC.spriteDirection, 0f, boss.Lean,
                     water * (.06f * (5 - i)), true);
-        Arc(at + new Vector2(0, 48), new Vector2(54, 12), IsharmlaVisuals.Clock * .25f, 5.3f, water * .45f, 2);
         DrawSinger(batch, at, screen, IsharmlaHumanAnimation.SingerFrame(boss), boss.NPC.spriteDirection, gesture, boss.Lean, Color.White * visibility);
         if (boss.SoloDashWarning)
             DrawPincerLane(boss.Aim, boss.Aim + boss.DashDirection, IsharmlaVisuals.Crest,
@@ -149,77 +148,54 @@ public sealed class IsharmlaPresentation : ModSystem
         }
     }
 
-    internal const int HeadAshAt = 790;
+    internal const int HeadBurstAt = 790;
 
     private static float DragonHeadOpacity(IsharmlaDragon dragon) => dragon.Visibility *
-        (dragon.Dying >= HeadAshAt ? 0f : 1f - .2f * IsharmlaRules.Smooth((dragon.Dying - 730) / 60f));
+        (dragon.Dying >= HeadBurstAt ? 0f : 1f - .2f * IsharmlaRules.Smooth((dragon.Dying - 730) / 60f));
 
-    internal static void EmitHeadAsh(IsharmlaDragon dragon)
-    {
-        Texture2D texture = IsharmlaVisuals.Art("Head");
-        Vector2 origin = new(220, 220), hinge = new(68, 310);
-        Vector2 center = dragon.NPC.Center;
-        float scale = IsharmlaRules.DragonScale, rotation = dragon.NPC.rotation;
-        float jaw = -.035f + dragon.Jaw;
-        bool mirror = dragon.MirrorHead;
-        IsharmlaDeathAsh.Emit(texture, texture.Bounds, scale, dragon.NPC.velocity, point =>
-        {
-            int sliceX = (int)point.X / 8 * 8;
-            if (point.Y >= HeadJawSeam(sliceX, texture.Height))
-                point = hinge + (point - hinge).RotatedBy(jaw);
-            return center + (IsharmlaRules.DragonReflection(point - origin, mirror) * scale).RotatedBy(rotation);
-        });
-    }
-
-    private static int HeadJawSeam(int x, int height) => Math.Clamp((int)(300 + x * .12f), 0, height);
+    // Authored 384x396 canvas shared by the skull, lower jaw and breath.
+    private const float HeadPartScale = IsharmlaRules.DragonScale;
+    private static readonly Vector2 HeadOrigin = new(220f, 220f);
+    private static readonly Vector2 JawHinge = new(68f, 310f);
 
     internal static void DrawDragonHeadRim(SpriteBatch batch, IsharmlaDragon dragon, Vector2 screen)
     {
         Color edge = IsharmlaDragonRim.Tint(dragon, -1, DragonHeadOpacity(dragon));
         if (edge.A == 0) return;
-        Texture2D original = IsharmlaVisuals.Art("Head");
-        Texture2D rim = IsharmlaDragonRim.Mask(original);
-        DrawDragonHeadSlices(batch, dragon, screen, rim, original.Width, original.Height, IsharmlaDragonRim.Pad, edge);
+        DrawHeadLayer(batch, dragon, screen, "HeadJaw", JawHinge, dragon.HeadJawPose, edge, rim: true);
+        DrawHeadLayer(batch, dragon, screen, "HeadCore", HeadOrigin, 0f, edge, rim: true);
     }
 
     public static void DrawDragonHead(SpriteBatch batch, IsharmlaDragon dragon, Vector2 screen)
     {
         float opacity = DragonHeadOpacity(dragon);
         if (opacity < .001f) return;
-        Texture2D texture = IsharmlaVisuals.Art("Head");
         Color tint = Color.Lerp(Color.White, new Color(169, 222, 244), dragon.Charge * .22f) * opacity;
-        DrawDragonHeadSlices(batch, dragon, screen, texture, texture.Width, texture.Height, 0, tint);
+        float breath = dragon.HeadBreathPose;
+        if (breath > .001f)
+            DrawHeadLayer(batch, dragon, screen, "HeadBreath", HeadOrigin, 0f, Color.White * (opacity * breath));
+        DrawHeadLayer(batch, dragon, screen, "HeadJaw", JawHinge, dragon.HeadJawPose, tint);
+        DrawHeadLayer(batch, dragon, screen, "HeadCore", HeadOrigin, 0f, tint);
         if (dragon.Charge > .1f)
             IsharmlaVisuals.Orb(dragon.Muzzle, new Vector2(22 + dragon.Charge * 22), IsharmlaVisuals.Crest * (dragon.Charge * .65f * opacity));
     }
 
-    private static void DrawDragonHeadSlices(SpriteBatch batch, IsharmlaDragon dragon, Vector2 screen,
-        Texture2D texture, int sourceWidth, int sourceHeight, int pad, Color tint)
+    private static void DrawHeadLayer(SpriteBatch batch, IsharmlaDragon dragon, Vector2 screen,
+        string art, Vector2 pivot, float localAngle, Color color, bool rim = false)
     {
-        Vector2 origin = new(220, 220), hinge = new(68, 310);
-        float scale = IsharmlaRules.DragonScale, rotation = dragon.NPC.rotation;
-        float jaw = -.035f + dragon.Jaw;
-        Vector2 position = dragon.NPC.Center - screen;
-        // Slice one continuous precomputed outline at the same moving jaw as the art.
-        // Its alpha came from the original whole head, so the slice edges cannot draw seams.
-        for (int x = 0; x < sourceWidth; x += 8)
+        bool mirror = dragon.MirrorHead;
+        float rotation = dragon.NPC.rotation;
+        Vector2 anchor = dragon.NPC.Center - screen +
+            (IsharmlaRules.DragonReflection(pivot - HeadOrigin, mirror) * HeadPartScale).RotatedBy(rotation);
+        Texture2D texture = IsharmlaVisuals.Art(art);
+        if (rim)
         {
-            int left = x == 0 ? -pad : x;
-            int right = Math.Min(x + 8, sourceWidth);
-            if (right == sourceWidth) right += pad;
-            int seam = HeadJawSeam(x, sourceHeight);
-            bool mirror = dragon.MirrorHead;
-            SpriteEffects effects = mirror ? SpriteEffects.FlipVertically : SpriteEffects.None;
-            int upperHeight = seam + pad, lowerHeight = sourceHeight + pad - seam;
-            Vector2 upper = new(left, mirror ? seam : -pad);
-            batch.Draw(texture, position + (IsharmlaRules.DragonReflection(upper - origin, mirror) * scale).RotatedBy(rotation),
-                new Rectangle(left + pad, 0, right - left, upperHeight), tint, rotation, Vector2.Zero, scale, effects, 0);
-            Vector2 lowerEdge = new(left, mirror ? sourceHeight + pad : seam);
-            Vector2 lower = hinge + (lowerEdge - hinge).RotatedBy(jaw);
-            batch.Draw(texture, position + (IsharmlaRules.DragonReflection(lower - origin, mirror) * scale).RotatedBy(rotation),
-                new Rectangle(left + pad, seam + pad, right - left, lowerHeight), tint,
-                rotation + (mirror ? -jaw : jaw), Vector2.Zero, scale, effects, 0);
+            texture = IsharmlaDragonRim.Mask(texture);
+            pivot += new Vector2(IsharmlaDragonRim.Pad);
         }
+        batch.Draw(texture, anchor, null, color, rotation + (mirror ? -localAngle : localAngle),
+            IsharmlaRules.SpriteOrigin(pivot, texture.Height, mirror), HeadPartScale,
+            mirror ? SpriteEffects.FlipVertically : SpriteEffects.None, 0f);
     }
 
     public static void DrawDragonTell(IsharmlaDragon dragon)

@@ -12,7 +12,7 @@ public class PozemkaCrossbow : CrossbowWeaponBase
     public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
 
     public override void SetDefaults() {
-        Item.damage = 51;
+        Item.damage = 40;
         Item.DamageType = DamageClass.Ranged;
         Item.width = 88;
         Item.height = 44;

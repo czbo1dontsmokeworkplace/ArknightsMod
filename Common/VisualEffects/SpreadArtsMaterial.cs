@@ -38,11 +38,12 @@ internal sealed class SpreadArtsMaterial : IDisposable
                     bool emissive = layer.Tint.A == 0;
                     if (emissive != (pass == 1)) continue;
                     string path = layer.Name switch {
+                        "RuptureRing" => "ArknightsMod/Content/NPCs/Enemy/Isharmla/Assets/SeaSearing/BloomRing",
                         "BlastBloom" => "ArknightsMod/Content/Projectiles/Sniper/Fiammetta/Assets/FiammettaExplosionBloom",
                         "ChargeBloom" => "ArknightsMod/Common/Particle/DefaultParticle",
                         _ => OperatorFlightVfx.Assets + layer.Name };
                     if (!textures.TryGetValue(layer.Name, out Texture2D texture))
-                        textures[layer.Name] = texture = ModContent.Request<Texture2D>(path).Value;
+                        textures[layer.Name] = texture = ModContent.Request<Texture2D>(path, ReLogic.Content.AssetRequestMode.ImmediateLoad).Value;
                     // In a real additive pass alpha must be nonzero. RGB already contains layer intensity.
                     Color color = emissive ? new Color(layer.Tint.R, layer.Tint.G, layer.Tint.B, 255) : layer.Tint * .42f;
                     Main.spriteBatch.Draw(texture, layer.Center - Main.screenPosition, null, color, layer.Angle,

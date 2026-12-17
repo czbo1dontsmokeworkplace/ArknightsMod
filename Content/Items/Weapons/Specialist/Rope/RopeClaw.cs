@@ -55,7 +55,7 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Rope
 			Item.crit = 4;
 		}
 
-		public override bool AltFunctionUse(Player player) => false;
+		public override bool AltFunctionUse(Player player) => true;
 
 		public override bool CanUseItem(Player player) {
 			var mp = player.GetModPlayer<WeaponPlayer>();
@@ -71,7 +71,11 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Rope
 			}
 
 			// 同时只允许一根钩链；base 检查精英阶段等条件
-			if (player.ownedProjectileCounts[Item.shoot] >= 1 || !base.CanUseItem(player))
+			bool hook = player.altFunctionUse == 2;
+			Item.useTime = Item.useAnimation = hook ? 54 : 32;
+			if (player.ownedProjectileCounts[ModContent.ProjectileType<RopeCursorCast>()] > 0 ||
+			    (hook && player.ownedProjectileCounts[ModContent.ProjectileType<RopeHookProjectile>()] > 0) ||
+			    player.ownedProjectileCounts[Item.shoot] >= 1 || !base.CanUseItem(player))
 				return false;
 
 			// 当前所选技能为攻击充能型 → 本次攻击充能
@@ -84,6 +88,13 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Rope
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
 			var mp = player.GetModPlayer<WeaponPlayer>();
 
+			if (player.altFunctionUse == 2) {
+				if (player.whoAmI == Main.myPlayer)
+					Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero,
+						ModContent.ProjectileType<RopeCursorCast>(), damage, knockback, player.whoAmI,
+						velocity.SafeNormalize(Vector2.UnitX * player.direction).ToRotation());
+				return false;
+			}
 			bool empowered = false;
 			// S1 勾爪发射：消耗库存，本次鞭击 ×1.9 并强力拉拽
 			if (mp.Skill == 0 && mp.StockCount > 0) {

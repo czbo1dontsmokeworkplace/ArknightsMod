@@ -14,6 +14,38 @@ internal static class SilverAshVfx
 {
     internal const string EagleTexture = "ArknightsMod/Content/Items/Weapons/Guard/SilverAsh/SilverAshEagle";
     internal const int EagleFrames = 4;
+    // Four hand-plotted poses. Separate feather rows give the wing a dark trailing edge.
+    internal static void DrawEagle(Projectile p, float size)
+    {
+        Vector2 center=p.Center-Main.screenPosition;
+        Vector2 u=p.rotation.ToRotationVector2()*p.spriteDirection*size*1.45f;
+        Vector2 v=new Vector2(-MathF.Sin(p.rotation),MathF.Cos(p.rotation))*size*1.45f;
+        void Row(int x,int y,int length,Color tint)
+        {
+            Vector2 at=center+u*(x+length*.5f)+v*y;
+            Main.EntitySpriteDraw(Terraria.GameContent.TextureAssets.MagicPixel.Value,at,
+                new Rectangle(0,0,1,1),tint*p.Opacity,p.rotation,new Vector2(.5f),
+                new Vector2(length*size*1.45f+.25f,size*1.45f+.4f),SpriteEffects.None);
+        }
+        Color dark=new(42,57,81), grey=new(130,165,193), white=new(238,251,255);
+        int slope=p.frame switch {0=>-2,1=>-1,2=>1,_=>0};
+        for(int j=6;j>0;j--)
+        {
+            Row(-j-3,j*slope+1,9-j,dark);
+            Row(-j-2,j*slope,8-j,grey);
+        }
+        Row(-10,2,9,dark); Row(-10,1,8,grey); Row(-8,0,13,dark);
+        Row(-5,-1,13,white);Row(-5,0,12,grey);Row(-3,1,9,white);Row(-1,2,5,dark);
+        Row(4,-4,4,dark);Row(3,-3,6,white);Row(3,-2,7,white);
+        Row(7,-2,1,dark);Row(9,-2,3,new Color(255,180,58));Row(11,-1,1,Color.Gold);
+        for(int i=0;i<7;i++)
+        {
+            int y=i*slope;
+            Row(-i-5,y,9-i,dark);
+            Row(-i-3,y,7-i,i<4?white:grey);
+            Row(-i-4,y-1,7-i,i<5?white:dark);
+        }
+    }
     internal static readonly Color Silver = new(150, 195, 240);
     internal static readonly Color Ice = new(110, 225, 255);
 
@@ -24,8 +56,7 @@ internal static class SilverAshVfx
     // The perch the eagle circles around; the attacking eagle launches from here.
     internal static Vector2 EaglePerch(Player player)
     {
-        float t = (float)Main.timeForVisualEffects * .035f + player.whoAmI;
-        return player.MountedCenter + new Vector2(MathF.Cos(t) * 58f, -84f + MathF.Sin(t * 2f) * 12f);
+        return player.MountedCenter + new Vector2(48*player.direction,-56*player.gravDir);
     }
 
     internal static void DrawSlash(Vector2[] tips, Vector2 center, float scale, bool strong)
@@ -124,9 +155,9 @@ public sealed class SilverAshEagle : ModProjectile
         Projectile.timeLeft = 2;
         Vector2 perch = SilverAshVfx.EaglePerch(player);
         Vector2 old = Projectile.Center;
-        Projectile.Center = Vector2.Lerp(Projectile.Center, perch, .18f);
+        Projectile.Center = perch;
         Vector2 motion = Projectile.Center - old;
-        if (Math.Abs(motion.X) > .05f) Projectile.spriteDirection = motion.X >= 0 ? 1 : -1;
+        Projectile.spriteDirection=player.direction;
         Projectile.rotation = Math.Clamp(motion.Y * .05f * Projectile.spriteDirection, -.4f, .4f);
         if (++Projectile.frameCounter >= 6) { Projectile.frameCounter = 0; Projectile.frame = (Projectile.frame + 1) % SilverAshVfx.EagleFrames; }
         bool diving = player.ownedProjectileCounts[ModContent.ProjectileType<SilverAshMacaw>()] > 0;
@@ -166,11 +197,7 @@ public sealed class SilverAshEagle : ModProjectile
                 new Vector2(42f / ring.Width, 62f / ring.Height), SpriteEffects.None, 0);
         }
         if (Projectile.Opacity < .02f) return false;
-        Texture2D tex = OperatorReworkVfx.Tex(SilverAshVfx.EagleTexture);
-        Rectangle frame = tex.Frame(1, SilverAshVfx.EagleFrames, 0, Projectile.frame);
-        Color light = Color.Lerp(lightColor, Color.White, .55f) * Projectile.Opacity;
-        Main.EntitySpriteDraw(tex, Projectile.Center - Main.screenPosition, frame, light, Projectile.rotation, frame.Size() * .5f, .9f,
-            Projectile.spriteDirection < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
+        SilverAshVfx.DrawEagle(Projectile,.92f);
         return false;
     }
 }

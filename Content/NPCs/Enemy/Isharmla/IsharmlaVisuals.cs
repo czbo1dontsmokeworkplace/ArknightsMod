@@ -136,10 +136,10 @@ public sealed partial class IsharmlaVisuals : ModSystem
             material.Parameters["uStrength"].SetValue(stage == TideStage.LastSong ? 1f : stage == TideStage.LastTide ? .65f : .28f);
             material.CurrentTechnique = material.Techniques["Hull"];
             batch.End();
-            batch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None,
+            batch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None,
                 RasterizerState.CullNone, material, Main.GameViewMatrix.TransformationMatrix);
             batch.Draw(texture, center - screen, null, (stage == TideStage.LastSong ? Gold : Cyan) * opacity, rotation, origin, scale, effects, 0);
-            Restore(batch);
+            SetDragonSampling(batch, SamplerState.PointClamp);
         }
     }
     public static void DrawWaterMaterial(Vector2 from, Vector2 to, float width, Color color, string technique = "Water")
@@ -159,9 +159,11 @@ public sealed partial class IsharmlaVisuals : ModSystem
             new Vector2(0, pixel.Height * .5f), new Vector2(delta.Length() / pixel.Width, width / pixel.Height), SpriteEffects.None, 0);
         Restore(batch);
     }
-    private static void Restore(SpriteBatch batch)
+    private static void Restore(SpriteBatch batch) => SetDragonSampling(batch, SamplerState.LinearClamp);
+
+    internal static void SetDragonSampling(SpriteBatch batch, SamplerState sampler)
     {
-        batch.End(); batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
+        batch.End(); batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, sampler,
             DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
     }
     public static void Mote(Vector2 center, Vector2 velocity, float size)

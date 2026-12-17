@@ -1,4 +1,5 @@
-﻿using ArknightsMod.Content.Items.Weapons.Caster.CoreCasters;
+﻿using ArknightsMod.Content.Projectiles.Caster.CoreCasters;
+using ArknightsMod.Content.Items.Weapons.Caster.CoreCasters;
 using System;
 using System.Collections.Generic;
 using ArknightsMod.Content.Projectiles.Caster.Hoolheyak;
@@ -17,7 +18,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Hoolheyak;
 public sealed class HoolheyakWindArts : ExpansionWeaponBase
 {
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Caster/Hoolheyak/HoolheyakWindArts";
-    protected override int[] EliteDamage => [133, 151, 170]; // 石巨人后档：面板提高约 15%。
+    protected override int[] EliteDamage => [94, 100, 106];
     private int barrageShot;
     private bool skillKeyConsumed;
     internal static readonly float[] SeekingDamage = [1.6f, 1.7f, 1.8f, 2f, 2.1f, 2.2f, 2.4f, 2.6f, 2.8f, 3f];
@@ -26,7 +27,11 @@ public sealed class HoolheyakWindArts : ExpansionWeaponBase
     internal static readonly float[] CycloneDamage = [3.2f, 3.3f, 3.4f, 3.5f, 3.6f, 3.7f, 3.8f, 4f, 4.1f, 4.2f];
     internal static readonly int[] SeekingLift = [120, 120, 120, 150, 150, 150, 180, 210, 210, 240];
 
-    public override void SetStaticDefaults() => Item.staff[Type] = true;
+    public override void SetStaticDefaults()
+    {
+        Item.staff[Type] = true;
+        ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
+    }
 
     public override float UseSpeedMultiplier(Player player) => base.UseSpeedMultiplier(player)
         * (player.GetModPlayer<WeaponPlayer>().SkillActive && player.GetModPlayer<WeaponPlayer>().Skill is 1 or 2 ? 1.2f : 1f);
@@ -37,12 +42,10 @@ public sealed class HoolheyakWindArts : ExpansionWeaponBase
         Item.DamageType = DamageClass.Magic;
         Item.width = Item.height = 40;
         Item.useStyle = ItemUseStyleID.Shoot;
-        Item.noUseGraphic = false;
+        Item.noUseGraphic = true;
         Item.noMelee = true;
         Item.autoReuse = true;
-        Item.useTime = Item.useAnimation = 26;
         CoreCasterCadence.Apply(Item);
-        Item.mana = 10;
         Item.knockBack = 0f;
         Item.rare = ItemRarityID.Lime;
         Item.value = Item.sellPrice(gold: 5);
@@ -51,7 +54,7 @@ public sealed class HoolheyakWindArts : ExpansionWeaponBase
         Item.UseSound = SoundID.Item7 with { Volume = .38f, Pitch = .15f };
     }
 
-    public override bool AltFunctionUse(Player player) => false;
+    public override bool AltFunctionUse(Player player) => true;
     internal static int Rank(WeaponPlayer skills) => Math.Clamp(
         (skills.CurrentSkill?.ForceReplaceLevel ?? skills.CurrentSkill?.Level ?? 1) - 1, 0, 9);
 
@@ -83,19 +86,27 @@ public sealed class HoolheyakWindArts : ExpansionWeaponBase
         {
             bool barrage = skills.SkillActive && skills.Skill == 1;
             bool cyclone = skills.SkillActive && skills.Skill == 2;
-            // 九连发只收九次小额魔力；一轮结束后才改节奏，避免中途缩短动画多发弹。
-            Item.useTime = barrage ? 4 : cyclone ? 65 : 26;
-            Item.useAnimation = barrage ? 52 : Item.useTime;
-            Item.useLimitPerAnimation = barrage ? 9 : 1;
-            Item.reuseDelay = 0;
+            // Complete each native salvo before switching timing and mana cost.
             if (!barrage && !cyclone) CoreCasterCadence.Apply(Item);
-            Item.mana = barrage ? 2 : cyclone ? 18 : 10;
+            else
+            {
+                Item.useTime = barrage ? 4 : 65;
+                Item.useAnimation = barrage ? 52 : 65;
+                Item.useLimitPerAnimation = barrage ? 9 : 1;
+                Item.reuseDelay = 0;
+                Item.mana = barrage ? 2 : 18;
+            }
             barrageShot = 0;
         }
         return base.CanUseItem(player);
     }
 
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source,
+        Vector2 position, Vector2 velocity, int type, int damage, float knockback)
+        => CoreCasterCast.Begin(player, source, velocity, (tip, aim) =>
+            Release(player, source, tip, aim * Item.shootSpeed, type, damage, knockback));
+
+    private bool Release(Player player, EntitySource_ItemUse_WithAmmo source,
         Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
         if (player.whoAmI != Main.myPlayer)
@@ -105,11 +116,8 @@ public sealed class HoolheyakWindArts : ExpansionWeaponBase
         // 技能结束或切换后，未完成的九连发不得回退成低魔耗的高伤普攻。
         if (Item.useLimitPerAnimation == 9 && (!skills.SkillActive || skills.Skill != 1))
             return false;
-        Vector2 direction = (Main.MouseWorld - player.MountedCenter).SafeNormalize(new Vector2(player.direction, 0));
-        position = player.MountedCenter;
-        // 起点只能沿空旷方向探出手掌，不能穿过紧贴玩家的墙。
-        if (Collision.CanHitLine(position, 1, 1, position + direction * 22f, 1, 1))
-            position += direction * 22f;
+        Vector2 direction = velocity.SafeNormalize(new Vector2(player.direction, 0));
+        CoreCasterVisuals.Muzzle(position, direction, CoreCasterKind.Hoolheyak, skills.SkillActive || skills.StockCount > 0);
         if (skills.SkillActive && skills.Skill == 2)
         {
             Vector2 side = direction.RotatedBy(MathHelper.PiOver2);
@@ -127,7 +135,9 @@ public sealed class HoolheyakWindArts : ExpansionWeaponBase
         {
             List<NPC> targets = HoolheyakWindCombat.Targets(position, 900f);
             NPC target = targets.Count > 0 ? targets[Main.rand.Next(targets.Count)] : null;
-            Vector2 aim = target == null ? direction.RotatedByRandom(.13f) : (target.Center - position).SafeNormalize(direction);
+            Vector2 origin=position+direction.RotatedBy(MathHelper.PiOver2)*Main.rand.NextFloat(-78,78)+direction*Main.rand.NextFloat(-12,28);
+            if (Collision.CanHitLine(position,1,1,origin,1,1)) position=origin;
+            Vector2 aim=(target==null?direction:(target.Center-position).SafeNormalize(direction)).RotatedByRandom(.32f);
             // 每轮末发可以补充风场，其余八发只打击/浮空，控制弹幕与风场总量。
             int mode = ++barrageShot == 9 ? HoolheyakWindBolt.BarrageFinisher : HoolheyakWindBolt.Barrage;
             Spawn(position, aim * 18f, type, Math.Max(1, (int)MathF.Round(damage * BarrageDamage[rank])),

@@ -1,4 +1,16 @@
 Items: {
+	AdvancedOperatorDispatcher: {
+		DisplayName: 罗德岛高级终端
+		Tooltip:
+			'''
+			召唤武器，右键从21名干员中选编最多5人并配置技能
+			手持终端，按住左键将头顶头像拖到目标位置，松开部署
+			干员从高处降落在方块或平台上，原地作战，不受伤害
+			以精二满级攻击力为基础，享受召唤伤害加成
+			重装可同时阻挡任意数量的敌人，移出编队即撤离
+			'''
+	}
+
 	OperatorDispatcher: {
 		DisplayName: 罗德岛战术终端
 		Tooltip:
@@ -12,6 +24,45 @@ Items: {
 }
 
 OperatorTerminal: {
+	AdvancedTitle: 罗德岛高级终端
+	AdvancedCount: 已编入 {0} / {1}
+	AdvancedControls: 点击干员调整编队，关闭背包后拖动头顶头像部署
+	PutOnStandby: 移出编队并撤离
+	DeployOne: 加入编队
+	StandbyAll: 清空编队
+	AdvancedFull: 已选满5人，请先移出一名干员
+	SentryAttack: 精二满级攻击力 {0}
+	SentryDirect: 原地自动攻击射程内的敌人。
+	SentryCommand: 你攻击时，干员才会在原地开火。
+	DragDeploy: 按住左键拖到方块或平台上，松开部署
+	Redeploy: 已部署，拖动头像可重新部署
+
+	Hub: {
+		Tab0: 编队
+		Tab1: 材料仓
+		Tab2: 罗德岛舰
+		Tab3: 危机合约
+		ShipAboard: 你当前位于「{0}」。
+		ShipIntro: 请选择目的地。两处的建造进度独立保存。
+		ShipLandship: 罗德岛舰
+		ShipLandshipDesc: 前往原先设计好的罗德岛陆行舰。
+		ShipDeck: 自由建造甲板
+		ShipDeckDesc: 前往原先的空白甲板，保留你在那里建的东西。
+		ShipMissing: 缺少罗德岛舰蓝图，仍可前往自由建造甲板。
+		ShipReturn: 返回主世界
+		ShipEnter: 登舰
+		ShipSinglePlayer: 口袋世界目前仅支持单人。
+		ShipBusy: 请结束当前战斗，或等待传送完成。
+		ShipHomeOnly: 请返回主世界后再登舰。
+		ShipUnavailable: 当前位置无法前往罗德岛舰。
+		Search: 搜索材料
+		AutoOn: 自动入库：开
+		AutoOff: 自动入库：关
+		Deposit: 存入鼠标上的材料
+		Empty: 没有符合条件的材料。
+		Withdraw: 左键取一组 / 右键取一个 / {0}/{1}
+	}
+
 	AttackModeApplyAll: 点击后统一设置全队。
 	CommandAttack: 指令攻击
 	DirectAttack: 直接攻击

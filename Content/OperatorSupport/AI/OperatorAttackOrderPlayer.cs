@@ -32,19 +32,20 @@ public sealed class OperatorAttackOrderPlayer : ModPlayer
 
     internal void SetDirectAttack(int operatorId, bool direct)
     {
-        if (operatorId <= 0 || OperatorTactics.IsDefender(operatorId)) return;
+        if (operatorId <= 0) return;
         if (direct == DirectAttack) overrideIds.Remove(operatorId);
         else overrideIds.Add(operatorId);
     }
 
     internal bool AllowsAttackFor(int operatorId) => OperatorTactics.IsDefender(operatorId)
         ? OperatorTactics.Preference(Player, operatorId) == OperatorTactic.DefenderAttack
-        : DirectAttackFor(operatorId) || IsIssuingAttack;
+        : AllowsSentryAttack(operatorId);
+    internal bool AllowsSentryAttack(int operatorId) => DirectAttackFor(operatorId) || IsIssuingAttack;
     internal bool AllowsAttack => DirectAttack || IsIssuingAttack;
 
     internal static bool IsAttackItem(Item item) =>
         item is { IsAir: false, damage: > 0, useStyle: > 0, pick: 0, axe: 0, hammer: 0 }
-        && item.createTile < 0 && item.createWall < 0;
+        && item.createTile < 0 && item.createWall < 0 && item.ModItem is not AdvancedOperatorDispatcher;
 
     private bool IsIssuingAttack =>
         Player.whoAmI == Main.myPlayer && !Player.dead && !Player.noItems && !Player.CCed
@@ -65,7 +66,7 @@ public sealed class OperatorAttackOrderPlayer : ModPlayer
         DirectAttack = !tag.GetBool("operatorCommandAttack");
         overrideIds.Clear();
         foreach (int id in tag.GetList<int>("operatorAttackOverrides"))
-            if (id > 0 && !OperatorTactics.IsDefender(id)) overrideIds.Add(id);
+            if (id > 0) overrideIds.Add(id);
     }
 
     public override void OnEnterWorld()

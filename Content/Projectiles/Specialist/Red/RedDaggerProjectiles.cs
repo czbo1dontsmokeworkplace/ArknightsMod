@@ -62,7 +62,7 @@ public sealed class RedDaggerHoldout : ModProjectile
                 float speedBonus = IsGravel ? 1f : combat.AttackSpeedMultiplier;
                 shotTimer += SlashInterval(Owner.GetTotalAttackSpeed(DamageClass.Melee), IsGravel ? 1f : RedDagger.AttackSpeedBonus * speedBonus);
                 float direction = (++swipe & 1) == 0 ? -1f : 1f;
-                float angle = aim.ToRotation() + Main.rand.NextFloat(-.4363f, .4363f);
+                float angle = IsGravel ? aim.ToRotation() : aim.ToRotation() + Main.rand.NextFloat(-.4363f, .4363f);
                 float scale = Math.Clamp(Owner.GetAdjustedItemScale(Owner.HeldItem), .7f, 1.3f);
                 int index = Projectile.NewProjectile(Projectile.GetSource_FromThis(),
                     Owner.MountedCenter + aim * 12f, angle.ToRotationVector2() * 4.5f,
@@ -83,6 +83,7 @@ public sealed class RedDaggerHoldout : ModProjectile
         var combatState = Owner.GetModPlayer<RedDaggerPlayer>();
         float swing = MathF.Sin(age * MathHelper.Pi / SlashInterval(Owner.GetTotalAttackSpeed(DamageClass.Melee),
             IsGravel ? 1f : RedDagger.AttackSpeedBonus * combatState.AttackSpeedMultiplier)) * .9f;
+        if (IsGravel) swing *= .18f;
         frontAngle = rotation - MathHelper.PiOver2 + swing;
         backAngle = rotation - MathHelper.PiOver2 - swing;
         Owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, frontAngle);
@@ -131,7 +132,7 @@ public sealed class RedDaggerSlash : ModProjectile
     public override bool CanHitPvp(Player target) => false;
     public override bool? CanCutTiles() => false;
     public override bool? CanHitNPC(NPC target) => target.CanBeChasedBy(Projectile) ? null : false;
-    public override bool? CanDamage() => Age >= 1 && Age <= 10 ? null : false;
+    public override bool? CanDamage() => (IsGravel ? Age is 2 or 3 or 4 or 8 or 9 or 10 : Age >= 1 && Age <= 10) ? null : false;
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
         Vector2 point = Projectile.Center + Projectile.ai[0].ToRotationVector2() * 16f;
@@ -147,6 +148,17 @@ public sealed class RedDaggerSlash : ModProjectile
             Projectile.Kill();
             return;
         }
+        if (IsGravel)
+        {
+            if(Age==7)Projectile.ResetLocalNPCHitImmunity();
+            var axis=Projectile.ai[0].ToRotationVector2();
+            float push=MathF.Sin(MathHelper.Pi*(Age%6)/6f);
+            Projectile.velocity=Vector2.Zero;
+            Projectile.Center=Owner.MountedCenter+axis*(14+push*48)+axis.RotatedBy(MathHelper.PiOver2)*(Age<6?-5:5);
+            if(Age==6&&!Main.dedServ)SoundEngine.PlaySound(SoundID.Item1,Projectile.Center);
+            if(Age>=12)Projectile.Kill();
+            return;
+        }
         Projectile.velocity = (Projectile.velocity * .9f).RotatedBy(.05236f * MathF.Sign(Projectile.ai[1]));
         if (Age == 0 && !Main.dedServ)
             SoundEngine.PlaySound(SoundID.Item1 with { Volume = .24f, Pitch = .45f,
@@ -155,11 +167,20 @@ public sealed class RedDaggerSlash : ModProjectile
     }
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
+        if(IsGravel){OperatorStroke.Flash(target.Center,Color.Gold,34);return;}
         if (damageDone > 0)
             RedDaggerVisuals.Hit(target.Center, Empowered, IsGravel);
     }
     public override bool PreDraw(ref Color lightColor)
     {
+        if(IsGravel){
+            Vector2 axis=Projectile.ai[0].ToRotationVector2();
+            Vector2 tip=Projectile.Center+axis*20;
+            OperatorStroke.Prism(Owner.MountedCenter,tip,Color.Gold,4,1);
+            foreach(int sign in new[]{-1,1})
+                OperatorStroke.Line(tip,tip-axis.RotatedBy(.42f*sign)*28,Color.LightGoldenrodYellow,2,.88f);
+            return false;
+        }
         float p = Math.Clamp(Age / (float)Lifetime, 0, 1);
         float envelope = MathF.Sin(p * MathHelper.Pi);
         float angle = Projectile.ai[0] + MathF.Sign(Projectile.ai[1]) * (-1.2f + (1f - MathF.Pow(1f - p, 3f)) * 4.3f);

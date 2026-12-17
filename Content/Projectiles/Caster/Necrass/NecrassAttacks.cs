@@ -139,6 +139,7 @@ public sealed class NecrassImpact : NecrassAttack
         => Mode == 4 && target.whoAmI != (int)Projectile.ai[2] ? false : null;
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
+        if (Mode == 1) return new Rectangle((int)Projectile.Center.X-320,(int)Projectile.Center.Y-240,640,480).Intersects(targetHitbox);
         if (!Collision.CanHitLine(Projectile.Center, 1, 1, targetHitbox.TopLeft(), targetHitbox.Width, targetHitbox.Height)) return false;
         if (Mode == 2)
         {
@@ -163,7 +164,8 @@ public sealed class NecrassImpact : NecrassAttack
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        NecrassVisuals.Impact(Projectile.Center, Projectile.velocity, age / 32f, Radius, Mode);
+        if (Mode == 1) OperatorAreaPulse.Paint(Projectile.Center, age / 32f, false);
+        else NecrassVisuals.Impact(Projectile.Center, Projectile.velocity, age / 32f, Radius, Mode);
         return false;
     }
 }

@@ -12,9 +12,11 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 public sealed class IsharmlaScreen : ModSystem
 {
     private const string Key = "ArknightsMod:IsharmlaOceanPressure";
-    private float strength, pulse;
+    private float blackout;
     private Vector2 focus;
     private float seaLevel;
+    private IsharmlaAbyssSky abyssSky;
+    private bool skyActive;
 
     // Leviathan in Calamity ramps its sky over its 180-tick spawn animation.
     // Begin our shallower ramp two seconds before the model rises and finish at emergence.
@@ -34,6 +36,8 @@ public sealed class IsharmlaScreen : ModSystem
         Filters.Scene[Key] = new Filter(new ScreenShaderData(new Ref<Effect>(effect.Value), "OceanPressure").UseOpacity(0),
             EffectPriority.High);
         Filters.Scene[Key].Load();
+        abyssSky = new IsharmlaAbyssSky();
+        SkyManager.Instance[IsharmlaAbyssSky.Key] = abyssSky;
     }
 
     public override void PostUpdateEverything()
@@ -44,46 +48,67 @@ public sealed class IsharmlaScreen : ModSystem
         var boss = IsharmlaWorld.ActiveBoss();
         bool present = !Main.gameMenu && Main.LocalPlayer.active && !Main.LocalPlayer.dead &&
             boss is { Initialized: true, Stage: not TideStage.Finale };
+        bool net = present && boss.CovenantNetActive;
+        blackout = MathHelper.Lerp(blackout, net ? 1f : 0f, net ? .21f : .09f);
         float target = 0f, desiredPulse = 0f;
         if (present)
         {
             var dragon = boss.Dragon;
-            Vector2 encounter = dragon?.NPC.Center ?? boss.Anchor;
+            Vector2 encounter = net ? Main.LocalPlayer.Center : dragon?.NPC.Center ?? boss.NPC.Center;
             float proximity = 1f - IsharmlaRules.Smooth((Vector2.Distance(Main.LocalPlayer.Center, encounter) - 3000f) / 2900f);
             target = ArrivalIntensity(boss.Stage, boss.Transition, boss.DragonSummoned) * proximity;
             desiredPulse = target > .10f ? MathHelper.Lerp(.22f, .92f, Math.Clamp((target - .10f) / .62f, 0f, 1f)) : .22f;
-            if (strength <= .001f || focus == Vector2.Zero) focus = encounter;
-            Vector2 waveCenter = dragon is { Pattern: 6 } ? dragon.Aim : encounter;
+            if (!skyActive || focus == Vector2.Zero) focus = encounter;
+            Vector2 waveCenter = net ? boss.PhraseAnchor : encounter;
             focus = Vector2.Lerp(focus, waveCenter, .075f);
             seaLevel = boss.Anchor.Y;
         }
 
-        strength = MathHelper.Lerp(strength, target, target >= strength ? .045f : .036f);
-        pulse = MathHelper.Lerp(pulse, desiredPulse, .072f);
-        if (strength < .001f)
+        Vector2 resolution = new(Math.Max(1, Main.screenWidth), Math.Max(1, Main.screenHeight));
+        Matrix zoom = Main.GameViewMatrix.ZoomMatrix;
+        float surface = Vector2.Transform(new Vector2(0, seaLevel - Main.screenPosition.Y), zoom).Y / resolution.Y;
+        if (abyssSky != null)
         {
-            strength = 0f;
+            bool dragonAct = present && target > .025f;
+            abyssSky.Target = dragonAct ? Math.Clamp(target / .10f, 0f, 1f) : 0f;
+            float energy = present && (boss.CovenantNetActive || boss.Stage == TideStage.LastTide) ? .84f : desiredPulse * .54f;
+            abyssSky.SetArena(surface, energy, blackout);
+            if (dragonAct != skyActive)
+            {
+                if (dragonAct) SkyManager.Instance.Activate(IsharmlaAbyssSky.Key, focus);
+                else SkyManager.Instance.Deactivate(IsharmlaAbyssSky.Key);
+                skyActive = dragonAct;
+            }
+        }
+
+        // The sea is a background layer. Only the two laser sequences darken the arena.
+        if (blackout < .001f)
+        {
+            blackout = 0f;
             if (filter.IsActive()) filter.Deactivate();
             return;
         }
-
-        var shader = filter.GetShader();
-        shader.UseOpacity(strength);
-        Vector2 resolution = new(Math.Max(1, Main.screenWidth), Math.Max(1, Main.screenHeight));
-        Matrix zoom = Main.GameViewMatrix.ZoomMatrix;
-        Vector2 center = Vector2.Transform(focus - Main.screenPosition, zoom) / resolution;
-        float surface = Vector2.Transform(new Vector2(0, seaLevel - Main.screenPosition.Y), zoom).Y / resolution.Y;
-        shader.Shader.Parameters["WaveCenter"].SetValue(Vector2.Clamp(center, new Vector2(-.8f), new Vector2(1.8f)));
-        shader.Shader.Parameters["Aspect"].SetValue(resolution.X / resolution.Y);
-        shader.Shader.Parameters["Pulse"].SetValue(pulse);
-        shader.Shader.Parameters["WaterLine"].SetValue(Math.Clamp(surface, -1f, 2f));
+        filter.GetShader().UseOpacity(blackout);
         if (present && !filter.IsActive()) Filters.Scene.Activate(Key, focus);
+    }
+
+    // A hidden boss can be outside the viewport. Its NPC draw hook may be culled.
+    public override void PostDrawTiles()
+    {
+        if (Main.dedServ || blackout <= 0f || IsharmlaWorld.ActiveBoss() is not { CovenantNetActive: true } boss) return;
+        Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
+            DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+        boss.DrawRefuge();
+        Main.spriteBatch.End();
     }
 
     private void Reset()
     {
-        strength = pulse = seaLevel = 0;
+        blackout = seaLevel = 0;
         focus = Vector2.Zero;
+        if (skyActive) SkyManager.Instance.Deactivate(IsharmlaAbyssSky.Key);
+        skyActive = false;
+        abyssSky?.Reset();
         if (!Main.dedServ && Filters.Scene[Key] is { } filter)
         {
             filter.GetShader().UseOpacity(0);
@@ -91,5 +116,12 @@ public sealed class IsharmlaScreen : ModSystem
         }
     }
     public override void OnWorldUnload() => Reset();
-    public override void Unload() => Reset();
+    public override void Unload()
+    {
+        Reset();
+        IsharmlaHumanShield.Release();
+        IsharmlaTidalBeam.Release();
+        abyssSky?.Release();
+        abyssSky = null;
+    }
 }

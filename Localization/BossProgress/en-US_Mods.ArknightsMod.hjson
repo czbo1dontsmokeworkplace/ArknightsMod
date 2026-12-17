@@ -1,0 +1,45 @@
+Items: {
+	CTRLBoss: {
+		DisplayName: Boss Progress Editor
+		Tooltip:
+			'''
+			Left-click for progression or right-click for summons
+			In the editor, left-click a portrait to toggle defeat or right-click to lock or unlock it as undefeated
+			Changes current world progress. Switch items to close the panel
+			'''
+	}
+}
+
+BossProgress: {
+	Progress: Progress
+	Summon: Summons
+	Pre: Pre-Hardmode
+	Hard: Hardmode
+	PostMoon: Post-Moon Lord
+	Arknights: Arknights
+	All: All
+	ClearAll: Reset
+	Invert: Invert
+	Clear: Clear group
+	Mark: Mark group
+	Locked: Locked as undefeated
+	ReadOnly: Portrait only. This boss has no supported world progress flag
+	Defeated: Defeated
+	Undefeated: Undefeated
+	UnlockHint: Right-click to unlock
+	EditHint: Left-click to toggle defeat, right-click to lock as undefeated
+	Shared: The Eater of Worlds and Brain of Cthulhu share one flag
+	Wall: Toggles Hardmode without generating or restoring terrain
+	SpawnHint: Left-click to summon. Night bosses automatically switch the time to night
+	Twins: The Twins
+	Rain1: Acid Rain Tier 1
+	Rain2: Acid Rain Tier 2
+	Success: Summoned {0}
+	NightSuccess: Switched to night and summoned {0}
+	Failed: Could not summon {0}
+	NoRoom: No NPC slots available for {0}
+	AlreadyActive: "{0} is already active"
+	NeedUnderworld: Summon the Wall of Flesh in the Underworld
+	NeedCorruption: Summon the Eater of Worlds in the Corruption
+	NeedCrimson: Summon the Brain of Cthulhu in the Crimson
+}

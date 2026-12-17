@@ -36,10 +36,16 @@ public sealed class SpreadAfterfield : ModProjectile
     public override void OnSpawn(Terraria.DataStructures.IEntitySource source)
     {
         Vector2 center = Projectile.Center;
-        Projectile.width = Projectile.height = Diameter;
+        Projectile.width = Projectile.ai[1] == 1 ? 480 : Projectile.ai[1] == 2 ? 400 : Diameter;
+        Projectile.height = Projectile.ai[1] == 1 ? 320 : Projectile.width;
         Projectile.Center = center;
     }
 
+    public override bool? Colliding(Rectangle box, Rectangle target)
+    {
+        if (Projectile.ai[1] != 2) return null;
+        return Vector2.DistanceSquared(target.ClosestPointInRect(Projectile.Center),Projectile.Center) <= 200*200;
+    }
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         if (Kind is 0 or 3)
@@ -50,6 +56,7 @@ public sealed class SpreadAfterfield : ModProjectile
     public override void AI()
     {
         Projectile.velocity = Vector2.Zero;
+        if (Kind is 1 or 2 || Projectile.ai[1]==2) return;
         if (Kind is 0 or 3) { FireArtsVfx.FieldTick(Projectile.Center, Radius, Age, Projectile.timeLeft, Art); return; }
         if (!SpreadVfxBudget.Visible(Projectile.Center, 90f)) return;
         Color color = SpreadArtsVfx.Body(Art);
@@ -118,6 +125,15 @@ public sealed class SpreadAfterfield : ModProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
+        // Leonhardt's detonation draws its own hit flash. Keep the damage ticks invisible.
+        if (Kind == 2) return false;
+        if (Kind == 1 || Projectile.ai[1]==2)
+        {
+            float f=Projectile.timeLeft/(float)Lifetime;
+            Color tint=Kind==1?ArtsPulse.Azure:ArtsPulse.Flame;
+            ArtsPulse.Mask("OrbitSmear",Projectile.Center,Projectile.Size*(.9f-.1f*f),0,tint,f*.42f);
+            return false;
+        }
         if (Kind is 0 or 3) { FireArtsVfx.FieldDraw(Projectile.Center, Radius, Age, Projectile.timeLeft, Art); return false; }
         if (!SpreadVfxBudget.Visible(Projectile.Center, 90f)) return false;
         float fade = MathHelper.Clamp((Age + 1f) / 4f, 0, 1) * MathHelper.Clamp(Projectile.timeLeft / 15f, 0, 1);

@@ -23,6 +23,12 @@ public abstract class PhalanxStaff : VerticalStaffBase
         Item.value = Item.sellPrice(gold: 2 + Tier * 5);
         Item.shoot = ModContent.ProjectileType<PhalanxWave>();
     }
+    // PhalanxFocus draws these staves even at rest. Channeled staves use HoldUp only during use.
+    public override void HoldItemFrame(Player player)
+    {
+        player.bodyFrame.Y = player.bodyFrame.Height * 2;
+    }
+
     // The always-present focus owns the continuous 90-frame charge, including while idle.
     // Keeping the normal use pipeline disabled also prevents double mana payments.
     public override bool CanUseItem(Player player) => false;
@@ -33,7 +39,7 @@ public abstract class PhalanxStaff : VerticalStaffBase
 public sealed class BeeswaxStaff : PhalanxStaff
 {
     public override int Tier => 0;
-    protected override int[] EliteDamage => [42, 49, 57];
+    protected override int[] EliteDamage => [198, 204, 210];
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.IntegratedDevice>(1)
      .AddIngredient<global::ArknightsMod.Content.Items.Material.Oriron>(2).AddIngredient(ItemID.AmberStaff)
@@ -46,8 +52,15 @@ public sealed class CarnelianStaff : PhalanxStaff
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Phalanx/CarnelianStaff";
     internal override string HeldTexture => "ArknightsMod/Content/Items/Weapons/Phalanx/CarnelianStaff_Held";
     protected override Microsoft.Xna.Framework.Vector2 VerticalStaffTip => new(57.5f / 58f, .5f / 58f);
+    protected override float VerticalStaffRotation => .12f;
+    protected override Microsoft.Xna.Framework.Vector2 VerticalStaffOffset => new(12f, 0f);
+    public override void HoldItemFrame(Player player)
+    {
+        player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full,
+            -Microsoft.Xna.Framework.MathHelper.PiOver2 * player.direction);
+    }
     public override int Tier => 1;
-    protected override int[] EliteDamage => [168, 194, 224];
+    protected override int[] EliteDamage => [500, 515, 530];
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.RMA7024>(1)
      .AddIngredient<global::ArknightsMod.Content.Items.Material.IntegratedDevice>(2).AddIngredient<BeeswaxStaff>()
@@ -58,7 +71,7 @@ public sealed class CarnelianStaff : PhalanxStaff
 public sealed class LinStaff : PhalanxStaff
 {
     public override int Tier => 2;
-    protected override int[] EliteDamage => [375, 438, 513];
+    protected override int[] EliteDamage => [650, 670, 690];
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.D32Steel>(1)
      .AddIngredient<global::ArknightsMod.Content.Items.Material.CuttingFluidSolution>(2).AddIngredient<CarnelianStaff>()

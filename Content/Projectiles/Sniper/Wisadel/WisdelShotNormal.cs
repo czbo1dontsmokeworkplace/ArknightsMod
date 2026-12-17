@@ -1,15 +1,10 @@
-﻿using System.Linq;
-using ArknightsMod.Common.Particle;
+﻿using ArknightsMod.Common.Particle;
 using ArknightsMod.Content.Buffs;
 using ArknightsMod.Content.Buffs.ArmorSets;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
-using Terraria.GameContent;
-using Terraria.Graphics;
-using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -199,65 +194,12 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Wisadel
 			Aftershock(Projectile, Main.player[Projectile.owner], Projectile.damage, target);
 			hasHit = true;
         }
-		public override bool PreDraw(ref Color lightColor) {
-			Player player = Main.player[Projectile.owner];
-			Color color = Color.HotPink;
-			Texture2D tex = ModContent.Request<Texture2D>("ArknightsMod/Content/Projectiles/Sniper/Wisadel/star_02").Value;
-			if (!hasCollide) { 
-				Main.spriteBatch.Draw(tex, Projectile.Center - Main.screenPosition, null,
-				new Color(color.R, color.G, color.B, Projectile.alpha),
-				Projectile.rotation, tex.Size() / 2, Projectile.scale * new Vector2(0.2f, 0.4f), SpriteEffects.None, 0f);
-			}
-			Main.spriteBatch.End();
-            Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.AnisotropicClamp,
-                    DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-            
-            return false;
-        }
-        public override void PostDraw(Color lightColor)
-        {
-            Main.spriteBatch.End();
-            Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.AnisotropicClamp,
-                    DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+		public override void Unload() => WisdelShotDrawing.Unload();
 
-			VertexStrip.StripColorFunction colorFunction = (prog) =>
-            {
-				float lerpValue = Utils.GetLerpValue(0f - 0.1f * transitToDark, 0.7f - 0.2f * transitToDark, prog, true);
-				Color result = Color.Lerp(Color.Lerp(Color.HotPink, Color.HotPink, transitToDark * 0.5f), Color.Red, lerpValue) * (1f - Utils.GetLerpValue(0f, 0.98f, prog, false));
-				result.A /= 8;
-				return result * Projectile.Opacity;
-			};
-
-            VertexStrip.StripHalfWidthFunction widthFunction = (prog) =>
-            {
-				return 12f * MathHelper.Lerp(1f, 0.5f, prog / 1.5f);
-			};
-
-            var strip = new VertexStrip();
-
-
-			Main.graphics.GraphicsDevice.BlendState = BlendState.NonPremultiplied;
-			transitToDark = Utils.GetLerpValue(0f, 6f, 0.1f, true);
-			MiscShaderData miscShaderData = GameShaders.Misc["FlameLash"];
-			miscShaderData.UseSaturation(-2f);
-			miscShaderData.UseOpacity(50f);
-			miscShaderData.Apply(null);
-			miscShaderData.UseImage0("Images/Extra_194");
-			var rotations = Projectile.oldPos.Zip(Projectile.oldPos.Skip(1), (a, b) => a - b).Select((a) => a.ToRotation());
-			strip.PrepareStrip(Projectile.oldPos, rotations.Prepend(rotations.FirstOrDefault()).ToArray(),
-				colorFunction, widthFunction, -Main.screenPosition
-				+ new Vector2(Projectile.width, Projectile.height) / 2
-				+ new Vector2(-1, 0).RotatedBy(Projectile.rotation));
-			strip.DrawTrail();
-			Main.pixelShader.CurrentTechnique.Passes[0].Apply();
-
-			if (hasCollide)
-				return;
-			Texture2D tex = TextureAssets.Projectile[Type].Value;
-			Main.spriteBatch.Draw(tex, Projectile.Center - Main.screenPosition, null,
-				Color.White * Projectile.Opacity, Projectile.rotation, tex.Size() / 2, Projectile.scale, SpriteEffects.None, 0f);
-
+		public override bool PreDraw(ref Color lightColor)
+		{
+			WisdelShotDrawing.Round(Projectile, large: false, collided: hasCollide);
+			return false;
 		}
-		private float transitToDark;
 	}
 }

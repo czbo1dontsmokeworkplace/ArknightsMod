@@ -1,0 +1,16 @@
+Items: {
+	FrostNovaWhiteoutShotgun: {
+		DisplayName: 白障霰弹枪
+		Tooltip:
+			'''
+			左键消耗一发弹药，扇形射出四十颗可穿墙的霜华弹丸，射程约一百格
+			右键喷出一阵强劲的暴雪，不消耗弹药
+			'''
+	}
+}
+
+Projectiles: {
+	FrostNovaWhiteoutHoldout.DisplayName: 白障霰弹枪
+	FrostNovaCryogenicPellet.DisplayName: 霜华弹丸
+	FrostNovaWhiteoutCloud.DisplayName: 白障暴雪
+}

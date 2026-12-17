@@ -1,4 +1,4 @@
-﻿using ArknightsMod.Common;
+using ArknightsMod.Common;
 using ArknightsMod.Common.Particle;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -529,7 +529,8 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Wisadel
 
 				AmmoConsumed++;
 
-				UpdateCannonParticle(velocity);
+				if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) == null)
+                    UpdateCannonParticle(velocity);
 
 				// 统一冷却
 				player.wisdel().coolDown = ApplyAttackSpeed(player.HeldItem.useTime * 3f);

@@ -46,7 +46,7 @@ public abstract class CrossbowWeaponBase : UpgradeWeaponBase
 
     // Creating a holdout does not fire or spend an arrow. Each actual shot calls PickAmmo once.
     public override bool CanConsumeAmmo(Item ammo, Player player) => consumingShot;
-    public override bool AltFunctionUse(Player player) => Kind == CrossbowKind.Pozemka;
+    public override bool AltFunctionUse(Player player) => true;
     public override bool NeedsAmmo(Player player) => !(Kind == CrossbowKind.Pozemka && player.altFunctionUse == 2);
 
     public override void HoldItem(Player player)
@@ -99,8 +99,10 @@ public abstract class CrossbowWeaponBase : UpgradeWeaponBase
     {
         if (player.dead || player.noItems || player.CCed || !player.HasAmmo(Item)) { ForcedShots = 0; return; }
         Vector2 aim = (Main.MouseWorld - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction);
-        Projectile.NewProjectile(source, player.MountedCenter, aim,
+        int index = Projectile.NewProjectile(source, player.MountedCenter, aim,
             ModContent.ProjectileType<CrossbowHoldout>(), 0, 0f, player.whoAmI, (int)Kind, Item.type);
+        if (Main.projectile.IndexInRange(index) && Main.projectile[index].ModProjectile is CrossbowHoldout holdout)
+            holdout.Secondary = player.altFunctionUse == 2;
     }
 
     private void TryActivateSkill(Player player)

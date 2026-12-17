@@ -17,25 +17,6 @@ Items: {
 		DisplayName: 整合运动信标
 		Tooltip: 击败骷髅王后，在有足够落脚点的地形同时召唤浮士德和梅菲斯特。使用后不会消耗。
 	}
-
-	FaustCrossbow: {
-		DisplayName: 无声守望
-		Tooltip:
-			'''
-			将箭矢转化为高速弩箭
-			每第三箭变为紫色重狙，造成额外 50% 伤害并轻微追踪敌人
-			'''
-	}
-
-	MephistoCenser: {
-		DisplayName: 灰白祷歌
-		Tooltip:
-			'''
-			释放扩散的灰白色治疗粉尘，对范围内敌人造成持续法术伤害
-			命中敌人可汲取 2 点生命，每半秒最多一次
-			无法从训练假人或雕像生成的敌人汲取生命
-			'''
-	}
 }
 
 Projectiles: {
@@ -43,8 +24,6 @@ Projectiles: {
 	BallistaBolt.DisplayName: 弩炮箭
 	ReunionArts.DisplayName: 整合运动法术
 	MephistoMedicine.DisplayName: 医疗弹
-	FaustPlayerBolt.DisplayName: 无声守望
-	MephistoHealingDust.DisplayName: 灰白祷歌
 	FaustExecution.DisplayName: 锁定狙杀
 }
 

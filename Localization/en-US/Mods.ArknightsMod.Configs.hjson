@@ -287,3 +287,12 @@ MaterialistVisualConfig: {
 		Tooltip: Enables mild shake on shield breaks, phase changes and explosions
 	}
 }
+
+ArtsTyrantVisualConfig: {
+	DisplayName: Arts Tyrant visuals
+
+	ReducedEffects: {
+		Label: Reduced effects
+		Tooltip: Reduces glow and ice fragments while preserving trajectories and the damage cue
+	}
+}

@@ -47,8 +47,14 @@ public sealed class SkyfireMeteor : ModProjectile
         }
     }
 
+    public override bool? CanDamage() => Skyfall ? false : null;
     public override void AI()
     {
+        // The impact owns the entire damage roll, including the primary target.
+        if (Skyfall && Projectile.owner == Main.myPlayer)
+            foreach (NPC target in Main.ActiveNPCs)
+                if (target.CanBeChasedBy(Projectile) && Projectile.Hitbox.Intersects(target.Hitbox))
+                { Projectile.Kill(); return; }
         if (Projectile.numUpdates == 0) Projectile.velocity *= 1.07f;
         Projectile.localAI[1] += Projectile.velocity.Length();
         if (Projectile.localAI[1] > 2400f) { Projectile.Kill(); return; }
@@ -76,8 +82,8 @@ public sealed class SkyfireMeteor : ModProjectile
         if (Projectile.owner == Main.myPlayer)
             Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, Projectile.velocity,
                 ModContent.ProjectileType<SkyfireImpact>(),
-                Math.Max(1, (int)(Projectile.damage * (Skyfall ? 1.75f : 1.4f))),
-                Projectile.knockBack, Projectile.owner, Skyfall ? 1f : 0f);
+                Skyfall ? Projectile.damage : Math.Max(1, (int)(Projectile.damage * 1.4f)),
+                Projectile.knockBack, Projectile.owner, Projectile.ai[0]);
         if (!Main.dedServ)
             SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with
                 { Volume = .52f, Pitch = Skyfall ? -.42f : -.24f }, Projectile.Center);

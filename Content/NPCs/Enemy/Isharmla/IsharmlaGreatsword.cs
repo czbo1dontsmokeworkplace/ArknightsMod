@@ -10,12 +10,8 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
 public sealed class TideGreatswordArc : ModProjectile
 {
-    // The three original 1x4 melee swing sheets have a broad body at frame
-    // zero and a separate luminous rim at frame three.
-    internal const int DeepWakeSheet = ProjectileID.NightsEdge;
-    internal const int BladeBodySheet = ProjectileID.Excalibur;
-    internal const int BladeEdgeSheet = ProjectileID.TerraBlade2;
-    public override string Texture => $"Terraria/Images/Projectile_{BladeBodySheet}";
+    private bool wakeReleased;
+    public override string Texture => "ArknightsMod/Assets/null";
     public override bool ShouldUpdatePosition() => false;
     public override bool? CanDamage() => false;
 
@@ -37,63 +33,36 @@ public sealed class TideGreatswordArc : ModProjectile
         }
         Projectile.Center = owner.MountedCenter + new Vector2(0, owner.gfxOffY);
         Projectile.localAI[0]++;
+        if (!Main.dedServ && !wakeReleased && Projectile.localAI[0] >= Projectile.ai[1] * .78f)
+        {
+            wakeReleased = true;
+            TideBladeLight.LeaveWake(Projectile.Center, Bearing(owner), Radius(owner), Projectile.ai[0] * owner.gravDir);
+        }
         if (Projectile.localAI[0] >= Projectile.ai[1]) Projectile.Kill();
     }
+
+    // The native swing sheet has its hilt at the lower left. Move with its actual rotation,
+    // including the reflected sprite when facing left and when gravity is reversed.
+    private float Bearing(Player owner) => owner.itemRotation + (Projectile.ai[0] < 0 ? MathHelper.Pi : 0)
+        - MathHelper.PiOver4 * Projectile.ai[0] * owner.gravDir;
+
+    private static float Radius(Player owner) => 132f * owner.GetAdjustedItemScale(owner.HeldItem);
 
     internal static float SlashOpacity(float progress) =>
         IsharmlaRules.Smooth(progress / .30f) * IsharmlaRules.Smooth((1f - progress) / .42f);
 
-    private static Texture2D SlashSheet(int type)
-    {
-        if (!TextureAssets.Projectile[type].IsLoaded) Main.instance.LoadProjectile(type);
-        return TextureAssets.Projectile[type].Value;
-    }
-
-    private static void Layer(Texture2D sheet, int row, Vector2 at, float turn, float radius, SpriteEffects flip, Color tint)
-    {
-        int frameHeight = sheet.Height / 4;
-        var frame = new Rectangle(0, row * frameHeight, sheet.Width, frameHeight);
-        Main.EntitySpriteDraw(sheet, at, frame, tint, turn, frame.Size() * .5f, radius * 2f / sheet.Width, flip);
-    }
-
     public override bool PreDraw(ref Color lightColor)
     {
+        if (Projectile.ai[1] <= 0) return false;
         Player owner = Main.player[Projectile.owner];
-        float side = Projectile.ai[0] * owner.gravDir;
         float progress = MathHelper.Clamp(Projectile.localAI[0] / Projectile.ai[1], 0f, 1f);
         float opacity = SlashOpacity(progress);
-        if (opacity < .005f) return false;
-        SpriteEffects flip = side < 0f ? SpriteEffects.FlipVertically : SpriteEffects.None;
-        float turn = owner.itemRotation + (Projectile.ai[0] < 0 ? MathHelper.Pi : 0) - MathHelper.PiOver4 * side;
-        Vector2 at = Projectile.Center - Main.screenPosition;
-        float radius = MathHelper.Lerp(60f, 73f, IsharmlaRules.Smooth(progress / .62f))
-            * owner.GetAdjustedItemScale(owner.HeldItem);
-        var wake = SlashSheet(DeepWakeSheet);
-        var body = SlashSheet(BladeBodySheet);
-        var rim = SlashSheet(BladeEdgeSheet);
-        Color deep = new(28, 67, 128), water = new(67, 181, 246), edge = new(202, 244, 255);
-        // Night's Edge is the soft trailing shadow. Excalibur carries the broad
-        // sweep and its inner rim. Terra Blade supplies the bright leading edge.
-        Layer(wake, 0, at, turn - side * MathHelper.Lerp(.48f, .15f, progress),
-            radius * .97f, flip, deep * (.78f * opacity));
-        Layer(body, 0, at, turn, radius, flip, water * (.86f * opacity));
-        Layer(body, 3, at, turn - side * .06f, radius * .81f, flip, water * (.39f * opacity));
-        Layer(body, 3, at, turn - side * .025f, radius * .99f, flip, water * (.64f * opacity));
-        Layer(rim, 3, at, turn, radius, flip, edge * (.78f * opacity));
-
-        // Sparse edge glints only, with the same sweep and opacity as the sheets.
-        Texture2D glow = IsharmlaVisuals.Glow;
-        for (int i = 0; i < 6; i++)
-        {
-            float along = i / 6f, angle = turn + side * (.59f - along * .93f);
-            Vector2 position = at + angle.ToRotationVector2() * radius * (.94f + .04f * along);
-            Main.EntitySpriteDraw(glow, position, null, edge * (opacity * (.60f - .34f * along)), angle + MathHelper.PiOver2,
-                glow.Size() * .5f, new Vector2(15f - along * 6f, 5f - along * 2f) / glow.Width, SpriteEffects.None);
-        }
+        if (opacity > .005f)
+            TideBladeLight.Swing(Projectile.Center, Bearing(owner), Projectile.ai[0] * owner.gravDir,
+                progress, Radius(owner), opacity);
         return false;
     }
 }
-
 
 public sealed class TideCutterDisk : ModProjectile
 {
@@ -101,7 +70,7 @@ public sealed class TideCutterDisk : ModProjectile
 
     public override void SetStaticDefaults()
     {
-        ProjectileID.Sets.TrailCacheLength[Type] = 8;
+        ProjectileID.Sets.TrailCacheLength[Type] = 13;
         ProjectileID.Sets.TrailingMode[Type] = 2;
     }
 
@@ -126,6 +95,13 @@ public sealed class TideCutterDisk : ModProjectile
         }
     }
 
+    // Only the solid hub collides with terrain. The outer fins keep their full swept NPC hitbox.
+    public override bool TileCollideStyle(ref int width, ref int height, ref bool fallThrough, ref Vector2 hitboxCenterFrac)
+    {
+        width = height = 22;
+        return true;
+    }
+
     public override bool? Colliding(Rectangle projectileHitbox, Rectangle targetHitbox)
     {
         // Match the circular blade, with a swept core so small targets cannot slip between frames.
@@ -142,21 +118,31 @@ public sealed class TideCutterDisk : ModProjectile
         Texture2D art = TextureAssets.Projectile[Type].Value;
         Vector2 origin = art.Size() * .5f, center = Projectile.Size * .5f;
         float fade = MathHelper.Clamp(Projectile.timeLeft / 12f, .35f, 1f);
-        for (int i = Projectile.oldPos.Length - 1; i >= 1; i -= 2)
+        TideBladeLight.Disk(Projectile, fade);
+        for (int i = 6; i >= 1; i -= 2)
         {
             if (Projectile.oldPos[i] == Vector2.Zero) continue;
             float s = 1f - i / (float)Projectile.oldPos.Length;
             Main.EntitySpriteDraw(art, Projectile.oldPos[i] + center - Main.screenPosition, null,
-                IsharmlaVisuals.Cyan * (.24f * s * fade), Projectile.oldRot[i], origin, .78f + .20f * s, SpriteEffects.None);
+                IsharmlaVisuals.Cyan * (.14f * s * fade), Projectile.oldRot[i], origin, .78f + .20f * s, SpriteEffects.None);
         }
         Main.EntitySpriteDraw(art, Projectile.Center - Main.screenPosition, null, Color.White * fade,
             Projectile.rotation, origin, 1f, SpriteEffects.None);
+        StrikeLight.Star(Projectile.Center, 19f, Projectile.rotation, new Color(54, 231, 255), fade);
         return false;
+    }
+
+    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+    {
+        if (damageDone > 0)
+            TideBladeLight.Hit(target, Projectile.Center, Projectile.velocity, false, hit.Crit);
     }
 
     public override void OnKill(int timeLeft)
     {
-        if (!Main.dedServ) TidalParticles.Burst(Projectile.Center, 9);
+        if (Main.dedServ) return;
+        if (timeLeft > 0) TideBladeLight.Shatter(Projectile.Center, Projectile.oldVelocity);
+        TidalParticles.Burst(Projectile.Center, 9);
     }
 }
 

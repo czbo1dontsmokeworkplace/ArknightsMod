@@ -65,10 +65,7 @@ public sealed class NightmareFetter : ModBuff
 {
     public override string Texture => "Terraria/Images/Buff_" + BuffID.ShadowFlame;
     public override void SetStaticDefaults() { Main.debuff[Type] = true; Main.buffNoSave[Type] = true; }
-    public override void Update(NPC npc, ref int buffIndex)
-    {
-        if (!npc.boss && npc.realLife < 0 && npc.knockBackResist > 0) npc.velocity *= .9f;
-    }
+
 }
 
 public sealed class EyjafjallaScorch : ModBuff

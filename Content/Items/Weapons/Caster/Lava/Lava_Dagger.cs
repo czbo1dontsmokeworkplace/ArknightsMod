@@ -1,3 +1,4 @@
+using ArknightsMod.Content.Projectiles.Caster.SpreadArts;
 using ArknightsMod.Content;
 using ArknightsMod.Content.Projectiles.Caster.Lava;
 using ArknightsMod.Content.Tiles.Infrastructure;
@@ -14,9 +15,12 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Lava;
 
 public class Lava_Dagger : UpgradeWeaponBase
 {
+    public override bool AltFunctionUse(Player player) => true;
+
     public override void SetDefaults()
     {
-        Item.damage = 48;
+        Item.noUseGraphic = true;
+        Item.damage = 27;
         Item.knockBack = 3f;
         Item.useTime = Item.useAnimation = 65;
         Item.shootSpeed = 12f;
@@ -83,6 +87,7 @@ public class Lava_Dagger : UpgradeWeaponBase
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source,
         Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
+        StaffCast.Begin(player, source);
         if (player.whoAmI == Main.myPlayer)
         {
             Vector2 direction = velocity.SafeNormalize(Vector2.UnitX * player.direction);

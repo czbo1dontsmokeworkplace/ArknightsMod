@@ -105,7 +105,11 @@ PozemkaCrossbow_Projectile.DisplayName: Pozemka Crossbow_ Projectile
 PozemkaCrossbow_Sentry.DisplayName: Pozemka Crossbow_ Sentry
 PozemkaCrossbow_Sentry_Projectile.DisplayName: Pozemka Crossbow_ Sentry_ Projectile
 SanCrash.DisplayName: San Crash
-ShawWaterCannon_Projectile.DisplayName: Shaw Water Cannon_ Projectile
+ShawWaterCannon_Projectile.DisplayName: Shaw's Water Jet
+ShawPose.DisplayName: Shaw's Fire Axe and Water Cannon
+ShawSkillWater.DisplayName: Shaw's Charged Jet
+ShawImpact.DisplayName: Shaw's Impact
+ShawSplash.DisplayName: Shaw's Splash
 Shinginzan_Projectile.DisplayName: Shinginzan_ Projectile
 ThornsSword_Projectile.DisplayName: Thorns Sword_ Projectile
 YatoKatana_Projectile.DisplayName: Yato Katana_ Projectile
@@ -400,6 +404,7 @@ GoldenglowLightningStrike.DisplayName: Goldenglow Lightning Strike
 GavialChainsawHoldout.DisplayName: Gavial the Invincible's Chainsaw Greataxe
 CrossbowBolt.DisplayName: Crossbow Bolt
 CrossbowHoldout.DisplayName: Crossbow Holdout
+CrossbowRecovery.DisplayName: Held Crossbow
 CrossbowPulse.DisplayName: Crossbow Pulse
 GoldenglowDroneHit.DisplayName: Goldenglow Drone Hit
 GoldenglowLightningExplosion.DisplayName: Goldenglow Lightning Explosion
@@ -433,3 +438,10 @@ FrostNovaBlackIceRegion.DisplayName: Black Ice Lockdown
 RosmontisProjectileBase.DisplayName: Rosmontis Projectile Base
 RosmontisProjectileExplosionInAir.DisplayName: Rosmontis Projectile Explosion In Air
 RosmontisProjectileExplosionInGround.DisplayName: Rosmontis Projectile Explosion In Ground
+ArtsTyrantHoldout.DisplayName: Arts Tyrant
+ArtsRound.DisplayName: Exuberant Trigger
+ArtsRoundEffect.DisplayName: Shattered Ice
+ArtsIceBolt.DisplayName: Brr-Brr-Bomb β
+ArtsBlast.DisplayName: Cryogenic Pulse
+ArtsFreezer.DisplayName: Flashfreezer υ37
+ArtsFinish.DisplayName: Cryoblasting Pistolier

@@ -40,7 +40,7 @@ public sealed class AphrissaBeamVisuals : ModSystem
             AphrissaBeamPacket newest = latest[owner];
             if (Vector2.Dot(beam.LaunchAxis, newest.LaunchAxis) >= .9995f
                 && Vector2.DistanceSquared(beam.Corners[0], newest.Corners[0]) <= 18 * 18
-                && beam.Distance * beam.VisualOpacity > selected[owner].Distance * selected[owner].VisualOpacity)
+                && (beam.Distance > selected[owner].Distance || (beam.Distance == selected[owner].Distance && beam.LaunchTick > selected[owner].LaunchTick)))
                 selected[owner] = beam;
         }
 
@@ -50,11 +50,11 @@ public sealed class AphrissaBeamVisuals : ModSystem
             DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
         try
         {
-            float shimmer = .92f + .08f * MathF.Sin((Main.GameUpdateCount % 120) * MathHelper.TwoPi / 24f);
+            float shimmer = .985f + .015f * MathF.Sin((Main.GameUpdateCount % 120) * MathHelper.TwoPi / 24f);
             foreach (AphrissaBeamPacket beam in selected)
                 if (beam != null)
                     DrawPath(batch, mask, beam.Corners, beam.Projectile.Center, Main.screenPosition,
-                        beam.WidthScale, beam.VisualOpacity, shimmer);
+                        beam.WidthScale, latest[beam.Projectile.owner].VisualOpacity, shimmer);
         }
         finally { batch.End(); }
     }

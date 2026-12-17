@@ -1,0 +1,43 @@
+NPCs: {
+	Rope: {
+		DisplayName: Rope
+		Bestiary: Rope favors routes that nobody else notices. Give her a wall and a hook, and she will find another way out.
+		Chat: Let go before the rope runs out. Otherwise you're just hanging there looking at a wall.
+		ShopButton: Grappling Hooks
+		Polterghast: Defeat Polterghast
+
+		TownNPCMood: {
+			Content: 我很满足。
+			NoHome: 我讨厌没有家。
+			FarFromHome: 我离家太远了。
+			LoveSpace: 我非常喜欢有这么大的空间。
+			DislikeCrowded: 我不喜欢这么拥挤。
+			HateCrowded: 我讨厌这么拥挤。
+			LikeNPC_Princess: 我喜欢 {NPCName}。
+			Princess_LovesNPC: 我喜欢 {NPCName}。
+		}
+
+		Census.SpawnCondition: Conditions unknown
+	}
+}
+
+Items: {
+	RopeGrapplingManual: {
+		DisplayName: Rope's Technique Manual
+		Tooltip:
+			'''
+			Favorite this item in your inventory to enable it
+			Increases grappling hook speed and enables automatic release
+			Allows you to quickly drop through platforms
+			'''
+	}
+
+	RopePlatformManual: {
+		DisplayName: Rope's Platform Manual
+		Tooltip:
+			'''
+			Keep in your inventory and favorite it to enable
+			Hold Down to drop through platforms immediately
+			'''
+	}
+}

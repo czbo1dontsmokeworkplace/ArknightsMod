@@ -11,6 +11,11 @@ internal static class ChainArtsVfx
 {
     internal const int TargetCount = 4; // initial collision + three hops, shared by all three staves
 
+    // Each flying discharge travels at a fixed speed. Measure the middle of each emitted
+    // segment in pixels so the three staves reach their full spread after the same ten tiles.
+    internal static float Spread(float pixels) =>
+        MathHelper.SmoothStep(.19f, 1f, Math.Clamp(pixels / (10f * 16f), 0f, 1f));
+
     internal static void Flight(Vector2 start, Vector2 end, float scale, int phase, int seed, LightningPalette palette, int tier)
     {
         if (Main.dedServ) return;
@@ -18,28 +23,29 @@ internal static class ChainArtsVfx
         // Each step has independent roots, reach and full-circle directions.
         for (int step = 0; step < 2; step++)
         {
+            float spread = Spread(Vector2.Distance(start, end) * (phase + .25f + step * .5f));
             Vector2 a = Vector2.Lerp(start, end, step * .5f);
             Vector2 b = Vector2.Lerp(start, end, (step + 1) * .5f);
-            PassengerLightningVisuals.Fracture(a, b, scale * .75f,
+            PassengerLightningVisuals.Fracture(a, b, scale * .75f * (.6f + .4f * spread),
                 seed + step * 193, .25f, 7, palette);
             for (int fork = 0; fork < 2; fork++)
             {
                 Vector2 root = Vector2.Lerp(a, b, Main.rand.NextFloat());
                 Vector2 ray = Main.rand.NextVector2Unit();
-                PassengerLightningVisuals.Fracture(root, root + ray * Main.rand.NextFloat(12f, 29f) * scale,
-                    scale * Main.rand.NextFloat(.32f, .52f), Main.rand.Next(), .25f, 7, palette);
+                PassengerLightningVisuals.Fracture(root, root + ray * Main.rand.NextFloat(12f, 29f) * scale * spread,
+                    scale * Main.rand.NextFloat(.32f, .52f) * spread, Main.rand.Next(), .25f, 7, palette);
             }
             for (int i = 0; i < 3 && ParticleManager.activeParticles.Count < 1800; i++)
             {
                 Vector2 ray = Main.rand.NextVector2Unit();
-                Vector2 point = Vector2.Lerp(a, b, Main.rand.NextFloat()) + ray * Main.rand.NextFloat(4f, 11f);
-                new T_Chain_Bolt_Particle(point, ray * Main.rand.NextFloat(2.5f, 5.5f),
-                    palette.Edge, Main.rand.NextFloat(15f, 24f) * scale, Main.rand.Next(12, 17)).Spawn();
+                Vector2 point = Vector2.Lerp(a, b, Main.rand.NextFloat()) + ray * Main.rand.NextFloat(4f, 11f) * spread;
+                new T_Chain_Bolt_Particle(point, ray * Main.rand.NextFloat(2.5f, 5.5f) * spread,
+                    palette.Edge, Main.rand.NextFloat(15f, 24f) * scale * spread, Main.rand.Next(12, 17)).Spawn();
             }
             for (int i = 0; i < 2; i++)
                 PassengerLightningVisuals.ColoredDust(Vector2.Lerp(a, b, Main.rand.NextFloat()),
-                    Main.rand.NextVector2Unit() * Main.rand.NextFloat(1.5f, 4f), palette.Edge,
-                    Main.rand.NextFloat(.8f, 1.2f));
+                    Main.rand.NextVector2Unit() * Main.rand.NextFloat(1.5f, 4f) * spread, palette.Edge,
+                    Main.rand.NextFloat(.8f, 1.2f) * spread);
         }
     }
 

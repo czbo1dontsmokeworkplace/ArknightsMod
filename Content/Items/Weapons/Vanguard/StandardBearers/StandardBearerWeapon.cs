@@ -13,8 +13,8 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.StandardBearers;
 public abstract class StandardBearerWeapon : ExpansionWeaponBase
 {
     public abstract StandardBearerKind Kind { get; }
-    // Temporary existing polearm art; the flag cloth is intentionally not animated.
-    public override string Texture => "ArknightsMod/Content/Items/Weapons/Vanguard/Fang/FangSpear";
+    internal const string FlagFolder = "ArknightsMod/Content/Items/Weapons/Vanguard/StandardBearers/";
+    public override string Texture => FlagFolder + GetType().Name;
     public override void SetDefaults()
     {
         Item.width = Item.height = 56; Item.damage = EliteDamage[0];
@@ -63,14 +63,14 @@ public abstract class StandardBearerWeapon : ExpansionWeaponBase
 public sealed class MyrtleStandard : StandardBearerWeapon
 {
     public override StandardBearerKind Kind => StandardBearerKind.Myrtle;
-    protected override int[] EliteDamage => [12, 15, 18];
+    protected override int[] EliteDamage => [25, 28, 31];
     public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.Spear).AddIngredient(ItemID.Silk, 8)
         .AddIngredient(ItemID.LifeCrystal).AddTile(TileID.Anvils).Register();
 }
 public sealed class ElysiumStandard : StandardBearerWeapon
 {
     public override StandardBearerKind Kind => StandardBearerKind.Elysium;
-    protected override int[] EliteDamage => [24, 29, 34];
+    protected override int[] EliteDamage => [82, 86, 90];
     public override void AddRecipes() => CreateRecipe().AddIngredient<MyrtleStandard>()
         .AddRecipeGroup(OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 12).AddIngredient(ItemID.SoulofLight, 8)
         .AddTile(TileID.Anvils).Register();
@@ -78,14 +78,14 @@ public sealed class ElysiumStandard : StandardBearerWeapon
 public sealed class JacintStandard : StandardBearerWeapon
 {
     public override StandardBearerKind Kind => StandardBearerKind.Jacint;
-    protected override int[] EliteDamage => [35, 41, 48];
+    protected override int[] EliteDamage => [105, 109, 114];
     public override void AddRecipes() => CreateRecipe().AddIngredient<ElysiumStandard>().AddIngredient(ItemID.HallowedBar, 12)
         .AddIngredient(ItemID.SoulofSight, 8).AddTile(TileID.MythrilAnvil).Register();
 }
 public sealed class SaileachStandard : StandardBearerWeapon
 {
     public override StandardBearerKind Kind => StandardBearerKind.Saileach;
-    protected override int[] EliteDamage => [48, 56, 65];
+    protected override int[] EliteDamage => [214, 222, 230];
     public override void AddRecipes() => CreateRecipe().AddIngredient<JacintStandard>().AddIngredient(ItemID.ChlorophyteBar, 12)
         .AddIngredient(ItemID.Ectoplasm, 8).AddTile(TileID.MythrilAnvil).Register();
 }

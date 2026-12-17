@@ -102,9 +102,9 @@ public sealed class PhalanxSignatureVisuals : ModSystem
                 float a = sign * (t * 5.5f + time * 1.4f) + i % 5 * MathHelper.TwoPi / 5;
                 Vector2 p = focus + a.ToRotationVector2() * (12 + 84 * (1 - Ease(t))) * new Vector2(1, .68f);
                 float opacity = MathF.Sin(t * MathHelper.Pi) * visibility;
-                Color tint = i % 3 == 0 ? new Color(57, 25, 35) : new Color(224, 75, 43);
+                Color tint = i % 3 == 0 ? new Color(122, 78, 31) : new Color(245, 180, 72);
                 Particle(grain, p, new Vector2(3 + Hash(i + 18) * 4), tint, opacity, a);
-                if (i % 7 == 0) Particle(cloud, p, new Vector2(25, 18), new Color(161, 44, 31), opacity * .6f, a);
+                if (i % 7 == 0) Particle(cloud, p, new Vector2(25, 18), new Color(255, 188, 121), opacity * .6f, a);
             }
         }
         else
@@ -117,7 +117,7 @@ public sealed class PhalanxSignatureVisuals : ModSystem
                 float a = i % 8 * MathHelper.TwoPi / 8 + layer * .29f + time * .18f;
                 float radius = MathHelper.Lerp(88 + layer * 8, 19 + layer * 12, Ease(t));
                 Vector2 p = focus + a.ToRotationVector2() * radius * new Vector2(1, .7f);
-                Color tint = i % 4 == 0 ? new Color(198, 235, 246) : i % 2 == 0 ? new Color(197, 145, 239) : new Color(246, 183, 221);
+                Color tint = i % 4 == 0 ? new Color(198, 235, 246) : i % 2 == 0 ? new Color(232, 247, 255) : new Color(255, 255, 255);
                 float flip = .35f + .65f * Math.Abs(MathF.Cos(time * 2 + i));
                 Particle(glass, p, new Vector2((9 + t * 5) * flip, 19 + t * 8), tint, t * .85f, a + MathHelper.PiOver2);
                 if (t > .8f) Particle(cloud, p, new Vector2(11), new Color(242, 232, 255), (t - .8f) * 1.5f);
@@ -156,9 +156,9 @@ public sealed class PhalanxSignatureVisuals : ModSystem
                 float a = i % 5 * MathHelper.TwoPi / 5 + t * 2.7f + trail * .5f;
                 float r = maxRadius * (.08f + .82f * Ease(t));
                 Vector2 p = center + a.ToRotationVector2() * r + new Vector2(MathF.Sin(i * 3), MathF.Cos(i * 5)) * (4 + 12 * progress);
-                Color tint = i % 3 == 0 ? new Color(47, 24, 31) : i % 4 == 0 ? new Color(255, 171, 81) : new Color(227, 62, 41);
+                Color tint = i % 3 == 0 ? new Color(141, 91, 38) : i % 4 == 0 ? new Color(255, 171, 81) : new Color(218, 162, 70);
                 Particle(grain, p, new Vector2(4 + trail * 5), tint, fade * power, a + t * 3);
-                if (i % 7 == 0) Particle(cloud, p, new Vector2(48, 30), new Color(176, 45, 34), fade * power * .65f, a);
+                if (i % 7 == 0) Particle(cloud, p, new Vector2(48, 30), new Color(255, 184, 112), fade * power * .65f, a);
             }
         }
         else
@@ -172,11 +172,11 @@ public sealed class PhalanxSignatureVisuals : ModSystem
                 float a = i * 2.399963f + layer * .21f;
                 float r = (15 + maxRadius * .86f * MathF.Sqrt(t)) * (.6f + Hash(i) * .4f);
                 Vector2 p = center + a.ToRotationVector2() * r;
-                Color tint = i % 5 == 0 ? new Color(197, 234, 255) : i % 2 == 0 ? new Color(185, 130, 231) : new Color(248, 186, 232);
+                Color tint = i % 5 == 0 ? new Color(197, 234, 255) : i % 2 == 0 ? new Color(255, 255, 255) : new Color(229, 247, 255);
                 float flip = .3f + .7f * Math.Abs(MathF.Cos(t * 8 + i));
                 Vector2 size = new Vector2((7 + Hash(i) * 8) * flip, 15 + Hash(i + 71) * 17) * (1 - t * .5f);
                 Particle(glass, p, size, tint, (1 - t) * power, a + t * (layer - 1) * 4);
-                if (i % 3 == 0) Particle(cloud, p, new Vector2(15), new Color(240, 214, 255), (1 - t) * power * .45f);
+                if (i % 3 == 0) Particle(cloud, p, new Vector2(15), new Color(255, 255, 255), (1 - t) * power * .45f);
             }
         }
     }
@@ -188,7 +188,7 @@ public sealed class PhalanxSignatureVisuals : ModSystem
         {
             Vector2 velocity = tier == 0 ? new Vector2(Main.rand.NextFloat(-3, 3), Main.rand.NextFloat(-5, -1))
                 : Main.rand.NextVector2CircularEdge(tier == 1 ? 7 : 4, tier == 1 ? 7 : 4);
-            int dustType = tier == 0 ? DustID.Sand : tier == 1 ? DustID.SandstormInABottle : DustID.GemAmethyst;
+            int dustType = tier == 0 ? DustID.Sand : tier == 1 ? DustID.SandstormInABottle : DustID.GemDiamond;
             Dust dust = Dust.NewDustPerfect(center, dustType, velocity, 80, PhalanxVisuals.Palette(tier), tier == 1 ? 1.3f : 1);
             dust.noGravity = tier != 0;
         }

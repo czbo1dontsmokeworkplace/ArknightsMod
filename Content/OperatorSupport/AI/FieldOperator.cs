@@ -67,6 +67,11 @@ public sealed partial class FieldOperator : ModProjectile
             if (Authoritative) Projectile.Kill();
             return;
         }
+        if (Terminal != null)
+        {
+            UpdateSentry(player, profile);
+            return;
+        }
         // Departure still animates while the owner is dead; no movement or weapon AI can run.
         Projectile.timeLeft = 20;
         if (player.dead)
@@ -239,7 +244,8 @@ public sealed partial class FieldOperator : ModProjectile
         // Fixed world sides on guard duty prevent the whole formation from crossing when the
         // player switches which way they face to mine or place the next platform.
         int side = i % 2 == 0 ? -1 : 1;
-        float offset = followSteering.SlotOffset(side * (44f + 28f * (i / 2)), guarding);
+        float spacing = 44f + 28f * (i / 2);
+        float offset = followSteering.SlotOffset(side * spacing, guarding);
         if (guarding && OperatorTerrain.TryFormation(Projectile, p, offset, out Vector2 supported))
             return supported;
         if (guarding && MathF.Abs(Projectile.Center.Y - p.Center.Y) < 25f
@@ -252,7 +258,7 @@ public sealed partial class FieldOperator : ModProjectile
 
     internal bool RecallToOwner(Player player)
     {
-        if (IsDeparting) return false;
+        if (Terminal != null || IsDeparting) return false;
         return Recall(player, Home(player, guarding: false), preserveFormation: true);
     }
 
@@ -302,15 +308,17 @@ public sealed partial class FieldOperator : ModProjectile
         bool plannedWallSkill, OperatorAttackOrderPlayer orders, int weaponDamage)
     {
         float searchReach = plannedWallSkill ? OperatorWeaponTerrain.AmbrielWallReach : reach;
-        float radius = MathF.Max(OperatorTargeting.ViewRadius(), searchReach + 215f);
+        bool sentry = Terminal != null;
+        float radius = sentry ? reach : MathF.Max(OperatorTargeting.ViewRadius(), searchReach + 215f);
         bool Nearby(NPC npc) => npc is { active: true, friendly: false } &&
             (OperatorTargeting.HitboxGap(Projectile.Center, npc) <= radius * radius ||
-             OperatorTargeting.HitboxGap(player.Center, npc) <= radius * radius);
-        bool Ready(NPC npc) => OperatorAim.CanEngage(Projectile.Center, npc, reach, mortar, player.gravDir, throughWalls);
+                !sentry && OperatorTargeting.HitboxGap(player.Center, npc) <= radius * radius);
+        bool Ready(NPC npc) => OperatorAim.CanEngage(Projectile.Center, npc, reach, mortar,
+            sentry ? 1f : player.gravDir, throughWalls);
         NPC current = (uint)targetIndex < Main.maxNPCs && Nearby(Main.npc[targetIndex]) && IsHostile(Main.npc[targetIndex])
             ? Main.npc[targetIndex] : null;
         if (enemyRefresh > 0 && --enemyRefresh > 0 &&
-            (current != null && (current.type != NPCID.DungeonGuardian || enemyRefresh % 3 != 0)
+            (current != null && (!sentry || Ready(current)) && (current.type != NPCID.DungeonGuardian || enemyRefresh % 3 != 0)
                 || current == null && targetIndex < 0)) return current;
         enemyRefresh = 8 + Projectile.identity % 4;
         bool otherBoss = false;
@@ -327,6 +335,7 @@ public sealed partial class FieldOperator : ModProjectile
         {
             if (!Nearby(npc) || !IsHostile(npc)) continue;
             bool ready = Ready(npc);
+            if (sentry && !ready) continue;
             int tier = OperatorTargeting.Tier(OperatorTargeting.Boss(npc),
                 OperatorTargeting.HardTarget(npc, weaponDamage), npc.type == NPCID.DungeonGuardian, otherBoss, ready);
             if (tier == int.MaxValue || tier > bestTier) continue;
@@ -509,10 +518,19 @@ public sealed partial class FieldOperator : ModProjectile
         Player owner = Main.player[Projectile.owner];
         if (!owner.active) return;
         lastVisualUpdate = Main.GameUpdateCount;
+        if (presentation != null)
+        {
+            presentation.Update(Projectile, weapon, direction, 1, false);
+            return;
+        }
         visual ??= OperatorVisual.Create(Mod, profile);
         visual.Center = Projectile.Center;
         visual.velocity = Projectile.velocity;
-        visual.direction = direction;
+        // Combat targeting can look back at a nearby threat while the actor is walking
+        // to its slot. Only a real attack or guard pose may override the travel-facing body.
+        bool presenting = weapon.IsPresentingWeapon || hasNativeHoldout || attackPose > 0 || blockPose > 0;
+        visual.direction = !IsInTransit && !presenting && MathF.Abs(Projectile.velocity.X) >= .55f
+            ? Math.Sign(Projectile.velocity.X) : direction;
         int gravity = owner.gravDir < 0f ? -1 : 1;
         visual.gravDir = gravity;
         if (!IsInTransit)
@@ -549,6 +567,11 @@ public sealed partial class FieldOperator : ModProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
+        if (presentation != null)
+        {
+            if (phaseOpacity > .01f) presentation.Draw(Projectile, lightColor, phaseOpacity);
+            return false;
+        }
         if (visual == null || phaseOpacity <= .01f) return false;
         Vector2 p = Projectile.Center - Main.screenPosition;
         visual.Center = Projectile.Center; // Projectile integration occurs after PostAI.

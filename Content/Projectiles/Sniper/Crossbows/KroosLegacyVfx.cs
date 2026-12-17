@@ -28,8 +28,8 @@ internal static class KroosLegacyVfx
     internal static Color EffectColor(int style) => style switch {
         1 => new(204, 126, 57), 2 => new(9, 161, 130),
         (int)CrossbowKind.Melanite + 3 => new(171, 99, 240),
-        (int)CrossbowKind.Provence + 3 => new(240, 157, 69),
-        (int)CrossbowKind.Schwarz + 3 => new(139, 69, 210),
+        (int)CrossbowKind.Provence + 3 => new(158, 55, 255),
+        (int)CrossbowKind.Schwarz + 3 => new(244, 19, 38),
         (int)CrossbowKind.GreyThroat + 3 => new(145, 205, 240),
         (int)CrossbowKind.BluePoison + 3 => new(60, 210, 153),
         (int)CrossbowKind.Pozemka + 3 => new(235, 101, 170),

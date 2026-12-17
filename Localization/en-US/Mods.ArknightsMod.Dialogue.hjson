@@ -1,12 +1,12 @@
 Closure: {
-	Dialogue1: Hello~博士今天有什么想采购的吗？
-	Dialogue2: 温馨小提示：这些都是值得买回家的好东西。
-	Dialogue3: 可露希尔我的采购部里应有尽有，博士你可以慢慢挑。
-	Dialogue4: 别多问，问就是全要！
-	Dialogue5: 只要是在供货清单上的东西，采购部都能帮你搞定。
-	Dialogue6: 人生最遥远的距离，就是你在我面前，但是我却买不起你。
-	Dialogue7: 已经打过折了，博士！你怎么问我也没法更便宜了！
-	Dialogue8: 这些东西博士不买的话，我就自己要了。
+	Dialogue1: Doctor, who took the printer apart last night? ...Oh, I did. That explains the extra screw!
+	Dialogue2: I just finished a brilliant design! Turn it over, Doctor. That side’s my midnight snack order.
+	Dialogue3: Try my new doorbell! ...Hear that? I wired it to Kal’tsit’s office.
+	Dialogue4: Engineering needs a new game console. What for? Testing the power supply, of course!
+	Dialogue5: I tested this shipment myself. This one, that one and the one on top are all great fun.
+	Dialogue6: Seen a little bat with a wrench? I taught it to fetch things. Forgot the part about bringing them back.
+	Dialogue7: You’ve stared at that price tag for three minutes, Doctor. It won’t get any smaller.
+	Dialogue8: Shh, don’t tell Kal’tsit I’m still up. I’ll go to bed when this finishes running. Promise!
 	AO: 我想你去帮我打倒50个{0}。结束后记得把旗帜拿来当作凭据哦。
 	AOThanks: 谢啦～！
 	AOFin: 所有任务均已完成！
@@ -18,14 +18,14 @@ Closure: {
 }
 
 Cannot: {
-	Dialogue1: 早上好，中午好，以及晚上好，我的朋友～
-	Dialogue2: 好的不能再好了，不是吗？
-	Dialogue3: 看在我们俩的交情上，我只收点跑腿费就成
-	Dialogue4: 货物充足，打折促销——我的朋友，打算来点什么？
-	Dialogue5: 你瞧，咱俩合作这么久了，也该多信任我一些。
-	Dialogue6: 只靠璀璨的心灵之火不足以驱散笼罩在这片大地上的阴云……来点物资补给？来瞧瞧吧，我的朋友，这可是坎诺特出品——
-	Dialogue7: 收集这对玩意儿很费工夫，别嫌贵，我的朋友，我只是赚点小钱。
-	Dialogue8: 很划算，不是吗？
+	Dialogue1: Rest your feet, my friend. The goods can wait. Tell me what you saw on the road.
+	Dialogue2: The hat? Not for sale. You’ll want to recognize an old friend at a glance.
+	Dialogue3: Don’t mind the worn case, my friend. It’s probably seen more cities than the two of us put together.
+	Dialogue4: There were fewer lights here last time. Good. I’ll bring a few extra cases next time.
+	Dialogue5: Looking for something? Take your time. After all these years on the road, I do know a few people.
+	Dialogue6: This line marks my journey here. I’ll take the long way back and see what the people over there need.
+	Dialogue7: A trader ought to keep his word, especially when the next meeting may be years away. Wouldn’t you agree?
+	Dialogue8: You remember how I take my drink? Ha! Well worth the trip, then.
 	// 触碰商品相关语句补充为后续对话
 	Touch1: Don't like the goods? Is the price wrong?
 	Touch2: Break it and you pay full price.

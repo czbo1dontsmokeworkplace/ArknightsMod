@@ -30,7 +30,7 @@ public sealed class OperatorSkillSettings : ModPlayer
         !profile.Defender && SupportsAttackInput(ItemLoader.GetItem(profile.WeaponType));
 
     internal static bool SupportsAttackInput(ModItem weapon) =>
-        weapon is AmbrielRifle or AndreanaRifle or FirewatchRifle or TyphonBow
+        weapon is AmbrielRifle or AndreanaRifle or FirewatchRifle or FartoothRifle or TyphonBow
             or RosmontisSwordShield or Tragodia;
 
     internal static int AlternateSkill(ModItem weapon) => weapon switch

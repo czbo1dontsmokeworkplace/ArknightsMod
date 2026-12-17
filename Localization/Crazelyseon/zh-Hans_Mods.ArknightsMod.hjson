@@ -1,0 +1,20 @@
+NPCs.Crazelyseon.DisplayName: 无垠回荡克雷松
+
+Items: {
+	EchoBeacon: {
+		DisplayName: 回荡信标
+		Tooltip:
+			'''
+			困难模式下在地表使用，召唤无垠回荡克雷松
+			可重复使用
+			'''
+	}
+}
+
+CrazelyseonCue: {
+	Fracture: 裂隙即将展开，避开亮边
+	MirrorPass: 两道回声，从相反方向穿过
+	InwardSpiral: 暗星向内盘旋，中心留有空隙
+	Palindrome: 记住三个落点，回声将倒序引爆
+	Eclipse: 虚空交叠，沿着缺口换位
+}

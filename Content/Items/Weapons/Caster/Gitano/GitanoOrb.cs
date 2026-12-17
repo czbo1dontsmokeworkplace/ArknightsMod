@@ -1,3 +1,4 @@
+using ArknightsMod.Content.Projectiles.Caster.SpreadArts;
 using System;
 using ArknightsMod.Content;
 using ArknightsMod.Content.Items.Weapons.Caster.Lava;
@@ -14,13 +15,16 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Gitano;
 /// <summary>远山的水晶球：直接施放水晶群攻术式。</summary>
 public sealed class GitanoOrb : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [200, 228, 263];
+    protected override int[] EliteDamage => [108, 123, 142];
     private static readonly float[] ChantBonus = [.15f, .20f, .25f, .30f, .35f, .40f, .45f, .55f, .65f, .75f];
     private static readonly float[] FateBonus = [.3f, .35f, .4f, .45f, .5f, .55f, .7f, .8f, .9f, 1f];
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Supporter/Beanstalk/BeanstalkOrb";
 
+    public override bool AltFunctionUse(Player player) => true;
+
     public override void SetDefaults()
     {
+        Item.noUseGraphic = true;
         Item.width = Item.height = 32;
         Item.damage = EliteDamage[0];
         Item.DamageType = DamageClass.Magic;
@@ -59,19 +63,20 @@ public sealed class GitanoOrb : ExpansionWeaponBase
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source,
         Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
+        StaffCast.Begin(player, source);
         if (player.whoAmI != Main.myPlayer) return false;
         WeaponPlayer skills = player.GetModPlayer<WeaponPlayer>();
         bool fate = skills.SkillActive && skills.Skill == 1
             && skills.CurrentSkill?.Key.Item == nameof(GitanoOrb);
-        Vector2 direction = velocity.SafeNormalize(Vector2.UnitX * player.direction);
-        Vector2 muzzle = player.MountedCenter + direction * 35f;
-        int index = Projectile.NewProjectile(source, fate ? player.MountedCenter : muzzle,
-            fate ? Vector2.Zero : direction * (Item.shootSpeed * 1.2f),
-            fate ? ModContent.ProjectileType<GitanoBurst>() : type, damage, knockback,
-            player.whoAmI, fate ? 1f : 0f);
-        if (Main.projectile.IndexInRange(index))
-            Main.projectile[index].CritChance = player.GetWeaponCrit(Item);
-        if (!Main.dedServ) GitanoVisuals.FireParticles(muzzle, direction, fate);
+        if (!fate) DelayedArts.Place(player,source,1,damage,knockback);
+        else
+        {
+            Vector2 origin = player.MountedCenter;
+            Vector2 aim = (Main.MouseWorld - origin).SafeNormalize(Vector2.UnitX * player.direction);
+            int index = Projectile.NewProjectile(source, origin + aim * GitanoBurst.HalfDepth, Vector2.Zero,
+                ModContent.ProjectileType<GitanoBurst>(),damage,knockback,player.whoAmI,1f,aim.ToRotation());
+            if (Main.projectile.IndexInRange(index)) Main.projectile[index].CritChance = player.GetWeaponCrit(Item);
+        }
         return false;
     }
 

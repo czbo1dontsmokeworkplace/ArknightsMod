@@ -11,7 +11,8 @@ namespace ArknightsMod.Content.Projectiles.Vanguard.StandardBearers;
 
 public sealed class StandardBearerHoldout : ModProjectile
 {
-    public override string Texture => "ArknightsMod/Content/Items/Weapons/Vanguard/Fang/FangSpear";
+    public override string Texture => StandardBearerWeapon.FlagFolder + nameof(MyrtleStandard);
+    private bool folded;
     public bool Idle => Projectile.ai[1] < 0;
     private Vector2 grip, tip;
     public static StandardBearerHoldout Find(Player player)
@@ -49,12 +50,18 @@ public sealed class StandardBearerHoldout : ModProjectile
         float progress = Idle ? 0 : Projectile.ai[1] / StandardBearerRules.AttackDuration;
         StandardBearerRules.Pose(progress, Projectile.ai[2], owner.gravDir, out float angle, out float extension);
         Vector2 aim = angle.ToRotationVector2();
-        grip = owner.RotatedRelativePoint(owner.MountedCenter) + new Vector2(10 * owner.direction, -8 * owner.gravDir) + aim * extension;
+        folded = !Idle && progress >= .12f && progress < .88f;
+        float restArm = new Vector2(owner.direction, -.65f * owner.gravDir).ToRotation();
+        float arm = restArm + MathHelper.WrapAngle(angle - restArm) * MathHelper.SmoothStep(0, 1,
+            MathHelper.Clamp(Math.Min(progress, 1 - progress) / .3f, 0, 1)) - MathHelper.PiOver2;
+        owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, arm);
+        // The pole slides through the hand during extension. Hit and wave share the painted tip.
+        grip = owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, arm) + aim * extension;
         tip = grip + aim * StandardBearerRules.Reach;
         Projectile.Center = grip; Projectile.rotation = angle;
         Projectile.damage = owner.GetWeaponDamage(owner.HeldItem);
         owner.heldProj = Projectile.whoAmI;
-        owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, angle - MathHelper.PiOver2);
+
         if (!Idle)
         {
             if (Projectile.ai[1] == StandardBearerRules.ThrustSoundFrame && !Main.dedServ) SoundEngine.PlaySound(SoundID.Item1 with { Volume = .3f }, grip);
@@ -76,13 +83,27 @@ public sealed class StandardBearerHoldout : ModProjectile
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        Texture2D texture = ModContent.Request<Texture2D>(Texture).Value;
-        // Existing Fang sprite has a bottom-left shaft and top-right point.
-        Vector2 origin = new(12, 43), sourceTip = new(55, 0);
-        Vector2 blade = sourceTip - origin;
-        Main.EntitySpriteDraw(texture, grip - Main.screenPosition, null,
-            lightColor * (StandardBearerPlayer.IsPhased(Main.player[Projectile.owner]) ? .45f : 1),
-            Projectile.rotation - blade.ToRotation(), origin, StandardBearerRules.Reach / blade.Length(), SpriteEffects.None);
+        Player owner = Main.player[Projectile.owner];
+        if (owner.HeldItem.ModItem is not StandardBearerWeapon item || (int)item.Kind != (int)Projectile.ai[0]) return false;
+        bool open = item.Kind == StandardBearerKind.Jacint && !folded;
+        Texture2D texture = ModContent.Request<Texture2D>(open ? StandardBearerWeapon.FlagFolder + "JacintOpen" : item.Texture).Value;
+        // Native PNG coordinates (pole, not cloth). Preserve both endpoints under mirroring.
+        (Vector2 origin, Vector2 head) = item.Kind switch
+        {
+            StandardBearerKind.Myrtle => (new Vector2(8, 63), new Vector2(4, 1)),
+            StandardBearerKind.Elysium => (new Vector2(16, 67), new Vector2(14, 1)),
+            StandardBearerKind.Saileach => (new Vector2(8, 68), new Vector2(5, 1)),
+            _ when open => (new Vector2(40, 76), new Vector2(34, 1)),
+            _ => (new Vector2(37, 52), new Vector2(2, 1))
+        };
+        // Keep loose cloth above the shaft while thrusting, behind the player when upright.
+        bool mirror = (owner.direction * owner.gravDir < 0) ^ !open;
+        if (mirror) { origin.X = texture.Width - origin.X; head.X = texture.Width - head.X; }
+        Vector2 pole = head - origin;
+        Main.EntitySpriteDraw(texture, grip + Vector2.UnitY * owner.gfxOffY - Main.screenPosition, null,
+            lightColor * (StandardBearerPlayer.IsPhased(owner) ? .45f : 1),
+            Projectile.rotation - pole.ToRotation(), origin, StandardBearerRules.Reach / pole.Length(),
+            mirror ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
         return false;
     }
 }

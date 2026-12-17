@@ -1,5 +1,6 @@
 using System;
 using ArknightsMod.Content.Items.Weapons.Charged;
+using ArknightsMod.Content.OperatorSupport;
 
 using ArknightsMod.Content.Projectiles.Sniper.Typhon;
 using ArknightsMod.Players;
@@ -53,27 +54,32 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Typhon
         public override ModItem Clone(Item newEntity) { var clone = (TyphonBow)base.Clone(newEntity); clone.consuming = false; return clone; }
         public override bool AltFunctionUse(Player player) => true;
         public override Vector2? HoldoutOffset() => new(-8, 0);
-        public override bool CanConsumeAmmo(Item ammo, Player player) => consuming || player.altFunctionUse != 2;
+        public override bool CanConsumeAmmo(Item ammo, Player player) => consuming || player.GetModPlayer<WeaponPlayer>() is {SkillActive:true,Skill:2} && player.altFunctionUse != 2;
         public override void AddRecipes() => CreateRecipe().AddIngredient<global::ArknightsMod.Content.Items.Weapons.Sniper.Archers.ArchettoBow>()
             .AddIngredient(ItemID.FragmentVortex, 14).AddIngredient(ItemID.ShroomiteBar, 12).AddTile(TileID.LunarCraftingStation).Register();
         public override void HoldItem(Player player)
         {
             base.HoldItem(player);
-            Item.noUseGraphic = player.ownedProjectileCounts[ModContent.ProjectileType<TyphonMagazine>()] > 0;
+            Item.noUseGraphic = player.ownedProjectileCounts[ModContent.ProjectileType<TyphonDraw>()] > 0 || player.ownedProjectileCounts[ModContent.ProjectileType<TyphonMagazine>()] > 0;
             ConfigureAttack(player);
             if (player.whoAmI != Main.myPlayer) return;
             var skills = player.GetModPlayer<WeaponPlayer>();
             if (skills.Skill == 2 && skills.SkillActive && player.ownedProjectileCounts[ModContent.ProjectileType<TyphonAimReticle>()] == 0)
                 Projectile.NewProjectile(player.GetSource_FromThis(), player.Center, Vector2.Zero,
                     ModContent.ProjectileType<TyphonAimReticle>(), 0, 0, player.whoAmI);
-            var state = player.GetModPlayer<ChargedOperatorPlayer>();
-            bool valid = ChargedOperatorWeapon.WorldInputAllowed(player);
-            if (!Main.mouseRight) state.SuppressSniperRight = false;
-            else if (!valid || player.tileInteractionHappened) state.SuppressSniperRight = true;
             if (ArknightsKeybinds.SkillActivatePressed(player)) { ActivateSkill(player); return; }
-            if (!valid || !Main.mouseRight || state.SuppressSniperRight || player.itemAnimation > 0 || Item.noUseGraphic || !player.HasAmmo(Item)) return;
+            // The surrogate and cursor slot do not always receive a vanilla alternate-use edge.
+            if (player.selectedItem != 58 && !OperatorWeaponRuntime.IsSurrogate(player)) return;
+            if (!Main.mouseRight || !ChargedOperatorWeapon.WorldInputAllowed(player) || player.tileInteractionHappened
+                || player.itemAnimation > 0 || Item.noUseGraphic || !player.HasAmmo(Item)) return;
             Vector2 aim = (Main.MouseWorld - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction);
-            Projectile.NewProjectile(player.GetSource_ItemUse(Item), player.MountedCenter, aim, ModContent.ProjectileType<TyphonMagazine>(), 0, 0, player.whoAmI);
+            StartMagazine(player, aim);
+        }
+
+        private void StartMagazine(Player player, Vector2 aim)
+        {
+            Projectile.NewProjectile(player.GetSource_ItemUse(Item), player.MountedCenter, aim,
+                ModContent.ProjectileType<TyphonMagazine>(), 0, 0, player.whoAmI);
             Item.noUseGraphic = true;
         }
         private void ActivateSkill(Player player)
@@ -118,19 +124,25 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Typhon
             Item.useTime = Item.useAnimation = AttackInterval(state.Skill, state.SkillActive, player.GetModPlayer<TyphonState>().S1Stacks);
             Item.shootSpeed = state.SkillActive && state.Skill == 2 ? 8 : 20;
             // S2 plays the same sound on each actual star-crystal spawn; S3 plays it when charge releases.
-            Item.UseSound = state.SkillActive && state.Skill is 1 or 2 ? null : FireSound;
+            Item.UseSound = null;
+            Item.channel = !(state.SkillActive && state.Skill==2);
         }
         public override bool CanUseItem(Player player)
         {
             ConfigureAttack(player);
-            return player.altFunctionUse != 2 && !Main.mouseRight
-                && !ArknightsKeybinds.SkillActivatePressed(player) && ChargedOperatorWeapon.WorldInputAllowed(player)
+            return !ArknightsKeybinds.SkillActivatePressed(player) && !Item.noUseGraphic
+                && player.ownedProjectileCounts[ModContent.ProjectileType<TyphonDraw>()] == 0
                 && player.ownedProjectileCounts[ModContent.ProjectileType<TyphonMagazine>()] == 0;
         }
         public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
         {
             if (player.whoAmI != Main.myPlayer) return false;
             Vector2 aim = velocity.SafeNormalize(Vector2.UnitX * player.direction);
+            if (player.altFunctionUse == 2)
+            {
+                StartMagazine(player, aim);
+                return false;
+            }
             var modPlayer = player.GetModPlayer<WeaponPlayer>();
             if (modPlayer.Skill == 2 && modPlayer.SkillActive)
             {
@@ -148,23 +160,35 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Typhon
                 return false;
             }
 
+            Projectile.NewProjectile(source,player.MountedCenter,aim,ModContent.ProjectileType<TyphonDraw>(),0,0,player.whoAmI,player.selectedItem);
+            return false;
+        }
+
+        internal void ReleaseLeft(Player player, Vector2 aim, float charge)
+        {
+            if (!LoadArrow(player,out int damage,out float knockback,out int ammo,out _,out _)) return;
+            var source=player.GetSource_ItemUse_WithPotentialAmmo(Item,ammo);
+            Vector2 position=player.MountedCenter;
+            var modPlayer=player.GetModPlayer<WeaponPlayer>();
+            // Preserve the item and ammo damage at every release. Charging adds knockback.
+            knockback *= MathHelper.Lerp(.5f, 1f, charge);
             if (modPlayer.Skill == 1 && modPlayer.SkillActive)
             {
                 FindTwoTargets(player, position, out NPC? t1, out NPC? t2);
                 NPC second = t2 ?? t1;
                 int crit = player.GetWeaponCrit(Item);
                 SpawnS2Crystal(player, source, aim, damage, knockback, crit, t1?.whoAmI + 1 ?? 0);
-                player.GetModPlayer<TyphonState>().QueueS2Followup(aim, damage, knockback, crit, source.AmmoItemIdUsed, second?.whoAmI + 1 ?? 0);
-                return false;
+                player.GetModPlayer<TyphonState>().QueueS2Followup(aim, damage, knockback, crit, ammo, second?.whoAmI + 1 ?? 0);
+                return;
             }
 
+            SoundEngine.PlaySound(FireSound,player.Center);
             // Typhon always uses its own normal/S1 star-crystal projectile.
             // Ammo still supplies damage and consumption through the item pipeline.
             int index = Projectile.NewProjectile(source, player.MountedCenter + aim * 48,
                 aim * TyphonAstralShot.LaunchSpeed, ModContent.ProjectileType<TyphonAstralShot>(),
                 damage, knockback, player.whoAmI, 0);
             if (Main.projectile.IndexInRange(index)) Main.projectile[index].CritChance = player.GetWeaponCrit(Item);
-            return false;
         }
         internal bool LoadArrow(Player player, out int damage, out float knockback, out int ammo, out int projectileType, out float speed)
         {

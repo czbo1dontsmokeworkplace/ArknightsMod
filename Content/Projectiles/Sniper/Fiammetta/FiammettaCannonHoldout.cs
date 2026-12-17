@@ -16,7 +16,7 @@ using Terraria.ModLoader;
 namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 {
 	/// <summary>
-	/// 手炮举枪、后坐和开火动作。普通炮击/S3 把炮口抬向天空；S2 按原作改为正面直射。
+	/// 手炮举枪、后坐和开火动作。S1/S3 把炮口抬向天空；S2 按原作改为正面直射。
 	/// 物品只负责输入，真正的炮弹必须从这个炮口位置生成，避免玩家手上不动、炮弹凭空出现。
 	/// </summary>
 	public sealed class FiammettaCannonHoldout : ModProjectile
@@ -26,6 +26,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 		private const int FireInterval = FiammettaHandCannon.AttackIntervalTicks;
 		private const int RecoilLifetime = 18;
 		private const float MuzzleReach = 52f;
+		private const int RaiseTicks = 12;
 		private bool fired;
 
 		private Player Owner => Main.player[Projectile.owner];
@@ -74,8 +75,13 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 			}
 
 			UpdatePose(out Vector2 aimDirection, out Vector2 targetDirection);
-			if (!fired || (IsContinuousFire && Owner.channel && CycleAge >= FireInterval))
-				FireImmediately();
+			if (!fired ? CycleAge >= RaiseTicks : IsContinuousFire && Owner.channel && CycleAge >= FireInterval)
+            {
+                Fire(aimDirection, targetDirection);
+                fired = true;
+                Projectile.localAI[0] = 0;
+                Projectile.localAI[1] = 1;
+            }
 			if (IsContinuousFire)
 				Owner.itemTime = Owner.itemAnimation = Math.Max(2, FireInterval - CycleAge);
 			Projectile.localAI[0]++;
@@ -83,24 +89,18 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 				Projectile.localAI[1]++;
 		}
 
-		internal void FireImmediately()
-		{
-			if (fired && (!IsContinuousFire || CycleAge < FireInterval)) return;
-			UpdatePose(out Vector2 aimDirection, out Vector2 targetDirection);
-			Fire(aimDirection, targetDirection);
-			fired = true;
-			Projectile.localAI[0] = 0f;
-			Projectile.localAI[1] = 1f;
-			if (IsContinuousFire)
-				Owner.itemTime = Owner.itemAnimation = FireInterval;
-		}
+        // Choose a high arc for the existing gravity-integrated grenade. Use the same
+        // flight time at the hand and at the muzzle so the barrel points along the launch.
+        private Vector2 Lob(Vector2 from) => (Target - Owner.MountedCenter).SafeNormalize(Vector2.UnitX * Owner.direction) * ArtilleryBallistics.LaunchSpeed;
 
-		private void UpdatePose(out Vector2 aimDirection, out Vector2 targetDirection)
+        private void UpdatePose(out Vector2 aimDirection, out Vector2 targetDirection)
 		{
 			UpdateLiveAimTarget();
 			targetDirection = (Target - Owner.MountedCenter)
 				.SafeNormalize(new Vector2(Owner.direction, 0f));
-			if (Mode == 2)
+			if (Mode == 0)
+                aimDirection = Lob(Owner.MountedCenter).SafeNormalize(targetDirection);
+            else if (Mode == 2)
 			{
 				// “你须愧悔”是沿正面射出的灼痕弹，不借普通迫击炮曲线偷换动作。
 				aimDirection = targetDirection;
@@ -111,23 +111,36 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 				aimDirection = ArtilleryBallistics.LaunchDirection(Owner, Target);
 			}
 
-			float recoil = RecoilAge <= 0
-				? 0f
-				: MathF.Sin(MathHelper.Pi * MathHelper.Clamp(RecoilAge / (float)RecoilLifetime, 0f, 1f)) * 9f;
-			Projectile.velocity = aimDirection;
-			Projectile.rotation = aimDirection.ToRotation();
-			Projectile.Center = Owner.MountedCenter + aimDirection * (18f - recoil);
-			Projectile.spriteDirection = aimDirection.X < 0f ? -1 : 1;
+            int track = Mode == 2 ? 1 : Mode == 3 ? 2 : 0;
+            float frame = FiammettaMotion.Clock(track, !fired, CycleAge, CycleAge);
+            Vector3 motion = FiammettaMotion.Pose(track, frame);
+            if (!fired && Mode == 2)
+                motion = CycleAge < 6 ? FiammettaMotion.Transition(track, 0, CycleAge / 6f)
+                    : FiammettaMotion.Pose(track, 25f * (CycleAge - 6) / 6f);
+            else if (!fired && Mode == 3)
+                motion = CycleAge < 9 ? FiammettaMotion.Transition(track, 2, CycleAge / 9f)
+                    : FiammettaMotion.Pose(track, (CycleAge - 9) / 3f);
+            else if (fired && Mode == 3 && CycleAge >= 28)
+                motion = FiammettaMotion.EmplacedRecovery(CycleAge);
+            else if (fired && Mode == 2 && CycleAge >= 25)
+                motion = FiammettaMotion.Transition(track, 1, (CycleAge - 25) / 7f);
 
-			Owner.ChangeDir(Target.X < Owner.Center.X ? -1 : 1);
-			Owner.heldProj = Projectile.whoAmI;
-			// 一次性举炮不覆盖物品冷却；heldProj 与复合手臂已经足够维持持枪姿势。
-			float armRotation = Projectile.rotation - MathHelper.PiOver2;
-			Owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, armRotation);
-			Owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Quarter,
-				armRotation - 0.12f * Owner.direction);
-
-		}
+            int facing = Target.X < Owner.Center.X ? -1 : 1;
+            var basis = CastAim.From(aimDirection, facing, Owner.gravDir);
+            Vector2 offset = basis.Map(new Vector2(16 + motion.X, .8f + motion.Y));
+            float arm = Owner.gravDir * offset.SafeNormalize(aimDirection).ToRotation() - MathHelper.PiOver2;
+            Owner.ChangeDir(facing);
+            Owner.heldProj = Projectile.whoAmI;
+            const Player.CompositeArmStretchAmount stretch = Player.CompositeArmStretchAmount.Full;
+            Owner.SetCompositeArmFront(true, stretch, arm);
+            Owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.ThreeQuarters, arm - .31f * facing);
+            Projectile.Center = Owner.GetFrontHandPosition(stretch, arm);
+            // Limit the post-shot kick to the forward side without changing the launch vector.
+            float tilt = fired && Mode != 2 ? Math.Max(motion.Z, -MathHelper.PiOver2 - basis.Pitch + .035f) : motion.Z;
+            Projectile.velocity = basis.Axis(tilt);
+            Projectile.rotation = Projectile.velocity.ToRotation();
+            Projectile.spriteDirection = facing * basis.GravitySign;
+        }
 
 		private void UpdateLiveAimTarget()
 		{
@@ -161,7 +174,12 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 				int projectileType;
 				int damage = Projectile.damage;
 				Vector2 velocity;
-				if (Mode == 2)
+				if (Mode == 0)
+                {
+                    projectileType = ModContent.ProjectileType<FiammettaGrenade>();
+                    velocity = Lob(muzzle);
+                }
+                else if (Mode == 2)
 				{
 					projectileType = ModContent.ProjectileType<FiammettaScorchingShell>();
 					damage = Math.Max(1, (int)(damage * 3.5f));
@@ -178,7 +196,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 
 				int index = Projectile.NewProjectile(Projectile.GetSource_FromThis(), muzzle, velocity,
 					projectileType, damage, Projectile.knockBack, Projectile.owner,
-					Target.X, Target.Y, Mode);
+					Mode == 0 ? .61f * Owner.gravDir : Target.X, Mode==0 ? Math.Max(8,Vector2.Distance(muzzle,Target)/ArtilleryBallistics.LaunchSpeed) : Target.Y, Mode);
 				if (Main.projectile.IndexInRange(index))
 					Main.projectile[index].CritChance = Projectile.CritChance;
 				if (Mode is 0 or 1)
@@ -193,7 +211,8 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 				PitchVariance = 0.08f,
 				MaxInstances = 4
 			}, muzzle);
-			SpawnMuzzleBurst(muzzle, Mode == 2 ? targetDirection : holdDirection);
+			if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) == null)
+				SpawnMuzzleBurst(muzzle, Mode == 2 ? targetDirection : holdDirection);
 		}
 
 		private static void SpawnMuzzleBurst(Vector2 muzzle, Vector2 direction)
@@ -201,7 +220,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 		public override bool PreDraw(ref Color lightColor)
 		{
 			Texture2D texture = ModContent.Request<Texture2D>(Texture).Value;
-			Vector2 drawPosition = Projectile.Center - Main.screenPosition;
+			Vector2 drawPosition = Projectile.Center + Vector2.UnitY * Owner.gfxOffY - Main.screenPosition;
 			Vector2 origin = new(texture.Width * 0.24f, texture.Height * 0.5f);
 			SpriteEffects effects = Projectile.spriteDirection < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
 			float flash = RecoilAge <= 0 ? 0f : 1f - MathHelper.Clamp(RecoilAge / (float)RecoilLifetime, 0f, 1f);
@@ -215,7 +234,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 					Projectile.rotation, origin, Projectile.scale, effects, 0f);
 			}
 
-			Vector2 muzzle = MuzzlePosition(Projectile.velocity) - Main.screenPosition;
+			Vector2 muzzle = drawPosition + Projectile.velocity * MuzzleReach;
 			Texture2D glow = TextureAssets.Extra[ExtrasID.ThePerfectGlow].Value;
 			Main.spriteBatch.Draw(glow, muzzle, null, new Color(255, 78, 28) * (0.35f + flash * 0.65f),
 				0f, glow.Size() * 0.5f, new Vector2(0.17f + flash * 0.25f, 0.08f + flash * 0.12f),

@@ -9,7 +9,7 @@ FighterDispatchTerminal: {
 
 MiniGatling: {
 	DisplayName: 迷你加特林
-	Tooltip: 短暂启动后，向敌人持续倾泻大量高速机枪弹
+	Tooltip: 左键短暂启动后持续扫射；右键发射单螺旋能量弹，伤害为左键的 1.5 倍，消失时分裂为两枚可弹射的碎弹
 }
 
 PlasmaProjector: {

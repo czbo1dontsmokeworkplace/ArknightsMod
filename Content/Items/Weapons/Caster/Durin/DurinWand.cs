@@ -1,4 +1,7 @@
-﻿using ArknightsMod.Content.Items.Weapons.Caster.CoreCasters;
+﻿using Microsoft.Xna.Framework;
+using Terraria.DataStructures;
+using ArknightsMod.Content.Projectiles.Caster.CoreCasters;
+using ArknightsMod.Content.Items.Weapons.Caster.CoreCasters;
 using ArknightsMod.Content.Projectiles.Caster.Durin;
 using Terraria;
 using Terraria.ID;
@@ -10,18 +13,16 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Durin
 	{
 		public override void SetStaticDefaults() {
 			Item.staff[Type] = true;
+            ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
 			// DisplayName.SetDefault("Durin's wand");
 			// Tooltip.SetDefault("She looks quite sleepy.");
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 24;
+			Item.damage = 11;
 			Item.DamageType = DamageClass.Magic;
-			Item.mana = 5;
 			Item.width = 14;
 			Item.height = 14;
-			Item.useTime = 40;
-			Item.useAnimation = 40;
 			Item.useStyle = ItemUseStyleID.Shoot;
 			Item.noMelee = true;
 			Item.channel = false;
@@ -37,12 +38,22 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Durin
             CoreCasterCadence.Apply(Item);
 		}
 
+		public override bool AltFunctionUse(Player player) => true;
+
 		public override bool CanUseItem(Player player) {
             if (player.itemAnimation <= 0) CoreCasterCadence.Apply(Item);
             return base.CanUseItem(player);
         }
 
-		public override void AddRecipes() {
+		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
+            Vector2 velocity, int type, int damage, float knockback)
+            => CoreCasterCast.Begin(player, source, velocity, (tip, aim) =>
+            {
+                CoreCasterVisuals.Muzzle(tip, aim, CoreCasterKind.Durin, false);
+                Projectile.NewProjectile(source, tip, aim * Item.shootSpeed, type, damage, knockback, player.whoAmI);
+            });
+
+        public override void AddRecipes() {
 			Recipe recipe = CreateRecipe()
 				.AddIngredient<global::ArknightsMod.Content.Items.Material.Diketon>(2);
 			recipe.AddIngredient(ItemID.ManaCrystal,1);

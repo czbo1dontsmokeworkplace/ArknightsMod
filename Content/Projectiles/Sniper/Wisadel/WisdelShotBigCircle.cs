@@ -1,6 +1,5 @@
 ﻿using System;
 using System.IO;
-using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -26,8 +25,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Wisadel
             color = reader.ReadRGB();
         }
         public int timeLeft = 20;
-        private Effect trail = ModContent.Request<Effect>("ArknightsMod/Content/Projectiles/Sniper/Wisadel/Wisdel",
-            AssetRequestMode.ImmediateLoad).Value;
+        private Effect trail;
         public override void SetDefaults()
 		{
 			Projectile.width = 18;
@@ -101,26 +99,23 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Wisadel
                 ellipsePos[i] = center + new Vector2(rotatedX, rotatedY);
             }
 
-            // 计算旋转方向
-            var rotations = ellipsePos.Zip(ellipsePos.Skip(1), (a, b) => a - b).Select((a) => a.ToRotation());
-
-            Main.graphics.GraphicsDevice.BlendState = BlendState.NonPremultiplied;
-            Main.graphics.GraphicsDevice.Textures[0] = ModContent.Request<Texture2D>("ArknightsMod/Content/Projectiles/Sniper/Wisadel/Trail1_NonPrem").Value;
             var strip = new VertexStrip();
-            strip.PrepareStrip(ellipsePos, rotations.Prepend(rotations.FirstOrDefault()).ToArray(),
+            strip.PrepareStrip(ellipsePos, WisdelShotDrawing.Rotations(ellipsePos),
                 colorFunction, widthFunction, -Main.screenPosition);
 
-            if (color != Color.Black)
-            {
-                Main.graphics.GraphicsDevice.BlendState = BlendState.Additive;
-            }
-            Main.graphics.GraphicsDevice.Textures[1] = ModContent.Request<Texture2D>("ArknightsMod/Content/Projectiles/Sniper/Wisadel/noise26").Value;
-            trail.Parameters["uOpacity"].SetValue(prog * 0.8f);
-            trail.Parameters["uColor"].SetValue(new Vector3(color.R, color.G, color.B));
-            trail.Parameters["uSecondaryColor"].SetValue(new Vector3(color.R, color.G, color.B) / 255f);
-            trail.CurrentTechnique.Passes[0].Apply();
-            strip.DrawTrail();
-
+            const string root = "ArknightsMod/Content/Projectiles/Sniper/Wisadel/";
+            trail ??= ModContent.Request<Effect>(root + "Wisdel", AssetRequestMode.ImmediateLoad).Value;
+            Texture2D trailTexture = ModContent.Request<Texture2D>(root + "Trail1_NonPrem").Value;
+            Texture2D noise = ModContent.Request<Texture2D>(root + "noise26").Value;
+            WisdelShotDrawing.DrawStrip(strip, color == Color.Black ? BlendState.NonPremultiplied : BlendState.Additive,
+                device => {
+                    device.Textures[0] = trailTexture;
+                    device.Textures[1] = noise;
+                    trail.Parameters["uOpacity"].SetValue(prog * 0.8f);
+                    trail.Parameters["uColor"].SetValue(new Vector3(color.R, color.G, color.B));
+                    trail.Parameters["uSecondaryColor"].SetValue(new Vector3(color.R, color.G, color.B) / 255f);
+                    trail.CurrentTechnique.Passes[0].Apply();
+                });
             return false;
         }
     }

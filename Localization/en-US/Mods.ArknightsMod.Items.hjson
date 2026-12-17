@@ -42,12 +42,12 @@ YatoKatana: {
 
 NoirShield: {
 	DisplayName: Shield [Noir Corne]
-	Tooltip: Left-click to strike enemies with the shield
+	Tooltip: Left-click to bash with the shield. Hold right-click to guard
 }
 
 DurinWand: {
 	DisplayName: wand [Durin]
-	Tooltip: Fires three Arts bolts in a straight-line burst
+	Tooltip: Flicks a mint-green star toward the cursor
 }
 
 _12FWand: {
@@ -59,7 +59,7 @@ RangersBow: {
 	DisplayName: Bow [Rangers]
 	Tooltip:
 		'''
-		Left-click preserves your arrow ammo; charge right-click to launch a fast, single-impact explosive arrow.
+		Converts wooden arrows into swift, pale-green trail arrows. Other arrows keep their effects.
 		You like me that much, huh? Weird taste, I gotta say.
 		'''
 }
@@ -1160,7 +1160,7 @@ ExusiaiVector: {
 	DisplayName: KRISS-"Vector" [Exusiai]
 	Tooltip:
 		'''
-		Sprays bullets from a 40-round magazine
+		Hold either mouse button to fire continuously from a 40-round magazine
 		Converts Musket Balls, Endless Musket Pouch rounds, Silver Bullets, and Tungsten Bullets into Vector rounds
 		Weapons cannot be switched while replacing the magazine
 		“May my bullets ease your pain.”
@@ -1194,13 +1194,13 @@ OrchidUmbrellla: {
 }
 
 ShawAxe: {
-	DisplayName: Axe [Shaw]
-	Tooltip: ""
-}
-
-ShawWaterCannon: {
-	DisplayName: Water Cannon [Shaw]
-	Tooltip: ""
+	DisplayName: Fire Axe and Water Cannon [Shaw]
+	Tooltip:
+		'''
+		Left-click to swing at up to two enemies. Hold right-click to spray water through enemies until it hits a wall.
+		Down + right-click switches skills. At full SP, right-click or press the skill key to cast.
+		Water can push bosses. Holding this weapon reduces incoming Arts projectile damage by 7%.
+		'''
 }
 
 OblivionisBody: {
@@ -1460,15 +1460,15 @@ PozyomkaBow: {
 BeagleWeapon: {
 	DisplayName: Sword and Shield [Beagle]
 	FlavorText: Protecting everyone is my mission! No matter the hardship, that conviction will never waver!
-	Tooltip: Left-click to swing; DEF +50% during the skill.
+	Tooltip: Left-click to thrust. Hold right-click to guard
 }
 
 TyphonBow: {
 	DisplayName: Bow [Typhon]
 	Tooltip:
 		'''
-		Left-click and Skill 1 fire Typhon’s signature star-crystal arrows with their original piercing and effects
-		Hold right-click for 54 frames to load one arrow; release a fast explosive arrow with triple damage
+		Hold left-click to aim for up to 1.2 seconds and release to shoot during normal attacks and Skills 1 and 2
+		Tap right-click for a crystal arrow or hold it for 54 frames and release for a fast explosive arrow with triple damage
 		Explodes after one direct hit or terrain impact; loading wooden arrows adds homing
 		'''
 }
@@ -1772,9 +1772,8 @@ SilverAshWeapon: {
 	DisplayName: Cane [SilverAsh]
 	Tooltip:
 		'''
-		""
-		Silver Thorns-style sword arcs call Tenzin from above the player each time
-		Tenzin dives at the enemy nearest the cursor, then slows and fades after impact
+		Thrust within six tiles or point the cane at more distant targets
+		Tenzin dives at enemies near the cursor
 		'''
 }
 
@@ -2977,7 +2976,7 @@ PipeBlueLightBlock: {
 
 HazeMagicBook: {
 	DisplayName: Staff [Haze]
-	Tooltip: Fires three blue-violet Arts bolts in a straight-line burst
+	Tooltip: Casts violet sigils from an open grimoire. The second skill turns them crimson
 }
 
 ReedFlameShadowStaff: {
@@ -2991,7 +2990,7 @@ ReedFlameShadowStaff: {
 
 DN_Weapon: {
 	DisplayName: Sword and Shield [Durnar]
-	Tooltip: ""
+	Tooltip: Left-click to swing the sword. Hold right-click to guard
 }
 
 RephasicEnantiomer: {
@@ -3225,15 +3224,15 @@ TexasDefault: {
 
 StewardStaff: {
 	DisplayName: Staff [Steward]
-	Tooltip: Fires three Arts bolts in a straight-line burst, with empowered shots after charging
+	Tooltip: Casts a blue crystal that seeks nearby enemies with the highest defense. Charging empowers the next cast
 }
 
 GoldenglowWand: {
 	DisplayName: Wand [Goldenglow]
 	Tooltip:
 		'''
-		Channels electricity into enemies near the cursor with support from floating units
-		Sustained casting periodically unleashes stronger discharges
+		Hold left-click to attack enemies near the cursor with support from drones that can self-destruct and return
+		Sustained casting speeds up discharges and calls down lightning
 		'''
 	BeaconCount: Drones: {0}/{1}
 }
@@ -3308,16 +3307,16 @@ JessicaGun: {
 
 MeteorBow: {
 	DisplayName: Bow [Meteor]
-	Tooltip: Left-click preserves your arrow ammo; charge right-click to launch a fast, single-impact explosive arrow
+	Tooltip:
+		'''
+		Hold left-click to fire one arrow at a time
+		Converts wooden arrows into specialized arrows. Other arrows keep their effects
+		'''
 }
 
 GravelDualBlades: {
 	DisplayName: Dual Blades [Gravel]
-	Tooltip:
-		'''
-		Alternates rapid slashes with twin blades
-		Skills grant increased defense or a gradually decaying shield
-		'''
+	Tooltip: Slash rapidly with alternating blades
 }
 
 AnselClaw: {
@@ -3367,8 +3366,8 @@ CuoraWeapon: {
 	DisplayName: Shield [Cuora]
 	Tooltip:
 		'''
-		Left-click to swing the bat; hold right-click to guard. Attacking and guarding are mutually exclusive
-		Skill 1 increases defense; skill 2 stops attacks, keeps the shield raised and regenerates life
+		Left-click to swing the bat. Hold right-click to guard
+		You cannot attack while guarding
 		'''
 }
 
@@ -3399,7 +3398,7 @@ KaltsitLegs: {
 
 CardiWeapon: {
 	DisplayName: Shield [Cardigan]
-	Tooltip: Restores 40% of Max Life instantly when activated
+	Tooltip: Left-click to swing. Hold right-click to guard
 }
 
 EntelechiaScythe: {
@@ -3409,7 +3408,7 @@ EntelechiaScythe: {
 
 RopeClaw: {
 	DisplayName: Claw [Rope]
-	Tooltip: ""
+	Tooltip: Left-click to whip. Hold right-click to hook an enemy near the cursor and pull it closer.
 }
 
 PortableRhodesIslandSafehouse: {
@@ -3771,8 +3770,8 @@ FiammettaHandCannon: {
 	DisplayName: Hand Cannon [Fiammetta]
 	Tooltip:
 		'''
-		Launches rockets high into the air to fall and explode over the target
-		Requires no ammunition
+		Hold left-click to lob grenades that explode on contact with enemies or at the target point
+		Grenades pass through terrain and require no ammunition
 		'''
 }
 
@@ -3780,8 +3779,8 @@ MeteoriteCannon: {
 	DisplayName: Grenade Crossbow [Meteorite]
 	Tooltip:
 		'''
-		Lobs explosive shells high into the air to fall over the target
-		Shells scatter fragments on detonation and require no ammunition
+		Lobs explosive shells that deal more damage on descent
+		Fires through terrain without ammo and scatters fragments on detonation
 		'''
 }
 
@@ -3797,7 +3796,7 @@ SpecterBoneSaw: {
 
 LeonhardtStaff: {
 	DisplayName: Staff [Leonhardt]
-	Tooltip: Fires compressed Originium fragments that detonate on impact or at the end of their range
+	Tooltip: Triggers a yellow-green blast at the cursor after 0.5 seconds
 	FlavorText: '''"Let's see whether you're gold or manure!"'''
 }
 
@@ -3852,7 +3851,7 @@ RedDagger: {
 
 HoolheyakWindArts: {
 	DisplayName: Windfeather [Ho'olheyak]
-	Tooltip: Fires three straight wind bolts in a burst, creating seeking vortices on hit
+	Tooltip: Casts a feathered blade of wind that creates a seeking vortex on impact
 }
 
 EbenholzStaff: {
@@ -3869,7 +3868,8 @@ EthanYoyo: {
 	DisplayName: Yoyo [Ethan]
 	Tooltip:
 		'''
-		Controls a yo-yo that repeatedly strikes enemies and may bind ordinary enemies
+		Left-click to sweep through enemies in an ellipse and release smoke on each hit
+		Hold right-click to control a regular yo-yo with a chance to bind ordinary enemies
 		Grants a 10% chance to dodge damage while in use
 		'''
 }
@@ -3878,7 +3878,7 @@ HornGrenadeLauncher: {
 	DisplayName: Grenade Shield [Horn]
 	Tooltip:
 		'''
-		Consumes rockets to bombard enemies with ranged area damage
+		Bombards enemies with ranged area damage without consuming ammo
 		Guarding grants 50% DEF and 50% damage reduction while allowing fire
 		'''
 }
@@ -3943,8 +3943,9 @@ NecrassScepter: {
 	DisplayName: Rekindling Scepter [Necrass]
 	Tooltip:
 		'''
-		Fires alternating twin gamma blasts; nearby deaths raise servants
-		Servants inherit the fallen enemy’s contact damage independently of this weapon; use no minion slots and vanish when switching weapons
+		Left-click to cast homing soulfire. Nearby enemy deaths raise servants
+		With no servants, right-click to summon one at the cursor for 40 mana. Cooldown is 5 seconds
+		Servants inherit the fallen enemy’s contact damage, use no minion slots and vanish when switching weapons
 		'''
 }
 
@@ -4036,7 +4037,7 @@ MaterialistTreasureBag: {
 
 GitanoOrb: {
 	DisplayName: Crystal Orb [Gitano]
-	Tooltip: Fires an accelerating crystal that releases an area spell when shattered
+	Tooltip: Marks the cursor for a blue burst after 0.5 seconds
 	FlavorText: '''"Wait a minute, let me predict the results of this battle."'''
 }
 
@@ -4053,32 +4054,47 @@ RecoverySuppressorTest: {
 
 SkyfireStaff: {
 	DisplayName: Meteor Staff [Skyfire]
-	Tooltip: Fires a burning meteor that explodes on impact
+	Tooltip: Normal attacks and Skill 1 ignite a 25-tile-wide burst after 0.5 seconds
 	FlavorText: '''"May the flames of the sun devour you!"'''
 }
 
 MostimaStaff: {
 	DisplayName: Staff [Mostima]
+	ManaPerCast: Each clock strike or Time Lock cast uses {0} mana
 	Tooltip:
 		'''
-		Hold left-click to create a clockwork circle at the cursor that repeatedly causes area explosions
-		The circle slowly follows the cursor and fades when released
-		Each minute-hand step costs 30 mana and deals area damage once
+		Hold left-click to channel clock attacks
+		Attacks follow the cursor and change with the selected skill.
 		'''
 }
 
 PlatinumBow: {
 	DisplayName: Starseeker Bow [Platinum]
-	Tooltip: Left-click preserves your arrow ammo; charge right-click for a fast, single-impact explosive arrow. Skill: faster fire and +40% damage for 12 seconds.
+	Tooltip: Converts wooden arrows into pure white arrows that split on enemy or terrain impact. The fragments home briefly, then fly straight. Skill: faster fire and +40% damage for 12 seconds.
 }
 
 ArchettoBow: {
 	DisplayName: Songstring Bow [Archetto]
-	Tooltip: Left-click preserves your arrow ammo; charge right-click for a fast, single-impact explosive arrow. Skill: twin shots and +15% damage for 12 seconds, one arrow consumed per volley.
+	Tooltip:
+		'''
+		Wooden arrows become Songstring Arrows that explode on impact
+		Each shot consumes one arrow
+		'''
 }
 
 RosmontisSwordShield: {
 	DisplayName: Rosmontis's Sword and Shield
 	Tooltip: Launches tactical swords from above that create shockwaves on impact.
 	ActivationHint: Activate Skills 2 and 3 with {0} or right-click.
+}
+
+ArtsTyrant: {
+	DisplayName: Arts Tyrant [Yvonne]
+	Tooltip:
+		'''
+		Left click: alternate pistols, with a heavy fifth shot.
+		Right click: fire an ice bomb that freezes enemies already affected by Cryo or Nature.
+		Combo: keep attacking, then hits deploy a Flashfreezer for a short time.
+		Ultimate: when ready, hold left click and tap right click or press [{SkillKey}] for Cryoblasting Pistolier.
+		'''
 }

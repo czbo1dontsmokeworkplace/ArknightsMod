@@ -105,7 +105,11 @@ AcidOgSlugProjectile.DisplayName: 酸液
 // PozemkaCrossbow_Sentry.DisplayName: Pozemka Crossbow_ Sentry
 // PozemkaCrossbow_Sentry_Projectile.DisplayName: Pozemka Crossbow_ Sentry_ Projectile
 SanCrash.DisplayName: 神经损伤
-// ShawWaterCannon_Projectile.DisplayName: Shaw Water Cannon_ Projectile
+ShawWaterCannon_Projectile.DisplayName: 阿消的水流
+ShawPose.DisplayName: 阿消的消防斧与水炮
+ShawSkillWater.DisplayName: 阿消的技能水流
+ShawImpact.DisplayName: 阿消的冲击
+ShawSplash.DisplayName: 阿消的水花
 // Shinginzan_Projectile.DisplayName: Shinginzan_ Projectile
 // ThornsSword_Projectile.DisplayName: Thorns Sword_ Projectile
 // YatoKatana_Projectile.DisplayName: Yato Katana_ Projectile
@@ -400,6 +404,7 @@ WNukeCloud.DisplayName: 蘑菇云
 GavialChainsawHoldout.DisplayName: 百炼嘉维尔的链锯战斧
 // CrossbowBolt.DisplayName: Crossbow Bolt
 // CrossbowHoldout.DisplayName: Crossbow Holdout
+CrossbowRecovery.DisplayName: 手持弩
 // CrossbowPulse.DisplayName: Crossbow Pulse
 // GoldenglowDroneHit.DisplayName: Goldenglow Drone Hit
 // GoldenglowLightningExplosion.DisplayName: Goldenglow Lightning Explosion
@@ -433,3 +438,10 @@ FrostNovaBlackIceRegion.DisplayName: 黑冰封锁区
 // RosmontisProjectileBase.DisplayName: Rosmontis Projectile Base
 // RosmontisProjectileExplosionInAir.DisplayName: Rosmontis Projectile Explosion In Air
 // RosmontisProjectileExplosionInGround.DisplayName: Rosmontis Projectile Explosion In Ground
+ArtsTyrantHoldout.DisplayName: 艺术暴君
+ArtsRound.DisplayName: 雀跃扳机
+ArtsRoundEffect.DisplayName: 碎冰
+ArtsIceBolt.DisplayName: 冰冰弹·β型
+ArtsBlast.DisplayName: 冻结脉冲
+ArtsFreezer.DisplayName: 速冻仔·υ37
+ArtsFinish.DisplayName: 冷冻射手

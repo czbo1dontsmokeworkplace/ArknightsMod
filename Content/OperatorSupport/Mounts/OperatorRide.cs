@@ -77,6 +77,18 @@ public abstract class OperatorRide : ModMount
             puff.noGravity = true;
         }
 
+        // Cosmetic only: a warm gold wake is visible as Bagpipe reaches her run cap.
+        // Client pass is shared by local and remote riders; never spawn particles server-side.
+        if (!Main.dedServ && player.velocity.Y == 0 && forwardSpeed >= Speed * .97f
+            && (Main.GameUpdateCount & 1UL) == 0)
+        {
+            Vector2 wake = player.Bottom + new Vector2(-player.direction * 15, -4);
+            Dust spark = Dust.NewDustPerfect(wake + Main.rand.NextVector2Circular(5f, 3f), DustID.GoldFlame,
+                new Vector2(-player.velocity.X * .28f, Main.rand.NextFloat(-1.5f, -.35f)), 110,
+                new Color(255, 164, 76), Main.rand.NextFloat(.8f, 1.2f));
+            spark.noGravity = true;
+        }
+
         // Player.ApplyDamageToNPC owns strike/network handling, just as the native player
         // melee path does. The remote display and dedicated server must not strike again.
         if (player.whoAmI != Main.myPlayer || player.mount._mountSpecificData is not RideState state)

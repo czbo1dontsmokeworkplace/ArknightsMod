@@ -1,3 +1,4 @@
+using ArknightsMod.Content.Projectiles.Caster.SpreadArts;
 using System;
 using ArknightsMod.Content;
 using ArknightsMod.Content.Items.Weapons.Caster.Leonhardt;
@@ -14,17 +15,21 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Skyfire;
 /// <summary>天火：直接发射流星；二技能把落点改为鼠标处的天坠之火。</summary>
 public sealed class SkyfireStaff : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [237, 271, 311];
+    protected override int[] EliteDamage => [98, 100, 102];
+    private static readonly float[] MeteorScale = [1.7f,1.75f,1.8f,1.9f,1.95f,2f,2.1f,2.2f,2.3f,2.4f];
     private static readonly float[] AttackBonus = [.30f, .35f, .40f, .45f, .50f, .55f, .60f, .75f, .90f, 1f];
 
-    // 武器本体暂用原版流星法杖；灰度自绘资源只用于陨石弹幕。
-    public override string Texture => "Terraria/Images/Item_" + ItemID.MeteorStaff;
+    public override string Texture => "ArknightsMod/Content/Items/Weapons/Caster/Skyfire/SkyfireStaff";
     public override void SetStaticDefaults() => Item.staff[Type] = true;
+
+    public override bool AltFunctionUse(Player player) => true;
 
     public override void SetDefaults()
     {
+        Item.noUseGraphic = true;
         Item.width = 42;
         Item.height = 44;
+        Item.scale = 64f / 162f; // Keep the full-resolution painting at staff size.
         Item.damage = EliteDamage[0];
         Item.DamageType = DamageClass.Magic;
         Item.mana = 26;
@@ -63,16 +68,19 @@ public sealed class SkyfireStaff : ExpansionWeaponBase
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source,
         Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
+        StaffCast.Begin(player, source);
         if (player.whoAmI == Main.myPlayer)
         {
             WeaponPlayer skills = player.GetModPlayer<WeaponPlayer>();
             bool skyfall = skills.SkillActive && skills.Skill == 1
                 && skills.CurrentSkill?.Key.Item == nameof(SkyfireStaff);
+            if (!skyfall) { DelayedArts.Place(player,source,3,damage,knockback); return false; }
             Vector2 direction = velocity.SafeNormalize(Vector2.UnitX * player.direction);
             Vector2 muzzle = player.MountedCenter + direction * 38f;
             Vector2 start = muzzle;
             Vector2 shotVelocity = direction * (Item.shootSpeed * 1.2f);
             float multiplier = 1f;
+            int level = 0;
             if (skyfall)
             {
                 Vector2 target = Main.MouseWorld;
@@ -82,10 +90,11 @@ public sealed class SkyfireStaff : ExpansionWeaponBase
                 start = target + new Vector2(-230f, -520f);
                 shotVelocity = (target - start).SafeNormalize(Vector2.UnitY) * (22f * 1.2f);
                 int rank = Math.Clamp((skills.CurrentSkill.ForceReplaceLevel ?? skills.CurrentSkill.Level) - 1, 0, 9);
-                multiplier = MathHelper.Lerp(1.5f, 2.35f, rank / 9f);
+                multiplier = MeteorScale[rank];
+                level = rank+1;
             }
             int index = Projectile.NewProjectile(source, start, shotVelocity, type,
-                Math.Max(1, (int)(damage * multiplier)), knockback, player.whoAmI, skyfall ? 1f : 0f);
+                Math.Max(1, (int)(damage * multiplier)), knockback, player.whoAmI, level);
             if (Main.projectile.IndexInRange(index))
                 Main.projectile[index].CritChance = player.GetWeaponCrit(Item);
             if (!Main.dedServ) SkyfireVisuals.FireParticles(muzzle, direction);

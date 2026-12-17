@@ -21,12 +21,12 @@ public sealed partial class IsharmlaDragon
     private void CoilAssault(Isharmla boss, Player p, bool final)
     {
         int t = LocalTimer;
-        if (t < 70) Navigate(Aim + new Vector2(AttackSide * 900, -100), 33, .065f);
+        if (t < 70) Navigate(Aim + new Vector2(AttackSide * 900, -100), 28, .047f);
         else if (t < 242)
         {
             float a = (t - 70) * .018f * AttackSide;
             float lead = a + .42f * AttackSide;
-            Navigate(Aim + new Vector2(MathF.Cos(lead) * AttackSide * 850, MathF.Sin(lead) * 650), 34, .065f);
+            Navigate(Aim + new Vector2(MathF.Cos(lead) * AttackSide * 850, MathF.Sin(lead) * 650), 28, .043f);
             if (t == 96)
             {
                 Vector2 axis = (Aim - Muzzle).SafeNormalize(Direction);
@@ -34,7 +34,7 @@ public sealed partial class IsharmlaDragon
                 // their announced spokes. They expire before the body pass can arm.
                 for (int i = -2; i <= 2; i++)
                     boss.SpawnShot(TideShot.TideSeed, Muzzle, axis.RotatedBy(i * .27f) * 5f,
-                        final ? 122 : 103, 26, duration: 146);
+                        final ? 133 : 112, 26, duration: 146, style: IsharmlaHazard.DragonVolleyStyle);
             }
             else if (t % 32 == 0)
                 boss.Score(Muzzle, (Aim - Muzzle).SafeNormalize(Direction), 5, .6f, 12, 1, 32);
@@ -63,11 +63,11 @@ public sealed partial class IsharmlaDragon
         if (FanPattern) { DrawEarlyFanGuide(); return; }
         if (Pattern == 8) { DrawCloakPassGuide(); return; }
         if (Pattern == 2 && LocalTimer is >= 242 and < 280 && SweepDirection.LengthSquared() > .5f)
-            DrawDashGuide(Start, PassDirection, 2550, 55, LocalTimer - 242, 38);
+            DrawDashGuide(Start, PassDirection, 2550, PassHalfWidth(PassDirection), LocalTimer - 242, 38);
         else if (Pattern == 3)
         {
             if (PortalOpen && !PortalCrossed && PortalExitTimer > 0)
-                DrawDashGuide(PortalExit, PortalOutgoing, 2350, 55, LocalTimer - PortalExitTimer, PortalDashWindup);
+                DrawDashGuide(PortalExit, PortalOutgoing, 2350, PassHalfWidth(PortalOutgoing), LocalTimer - PortalExitTimer, PortalDashWindup);
         }
         else
             IsharmlaPresentation.DrawDragonTell(this);

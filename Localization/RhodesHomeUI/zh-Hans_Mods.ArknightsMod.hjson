@@ -1,0 +1,82 @@
+RhodesHomeUI: {
+	Title: 罗德岛 · 舰务日志
+	StatusAboard: 已登舰  /  罗德岛本舰
+	StatusShore: 离舰中  /  远程日志
+	Hud: 舰务日志
+	Leave: 返回主世界
+	Tab0: 舰内概览
+	Tab1: 干员名册
+	Tab2: 随行支援
+	Tab3: 舰内事项
+	Welcome: 欢迎回家，博士。
+	WelcomeBody: 先歇会儿。看看今天谁在舰上，找他们聊几句，再挑选出门时想带上的支援。
+	Shore: 舰上始终有你的位置。
+	ShoreBody: 通过终端可查看当值和档案。登上本舰后，可以找干员聊天、报结事项或更换随行支援。
+	Staff: 常驻
+	Pinned: 自选驻舰
+	Visitor: 轮换访客
+	OffDuty: 不在舰上
+	Rotation: 主世界第 {0} 天  ·  距下次轮换 {1} 天
+	Footer: 登舰 {0} 次  ·  已登记干员 {1} 位  ·  Esc 关闭
+	OnDuty: 舰上当值
+	Registered: 登记档案
+	Page: 第 {0} / {1} 页
+	Station: "{0}  ·  {1}"
+	Zone0: 舰桥
+	Zone1: 医务室
+	Zone2: 工程间
+	Zone3: 休息区
+	Known: 已打过招呼
+	Unknown: 还未见面
+	MeetHint: 这位干员今天在舰上。打个招呼就能查看对话，并解锁该干员的支援。
+	InviteHint: 可邀请已登记的干员常驻。本舰为你预留了两个自选驻舰位置。
+	Talk: 打个招呼
+	Pin: 邀请驻舰
+	Unpin: 取消驻舰
+	Greeted: 已和干员打过招呼。
+	Unpinned: 已释放自选驻舰位置。
+	PinnedNotice: 已安排这位干员驻舰。
+	PinUnavailable: 两个位置都已占用，或这位干员暂不可邀请。
+	Unregistered: 取得对应干员武器后，即可登记并邀请驻舰。
+	ActionUnavailable: 现在还不能进行这项操作。
+	TravelBusy: 正在切换世界，请稍后再试。
+	SupportTitle: 已安排支援  {0} / 2
+	SupportIntro: 最多选择两位已经见过、且目前在舰上的干员。下船后支援仍然生效。
+	SupportShore: 下方显示当前支援。登舰后可以安排或撤下。
+	Vacant: 支援位 {0}  ·  空
+	Remove: 撤下
+	Removed: 已撤下支援。
+	Available: 可安排的干员
+	SupportAdded: 已安排随行支援。
+	NoSupport: 先和舰上的干员打个招呼，就可以安排支援了。
+	DutyHeadline: 在罗德岛安顿下来
+	DutyIntro: 慢慢逛，不着急。中途下船也会保留进度，下次回来可以接着做。
+	Duty0: 01  ·  欢迎登舰
+	Duty1: 02  ·  认识同事
+	Duty2: 03  ·  问候来访干员
+	Done: 已完成
+	Current: 进行中
+	Later: 待开启
+	DutyComplete: 舰内事项均已完成
+	ReportDuty: 报告完成
+	DutySaved: 已记入舰务日志。
+	DutyNotReady: 还有干员等你打招呼。
+	MedbayLocked: 完成入舰事项后解锁医务室休整。
+	MedbayReady: 医务室：恢复生命和魔力，解除中毒与流血。
+	MedbayUsed: 医务室：今天已经休整过了。
+	MedbayAway: 登舰后可在医务室休整，每个主世界日一次。
+	MedbayAction: 医务室休整
+	Rested: 你在医务室休整了一会儿。
+	RestUnavailable: 现在还不能在医务室休整。
+	Search: 搜索已登记干员
+	NoResults: 没有搜到符合条件的干员。
+	Locating: 暂未定位
+	Nearby: 就在附近
+	West: 向左 {0} 格
+	East: 向右 {0} 格
+	Up: 向上 {0} 格
+	Down: 向下 {0} 格
+	Track: 追踪位置
+	StopTracking: 取消追踪
+	Tracker: "{0} · {1}  ×"
+}

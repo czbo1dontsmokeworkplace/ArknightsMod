@@ -8,7 +8,7 @@ public sealed class GraniLance : VanguardSpearWeapon
 {
     public override VanguardSpearKind Kind => VanguardSpearKind.Grani;
     protected override int Rarity => ItemRarityID.LightRed;
-    protected override int[] EliteDamage => [48, 57, 67];
+    protected override int[] EliteDamage => [62, 69, 76];
     public override void AddRecipes() => CreateRecipe().AddIngredient<HongdouLance>()
         .AddRecipeGroup(OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 14)
         .AddIngredient(ItemID.SoulofLight, 8).AddIngredient(ItemID.CrystalShard, 12)

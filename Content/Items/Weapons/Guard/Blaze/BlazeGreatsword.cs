@@ -22,8 +22,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Blaze
 		public const float PowerStrikeDamageMultiplier = 2.9f;
 		public const float ExtensionAttackMultiplier = 2f;
 
-		// 保留普通咬合 7 帧及 S3 原有节奏；153 × 1.15 ≈ 176。
-		protected override int[] EliteDamage => [153, 153, 153];
+		// Balance the shared panel around the fixed seven-frame bite cycle.
+		protected override int[] EliteDamage => [35, 35, 35];
 
 		private static SoundStyle SkillActiveSfx;
 

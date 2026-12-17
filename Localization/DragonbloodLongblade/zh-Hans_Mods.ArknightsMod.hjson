@@ -1,0 +1,18 @@
+Items: {
+	DragonbloodLongblade: {
+		DisplayName: 血之契
+		Tooltip:
+			'''
+			左键沿准星方向直刺并收回，首次命中释放血石核心爆发
+			长按右键消耗生命蓄力，松开后掷出长刀
+			蓄力提高投掷伤害与穿透数，投掷命中可恢复生命
+			'''
+	}
+}
+
+Projectiles: {
+	DragonbloodThrust.DisplayName: 龙血突刺
+	DragonbloodChargeToss.DisplayName: 龙血投掷
+	DragonbloodCoreBlast.DisplayName: 血石核心爆发
+	DragonbloodTossBlast.DisplayName: 龙血爆发
+}

@@ -1,0 +1,78 @@
+NPCs: {
+	NianForge: {
+		DisplayName: Nian
+		Welcome: Hold up your weapon. One imprint per weapon. Read what it gives and what it takes before I swing.
+		Inspect: Inspect imprints
+		Next: Next imprint
+		Confirm: Imprint (15 gold)
+		Installed: Installed
+		Remove: Remove (15 gold)
+		Empty: Select the weapon you want to work on first.
+		EmptySlot: No weapon selected
+		Unsupported: "{0} is not an imprintable weapon."
+		NotSupported: "{0} is incompatible: {1}"
+		Already: "{0} already carries {1}. {2}"
+		Preview: "{0} → {1} (15 gold, replaces any existing imprint). {2} Prefix and skills are retained."
+		RemovePreview: Spend 15 gold to remove {1} from {0}. Prefix and skills are retained.
+		Poor: You’re a little short. I haven’t touched this one.
+		Applied: "{0}: {1} installed."
+		Removed: "{0}: {1} removed."
+		Tooltip: Imprint: {0}. {1}
+		Terminal: Nian · Imprint Terminal
+		Unmarked: No imprint
+		Guide: Choose an imprint to preview it. Hover over a dimmed seal to check its requirements.
+		Selected: Selected {0} · replaces the old imprint
+		Retain: Retains the original prefix and skills
+		Waiting: Waiting for confirmation…
+		InvalidOrder: The weapon or forge conditions changed. Select the imprint again.
+		RedFurnaceName: Red Furnace
+		RedFurnaceShort: Briefly boosts damage before sustained use overheats.
+		RedFurnaceRule: Works on all weapons except summoner weapons.
+		RedFurnaceEffect: After 1.6 seconds without firing, the first 8 shots deal ×1.65 damage. Shots 9 onward overheat and deal ×0.65.
+		SunderingName: Sundering
+		SunderingShort: Stronger against high-defense targets; weaker against other targets.
+		SunderingRule: Works on all weapons.
+		SunderingEffect: Targets with at least 25 defense take ×1.40 attack damage and suffer +8 armor penetration. Other targets take ×0.78 attack damage.
+		ReversalName: Ember
+		ReversalShort: Stronger against low-health targets; weaker against other targets.
+		ReversalRule: Works on all weapons.
+		ReversalEffect: Targets at half health or lower take ×1.35 attack damage. Other targets take ×0.78 attack damage.
+		BloodPactName: Mana Pact
+		BloodPactShort: Stronger with ample mana; weaker when mana runs low.
+		BloodPactRule: Requires a magic weapon.
+		BloodPactEffect: With at least half your mana as the projectile is released, it deals ×1.45 damage. Below half it deals ×0.70.
+		AmmoSealName: Reserve Seal
+		AmmoSealShort: The weapon never spends ammo.
+		AmmoSealRule: Requires a ranged weapon that uses ammo.
+		AmmoSealEffect: You still need at least one compatible round; firing does not consume it.
+		FlameBurstName: Flamewrought
+		FlameBurstShort: Replaces the sword's projectiles with a close-range burst of fire.
+		FlameBurstRule: Requires a swinging melee sword that fires projectiles.
+		FlameBurstEffect: Each swing retains contact damage and replaces the sword's projectiles with one fire burst at the blade, dealing an extra 1.5 times its listed melee damage.
+		SoftHomingName: Star Guide
+		SoftHomingShort: Shots home in on enemies ahead. Weapon damage drops by 20%.
+		SoftHomingRule: Works on non-summoner weapons.
+		SoftHomingEffect: Weapon damage drops by 20%. Compatible shots curve toward visible enemies ahead without changing speed.
+		OrbitTrinityName: Triple Orbit
+		OrbitTrinityShort: Adds three orbiting yoyos. Range drops by 20% and stops at the screen edge.
+		OrbitTrinityRule: Requires a melee yoyo.
+		OrbitTrinityEffect: Three echoes orbit your yoyo, each retaining its projectile effects and 20% of its damage. All four lose 20% range. Unlimited range ends at the screen edge.
+		SmallWondersName: Small Wonders
+		SmallWondersShort: Summons are smaller, weaker, and use less capacity.
+		SmallWondersRule: Requires a minion staff or a sentry weapon. Does not affect whips.
+		SmallWondersEffect: Minions and sentries are 40% smaller and deal 40% less damage. Their slot cost is halved.
+
+		TownNPCMood: {
+			Content: I am content.
+			NoHome: I hate not having a home.
+			FarFromHome: I am too far from home.
+			LoveSpace: I love having so much space.
+			DislikeCrowded: I dislike how crowded I am.
+			HateCrowded: I hate how crowded I am.
+			LikeNPC_Princess: I like {NPCName}.
+			Princess_LovesNPC: I like {NPCName}.
+		}
+
+		Census.SpawnCondition: Conditions unknown
+	}
+}

@@ -1,0 +1,396 @@
+using System;
+using System.IO;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Terraria;
+using Terraria.Audio;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
+
+public sealed partial class Crazelyseon : ModNPC
+{
+    internal enum Move { Arrival, Crosscut, Slingshot, Collapse, Rebirth, Parallax, EventHorizon, Reversal, Score, Death, OrbitPass, RelayPass, Retreat, Convergence, Skyfall,
+        Fracture, MirrorPass, InwardSpiral, Palindrome, Eclipse }
+    internal Move Attack => (Move)(int)NPC.ai[0];
+    internal int Tick => (int)NPC.ai[1];
+    internal int Phase => 1 + (int)NPC.ai[2];
+    internal bool SecondPhase => Phase > 1;
+    internal int Epoch { get; private set; }
+    internal float Curtain => Attack switch
+    {
+        Move.Arrival => Smooth((Tick - 6) / 58f) * Smooth((100 - Tick) / 22f),
+        Move.Rebirth => Smooth(Tick / 35f) * Smooth((116 - Tick) / 30f),
+        Move.Death => Smooth(Tick / 25f) * Smooth((FinaleLength - Tick) / 40f),
+        _ => 0
+    };
+    internal bool Ready => serial != 0;
+    internal bool PermitsHazards => Ready && deadTicks == 0;
+    internal int Serial => serial;
+    internal float Disk => Attack == Move.Rebirth && Phase == 2 ? Smooth((Tick - 20) / 67f) :
+        Attack == Move.Death ? Smooth(Tick / 40f) * Smooth((FinaleLength - Tick) / 54f) : SecondPhase ? 1f : 0f;
+    internal float ChargeGlow { get; private set; }
+    internal float DashGlow { get; private set; }
+    internal Vector2 Sight { get; private set; }
+    internal float SightOpacity { get; private set; }
+    internal float SightReach { get; private set; }
+    private Vector2 aim, anchor;
+    internal Vector2 ConvergenceAnchor => anchor;
+    private int serial, deadTicks;
+    private static int nextSerial;
+    private int Cycle => (int)NPC.ai[3];
+    private bool Authority => Main.netMode != NetmodeID.MultiplayerClient;
+    public override void SetStaticDefaults() => NPCID.Sets.MPAllowedEnemies[Type] = true;
+    public override void SetDefaults()
+    {
+        NPC.width = NPC.height = 80;
+        NPC.damage = 62;
+        NPC.defense = 20;
+        NPC.lifeMax = 29800;
+        NPC.boss = true;
+        NPC.noGravity = NPC.noTileCollide = true;
+        NPC.knockBackResist = 0;
+        NPC.value = Item.buyPrice(gold: 9);
+        NPC.HitSound = SoundID.NPCHit5;
+        NPC.DeathSound = SoundID.NPCDeath14;
+        if (!Main.dedServ) Music = MusicID.Boss3;
+    }
+    public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
+    {
+        NPC.lifeMax = (int)(NPC.lifeMax * .78f * balance * bossAdjustment);
+    }
+    public override void SendExtraAI(BinaryWriter writer)
+    {
+        writer.Write(serial);
+        writer.Write(Epoch);
+        writer.WriteVector2(aim);
+        writer.WriteVector2(anchor);
+    }
+    public override void ReceiveExtraAI(BinaryReader reader)
+    {
+        serial = reader.ReadInt32();
+        Epoch = reader.ReadInt32();
+        aim = reader.ReadVector2();
+        anchor = reader.ReadVector2();
+    }
+    public override void AI()
+    {
+        NPC.damage = 0;
+        DashGlow = ChargeGlow = SightOpacity = 0;
+        if (Attack == Move.Death)
+        {
+            NPC.dontTakeDamage = true;
+            NPC.timeLeft = 750;
+            Departure();
+            NPC.ai[1]++;
+            return;
+        }
+        NPC.TargetClosest(false);
+        if (!NPC.HasValidTarget || Vector2.DistanceSquared(Main.player[NPC.target].Center, NPC.Center) > 3800f * 3800f)
+        {
+            NPC.dontTakeDamage = true;
+            NPC.velocity = Vector2.Lerp(NPC.velocity, new Vector2(0, -11), .055f);
+            if (++deadTicks == 1 && Authority)
+            {
+                ResetShots();
+                Epoch++;
+                NPC.netUpdate = true;
+            }
+            if (Authority && deadTicks >= 100)
+            {
+                ResetShots();
+                NPC.active = false;
+                if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.SyncNPC, number: NPC.whoAmI);
+            }
+            return;
+        }
+        bool reengage = deadTicks > 0;
+        deadTicks = 0;
+        NPC.timeLeft = 750;
+        Player player = Main.player[NPC.target];
+        if (!Ready)
+        {
+            if (!Authority) return;
+            if (!Main.hardMode || !player.ZoneOverworldHeight ||
+                NPC.FindFirstNPC(Type) != NPC.whoAmI)
+            {
+                NPC.active = false;
+                if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.SyncNPC, number: NPC.whoAmI);
+                return;
+            }
+            serial = ++nextSerial;
+            anchor = player.Center;
+            NPC.Center = anchor - new Vector2(0, 275);
+            NPC.netUpdate = true;
+        }
+        // A player returning during the escape timer gets a fresh tell.
+        if (Authority && reengage && Attack is not (Move.Arrival or Move.Rebirth))
+        {
+            Set(Attack, player);
+            swapped = false;
+        }
+        if (Authority && Phase < 5 && Attack is not (Move.Arrival or Move.Rebirth or Move.Death) && NPC.life <= PhaseFloor)
+        {
+            ResetShots();
+            NPC.ai[2]++;
+            NPC.ai[3] = 0;
+            Set(Move.Rebirth, player);
+            swapped = false;
+        }
+        int t = Tick;
+        NPC.dontTakeDamage = Attack == Move.Arrival && t < 55 || Attack is Move.Rebirth or Move.Death;
+        switch (Attack)
+        {
+            case Move.Fracture or Move.MirrorPass or Move.InwardSpiral or Move.Palindrome or Move.Eclipse:
+                RunRitual(player);
+                break;
+            case Move.Arrival:
+                Glide(player.Center - new Vector2(0, 290), 9, .09f);
+                if (t == 42) Play(SoundID.Item122, NPC.Center);
+                if (t == 72) Play(SoundID.NPCDeath14 with { Pitch = -.6f, Volume = .35f }, NPC.Center);
+                FinishAt(100, player);
+                break;
+            case Move.Crosscut:
+                ChargeSequence(player, 3, 104, 36, 25, 25f, false, false);
+                break;
+            case Move.Slingshot:
+                ChargeSequence(player, 2, 127, 44, 28, 26f, true, true);
+                break;
+            case Move.Collapse:
+                Cage(player, false);
+                break;
+            case Move.Rebirth:
+                Glide(anchor - new Vector2(0, 230), 7, .07f);
+                if (t == 48) Play(SoundID.Item122, NPC.Center);
+                ChargeGlow = Smooth(t / 70f);
+                if (t == 81) Play(SoundID.Item109 with { Pitch = -.52f, Volume = .55f }, NPC.Center);
+                FinishAt(116, player);
+                break;
+            case Move.Parallax:
+                ChargeSequence(player, 4, 96, 31, 27, 30f, true, false);
+                break;
+            case Move.Convergence:
+                RunConvergence(player);
+                break;
+            case Move.Skyfall:
+                RunSkyfall(player);
+                break;
+            case Move.EventHorizon:
+                Cage(player, true);
+                break;
+            case Move.Reversal:
+                if (t == 0) Spawn(HazardKind.Knot, anchor + new Vector2(0, -165), Vector2.Zero, 0f);
+                ChargeSequence(player, 3, 119, 38, 25, 31f, true, true);
+                break;
+            case Move.Score or Move.OrbitPass or Move.RelayPass or Move.Retreat:
+                RunScore(player);
+                break;
+            case Move.Death: Departure(); break;
+        }
+        if (!swapped) ScoreLayers(player);
+        EmitSoot();
+        NPC.rotation = BodyRotation(NPC.rotation, NPC.velocity.X, NPC.damage > 0);
+        if (!Main.dedServ && (Attack != Move.Arrival || t > 20))
+            Lighting.AddLight(NPC.Center, .15f + ChargeGlow * .2f, .08f, .27f);
+        if (!swapped) NPC.ai[1]++;
+        swapped = false;
+    }
+
+    private bool swapped;
+    internal static float BodyRotation(float rotation, float horizontalVelocity, bool dashing)
+    {
+        float tilt = Math.Clamp(horizontalVelocity * (dashing ? .010f : .0045f), -.19f, .19f);
+        return rotation.AngleLerp(tilt, dashing ? .21f : .11f);
+    }
+    private void FinishAt(int time, Player player)
+    {
+        if (!Authority || Tick < time) return;
+        int index = Attack is Move.Arrival or Move.Rebirth ? 0 : (Cycle + 1) % Scores[Phase - 1].Length;
+        NPC.ai[3] = index;
+        Set(Scores[Phase - 1][index].Move, player);
+    }
+    private void Set(Move attack, Player player)
+    {
+        Epoch++;
+        NPC.ai[0] = (float)attack;
+        NPC.ai[1] = 0;
+        aim = Vector2.Zero;
+        anchor = IsRitual ? ArenaPoint(player.Center) : player.Center;
+        NPC.damage = 0;
+        swapped = true;
+        NPC.netUpdate = true;
+    }
+    private void Glide(Vector2 to, float speed, float inertia)
+    {
+        Vector2 offset = to - NPC.Center;
+        NPC.velocity = Vector2.Lerp(NPC.velocity, offset.SafeNormalize(Vector2.Zero) * Math.Min(speed, offset.Length() * .093f), inertia);
+    }
+    private void ChargeSequence(Player p, int passes, int period, int windup, int live, float speed, bool trail, bool cross)
+    {
+        int t = Tick;
+        if (t >= passes * period)
+        {
+            Glide(p.Center - new Vector2(0, 215), 9f, .08f);
+            FinishAt(passes * period + 32, p);
+            return;
+        }
+        int pass = t / period, step = t % period;
+        float side = pass % 2 == 0 ? -1 : 1;
+        Vector2 setup = p.Center + new Vector2(side * (cross ? 275 : 330), pass % 3 == 1 ? 190 : -175);
+        if (Attack == Move.Slingshot && step < 25)
+            setup += new Vector2(0, -MathF.Sin(step / 25f * MathHelper.Pi) * 170);
+        RunDash(p, step, setup, 25, windup, live, speed, cross ? side * 48 : 0);
+        if (Attack == Move.Parallax && step == 25 + windup && pass % 2 == 0)
+            Spawn(HazardKind.Echo, NPC.Center, aim * 24, 43);
+        if (step == 25 + windup && trail && (cross || pass % 2 == 1))
+        {
+            Vector2 normal = aim.RotatedBy(MathHelper.PiOver2);
+            Spawn(HazardKind.Shard, NPC.Center + normal * 45, normal * 3.7f, 25);
+            Spawn(HazardKind.Shard, NPC.Center - normal * 45, -normal * 3.7f, 25);
+        }
+        if (step == 25 + windup + live + 6 && Attack == Move.Slingshot)
+            Fan(aim.ToRotation() + MathHelper.Pi, 5, .25f, 5.6f, 24);
+    }
+    private void RunDash(Player player, int step, Vector2 setup, int approach, int wind, int run, float speed, float offset)
+    {
+        if (step < approach)
+        {
+            Glide(setup, 22f, .15f);
+            return;
+        }
+        int local = step - approach;
+        if (local < wind)
+        {
+            const int commit = 18;
+            NPC.velocity *= .73f;
+            if (local < wind - commit)
+            {
+                Vector2 lead = player.velocity * 7;
+                if (lead.LengthSquared() > 90 * 90) lead = lead.SafeNormalize(Vector2.Zero) * 90;
+                Vector2 to = player.Center + lead - NPC.Center;
+                aim = (to + to.SafeNormalize(Vector2.UnitY).RotatedBy(MathHelper.PiOver2) * offset).SafeNormalize(Vector2.UnitY);
+                if (Authority && (local == wind - commit - 1 || local % 12 == 0)) NPC.netUpdate = true;
+            }
+            ChargeGlow = Smooth(local / (float)wind);
+            Sight = aim;
+            // Six accelerated samples sum to 5.16 full-speed frames.
+            SightReach = speed * (run - .84f) + NPC.width * .5f;
+            SightOpacity = Smooth((local + 1f) / 11f) * (.72f + .28f * Smooth((wind - local) / 9f));
+            if (local == wind - commit) Play(SoundID.Item15, NPC.Center);
+        }
+        else if (local < wind + run)
+        {
+            int dash = local - wind;
+            NPC.damage = NPC.defDamage;
+            NPC.velocity = aim * speed * MathHelper.Lerp(.72f, 1f, Smooth(dash / 5f));
+            DashGlow = Smooth((wind + run - local) / 8f);
+            if (dash == 0)
+            {
+                Play(SoundID.Item109, NPC.Center);
+                if (Authority) NPC.netUpdate = true;
+            }
+        }
+        else NPC.velocity *= .83f;
+    }
+    private void Cage(Player p, bool late)
+    {
+        int t = Tick, period = late ? 96 : 113, warmup = 66, passes = late ? 3 : 2;
+        if (t == 0) Spawn(HazardKind.Cage, anchor, Vector2.Zero, late ? 1 : 0);
+        if (t == 36 || t == warmup + passes * period) Play(SoundID.Item122 with { Pitch = late ? -.38f : -.17f, Volume = .55f }, anchor);
+        if (t < warmup)
+        {
+            Glide(anchor + new Vector2(-250, -145), 15, .1f);
+            ChargeGlow = Smooth(t / 60f) * .5f;
+            return;
+        }
+        int elapsed = t - warmup;
+        if (elapsed < passes * period)
+        {
+            int pass = elapsed / period, step = elapsed % period;
+            float radius = Radius(t, late);
+            Vector2 setup = anchor + new Vector2(pass % 2 == 0 ? -1 : 1, pass == 1 ? .33f : -.40f) * radius * .72f;
+            RunDash(p, step, setup, 24, late ? 33 : 39, 24, late ? 29 : 25, 0);
+            if (step == period - 10 && (late ? pass != 1 : pass == 0))
+                Fan((p.Center - NPC.Center).ToRotation(), late ? 5 : 4, .38f, 5.4f, 24);
+            return;
+        }
+        Glide(p.Center - new Vector2(0, 240), 9, .07f);
+        FinishAt(warmup + passes * period + 60, p);
+    }
+    internal static float Radius(int age, bool late) => MathHelper.Lerp(late ? 655 : 700, late ? 320 : 370, Smooth((age - 65) / (late ? 288f : 226f)));
+    internal static float Smooth(float x) { x = MathHelper.Clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+    private void Fan(float angle, int count, float separation, float speed, int warning)
+    {
+        for (int i = 0; i < count; i++)
+            Spawn(HazardKind.Shard, NPC.Center, (angle + (i - (count - 1) * .5f) * separation).ToRotationVector2() * speed, warning);
+    }
+    internal void Spawn(HazardKind kind, Vector2 center, Vector2 velocity, float parameter, float turn = 0f)
+    {
+        if (!Authority) return;
+        int damage = (Main.masterMode ? 17 : Main.expertMode ? 20 : 27) + (Phase - 1) * 2;
+        int active = 0;
+        foreach (Projectile p in Main.ActiveProjectiles)
+            if (p.ModProjectile is CrazelyseonHazard h && h.BossSerial == serial && ++active >= 192) return;
+        int index = Projectile.NewProjectile(NPC.GetSource_FromAI(), center, velocity, ModContent.ProjectileType<CrazelyseonHazard>(),
+            damage, 0, Main.myPlayer, (float)kind, NPC.whoAmI, parameter);
+        if (Main.projectile.IndexInRange(index) && Main.projectile[index].ModProjectile is CrazelyseonHazard hazard)
+        {
+            hazard.BossSerial = serial;
+            hazard.Epoch = Epoch;
+            hazard.Turn = turn;
+            hazard.Projectile.netUpdate = true;
+        }
+    }
+    private void ResetShots()
+    {
+        foreach (Projectile projectile in Main.ActiveProjectiles)
+            if (projectile.ModProjectile is CrazelyseonHazard h && h.BossSerial == serial) projectile.Kill();
+    }
+    private int PhaseFloor => (int)MathF.Ceiling(NPC.lifeMax * (Phase switch { 1 => .81f, 2 => .61f, 3 => .40f, 4 => .20f, _ => 0f }));
+    public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
+    {
+        if (Phase < 5) modifiers.SetMaxDamage(Math.Max(1, NPC.life - PhaseFloor));
+    }
+    public override bool CheckDead()
+    {
+        if (Attack == Move.Death && Tick >= FinaleLength) return true;
+        if (!Authority) return false;
+        NPC.life = Math.Max(1, PhaseFloor);
+        if (Phase == 5 && Attack != Move.Death)
+        {
+            ResetShots();
+            Set(Move.Death, Main.player[Math.Clamp(NPC.target, 0, Main.maxPlayers - 1)]);
+            anchor = NPC.Center;
+            NPC.velocity = Vector2.Zero;
+            NPC.dontTakeDamage = true;
+        }
+        return false;
+    }
+    private void Departure() => RunFinaleCollapse();
+    private void EmitSoot()
+    {
+        if (Main.dedServ) return;
+        int cadence = Attack == Move.Death ? 2 : DashGlow > .15f ? 3 : 10;
+        if (Tick % cadence != 0) return;
+        int count = Attack == Move.Death ? 5 : 2;
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 v = Main.rand.NextFloat(0, MathHelper.TwoPi).ToRotationVector2();
+            int d = Dust.NewDust(NPC.Center + v * 33f, 2, 2, DustID.Shadowflame, v.X * 2, v.Y * 2, 140,
+                default, Main.rand.NextFloat(.62f, 1.18f));
+            Main.dust[d].noGravity = true;
+            Main.dust[d].velocity += NPC.velocity * -.10f;
+        }
+    }
+    internal static void Play(SoundStyle sound, Vector2 position) { if (!Main.dedServ) SoundEngine.PlaySound(sound, position); }
+    public override bool CanHitPlayer(Player target, ref int cooldownSlot)
+    {
+        cooldownSlot = ImmunityCooldownID.Bosses;
+        return NPC.damage > 0;
+    }
+    public override bool? CanFallThroughPlatforms() => true;
+    public override void OnKill() { ResetShots(); CrazelyseonWorld.MarkDowned(); }
+    public override void BossLoot(ref string name, ref int potionType) => potionType = ItemID.GreaterHealingPotion;
+    public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) => false;
+}

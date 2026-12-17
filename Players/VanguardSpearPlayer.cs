@@ -3,7 +3,7 @@ using ArknightsMod.Content.Items.Weapons.Vanguard;
 using ArknightsMod.Content.Projectiles.Vanguard.Spears;
 using Terraria;
 using Terraria.Audio;
-using Terraria.GameInput;
+using ArknightsMod.Content.Items.Weapons.Charged;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -22,8 +22,8 @@ public sealed class VanguardSpearPlayer : ModPlayer, global::ArknightsMod.Player
     // Read the held input before movement, independently of native alternate-use timers.
     // Only the owning client reads its controls; remote charges follow projectile/player sync.
     internal bool ChargeHeld => global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.TryGetNativeDashHeld(Player, out bool held)
-        ? held : Player.whoAmI == Main.myPlayer && PlayerInput.Triggers.Current.MouseRight
-        && !Main.gameMenu && !Main.blockMouse && !Player.mouseInterface;
+        ? held : Player.whoAmI == Main.myPlayer && ChargedOperatorWeapon.SecondaryHeld(Player)
+        && ChargedOperatorWeapon.WorldInputAllowed(Player) && !Main.blockMouse;
     public override void PreUpdateMovement()
     {
         if (Player.whoAmI == Main.myPlayer) ActiveCharge?.ApplyMovement(Player);

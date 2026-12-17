@@ -81,6 +81,7 @@ public sealed partial class IsharmlaHazard
             return;
         }
         if (time < 0) return;
+        if (RotorShard) { Projectile.Center += Direction; return; }
         if(Kind==TideShot.Harpoon) {
             // Carry the authored heading; gain speed only once the clearly visible charge releases.
             float build = IsharmlaRules.Smooth(time / 34f);

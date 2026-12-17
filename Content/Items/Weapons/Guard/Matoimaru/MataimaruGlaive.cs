@@ -13,7 +13,7 @@ public sealed class MataimaruGlaive : ChargedOperatorWeapon
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Guard/Matoimaru/MataimaruGlaive";
     protected override int PlaceholderItem => ItemID.Muramasa;
     protected override int Rarity => ItemRarityID.Pink;
-    protected override int[] EliteDamage => [67, 79, 92];
+    protected override int[] EliteDamage => [135, 159, 185];
     public override void AddRecipes() => CreateRecipe().AddIngredient<MelanthasSword>()
         .AddRecipeGroup(OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 14).AddIngredient(ItemID.SoulofNight, 8)
         .AddTile(TileID.MythrilAnvil).Register();

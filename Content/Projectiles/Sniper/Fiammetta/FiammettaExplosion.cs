@@ -21,6 +21,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 	public sealed class FiammettaExplosion : ModProjectile
 	{
 		private const int StandardVisualLifetime = 8;
+		private bool fieldCast;
 		private const int NormalVisualLifetime = 14;
 		private const int ReponiteVisualLifetime = 18;
 		private int Mode => Math.Clamp((int)Projectile.ai[0], 0, 4);
@@ -58,7 +59,8 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 
 		public override void OnSpawn(IEntitySource source)
 		{
-			// Main impacts share Meteorite's footprint; S2's five auxiliary scorch marks stay small.
+			fieldCast = global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) != null;
+            // Main impacts share Meteorite's footprint; S2's five auxiliary scorch marks stay small.
 			int size = Mode == 4 ? 100 : ArtilleryBlast.Diameter;
 			Vector2 center = Projectile.Center;
 			Projectile.width = size;
@@ -80,9 +82,9 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 		{
 			if (Projectile.localAI[0] == 0f)
 			{
-				if (Mode != 4)
+				if (Mode != 4 && !fieldCast)
 					ArtilleryImpactVisuals.Spawn(Projectile);
-				FiammettaVisuals.SpawnExplosionParticles(Projectile.Center, Radius, Mode);
+				FiammettaVisuals.SpawnExplosionParticles(Projectile.Center, Radius, Mode, fieldCast);
 				if (!Main.dedServ)
 				{
 					SoundEngine.PlaySound(SoundID.Item14 with
@@ -107,7 +109,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 						}, Projectile.Center);
 
 					Player viewer = Main.LocalPlayer;
-					if (viewer.active && Vector2.DistanceSquared(viewer.Center, Projectile.Center) < 1000f * 1000f)
+					if (!fieldCast && viewer.active && Vector2.DistanceSquared(viewer.Center, Projectile.Center) < 1000f * 1000f)
 					{
 						float strength = Mode switch { 2 => 7.5f, 3 => 13.4f, 4 => 2.4f, _ => 5.2f };
 						Vector2 direction = (viewer.Center - Projectile.Center).SafeNormalize(Vector2.UnitY);
@@ -118,7 +120,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 				}
 			}
 
-			if (!Main.dedServ && Mode == 3)
+			if (!Main.dedServ && Mode == 3 && !fieldCast)
 			{
 				if (Projectile.localAI[0] == 2f)
 					FiammettaVisuals.SpawnReponiteAftershock(Projectile.Center, Radius, 0);
@@ -143,7 +145,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 		public override bool PreDraw(ref Color lightColor)
 		{
 			float progress = MathHelper.Clamp(Projectile.localAI[0] / VisualLifetime, 0f, 1f);
-			FiammettaVisuals.DrawExplosion(Projectile.Center, Projectile.width, progress, Mode);
+			FiammettaVisuals.DrawExplosion(Projectile.Center, fieldCast ? (int)(Projectile.width * .53f) : Projectile.width, progress, Mode);
 			return false;
 		}
 
@@ -404,13 +406,19 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 			EndAdditive();
 		}
 
-		internal static void SpawnExplosionParticles(Vector2 center, float radius, int mode)
+		internal static void SpawnExplosionParticles(Vector2 center, float radius, int mode, bool fieldCast = false)
 		{
 			if (Main.dedServ)
 				return;
 
 			int baseCount = mode switch { 2 => 48, 3 => 56, 4 => 18, _ => 34 };
-			int count = ArtilleryImpactVisuals.BoostCount(baseCount);
+			if (fieldCast) {
+                // Native artillery smoke is larger than three field actors side by side.
+                // Retain the flame core and hot debris, leaving the silhouette legible.
+                baseCount = Math.Max(7,baseCount/2);
+                radius *= .48f;
+            }
+            int count = ArtilleryImpactVisuals.BoostCount(baseCount);
 			for (int i = 0; i < count; i++)
 			{
 				Vector2 direction = Main.rand.NextVector2Unit();
@@ -435,6 +443,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 				dust.noGravity = true;
 			}
 
+			if (fieldCast) return;
 			if (mode == 0)
 				SpawnNormalVanillaFireDust(center, radius);
 

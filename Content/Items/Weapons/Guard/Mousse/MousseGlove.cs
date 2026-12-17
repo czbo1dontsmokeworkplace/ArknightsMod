@@ -15,7 +15,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Mousse
 {
 	public class MousseGlove : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [58, 72, 86];
+		protected override int[] EliteDamage => [76, 94, 113];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -74,7 +74,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Mousse
 					mp.SkillActive = true;
 					mp.SkillTimer = 0;
 					mp.DelStockCount();
-					SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+					if (!MousseOriginalAudio.TryPlay(player.whoAmI, player.Center, isSkillTwo: true))
+						SoundEngine.PlaySound(SkillActiveSfx, player.Center);
 				}
 				return false;
 			}
@@ -97,7 +98,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Mousse
 				mp.SkillActive = true;
 				mp.SkillTimer = 0;
 				mp.DelStockCount();
-				SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+				if (!MousseOriginalAudio.TryPlay(player.whoAmI, player.Center, isSkillTwo: true))
+					SoundEngine.PlaySound(SkillActiveSfx, player.Center);
 			}
 			// S1「挠伤」改为自动释放：蓄满后下一次攻击自动变为强化（×1.75 并施加虚弱），无需手动按键。
 			// !mp.SkillActive 充当"已上膛"标记，发出强化斩击后会置 false，待重新蓄满才会再次自动上膛，

@@ -21,7 +21,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Entelechia
 	// S3 灵与欲的惜别：血雾期间改用更宽、更短程的刀光。
 	public sealed class EntelechiaScythe : ScytheWeapon
 	{
-		protected override int[] EliteDamage => [60, 75, 90];
+		protected override int[] EliteDamage => [114, 118, 122];
 
 		private static SoundStyle SkillActiveSfx;
 

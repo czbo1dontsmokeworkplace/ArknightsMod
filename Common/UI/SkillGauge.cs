@@ -1,5 +1,6 @@
 ﻿using ArknightsMod.Content.Items.Weapons;
 using ArknightsMod.Players;
+using ArknightsMod.Content.Items.Weapons.Endfield;
 using ArknightsMod.Systems.Gameplay.Skill;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -71,8 +72,7 @@ namespace ArknightsMod.Common.UI
 		public override void Draw(SpriteBatch spriteBatch) {
 			if (Systems.Gameplay.MujicaFeverSystem.IsMember(Main.LocalPlayer))
 				DrawFever(spriteBatch);
-			// This prevents drawing unless we are using an ExampleCustomResourceWeapon
-			if (Main.LocalPlayer.HeldItem.ModItem is not UpgradeWeaponBase)
+			if (Main.LocalPlayer.HeldItem.ModItem is not UpgradeWeaponBase && !EndfieldCombat.Equipped(Main.LocalPlayer))
 				return;
 
 			Vector2 playerPosition = GetPlayerUIPosition();
@@ -108,8 +108,14 @@ namespace ArknightsMod.Common.UI
 		protected override void DrawSelf(SpriteBatch sb) {
 			base.DrawSelf(sb);
 
+			var ultimate = EndfieldGauge.HeldUltimate(Main.LocalPlayer);
+			if (ultimate.Max > 0) {
+				DrawMeter(sb, (float)ultimate.Charge / ultimate.Max, 1f - (float)ultimate.Remaining / ultimate.Duration,
+					active: ultimate.Remaining > 0, permanent: false, stock: ultimate.Ready ? 1 : 0,
+					maxStock: 1, autoTrigger: false, suppressReadyPulse: false, iconOffset: 91);
+				return;
+			}
 			var mp = Main.LocalPlayer.GetModPlayer<WeaponPlayer>();
-			Texture2D pixel = TextureAssets.MagicPixel.Value;
 			SkillData skill = mp.CurrentSkill;
 
 			//null reference check
@@ -138,7 +144,13 @@ namespace ArknightsMod.Common.UI
 			quotient1 = Utils.Clamp(quotient1, 0f, 1f);
 			float quotient2 = mp.SkillTimer / activeTime;
 			quotient2 = Utils.Clamp(quotient2, 0f, 1f);
+			DrawMeter(sb, quotient1, quotient2, mp.SkillActive, skill.IsPermanent, stock, maxStock,
+				skill.AutoTrigger, skill.SuppressReadyPulse, 65);
+		}
 
+		private void DrawMeter(SpriteBatch sb, float quotient1, float quotient2, bool active, bool permanent,
+			int stock, int maxStock, bool autoTrigger, bool suppressReadyPulse, int iconOffset) {
+			Texture2D pixel = TextureAssets.MagicPixel.Value;
 			//检查UI元素是否初始化
 			if (barFrame == null) {
 				Main.NewText("错误: 技能UI的barFrame元素未初始化", Color.Red);
@@ -152,7 +164,7 @@ namespace ArknightsMod.Common.UI
 			hitbox.Height -= 2;
 
 			Vector2 playerPosition = GetPlayerUIPosition();
-			var aboveHead = new Rectangle((int)playerPosition.X - 12, (int)playerPosition.Y - 65, 22, 22);
+			var aboveHead = new Rectangle((int)playerPosition.X - 12, (int)playerPosition.Y - iconOffset, 22, 22);
 
 			int left = hitbox.Left;
 			int right = hitbox.Right;
@@ -164,14 +176,14 @@ namespace ArknightsMod.Common.UI
 			for (int i = 0; i < steps1; i += 1) {
 				sb.Draw(pixel, new Rectangle(left + i, hitbox.Y, 1, hitbox.Height), gradientA);
 			}
-			if (mp.StockCount == maxStock) {
+			if (stock == maxStock) {
 				sb.Draw(pixel, new Rectangle(left, hitbox.Y, 116, hitbox.Height), gradientA);
 			}
 
-			if (mp.SkillActive) {
+			if (active) {
 				sb.Draw(pixel, new Rectangle(left, hitbox.Y, 116, hitbox.Height), skillColor);
 				// 永久技能展开后保持整条金色，不画并不存在的倒计时。
-				if (!skill.IsPermanent) {
+				if (!permanent) {
 					for (int i = 0; i < steps2; i += 1) {
 						sb.Draw(pixel, new Rectangle(right - i, hitbox.Y, 1, hitbox.Height), gradientB);
 					}
@@ -181,13 +193,13 @@ namespace ArknightsMod.Common.UI
 			//检查贴图资源是否存在
 			if (maxStock > 1 && stock > 0) {
 				if (stockIcon != null && stockIcon.Length >= stock && stockIcon[stock - 1] != null) {
-					if (stock == maxStock && !skill.SuppressReadyPulse)
+					if (stock == maxStock && !suppressReadyPulse)
 						DrawChargeReadyPulse(sb, aboveHead);
 					sb.Draw(stockIcon[stock - 1], aboveHead, Color.White);
 				}
 			}
-			else if (maxStock == 1 && !skill.AutoTrigger) {
-				if (stock == 1 && skillCanUse != null && !mp.SkillActive) {
+			else if (maxStock == 1 && !autoTrigger) {
+				if (stock == 1 && skillCanUse != null && !active) {
 					DrawChargeReadyPulse(sb, aboveHead);
 					sb.Draw(skillCanUse, aboveHead, Color.White);
 				}

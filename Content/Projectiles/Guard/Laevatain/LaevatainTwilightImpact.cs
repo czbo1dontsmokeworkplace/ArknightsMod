@@ -79,7 +79,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.Laevatain
 			Vector2 center = Projectile.Center - Main.screenPosition;
 			Texture2D burst = TextureAssets.Projectile[Type].Value;
 			Texture2D flare = ModContent.Request<Texture2D>("ArknightsMod/Content/Textures/PassengerImpactFlash").Value;
-			Texture2D ring = ModContent.Request<Texture2D>("ArknightsMod/Content/Textures/PassengerImpactRing").Value;
+			Texture2D ring = ModContent.Request<Texture2D>("ArknightsMod/Assets/Effects/TelegraphRing").Value;
 
 			Main.spriteBatch.End();
 			Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, Main.DefaultSamplerState,

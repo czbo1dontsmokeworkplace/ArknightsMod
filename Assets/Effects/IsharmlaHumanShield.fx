@@ -1,36 +1,19 @@
-float4x4 uTransform;
+// Standalone azure force field. Perlin modulates the membrane, never its silhouette.
+sampler2D grain : register(s0);
 float uTime;
-struct Varying { float4 Clip : POSITION0; float4 Tint : COLOR0; float2 UV : TEXCOORD0; };
-Varying Transform(float4 at : POSITION0, float4 tint : COLOR0, float2 uv : TEXCOORD0)
+float4 Shell(float4 color:COLOR0, float2 uv:TEXCOORD0):COLOR0
 {
-    Varying o; o.Clip = mul(at, uTransform); o.Tint = tint; o.UV = uv; return o;
+    float2 pos = (uv-.5)*2;
+    float d = length(pos);
+    float edge = .787 + .038*sin(uTime*3);
+    float cloud = tex2D(grain,frac(uv+float2(0,uTime*.7))).r;
+    float ripples = tex2D(grain,frac(uv*1.71+float2(-.13,.29)*uTime)).g;
+    float membrane = pow(saturate(d/edge),3.4) * (.19 + .33*cloud + .21*ripples);
+    float rim = exp2(-abs(d-edge)*34);
+    float halo = exp2(-abs(d-edge)*11);
+    float3 water = lerp(float3(.026,.115,.52),float3(.013,.72,1),d);
+    float alpha = saturate(membrane*(1-smoothstep(edge-.02,edge+.05,d))+rim*.47+halo*.15);
+    float3 glow = water*(alpha+halo*.32) + float3(.41,.72,.96)*rim;
+    return float4(glow,alpha)*color.a*(1-smoothstep(.925,.999,d));
 }
-float Hash(float2 p) { return frac(sin(dot(p, float2(37.75, 91.71))) * 23469.71); }
-float Current(float2 p)
-{
-    float2 i = floor(p), f = frac(p); f = f*f*(3-2*f);
-    return lerp(lerp(Hash(i), Hash(i+float2(1,0)), f.x),
-        lerp(Hash(i+float2(0,1)), Hash(i+float2(1,1)), f.x), f.y);
-}
-float4 Shield(Varying i) : COLOR0
-{
-    float2 p = i.UV * 2 - 1;
-    // The thin membrane follows a curved diamond-like hull; keep the wearer visible.
-    float2 q = abs(p) - float2(.48,.49);
-    float sd = length(max(q, 0)) + min(max(q.x, q.y), 0) - .26;
-    float angle = atan2(p.y,p.x);
-    float a = Current(p*3.56 + float2(uTime*.16,-uTime*.22));
-    float b = Current(float2(p.x*6.5-p.y*3.1,p.y*4.8+p.x*2.7) + float2(-uTime*.21,a-uTime*.13));
-    float weave = pow(saturate(1 - abs(.59*a+.41*b-.51)*12), 3);
-    float folds = .5 + .5*sin(angle*3.0 + uTime*1.19 + b*2.1);
-    float edge = exp(-abs(sd + (a-.5)*.019) * 55);
-    float innerEdge = exp(-abs(sd+.035) * 31);
-    float halo = exp(-abs(sd) * 14);
-    float shell = smoothstep(-.60,-.09,sd) * (1-smoothstep(-.025,.04,sd));
-    float surface = (.026 + weave * (.023+shell*.14)) * (1-smoothstep(-.02,.018,sd));
-    float alpha = saturate(surface + edge*(.52+.34*folds) + innerEdge*.088 + halo*.085) * i.Tint.a;
-    float3 rgb = lerp(float3(.035,.24,.55), float3(.14,.67,1), saturate(weave*.58 + edge*.52 + folds*.30));
-    rgb = lerp(rgb, float3(.71,.92,1), saturate(edge*folds*.78));
-    return float4(rgb*alpha, alpha);
-}
-technique HumanShield { pass BlueTide { VertexShader=compile vs_3_0 Transform(); PixelShader=compile ps_3_0 Shield(); } }
+technique HumanShield { pass BlueTide { PixelShader = compile ps_3_0 Shell(); } }

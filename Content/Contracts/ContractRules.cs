@@ -34,7 +34,8 @@ internal static class ContractRules
     internal static int Waves(int stage) => ContractWaveRoster.Waves(stage);
     internal static int Count(int stage, int wave, int surge) => ContractWaveRoster.Count(stage, wave, surge);
     internal static int Concurrent(int stage, int wave, int surge) => ContractWaveRoster.Concurrent(stage, wave, surge);
-    internal static int DeployEvery(int stage, int wave) => ContractWaveRoster.DeployEvery(stage, wave);
+    internal static int DelayAfter(int stage, int wave, int surge, int spawned)
+        => ContractWaveRoster.DelayAfter(stage, wave, surge, spawned);
     internal static int PrepSeconds(int austerity) => 15 - austerity * 4;
     internal static int Integrity(int fragility) => 120 - 20 * fragility;
     internal static float Resistance(int rank) => 1 - rank * .10f;
@@ -47,7 +48,8 @@ internal static class ContractRules
 
     internal readonly record struct Unit(int Type, byte Job);
     internal const byte Foot = 0, Runner = 1, Shooter = 2, Flyer = 3, Elite = 4;
-    internal static Unit Plan(int stage, int wave, int index) => ContractWaveRoster.Plan(stage, wave, index);
+    internal static Unit Plan(int stage, int wave, int surge, int index)
+        => ContractWaveRoster.Plan(stage, wave, surge, index);
 
     internal static ModItem[] Collectibles(int stage) => stage switch
     {
@@ -128,25 +130,6 @@ public sealed class ContractAccount : ModPlayer
     {
         if (ContractRun.Active && Player.whoAmI == ContractRun.Owner) ContractRun.Stop("Death");
     }
-}
-
-public sealed class ContractBoardItem : ModItem
-{
-    public override void SetDefaults()
-    {
-        Item.width = Item.height = 28;
-        Item.rare = ItemRarityID.Orange;
-        Item.useAnimation = Item.useTime = 20;
-        Item.useStyle = ItemUseStyleID.HoldUp;
-        Item.consumable = false;
-        Item.noUseGraphic = true;
-    }
-    public override bool? UseItem(Player player)
-    {
-        if (player.whoAmI == Main.myPlayer) player.GetModPlayer<ContractFieldOffice>().TryDeploy();
-        return true;
-    }
-    // Existing terminals can deploy a filed plan; new plans are only issued at Wisadel's office.
 }
 
 // Legacy compatibility: no recipes or reward entries. Existing items keep their original effects.

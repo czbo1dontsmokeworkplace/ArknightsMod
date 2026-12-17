@@ -7,7 +7,6 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using ArknightsMod.Content.Items.Weapons.Charged;
 using ArknightsMod.Content.Projectiles.Sniper.Typhon;
 namespace ArknightsMod.Content.Items.Weapons.Sniper.Archers;
 
@@ -16,25 +15,8 @@ public sealed class ArcherCharge : GlobalItem
     internal static int Tier(Item item) => item.ModItem?.Name switch {
         "RangersBow" => 1, "MeteorBow" => 2, "PlatinumBow" => 3, "ArchettoBow" => 4, "TyphonBow" => 5, _ => 0
     };
-    internal static bool Supports(Item item) => item.ModItem?.Mod.Name == "ArknightsMod" && Tier(item) > 0;
-    public override bool AltFunctionUse(Item item, Player player) => Supports(item);
-    public override bool CanUseItem(Item item, Player player) => !Supports(item) ||
-        (player.altFunctionUse != 2 && !Main.mouseRight && player.ownedProjectileCounts[ModContent.ProjectileType<TyphonMagazine>()] == 0);
-    public override void HoldItem(Item item, Player player) {
-        if (!Supports(item) || Tier(item) == 5) return; // Typhon keeps its existing item-bound input guard.
-        item.noUseGraphic = player.ownedProjectileCounts[ModContent.ProjectileType<TyphonMagazine>()] > 0;
-        if (player.whoAmI != Main.myPlayer) return;
-        var input = player.GetModPlayer<ChargedOperatorPlayer>();
-        if (!Main.mouseRight) input.SuppressSniperRight = false;
-        else if (!ChargedOperatorWeapon.WorldInputAllowed(player) || player.tileInteractionHappened) input.SuppressSniperRight = true;
-        if (input.SuppressSniperRight || !Main.mouseRight || item.noUseGraphic || player.itemAnimation > 0
-            || !ChargedOperatorWeapon.WorldInputAllowed(player) || player.tileInteractionHappened
-            || global::ArknightsMod.Content.ArknightsKeybinds.SkillActivatePressed(player) || !player.HasAmmo(item)) return;
-        Projectile.NewProjectile(player.GetSource_ItemUse(item), player.MountedCenter,
-            (Main.MouseWorld-player.MountedCenter).SafeNormalize(Vector2.UnitX*player.direction),
-            ModContent.ProjectileType<TyphonMagazine>(),0,0,player.whoAmI);
-        item.noUseGraphic = true;
-    }
+    // The four standard bows now use their own converted arrows; Typhon's separate greatbow retains its draw.
+    internal static bool Supports(Item item) => item.ModItem?.Mod.Name == "ArknightsMod" && Tier(item) == 5;
     // PickAmmo is called exactly once at the completed insertion, not on every held frame.
     internal static bool Pick(Item item, Player player, out int damage, out float knockback, out int ammo, out int type, out float speed)
         => player.PickAmmo(item, out type, out speed, out damage, out knockback, out ammo);

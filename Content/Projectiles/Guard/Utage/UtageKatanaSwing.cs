@@ -16,7 +16,7 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Projectiles.Guard.Utage;
 
-// 直接继承赫拉格三段普通挥砍、三次子更新、刀身扫掠碰撞和姿态同步。
+// 沿用赫拉格的动作采样和扫掠判定，保留宴的单段挥刀。
 // 共用赫拉格的着色器刀幕与亮度层次，保留宴自己的技能、回血和紫色配色。
 public sealed class UtageKatanaSwing : HellagurOdachiSwing
 {
@@ -31,6 +31,12 @@ public sealed class UtageKatanaSwing : HellagurOdachiSwing
     public override string Texture => UtageKatana.WeaponTexturePath;
     protected override WeaponSpriteProfile Profile => KatanaProfile;
 
+    protected override MeleeAction ResolveAction(int actionId) => new()
+    {
+        Id=actionId,NextCombo=0,
+        Nodes=[Aim(5,1.2f,1.66f),Pause(2,1.66f),
+            Arc(12,1.66f,-1.9f,MeleeHitWindow.Window(.09f,.9f,1f,1.08f),2,.38f,9f),Pause(4,-1.9f)]
+    };
     private readonly HashSet<int> struck = new();
     private float bladeLight;
     private Player Wielder => Main.player[Projectile.owner];
@@ -64,7 +70,14 @@ public sealed class UtageKatanaSwing : HellagurOdachiSwing
         if (damageDone <= 0 || target.friendly || target.lifeMax <= 5)
             return;
         struck.Add(target.whoAmI);
-        UtageVisuals.Burst(target.Center, Arts ? 1.35f : 1f, 9);
+        if (Arts) UtageVisuals.Burst(target.Center,1.35f,9);
+        else if (!Main.dedServ)
+            for (int i=-6;i<=6;i++)
+            {
+                Vector2 ray=new Vector2(.72f,-1)*i;
+                var shard=Dust.NewDustPerfect(target.Center+ray*4,DustID.BlueTorch,ray*.6f,50,ArtsPulse.Azure,1.35f);
+                shard.noGravity=true;
+            }
         if (Projectile.owner == Main.myPlayer && target.type != NPCID.TargetDummy && !target.SpawnedFromStatue)
             Wielder.GetModPlayer<UtageCombatPlayer>().HealOnHit();
     }
@@ -80,20 +93,11 @@ public sealed class UtageKatanaSwing : HellagurOdachiSwing
         if (Main.dedServ)
             return;
         SoundEngine.PlaySound(SoundID.Item1 with { Volume = .38f, Pitch = Arts ? .16f : -.08f }, tipWorld);
-        UtageVisuals.Burst(tipWorld, Arts ? 1.3f : .85f, eventId == 1 ? 4 : 7);
+        if (Arts) UtageVisuals.Burst(tipWorld, Arts ? 1.3f : .85f, eventId == 1 ? 4 : 7);
     }
 
-    protected override bool ShowMoonPhaseVfx => false;
-
-    protected override Color BladeVfxColor(Color color)
-    {
-        // 保留赫拉格每层的透明度和明暗变化：暗部深紫，热刃淡紫，最亮处接近白色。
-        float value = Math.Max(color.R, Math.Max(color.G, color.B)) / 255f;
-        float highlight = color.R > 0 ? MathHelper.Clamp(color.G / (float)color.R, 0f, 1f) : 0f;
-        Color violet = Color.Lerp(new Color(148, 30, 255), UtageVisuals.Pale, highlight * highlight);
-        return new Color((byte)(violet.R * value), (byte)(violet.G * value),
-            (byte)(violet.B * value), color.A);
-    }
+    protected override Color ArcShadow => Arts ? new Color(48, 9, 92) : new Color(8, 33, 91);
+    protected override Color ArcTint => Arts ? UtageVisuals.Violet : ArtsPulse.Azure;
 
 }
 

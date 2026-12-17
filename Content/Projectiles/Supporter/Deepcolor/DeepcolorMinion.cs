@@ -286,6 +286,8 @@ namespace ArknightsMod.Content.Projectiles.Supporter.Deepcolor
 
 				npc.StrikeNPC(hit);
 				OnHitNPC(npc, hit, hit.Damage);
+				if (!hitAny && hit.Damage > 0)
+					DeepcolorOriginalAudio.TryPlay(Projectile.owner, npc.Center, skillStart: false);
 				hitAny = true;
 			}
 

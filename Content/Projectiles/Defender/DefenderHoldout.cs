@@ -150,7 +150,10 @@ public sealed class DefenderHoldout : ModProjectile
         if (Attacking)
         {
             float progress = 1f - Projectile.ai[2] / Math.Max(1f, duration);
-            if (DefenderRules.IsSentinel(p.HeldItem)) bladeRotation = aim;
+            if (p.HeldItem.ModItem?.Name=="BeagleWeapon") bladeRotation = aim;
+            else if (p.HeldItem.ModItem?.Name is "DN_Weapon" or "CardiWeapon" or "CuoraWeapon")
+                bladeRotation = aim + MathHelper.Lerp(-2.22f,2.13f,MathHelper.SmoothStep(0,1,progress))*p.direction;
+            else if (DefenderRules.IsSentinel(p.HeldItem)) bladeRotation = aim;
             else bladeRotation = aim + MathHelper.Lerp(-1.9f, 1.8f, MathHelper.SmoothStep(0, 1, progress)) * p.direction;
             arm = bladeRotation - MathHelper.PiOver2;
             Projectile.ai[2]--;
@@ -166,9 +169,20 @@ public sealed class DefenderHoldout : ModProjectile
         if (MainWeaponInHands)
             p.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, arm);
         hand = p.GetBackHandPosition(Player.CompositeArmStretchAmount.Full, arm);
+        if (Attacking && p.HeldItem.ModItem?.Name=="BeagleWeapon")
+        {
+            float push=MathF.Sin(MathHelper.Pi*(1-Projectile.ai[2]/duration));
+            var stretch=push<.45f? Player.CompositeArmStretchAmount.Quarter:push<.8f?Player.CompositeArmStretchAmount.ThreeQuarters:Player.CompositeArmStretchAmount.Full;
+            p.SetCompositeArmBack(true,stretch,arm);
+            hand=p.GetBackHandPosition(stretch,arm)+aim.ToRotationVector2()*(push*18f);
+        }
         if ((p.HeldItem.ModItem?.Name == "NoirShield" || shieldBash) && Attacking)
         {
-            float extension = MathF.Sin((1f - Projectile.ai[2] / duration) * MathHelper.Pi);
+            float phase=1f-Projectile.ai[2]/duration;
+            // Hold the top of the shield push. Durnar also settles before and after it.
+            if(shieldBash) phase=MathHelper.Clamp((phase-.12f)/.76f,0,1);
+            float extension = phase<.45f?MathHelper.SmoothStep(0,1,phase/.45f):
+                phase<.58f?1:MathHelper.SmoothStep(1,0,(phase-.58f)/.42f);
             Projectile.Center = p.MountedCenter + aim.ToRotationVector2() * (16f + extension * 32f);
             Projectile.rotation = aim - MathHelper.PiOver2 + MathHelper.PiOver2 * p.direction;
             p.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, aim - MathHelper.PiOver2);
@@ -223,6 +237,8 @@ public sealed class DefenderHoldout : ModProjectile
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         hitGroups.Add(target.realLife >= 0 ? target.realLife : target.whoAmI);
+        if(Owner.HeldItem.ModItem?.Name is "BeagleWeapon" or "DN_Weapon" or "CuoraWeapon" or "CardiWeapon")
+            OperatorStroke.Flash(target.Hitbox.ClosestPointInRect(hand),shieldBash?new Color(182,82,255):Color.LightGoldenrodYellow,shieldBash?44:24);
         DefenderRouteCombatNet.Hit(Projectile, target, damageDone, attackSequence);
         if (Projectile.owner != Main.myPlayer) return;
         string name = Owner.HeldItem.ModItem.Name;
@@ -286,7 +302,15 @@ public sealed class DefenderHoldout : ModProjectile
         sb.End();
         sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.AnisotropicClamp,
             DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-        DrawSwingTrail(sb);
+        if (shieldBash && Attacking)
+        {
+            float power=MathF.Sin(MathHelper.Pi*(1-Projectile.ai[2]/duration));
+            for(int j=-2;j<=2;j++){
+                Vector2 axis=aim.ToRotationVector2().RotatedBy(j*.24f);
+                OperatorStroke.Prism(Projectile.Center-axis*17,Projectile.Center+axis*(j==0?62:38),new Color(177,64,255),5,power);
+            }
+        }
+        else if(p.HeldItem.ModItem?.Name!="BeagleWeapon") DrawSwingTrail(sb);
         if (DefenderRules.IsFortress(p.HeldItem)) Horn.HornVisuals.SkillBodyGlow(p, hornVisual, Projectile.localAI[0]);
         if (MainWeaponInHands && !(shieldBash && Attacking) && DefenderRules.MainArt(p.HeldItem) is string path)
         {

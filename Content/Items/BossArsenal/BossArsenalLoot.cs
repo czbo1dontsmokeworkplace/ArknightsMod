@@ -24,6 +24,23 @@ internal static class BossArsenalLoot
  };
  internal static int[] Weapons(int group)=>group*4 >= BossArsenalWeapon.Names.Length ? System.Array.Empty<int>() : new[]{Item(BossArsenalWeapon.Names[group*4]),Item(BossArsenalWeapon.Names[group*4+1]),Item(BossArsenalWeapon.Names[group*4+2]),Item(BossArsenalWeapon.Names[group*4+3])};
 }
+internal static class BossBagWeaponPool
+{
+ public static IItemDropRule WithGuaranteedPick(params int[] weapons)
+ {
+  var options = new IItemDropRule[weapons.Length];
+  for (int i = 0; i < weapons.Length; i++)
+  {
+   var guaranteed = ItemDropRule.Common(weapons[i]);
+   for (int j = 0; j < weapons.Length; j++)
+    if (j != i)
+     guaranteed.OnSuccess(ItemDropRule.Common(weapons[j], 4));
+   options[i] = guaranteed;
+  }
+  return new OneFromRulesRule(1, options);
+ }
+}
+
 public sealed class BossArsenalDrops:GlobalNPC
 {
  public override void ModifyNPCLoot(NPC npc,NPCLoot loot)
@@ -51,7 +68,20 @@ public abstract class BossRewardBag:ModItem
  {
   var weapons=BossArsenalLoot.Weapons(Group);
   foreach(int type in BossArsenalLoot.Accessories(Group)) loot.Add(ItemDropRule.Common(type));
-  if(weapons.Length>0)loot.Add(ItemDropRule.OneFromOptions(1,weapons));
+  int extraWeapon = Group switch
+  {
+   0 => ModContent.ItemType<AACTLance.ExtractionDirective>(),
+   1 => ModContent.ItemType<FrostNovaShotgun.FrostNovaWhiteoutShotgun>(),
+   2 => ModContent.ItemType<PompeiiLance.PompeiiVulcaniteLance>(),
+   _ => 0
+  };
+  if (extraWeapon != 0)
+  {
+   int count = weapons.Length;
+   System.Array.Resize(ref weapons, count + 1);
+   weapons[count] = extraWeapon;
+  }
+  if (weapons.Length > 0) loot.Add(BossBagWeaponPool.WithGuaranteedPick(weapons));
   loot.Add(ItemDropRule.Common(BossArsenalLoot.Item(BossArsenalLoot.Prefix[Group]+"Emblem")));
   loot.Add(ItemDropRule.Common(BossArsenalLoot.Item(BossArsenalLoot.Prefix[Group]+"Mask"),7));
   int boss=Mod.Find<ModNPC>(BossArsenalLoot.Bosses[Group]).Type;loot.Add(ItemDropRule.CoinsBasedOnNPCValue(boss));
@@ -107,17 +137,26 @@ public sealed class BossArsenalShimmer:ModSystem
 {
  public override void PostSetupContent(){for(int group=0;group<4;group++){var types=BossArsenalLoot.Weapons(group);for(int i=0;i<types.Length;i++)ItemID.Sets.ShimmerTransformToItem[types[i]]=types[(i+1)%types.Length];}}
 }
-public sealed class HarbingerRewardBag:BossRewardBag{public override int Group=>0;}
+public sealed class HarbingerRewardBag : BossRewardBag
+{
+ public override int Group => 0;
+}
 public sealed class HarbingerEmblem:BossRewardEmblem{public override int Group=>0;}
 public sealed class HarbingerMask:BossRewardMask{}
 public sealed class HarbingerTrophy:BossRewardMemento{public override int Group=>0;public override bool Relic=>false;}
 public sealed class HarbingerRelic:BossRewardMemento{public override int Group=>0;public override bool Relic=>true;}
-public sealed class FrostNovaRewardBag:BossRewardBag{public override int Group=>1;}
+public sealed class FrostNovaRewardBag : BossRewardBag
+{
+ public override int Group => 1;
+}
 public sealed class FrostNovaEmblem:BossRewardEmblem{public override int Group=>1;}
 public sealed class FrostNovaMask:BossRewardMask{}
 public sealed class FrostNovaTrophy:BossRewardMemento{public override int Group=>1;public override bool Relic=>false;}
 public sealed class FrostNovaRelic:BossRewardMemento{public override int Group=>1;public override bool Relic=>true;}
-public sealed class PompeiiRewardBag:BossRewardBag{public override int Group=>2;}
+public sealed class PompeiiRewardBag : BossRewardBag
+{
+ public override int Group => 2;
+}
 public sealed class PompeiiEmblem:BossRewardEmblem{public override int Group=>2;}
 public sealed class PompeiiMask:BossRewardMask{}
 public sealed class PompeiiTrophy:BossRewardMemento{public override int Group=>2;public override bool Relic=>false;}

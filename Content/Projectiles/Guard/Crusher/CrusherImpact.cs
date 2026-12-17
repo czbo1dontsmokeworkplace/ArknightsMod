@@ -29,6 +29,11 @@ public sealed class CrusherImpact : ModProjectile
         float fade = (1 - progress) * (1 - progress);
         Vector2 point = Projectile.Center;
         float rotation = Projectile.velocity.SafeNormalize(Vector2.UnitX).ToRotation();
+        if (kind==CrusherKind.Ulpianus)
+        {
+            StrikeLight.Ring(point,25+88*progress,rotation,.86f,new Color(45,193,255),fade);
+            return false;
+        }
         CrusherMaterial.DrawImpact(point, Projectile.velocity.SafeNormalize(Vector2.UnitX), kind, progress, strength);
         if (!CrusherVisuals.Visible(point)) return false;
         using (new ChargedOperatorVfx.Pass(true)) {

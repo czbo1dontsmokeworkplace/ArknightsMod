@@ -13,7 +13,7 @@ using Terraria.ModLoader.IO;
 namespace ArknightsMod.Content.OperatorSupport;
 
 /// <summary>Stores the exact operator weapon Items. The accessory itself is never consumed.</summary>
-public sealed class OperatorDispatcher : ModItem
+public class OperatorDispatcher : ModItem
 {
     internal const int SlotCount = 7;
     private Item[] slots = new Item[SlotCount];
@@ -81,7 +81,7 @@ public sealed class OperatorDispatcher : ModItem
         }
     }
 
-    internal void ReadDesired(List<int> result)
+    internal virtual void ReadDesired(List<int> result)
     {
         result.Clear();
         int capacity = Capacity;
@@ -176,6 +176,7 @@ public sealed class OperatorDispatcher : ModItem
     {
         get
         {
+            if (this is AdvancedOperatorDispatcher) return AdvancedOperatorDispatcher.MaxActive;
             int capacity = Capacity;
             // A stored weapon can travel to a lower-progression world. Keep it visible in its slot.
             for (int i = SlotCount - 1; i >= capacity; i--)
@@ -192,12 +193,17 @@ public sealed class OperatorDispatcher : ModItem
                 { OverrideColor = new Color(238, 192, 115) });
         if (Main.dedServ) return;
 
-        // As with SHPC's magazine strip, invisible text reserves space in the native
-        // tooltip layout; PreDrawTooltipLine replaces it with the actual saved slots.
-        float spaceWidth = Math.Max(1f, FontAssets.MouseText.Value.MeasureString(" ").X);
-        int width = PreviewSlotCount * (TooltipSlotSize + TooltipSlotGap) + 4;
-        tooltips.Add(new TooltipLine(Mod, RosterTooltipLine, new string(' ', (int)Math.Ceiling(width / spaceWidth) + 1)));
-        tooltips.Add(new TooltipLine(Mod, RosterTooltipPad, " "));
+        // Terraria measures the background with ChatManager, but advances lines with
+        // the font. Whitespace-only placeholders can have zero measured height.
+        // Use real glyphs for both measurements and suppress their drawing below.
+        const char placeholder = 'M';
+        float glyphWidth = Math.Max(1f, FontAssets.MouseText.Value.MeasureString("M").X);
+        int width = PreviewSlotCount * (TooltipSlotSize + TooltipSlotGap) - TooltipSlotGap + 4;
+        tooltips.Add(new TooltipLine(Mod, RosterTooltipLine,
+            new string(placeholder, Math.Max(1, (int)Math.Ceiling(width / glyphWidth))))
+            { OverrideColor = Color.Transparent });
+        tooltips.Add(new TooltipLine(Mod, RosterTooltipPad, placeholder.ToString())
+            { OverrideColor = Color.Transparent });
     }
 
     public override bool PreDrawTooltipLine(DrawableTooltipLine line, ref int yOffset)
@@ -212,9 +218,18 @@ public sealed class OperatorDispatcher : ModItem
         int padding = Math.Max(2, (int)MathF.Round(3 * scale));
         int capacity = Capacity;
         var slotTexture = TextureAssets.InventoryBack.Value;
+        int cardIndex = 0;
         for (int i = 0; i < PreviewSlotCount; i++)
         {
             var slot = new Rectangle(line.X + i * (size + gap), line.Y + padding, size, size);
+            if (this is AdvancedOperatorDispatcher advanced)
+            {
+                Main.spriteBatch.Draw(slotTexture, slot, new Color(73, 99, 123));
+                while (cardIndex < AdvancedOperatorDispatcher.Roster.Length && !advanced.Enabled(cardIndex)) cardIndex++;
+                if (cardIndex < AdvancedOperatorDispatcher.Roster.Length)
+                    AdvancedOperatorDispatcher.Card(AdvancedOperatorDispatcher.Roster[cardIndex++], slot, Color.White);
+                continue;
+            }
             bool occupied = TryProfile(Stored(i), out var profile);
             bool usable = i < capacity && (!occupied || OperatorCatalog.IsStageUnlocked(profile));
             Color frame = !usable ? new Color(117, 128, 158) :
@@ -250,6 +265,15 @@ public sealed class OperatorTerminalPlayer : ModPlayer
 
     public override void ProcessTriggers(TriggersSet triggersSet)
     {
+        if (OperatorWeaponRuntime.IsSurrogate(Player)) return;
+        if (Player.HeldItem.ModItem is AdvancedOperatorDispatcher advanced)
+        {
+            recallClickArmed = freshRecallClick = false;
+            AdvancedDeployment.HandleInput(Player, advanced, triggersSet);
+            return;
+        }
+        AdvancedDeployment.Cancel();
+        if (OperatorTerminalPanel.TryHotkey(Player)) return;
         // Read the native press edge. Do not alter mouse release, alt-use, or the
         // underlying controls just to detect the double click.
         bool worldInput = !Main.dedServ && !Main.gameMenu && !Main.playerInventory && !Main.mapFullscreen &&

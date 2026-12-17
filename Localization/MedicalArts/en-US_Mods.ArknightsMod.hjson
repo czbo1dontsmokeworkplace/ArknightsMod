@@ -49,8 +49,8 @@ Items: {
 		DisplayName: Medical Staff [Sussurro]
 		Tooltip:
 			'''
-			Throws a healing art toward the cursor, affected by gravity and able to bounce once off tiles
-			Cannot heal during its first 10 frames; all healing weapons share a 3-second cooldown
+			Cast at the cursor to heal allies within 5.5 tiles after 0.5 seconds
+			Healing weapons share a 3-second cooldown
 			'''
 	}
 
@@ -263,12 +263,12 @@ Skills: {
 	SussurroStaff: {
 		1: {
 			Label: Healing Up β
-			Desc: Manual activation for 20 seconds. Medical arts restore 40%-58% more life. Arts must still arm and be collected; medication resistance remains active.
+			Desc: Manual activation for 20 seconds. Area healing restores 40%-58% more life. Medication resistance still applies.
 		}
 
 		2: {
 			Label: Deep Healing
-			Desc: Manual activation for 10 seconds. Medical arts restore 80%-98% more life. Arts must still arm and be collected; medication resistance remains active. Casting speed additionally increases by 35%.
+			Desc: Manual activation for 10 seconds. Area healing restores 80%-98% more life. Medication resistance still applies.
 		}
 	}
 

@@ -10,7 +10,12 @@ Items: {
 
 	CatastropheSalvo: {
 		DisplayName: 榴霰弹
-		Tooltip: 消耗火箭发射具有微弱追踪能力的加速炮弹，命中引发大范围爆炸
+		Tooltip:
+			'''
+			消耗一枚原版火箭弹，只继承弹药伤害
+			左键发射两枚加速、轻微追踪的炮弹
+			右键发射一枚追踪导弹，命中后吸附并延迟爆炸；按住右键可连续发射
+			'''
 	}
 
 	ScarletMeson: {
@@ -198,6 +203,9 @@ Items: {
 }
 
 Projectiles: {
+	CatastropheSalvoRecoil.DisplayName: 榴霰弹
+	SalvoAdhesiveMissile.DisplayName: 附着导弹
+	SalvoAdhesiveBlast.DisplayName: 附着导弹爆炸
 	BossArsenalShot.DisplayName: 战利品弹幕
 	BossArsenalBurst.DisplayName: 战利品冲击
 	BossArsenalHoldout.DisplayName: 能量武器
@@ -220,6 +228,9 @@ Projectiles: {
 	BasaltRollingMeteor.DisplayName: 熔岩滚石
 	BasaltImpactFlash.DisplayName: 熔岩爆裂
 	// FieldOperator.DisplayName: Field Operator
+	// DelayedArts.DisplayName: Delayed Arts
+	// CorroserumBurst.DisplayName: Corroserum Burst
+	// CorroserumQuasar.DisplayName: Corroserum Quasar
 }
 
 Buffs: {
@@ -246,6 +257,16 @@ Buffs: {
 	BlackIceFrost: {
 		DisplayName: 黑霜侵蚀
 		Description: 黑霜减缓你的移动；接触染黑的方块时每帧失去2点生命
+	}
+
+	WandererConductivity: {
+		DisplayName: 导电
+		Description: 受到的法术和魔法伤害提高12%
+	}
+
+	WandererIonization: {
+		DisplayName: 电磁附着
+		Description: 再次受到佩丽卡的战技雷击时伤害提高30%
 	}
 }
 

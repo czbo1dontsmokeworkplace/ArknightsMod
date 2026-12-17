@@ -1546,6 +1546,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
             }
             public override bool PreDraw(ref Color lightColor)
             {
+                // Spawn can precede the first AI sample. Do not change the batch until the trail exists.
+                if (RecordPos.Count == 0) return false;
                 var sb = Main.spriteBatch;
                 var gd = Main.graphics.GraphicsDevice;
 

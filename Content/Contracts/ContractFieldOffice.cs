@@ -50,7 +50,7 @@ public sealed class ContractFieldOffice : ModPlayer
         }
         if (FiledPlan < 0)
         {
-            Main.NewText(ContractRules.Text("VisitWisadel"));
+            Main.NewText(ContractRules.Text("VisitTerminal"));
             return false;
         }
         return ContractRun.Begin(Player, FiledPlan);
@@ -76,7 +76,7 @@ public sealed class ContractFieldOffice : ModPlayer
 
     public override void ProcessTriggers(TriggersSet triggersSet)
     {
-        if (DeployKey?.JustPressed == true && !Main.playerInventory && Player.talkNPC < 0 && !ContractPanel.Open)
+        if (DeployKey?.JustPressed == true && !Main.playerInventory && Player.talkNPC < 0)
             TryDeploy();
     }
 }

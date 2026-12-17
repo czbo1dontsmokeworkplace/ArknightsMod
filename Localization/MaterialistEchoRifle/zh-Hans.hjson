@@ -1,0 +1,21 @@
+Mods: {
+	ArknightsMod: {
+		Items: {
+			MaterialistArsenal: {
+				MaterialistEchoRifle: {
+					DisplayName: 空值检测器
+					Tooltip:
+						'''
+						原名：空弹中继步枪
+						子弹命中敌人时释放一枚空弹，短暂漂浮后追踪附近敌人
+						'''
+				}
+			}
+		}
+
+		Projectiles: {
+			MaterialistNullSpark.DisplayName: 空弹
+			MaterialistNullImpact.DisplayName: 幽光汇聚
+		}
+	}
+}

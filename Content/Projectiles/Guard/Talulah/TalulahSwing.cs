@@ -146,6 +146,15 @@ public sealed class TalulahSwing : ModProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
+        if (age > 0 && Progress>WindupEnd && Progress<CutEnd+.20f)
+        {
+            float t=Math.Clamp((Progress-WindupEnd)/(CutEnd-WindupEnd),0,1);
+            float f=Math.Clamp(t*4,0,1)*Math.Clamp(1-(Progress-CutEnd)*5,0,1);
+            float sweep=AngleAt(WindupEnd+(CutEnd-WindupEnd)*(.32f+.35f*t));
+            StrikeLight.Slash(grip,Reach*1.08f,sweep,new Color(181,33,8),new Color(255,135,44),f);
+            StrikeLight.Slash(grip,Reach*.97f,sweep,new Color(239,77,24),Color.White,f*.72f);
+            StrikeLight.Star(grip+angle.ToRotationVector2()*Reach,31,angle,ArtsPulse.Flame,f);
+        }
         if (age > 0)
             TalulahVisuals.Blade(grip, angle, Reach, direction < 0, WhiteNight ? .70f : .38f, lightColor);
         return false;

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ArknightsMod.Content.Items.Weapons.Caster.CoreCasters;
+using System;
 using ArknightsMod.Content.Projectiles.Caster.CoreCasters;
 using ArknightsMod.Content.Items.Weapons.Caster.Hoolheyak;
 using Microsoft.Xna.Framework;
@@ -86,6 +87,11 @@ public sealed class HoolheyakWindBolt : ModProjectile, ICoreCasterGuidance
 
     public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
     {
+        if (Mode == 0)
+            modifiers.FinalDamage *= CoreCasterCadence.DirectHit(CoreCasterKind.Hoolheyak);
+        else if (Mode is SeekingSolo or SeekingPair)
+            modifiers.FinalDamage *= CoreCasterCadence.DirectHit(CoreCasterKind.Hoolheyak,
+                HoolheyakWindArts.SeekingDamage[Rank], Mode == SeekingPair ? 2 : 1);
         if (target.GetGlobalNPC<HoolheyakWindNPC>().IsLifted)
             modifiers.SourceDamage *= 1.2f;
     }
@@ -113,7 +119,7 @@ public sealed class HoolheyakWindBolt : ModProjectile, ICoreCasterGuidance
 
     public override bool PreDraw(ref Color lightColor)
     {
-        CoreCasterVisuals.Bolt(Projectile, CoreCasterKind.Hoolheyak, Mode >= Barrage ? 0 : Mode);
+        CoreCasterVisuals.Bolt(Projectile, CoreCasterKind.Hoolheyak, Mode);
         return false;
     }
 }

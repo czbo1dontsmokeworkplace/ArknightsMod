@@ -13,7 +13,7 @@ public class FirewhistleLauncher : DefenderWeapon
 {
     // Temporary art: the existing Horn mortar, as requested.
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Defender/Horn/HornMortar";
-    protected override int[] EliteDamage => [58, 76, 95];
+    protected override int[] EliteDamage => [74, 97, 121];
     protected override int Interval => 48;
     public override void SetDefaults()
     {
@@ -27,16 +27,16 @@ public class FirewhistleLauncher : DefenderWeapon
     public override bool CanUseItem(Player player)
     {
         var skills = player.GetModPlayer<global::ArknightsMod.Players.WeaponPlayer>();
-        if (Name == "FirewhistleLauncher" && skills.Skill == 0 && !skills.SkillActive && skills.StockCount > 0 && player.HasItem(ItemID.Grenade))
+        if (Name == "FirewhistleLauncher" && skills.Skill == 0 && !skills.SkillActive && skills.StockCount > 0)
             player.GetModPlayer<DefenderCombatPlayer>().TryActivate();
         if (ArknightsKeybinds.SkillActivatePressed(player))
         { player.GetModPlayer<DefenderCombatPlayer>().TryActivate(); return false; }
-        return !player.dead && !player.CCed && !player.noItems && player.HasItem(ItemID.Grenade);
+        return !player.dead && !player.CCed && !player.noItems;
     }
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
         Vector2 velocity, int type, int damage, float knockback)
     {
-        if (player.whoAmI != Main.myPlayer || !player.ConsumeItem(ItemID.Grenade)) return false;
+        if (player.whoAmI != Main.myPlayer) return false;
         bool ashlock = Name == "AshlockLauncher";
         Vector2 aim = (Main.MouseWorld - player.MountedCenter).SafeNormalize(new Vector2(player.direction, 0));
         player.ChangeDir(aim.X >= 0 ? 1 : -1);
@@ -66,24 +66,24 @@ public class FirewhistleLauncher : DefenderWeapon
 public sealed class LiskarmPistol : DefenderWeapon
 {
     public override string Texture => "Terraria/Images/Item_" + ItemID.Handgun;
-    protected override int[] EliteDamage => [78, 102, 126];
+    protected override int[] EliteDamage => [80, 100, 120];
     protected override int Interval => 24;
 }
 public sealed class CroissantHammer : DefenderWeapon
 {
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Defender/Vulcan/Vulcan_Weapon";
-    protected override int[] EliteDamage => [80, 104, 132];
+    protected override int[] EliteDamage => [224, 248, 274];
     protected override int Interval => 36;
 }
 public sealed class MudrockHammer : DefenderWeapon
 {
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Defender/Vulcan/Vulcan_Weapon";
-    protected override int[] EliteDamage => [170, 210, 252];
+    protected override int[] EliteDamage => [377, 405, 438];
     protected override int Interval => 42;
 }
 public sealed class EunectesAxe : DefenderWeapon
 {
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Defender/Nian/NianWeapon";
-    protected override int[] EliteDamage => [150, 190, 238];
+    protected override int[] EliteDamage => [190, 240, 301];
     protected override int Interval => 38;
 }

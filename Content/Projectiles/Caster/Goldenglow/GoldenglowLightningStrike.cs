@@ -15,12 +15,12 @@ public sealed class GoldenglowLightningStrike : ModProjectile
     private const int Lifetime = 30;
     private GoldenglowLightningGeometry geometry;
     private GoldenglowLightningRenderer.Ribbon ribbon;
-    private bool initialized;
+    private bool initialized, spawnedCultistArc;
     // ai: seed, mode (normal/overdrive/sky/drone/water visual), age.
     private int Mode => (int)Projectile.ai[1];
     private bool Strong => Mode is 1 or 2;
     private Vector2 End => Projectile.Center + Projectile.velocity;
-    private Color Tint => Strong ? new Color(100, 165, 255) : new Color(60, 120, 255);
+    private Color Tint => Color.Lerp(new Color(24,246,255),new Color(143,63,255),MathHelper.Clamp(Projectile.ai[2]/Lifetime,0,1));
     public override string Texture => "ArknightsMod/Assets/Effects/Goldenglow/LightningImpact";
 
     public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 2500;
@@ -120,6 +120,9 @@ public sealed class GoldenglowLightningStrike : ModProjectile
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         target.AddBuff(BuffID.Electrified, Strong ? 240 : 120);
+        if (GoldenglowCultistArc.ConsumeArcOnHit(ref spawnedCultistArc, Mode, damageDone, Projectile.owner == Main.myPlayer))
+            GoldenglowCultistArc.Spawn(Projectile.GetSource_FromThis(), target.Center,
+                Projectile.owner, Projectile.damage, Projectile.knockBack);
         if (Projectile.owner == Main.myPlayer && Mode < 3)
             Projectile.NewProjectile(Projectile.GetSource_FromThis(), target.Center, Vector2.Zero,
                 ModContent.ProjectileType<GoldenglowLightningExplosion>(),
@@ -154,10 +157,14 @@ public sealed class GoldenglowLightningStrike : ModProjectile
         EnsureGeometry();
         ribbon ??= new GoldenglowLightningRenderer.Ribbon(geometry);
         float progress = MathHelper.Clamp(Projectile.ai[2] / Lifetime, 0f, 1f);
-        ribbon.Draw(Projectile.Center, Strong ? 22f : Mode >= 3 ? 7f : 12f,
-            Tint, progress, Strong ? 1.35f : 1f);
+        // A very short sky filament leaves the two independent emitters legible.
+        if (Mode==2 && progress>.26f) return false;
+        float phase=Math.Clamp(progress*2.3f,0,1);
+        Color circuit=Color.Lerp(Color.White,new Color(123,93,255),phase);
+        ribbon.Draw(Projectile.Center,Mode == 2 ? 1.15f : Mode >= 3 ? 1.55f : 2f,
+            circuit,progress,Mode==2?.26f:.77f);
         if (Mode < 4)
-            GoldenglowLightningRenderer.DrawFlare(End, Tint, Strong ? 1.3f : Mode == 3 ? 0.35f : 0.65f,
+            GoldenglowLightningRenderer.DrawFlare(End, new Color(33,222,255), Strong ? .46f : Mode == 3 ? .21f : .38f,
                 MathHelper.Clamp(1f - progress * 1.5f, 0f, 1f));
         return false;
     }

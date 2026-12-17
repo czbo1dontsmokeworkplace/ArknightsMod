@@ -16,7 +16,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Magallan;
 
 public sealed class MagallanController : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [66, 74, 83];
+    protected override int[] EliteDamage => [46, 52, 58];
 
     public override void SetDefaults()
     {
@@ -49,6 +49,7 @@ public sealed class MagallanController : ExpansionWeaponBase
     {
         if (ArknightsKeybinds.SkillActivatePressed(player))
             return false;
+        Item.noUseGraphic = player.altFunctionUse != 2;
         return player.altFunctionUse == 2 || player.maxMinions >= 1f;
     }
 
@@ -74,6 +75,7 @@ public sealed class MagallanController : ExpansionWeaponBase
         {
             Main.projectile[id].originalDamage = Item.damage + EliteDamage[Math.Clamp(EliteStage, 0, 2)] - EliteDamage[0];
             player.AddBuff(Item.buffType, 2);
+            MagallanCommand.Begin(player, source, position);
         }
         SoundEngine.PlaySound(SoundID.Item44 with { Volume = 0.65f }, position);
         return false;

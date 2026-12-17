@@ -13,7 +13,7 @@ AstraSword: {
 BagpipeSpear: {
 	1: {
 		Label: Swift Strike γ
-		Desc: Manual. ATK +45% and left-click attack speed +45% for 35 seconds. Initial SP: 15. Cost: 33.
+		Desc: Manual. ATK +45% and left-click attack speed +45% for 35 seconds. Initial SP: 15. Cost: 35.
 	}
 
 	2: {
@@ -23,7 +23,7 @@ BagpipeSpear: {
 
 	3: {
 		Label: Locked Breech Burst
-		Desc: Manual. ATK and DEF +120%, left-click attack interval +70%, and two delayed equal-damage strikes on hit (up to 6 targets per action) for 25 seconds. Initial SP: 25. Cost: 40.
+		Desc: Manual. ATK and DEF +120%, left-click attack interval +70%, and two delayed equal-damage strikes on hit (up to 6 targets per action) for 20 seconds. Initial SP: 25. Cost: 40.
 	}
 }
 
@@ -243,7 +243,7 @@ SilverAshWeapon: {
 			[c/f6643b:No longer performs ranged attacks]
 			DEF [c/3791db:+100%]
 			Heals [c/3791db:+6%] of Max HP per second
-			[c/AAA8AA:Right-click to toggle states; [c/f6643b:5-second] cooldown between toggles]
+			[c/AAA8AA:Use the skill key to toggle states. There is a [c/f6643b:5-second] cooldown between toggles]
 			'''
 	}
 
@@ -316,7 +316,7 @@ TyphonBow: {
 		Desc:
 			'''
 			Each attack fires 2 homing arrows that prioritize two different targets
-			On hit, 40% chance to confuse the target for 1 second
+			On hit, 40% chance to stun a non-boss target for 1 second
 			After the second activation, duration becomes infinite
 			'''
 	}
@@ -325,7 +325,7 @@ TyphonBow: {
 		Label: Storm of Arrows
 		Desc:
 			'''
-			Rain a barrage of arrows on the marked target; each arrow has weak homing
+			Rain a barrage of arrows on the marked target; each arrow has weak homing and stuns non-boss targets for 0.4 seconds
 			On hit, the arrow stays embedded in the enemy for 3.5 seconds
 			Each arrow embedded in the target increases subsequent hit damage by 7%
 			Once 10 or more arrows are embedded, fires an additional 100%-ATK arrow from the wielder
@@ -366,7 +366,7 @@ HazeMagicBook: {
 DN_Weapon: {
 	1: {
 		Label: ATK Up β
-		Desc: 25s: ATK +80%; deals Arts damage. Retains the purple sword trail.
+		Desc: 25s: ATK +80%; deals Arts damage.
 	}
 
 	2: {
@@ -457,12 +457,12 @@ GoldenglowWand: {
 
 	2: {
 		Label: Current Surge
-		Desc: Automatically activates at full SP. Release 2 pursuing drones; acquisition range 1300, ATK +60%. Infinite duration.
+		Desc: Automatically activates at full SP. Release 2 pursuing drones; acquisition range 1950 pixels, ATK +60%. Infinite duration.
 	}
 
 	3: {
 		Label: Pure Radiance
-		Desc: Stop staff attacks and release 3 pursuing drones. Target active enemies across the world; ATK +80%. Drone hits and explosions slow movement by 80% for 0.5 seconds.
+		Desc: Stop staff attacks and release 3 pursuing drones. Target active enemies across the world; ATK +80%. Drone hits and explosions slow non-boss enemies by 80% for 0.5 seconds.
 	}
 }
 
@@ -570,7 +570,7 @@ MeteorBow: {
 		Desc:
 			'''
 			Charges on attack; when full, the next attack deals [c/3791db:180%] Physical damage
-			Reduces the target's DEF by [c/f6643b:-35%] for [c/3791db:5] seconds
+			Reduces the target's DEF by [c/f6643b:35%] for [c/3791db:5] seconds
 			'''
 	}
 
@@ -578,8 +578,8 @@ MeteorBow: {
 		Label: Armor Break: Spread
 		Desc:
 			'''
-			Immediately deal [c/3791db:200%] Physical damage to up to [c/3791db:5] enemies
-			Reduces their DEF by [c/f6643b:-40%] for [c/3791db:5] seconds
+			Fire [c/3791db:5] arrows, prioritizing different enemies. Each deals [c/3791db:200%] Physical damage
+			Reduces their DEF by [c/f6643b:40%] for [c/3791db:5] seconds
 			'''
 	}
 }
@@ -704,7 +704,7 @@ GravelDualBlades: {
 		Label: Shadow Strike
 		Desc:
 			'''
-			[c/EDA128:Charged at skill start]
+			[c/EDA128:Starts fully charged]. Activate manually or automatically on deployment
 			DEF [c/3791db:+400%], decaying over [c/3791db:12] seconds
 			'''
 	}
@@ -713,7 +713,7 @@ GravelDualBlades: {
 		Label: Rat Swarm
 		Desc:
 			'''
-			[c/EDA128:Charged at skill start]
+			[c/EDA128:Starts fully charged]. Activate manually or automatically on deployment
 			Gain a shield absorbing [c/3791db:250%] of Max HP
 			The shield decays over [c/3791db:10] seconds
 			'''
@@ -756,20 +756,12 @@ EarthspiritWand: {
 ShawAxe: {
 	1: {
 		Label: Steam Pump
-		Desc:
-			'''
-			Charges on attack; the next attack pushes the target away forcefully
-			Dealing [c/3791db:150%] Physical damage
-			'''
+		Desc: At full SP, spray water to push up to two enemies near the impact and deal [c/3791db:150%] physical damage.
 	}
 
 	2: {
 		Label: High-Pressure Water Cannon
-		Desc:
-			'''
-			Immediately push all enemies in front (2 tiles) away forcefully
-			Dealing [c/3791db:300%] Physical damage
-			'''
+		Desc: At full SP, fire a longer-range jet that pushes all enemies near the impact and deals [c/3791db:300%] physical damage.
 	}
 }
 
@@ -1028,7 +1020,7 @@ LeonhardtStaff: {
 		Desc:
 			'''
 			Auto recovery, manual activation; instantly blasts a visible point near the cursor
-			Deals [c/3791db:150%-230%] Arts damage in a [c/3791db:360]-pixel diameter
+			Deals [c/3791db:150%-230%] Arts damage in a [c/3791db:30×20] tile rectangle
 			Targets lose [c/3791db:15] percentage points of Arts resistance for [c/3791db:6] seconds
 			Cast within [c/3791db:720] pixels with clear sight; stores up to [c/EDA128:1-3] charges
 			'''
@@ -1210,7 +1202,7 @@ NecrassScepter: {
 
 	3: {
 		Label: Crown the Dead
-		Desc: One servant takes a special crowned form. Activate for 2-3 pulses of 450%-800% area magic damage. Each pulse sacrifices an ordinary servant to empower and heal the crowned servant by 20%; empowered offerings count twice. Up to six upgrades; upgrades 3 and 6 extend reach, and upgrade 3 unlocks a violet thrust. The crowned servant dissolves when another skill is selected
+		Desc: One servant takes a special crowned form. Activate for 2-3 pulses of 450%-800% area magic damage. Each pulse sacrifices an ordinary servant to empower and heal the crowned servant by 20%; empowered offerings count twice. Up to six upgrades; upgrades 3 and 6 extend reach, and upgrade 3 unlocks a thrust attack. The crowned servant dissolves when another skill is selected
 	}
 }
 
@@ -1323,7 +1315,7 @@ GitanoOrb: {
 		Desc:
 			'''
 			Auto recovery, manual activation, lasts [c/3791db:30] seconds
-			Damage increases by [c/3791db:30%-100%]; left-click hits every enemy within [c/3791db:900] pixels
+			Damage increases by [c/3791db:30%-100%]; left-click hits every enemy in a [c/3791db:30×20] tile rectangle extending toward the cursor
 			After the skill ends, casting stops for [c/3791db:15-10] seconds
 			'''
 	}
@@ -1343,10 +1335,10 @@ SkyfireStaff: {
 		Label: Skyfall
 		Desc:
 			'''
-			Auto recovery, manual activation, lasts [c/3791db:22] seconds
+			Auto recovery, manual activation, lasts [c/3791db:25–40] seconds
 			Left-click drops a meteor from above the cursor, up to [c/3791db:850] pixels away
-			Meteor damage becomes [c/3791db:150%-235%], and blast diameter grows to [c/3791db:470] pixels
-			The blast ignites and stuns enemies for [c/3791db:1] second
+			Meteor damage becomes [c/3791db:170%-240%], and blast diameter grows to [c/3791db:470] pixels
+			The blast ignites and stuns enemies for [c/3791db:0.1–1] seconds
 			'''
 	}
 }
@@ -1357,7 +1349,7 @@ MostimaStaff: {
 		Desc:
 			'''
 			Auto recovery, manual activation, lasts [c/3791db:30] seconds
-			Increases ATK by [c/3791db:30%–100%]
+			Increases ATK by [c/3791db:30%–100%]. Hold left-click to attack the area around the cursor
 			'''
 	}
 
@@ -1365,9 +1357,9 @@ MostimaStaff: {
 		Label: Lock of Shattered Time
 		Desc:
 			'''
-			Auto recovery, manual activation, lasts [c/3791db:4–7] seconds
-			Can activate while channeling; the clock gradually turns amber-red and its effects intensify
-			Clock damage is reduced by [c/3791db:20%]; hits freeze non-boss enemies for [c/3791db:1.5] seconds
+			Auto recovery, manual activation, lasts [c/3791db:4–7] seconds ([c/3791db:2–3.5] at default double speed)
+			Lock a square area at the cursor. No further input or mana is required
+			Deal [c/3791db:80%–140%] ATK as Arts damage each second (every 0.5s at double speed). Repeated hits keep non-boss enemies pinned
 			'''
 	}
 
@@ -1376,8 +1368,9 @@ MostimaStaff: {
 		Desc:
 			'''
 			Auto recovery, manual activation, lasts [c/3791db:20–27] seconds
-			Can activate while channeling; the clock expands with a nonlinear curve
-			Clock and blast radius reach [c/3791db:130%], and attack frequency reaches [c/3791db:130%]
+			ATK +60%–170%. Attack a semicircle facing the cursor. Hits slightly knock enemies back.
+			The area slows enemies by 45% instead of 15%, even between attacks. Lasts 10–13.5s at double speed.
+			Attacks every [c/3791db:1.45] seconds, matching normal attacks
 			'''
 	}
 }

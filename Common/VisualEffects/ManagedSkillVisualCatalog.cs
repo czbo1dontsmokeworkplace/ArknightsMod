@@ -75,6 +75,7 @@ public static class ManagedSkillVisualCatalog
         Add("AmbrielRifle",0xF2A7CF,SkillBodyMotif.Mist);
         Add("AndreanaRifle",0xA497CF,SkillBodyMotif.Shadow);
         Add("FirewatchRifle",0xB4D5AF,SkillBodyMotif.Mist);
+        Add("FartoothRifle",0xFFE6A2,SkillBodyMotif.Spark);
         Add("TyphonBow",0xA9C7FF,SkillBodyMotif.Crystal);
         Add("PineconeNailgun",0xEACD8B,SkillBodyMotif.Slag);
         Add("ExecutorShotgun",0xACBBCF,SkillBodyMotif.Spark);

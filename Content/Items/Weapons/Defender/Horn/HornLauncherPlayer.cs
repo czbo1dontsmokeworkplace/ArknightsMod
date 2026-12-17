@@ -68,8 +68,6 @@ public sealed class HornLauncherPlayer : ModPlayer
     internal void Fire(IEntitySource source, int baseDamage, float knockback, bool release = false)
     {
         if (!Holding || Player.whoAmI != Main.myPlayer || (Dumping && !release)) return;
-        // Manual overload volleys bypass ItemCheck, so each round must select and consume its own rocket.
-        if (release && !Player.PickAmmo(Player.HeldItem, out _, out _, out baseDamage, out knockback, out _)) return;
         Vector2 aim = (Main.MouseWorld - Player.MountedCenter).SafeNormalize(new Vector2(Player.direction, 0));
         Player.ChangeDir(aim.X >= 0f ? 1 : -1);
         byte visualState = release ? (byte)4 : VisualState; // Snapshot before the last round ends S2.

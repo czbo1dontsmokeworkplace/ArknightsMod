@@ -34,10 +34,6 @@ namespace ArknightsMod.Content.Buffs
 
 	public static class TyphonSkillArrowStun
 	{
-		public const int TicksPerHit = 15;
-
-		public const int MaxDurationTicks = 60 * 5;
-
 		private const float AiS3RainHoming = 3f;
 		private const float AiS3RainColumn = 3.25f;
 
@@ -54,13 +50,9 @@ namespace ArknightsMod.Content.Buffs
 			if (Main.netMode == NetmodeID.MultiplayerClient)
 				return;
 
-			int buffType = ModContent.BuffType<TyphonSkillArrowStunBuff>();
-			int idx = target.FindBuffIndex(buffType);
-			if (idx >= 0)
-				target.buffTime[idx] = System.Math.Min(target.buffTime[idx] + TicksPerHit, MaxDurationTicks);
-			else
-				target.AddBuff(buffType, TicksPerHit);
-
+			bool rain = proj.ModProjectile is TyphonArrow && proj.ai[2] is AiS3RainHoming or AiS3RainColumn or 3.5f;
+			if (!rain && Main.rand.NextFloat() >= .4f) return;
+			target.AddBuff(ModContent.BuffType<TyphonSkillArrowStunBuff>(), rain ? 24 : 60);
 			target.netUpdate = true;
 		}
 

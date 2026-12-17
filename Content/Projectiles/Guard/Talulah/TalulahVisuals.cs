@@ -184,7 +184,7 @@ public sealed class TalulahVisuals : ModSystem
             return;
 
         float head = Math.Min(progress, end);
-        float tail = Math.Max(windup, head - (heavy ? .22f : .145f));
+        float tail = Math.Max(windup, head - (heavy ? .29f : .205f));
         float intensity = MathHelper.Clamp((progress - windup) * 20f, 0, 1)
             * MathHelper.Clamp(1f - (progress - end) / .21f, 0f, 1f);
         Color tint = Color.White * (intensity * (heavy || whiteNight ? .93f : .65f));
@@ -197,30 +197,34 @@ public sealed class TalulahVisuals : ModSystem
             float a = i / (float)slices, b = (i + 1) / (float)slices;
             Vector2 first = motion(MathHelper.Lerp(head, tail, a)).ToRotationVector2();
             Vector2 next = motion(MathHelper.Lerp(head, tail, b)).ToRotationVector2();
-            float insideA = MathHelper.Lerp(heavy ? .48f : .67f, .90f, a);
-            float insideB = MathHelper.Lerp(heavy ? .48f : .67f, .90f, b);
+            float insideA = MathHelper.Lerp(heavy ? .26f : .44f, .90f, a);
+            float insideB = MathHelper.Lerp(heavy ? .26f : .44f, .90f, b);
             Cuts.Quad(center + first * (reach + 4f), center + next * (reach + 4f),
                 center + first * reach * insideA, center + next * reach * insideB, tint, data, a, b);
         }
     }
 
     internal static void Cinder(Vector2 center, Vector2 forward, int identity, bool overload, float opacity)
+        => Cinder(center, forward, identity, overload, opacity, 1f);
+
+    internal static void Cinder(Vector2 center, Vector2 forward, int identity, bool overload, float opacity, float size)
     {
         if (opacity <= 0f)
             return;
 
         Vector2 point = center - Main.screenPosition;
+        forward *= size;
         Vector2 normal = new(-forward.Y, forward.X);
         Color tint = Color.White * opacity;
         Vector2 style = new((identity % 17) * .59f, overload ? .68f : .28f);
-        Vector2 glow = normal * 20f;
+        Vector2 glow = normal * 45f;
         Vector2 tip = point + forward * 8f;
-        Vector2 rear = point - forward * (overload ? 88f : 76f);
+        Vector2 rear = point - forward * (overload ? 174f : 138f);
         CinderWakes.Quad(tip - glow, rear - glow, tip + glow, rear + glow, tint, style);
 
-        Vector2 back = point - forward * 24f;
-        Vector2 front = point + forward * 24f;
-        Vector2 side = normal * 22f;
+        Vector2 back = point - forward * 80f;
+        Vector2 front = point + forward * 80f;
+        Vector2 side = normal * 48f;
         CinderBodies.Quad(back - side, front - side, back + side, front + side, tint, style);
     }
 
@@ -246,7 +250,7 @@ public sealed class TalulahVisuals : ModSystem
 
             float blastAge = age / (float)blastDuration;
             Vector2 origin = center - Main.screenPosition;
-            Vector2 extent = new(44f);
+            Vector2 extent = new(96f);
             Vector2 topLeft = origin - extent;
             Vector2 bottomRight = origin + extent;
             CinderBlasts.Quad(topLeft, new Vector2(bottomRight.X, topLeft.Y),

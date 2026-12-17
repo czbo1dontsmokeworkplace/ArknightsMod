@@ -89,10 +89,10 @@ internal static class GavialVisuals
         {
             Vector2 offset = (mark.Angle + MathHelper.PiOver2).ToRotationVector2() * (i * 7f);
             BaseHeldMeleeSupport.DrawSharpTear(mark.Position + offset, mark.Angle,
-                Olive, (48f - Math.Abs(i) * 9f) * mark.Scale, 5f * fade, fade * 0.85f);
+                new Color(255, 161, 58), (55f - Math.Abs(i) * 11f) * mark.Scale, 4f * fade, fade * 0.72f);
         }
-        BaseHeldMeleeSupport.DrawSharpTear(mark.Position, mark.Angle, Steel,
-            32f * mark.Scale, 1.8f, fade * 0.65f);
+        BaseHeldMeleeSupport.DrawSharpTear(mark.Position, mark.Angle, new Color(255, 244, 202),
+            46f * mark.Scale, 2.3f, fade * 0.88f);
     }
 
     internal static void Chips(Vector2 position, Vector2 direction, int count, bool impact)

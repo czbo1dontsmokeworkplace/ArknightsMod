@@ -105,6 +105,7 @@ public sealed class IsharmlaShadow : ModProjectile
     private int encounter, age;
     private bool bound;
     private int BossSlot => (int)Projectile.ai[0];
+    internal bool OwnedBy(Isharmla owner) => BossSlot == owner.NPC.whoAmI && encounter == owner.Encounter;
     private Isharmla Boss => Main.npc.IndexInRange(BossSlot)
         && Main.npc[BossSlot] is { active: true, ModNPC: Isharmla boss } && boss.Encounter == encounter
         && boss.Serial == (int)Projectile.ai[2] && boss.Transition == 0 && !boss.Cleaning && boss.MissingPlayers == 0 ? boss : null;

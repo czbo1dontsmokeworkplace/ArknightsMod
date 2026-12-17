@@ -1,3 +1,5 @@
+using ArknightsMod.Content.Items.BossArsenal;
+using ArknightsMod.Content.Items.BossArsenal.MaterialistBoomerang;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -89,7 +91,7 @@ public sealed class MaterialistTreasureBag : ModItem
     {
         Item.ResearchUnlockCount = 3;
         ItemID.Sets.BossBag[Type] = true;
-        // Only the declared guaranteed contents; do not append a random developer-armor roll.
+        // Do not append a random developer-armor roll.
         ItemID.Sets.PreHardmodeLikeBossBag[Type] = true;
     }
     public override void SetDefaults()
@@ -100,13 +102,15 @@ public sealed class MaterialistTreasureBag : ModItem
     public override bool CanRightClick() => true;
     public override void ModifyItemLoot(ItemLoot loot)
     {
-        // Separate guaranteed rules: every bag awards every weapon, never one random choice.
-        loot.Add(ItemDropRule.Common(ModContent.ItemType<FighterDispatchTerminal>(), chanceDenominator: 1));
-        loot.Add(ItemDropRule.Common(ModContent.ItemType<MiniGatling>(), chanceDenominator: 1));
-        loot.Add(ItemDropRule.Common(ModContent.ItemType<OrbitalLaser>(), chanceDenominator: 1));
-        loot.Add(ItemDropRule.Common(ModContent.ItemType<PlasmaProjector>(), chanceDenominator: 1));
-        loot.Add(ItemDropRule.Common(ModContent.ItemType<RotorBladeCraft>(), chanceDenominator: 1));
-        loot.Add(ItemDropRule.Common(ModContent.ItemType<DroneCommandCore>(), chanceDenominator: 1));
+        loot.Add(BossBagWeaponPool.WithGuaranteedPick(
+            ModContent.ItemType<FighterDispatchTerminal>(),
+            ModContent.ItemType<MiniGatling>(),
+            ModContent.ItemType<OrbitalLaser>(),
+            ModContent.ItemType<PlasmaProjector>(),
+            ModContent.ItemType<RotorBladeCraft>(),
+            ModContent.ItemType<MaterialistEchoRifle>(),
+            ModContent.ItemType<MaterialistFluxBoomerang>()));
+        loot.Add(ItemDropRule.Common(ModContent.ItemType<DroneCommandCore>()));
         loot.Add(ItemDropRule.Common(ItemID.ChlorophyteBar, chanceDenominator: 1, minimumDropped: 18, maximumDropped: 24));
         loot.Add(ItemDropRule.CoinsBasedOnNPCValue(ModContent.NPCType<MaterialistAntagonizer>()));
     }

@@ -76,7 +76,7 @@ public sealed class T_Crossbow_Shock_Particle : Particle
         float expand = 1f - MathF.Pow(1f - t, 3f);
         float fade = MathF.Pow(1f - t, 1.45f) * opacity;
         Texture2D texture = broken ? ModContent.Request<Texture2D>(
-            "ArknightsMod/Content/Textures/OperatorVfx/RuptureRing").Value : Texture;
+            "ArknightsMod/Assets/Effects/TelegraphRing").Value : Texture;
         Vector2 size = dimensions * (.16f + .84f * expand);
         float rotation = Rotation + (broken ? t * .5f : 0f);
         Color color = Color.Lerp(Color.Lerp(tint, Color.White, .32f), tint, expand);

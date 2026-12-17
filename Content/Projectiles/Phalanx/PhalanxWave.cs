@@ -65,6 +65,29 @@ public sealed class PhalanxWave : ModProjectile
     {
         Vector2 center = Projectile.Center - Main.screenPosition;
         float fade = 1 - Progress;
+        if (Tier==1)
+        {
+            float release=1-Progress;
+            // The field actor layers its own contact flash over the sand front.
+            bool fieldCast = global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) != null;
+            float gain = fieldCast ? .55f : 1f;
+            StrikeLight.Halo(Projectile.Center,MaxRadius*1.45f,new Color(255,180,47),release*release*gain);
+            StrikeLight.Star(Projectile.Center,88,.21f,ArtsPulse.Gold,release*release*gain);
+            StrikeLight.Ring(Projectile.Center,Radius,.03f,.84f,ArtsPulse.Gold,release*.85f*gain);
+            float petalRadius = fieldCast ? Math.Max(54f, Radius * .85f) : MaxRadius * Progress;
+            for(int i=0;i<34;i++)
+            {
+                float spin=i*2.39996f+Progress*.44f;
+                Vector2 dir=spin.ToRotationVector2();
+                Vector2 dust=Projectile.Center+dir*petalRadius*(.69f+.29f*(i%5)/4f);
+                StrikeLight.Fleck(dust,new Vector2(93,44)*(.4f+.6f*Progress),spin,
+                    new Color(199,121,44),.32f*release);
+                StrikeLight.Ray(dust-dir*12,spin,48,3,new Color(255,193,92),release);
+                if(i>=18) continue;
+                ArtsPulse.Mask("ImpactPetals",Projectile.Center+dir*petalRadius,
+                    new Vector2(54,30),i,new Color(255,161,57),release*.31f);
+            }
+        }
         Color color = PhalanxVisuals.Palette(Tier);
         color.A = 0;
         // A textured shock front at the real damage radius, without radial spokes or polygon outlines.

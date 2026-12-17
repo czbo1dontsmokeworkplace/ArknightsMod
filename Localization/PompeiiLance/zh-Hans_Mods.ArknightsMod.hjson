@@ -1,0 +1,11 @@
+Items: {
+	PompeiiVulcaniteLance: {
+		DisplayName: 火山之矛
+		Tooltip: 掷出燃烧的长矛，击中敌人或地形时在落点连续爆炸
+	}
+}
+
+Projectiles: {
+	PompeiiVulcaniteFlight.DisplayName: 火山之矛
+	PompeiiVulcaniteImpact.DisplayName: 熔火爆发
+}

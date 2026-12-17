@@ -1250,6 +1250,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.OF.Pmp
 		}
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
+			npcLoot.Add(ItemDropRule.ByCondition(new Conditions.NotExpert(),
+				ItemType<global::ArknightsMod.Content.Items.BossArsenal.PompeiiLance.PompeiiVulcaniteLance>(),
+				global::ArknightsMod.Content.Items.BossArsenal.PompeiiLance.PompeiiVulcaniteLance.DropDenominator));
 			npcLoot.Add(ItemDropRule.Common(ItemType<OrirockCube>(), 1, LootOrirockCubeCount, LootOrirockCubeCount));
 			npcLoot.Add(ItemDropRule.Common(ItemType<Polyester>(), 1, LootPolyesterCount, LootPolyesterCount));
 			// 庞贝掉落：4 源石锭 & 200 合成玉 & 庞贝的熔岩核心（饰品，必掉）

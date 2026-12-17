@@ -14,7 +14,7 @@ internal enum TalulahImpactKind { Cinder, WhiteNight, Counter, Shelter, CinderLa
 
 public sealed class TalulahImpact : ModProjectile
 {
-    internal const float CinderRadius = 24f;
+    internal const float CinderRadius = 80f;
     private static readonly SoundStyle CinderHitSound = SoundID.Item14 with
     {
         Volume = .68f, Pitch = -.12f, PitchVariance = .12f,
@@ -43,6 +43,11 @@ public sealed class TalulahImpact : ModProjectile
         Projectile.penetrate = -1;
         Projectile.usesLocalNPCImmunity = true;
         Projectile.localNPCHitCooldown = -1;
+    }
+
+    public override void OnSpawn(IEntitySource source)
+    {
+        if (Kind == TalulahImpactKind.Cinder) Projectile.DamageType = DamageClass.Magic;
     }
 
     private float Radius => Kind switch
@@ -77,9 +82,6 @@ public sealed class TalulahImpact : ModProjectile
             return;
         }
 
-        var status = TalulahTarget.For(target);
-        if (status.VolleySeen(Projectile))
-            modifiers.SourceDamage *= .15f;
         if (TalulahTarget.IsBurning(target))
             modifiers.DefenseEffectiveness *= 0f;
     }

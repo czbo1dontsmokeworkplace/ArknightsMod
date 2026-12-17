@@ -3,6 +3,7 @@ using System.IO;
 using ArknightsMod.Content.Items.Weapons.Sniper.Archers;
 using ArknightsMod.Content.Items.Weapons.Charged;
 using ArknightsMod.Content.Items.Weapons.Sniper.Typhon;
+using ArknightsMod.Content.OperatorSupport;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -76,8 +77,16 @@ public sealed class TyphonMagazine : ModProjectile
         owner.ChangeDir(direction.X < 0 ? -1 : 1); owner.heldProj = Projectile.whoAmI;
         owner.itemTime = owner.itemAnimation = 2; owner.itemRotation = (direction * owner.direction).ToRotation();
         owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, direction.ToRotation() - MathHelper.PiOver2);
-        if (local && !Main.mouseRight)
+        bool holding = OperatorWeaponRuntime.IsSurrogate(owner) ? Main.mouseRight : ChargedOperatorWeapon.SecondaryHeld(owner);
+        if (local && !holding)
         {
+            // A short pull still fires one normal arrow. Once loaded, the magazine already
+            // owns its paid round and must not call PickAmmo again on release.
+            if (loaded == 0 && bowItem.ModItem is TyphonBow bow)
+            {
+                bow.ReleaseLeft(owner, direction, LoadProgress);
+                owner.itemTime = owner.itemAnimation = Math.Max(2, bowItem.useTime / 3);
+            }
             if (loaded > 0 && !Main.dedServ)
             {
                 SoundEngine.PlaySound(new SoundStyle("ArknightsMod/Assets/Sounds/Typhon/StarmadaFire") { Volume = .5f }, owner.Center);

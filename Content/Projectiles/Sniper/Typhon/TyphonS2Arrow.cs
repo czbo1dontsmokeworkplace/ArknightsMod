@@ -87,11 +87,6 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
             if (Projectile.owner >= 0 && Projectile.owner < Main.maxPlayers)
                 TyphonSkillArrowStun.TryApply(target, Main.player[Projectile.owner], Projectile);
 
-            if (Main.myPlayer != Projectile.owner) return;
-            if (Main.rand.NextFloat() < 0.4f)
-            {
-                target.AddBuff(BuffID.Confused, 60);
-            }
         }
 
         public override bool PreDraw(ref Color lightColor)

@@ -1,0 +1,21 @@
+Mods: {
+	ArknightsMod: {
+		Items: {
+			MaterialistArsenal: {
+				MaterialistEchoRifle: {
+					DisplayName: Null Detector
+					Tooltip:
+						'''
+						Formerly: Null Relay Rifle
+						Bullet hits release a drifting null round that then homes in on a nearby enemy
+						'''
+				}
+			}
+		}
+
+		Projectiles: {
+			MaterialistNullSpark.DisplayName: Null Round
+			MaterialistNullImpact.DisplayName: Ghostly Impact
+		}
+	}
+}

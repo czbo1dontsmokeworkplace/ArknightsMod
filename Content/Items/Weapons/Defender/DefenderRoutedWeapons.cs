@@ -37,7 +37,7 @@ public sealed class CzernyBlade : RoutedDefenderWeapon { }
 public sealed class HoshigumaBlazingBlade : RoutedDefenderWeapon { }
 public sealed class AshlockLauncher : FirewhistleLauncher
 {
-    protected override int[] EliteDamage => [116, 150, 186];
+    protected override int[] EliteDamage => [101, 131, 162];
     protected override int Interval => 38;
 }
 public sealed class BubbleMaul : RoutedDefenderWeapon { }

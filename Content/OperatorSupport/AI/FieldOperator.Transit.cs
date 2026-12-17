@@ -60,7 +60,7 @@ public sealed partial class FieldOperator
         float duration = leaving ? DepartureTicks : ArrivalTicks;
         float t = MathHelper.Clamp(1f - MathF.Abs(Projectile.ai[2]) / duration, 0f, 1f);
         float smooth = t * t * (3f - 2f * t);
-        float gravity = owner.gravDir < 0f ? -1f : 1f;
+        float gravity = Terminal == null && owner.gravDir < 0f ? -1f : 1f;
         if (!leaving && !arrivalPathReady)
         {
             arrivalHeight = ClearSkyHeight(gravity);
@@ -92,10 +92,11 @@ public sealed partial class FieldOperator
         // Only use the clear column above the destination. Tight caves can still deploy in place.
         float clear = 0f;
         Vector2 size = Projectile.Size;
-        for (float height = 8f; height <= SkyArrivalHeight; height += 8f)
+        float limit = Terminal == null ? SkyArrivalHeight : 640f;
+        for (float height = 8f; height <= limit; height += 8f)
         {
             Vector2 candidate = transitAnchor - Vector2.UnitY * gravity * height - size * .5f;
-            if (Collision.SolidCollision(candidate, Projectile.width, Projectile.height))
+            if (candidate.Y < 16f || Collision.SolidCollision(candidate, Projectile.width, Projectile.height))
                 break;
             clear = height;
         }

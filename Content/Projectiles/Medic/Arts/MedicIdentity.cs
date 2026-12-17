@@ -39,6 +39,7 @@ internal static class MedicIdentity
     internal static MedicFlight Get(int id)
     {
         var f = Flights[Math.Clamp(id, 0, Flights.Length - 1)];
+        if(id==20) return f with { Gravity=.065f, Turn=0, SeekAfter=0, Wave=0, Acceleration=0, Drag=.999f };
         var branch = MedicCatalog.Get(id).Branch;
         if (branch is MedicBranch.Physician || id == 22)
             return f with { Speed = 5.5f, Gravity = .23f, Turn = 0, SeekAfter = 0, Wave = 0, Acceleration = 0, Drag = .999f };

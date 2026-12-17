@@ -73,6 +73,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.Chapter6.FrostNova
 		}
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
+			npcLoot.Add(ItemDropRule.ByCondition(new Conditions.NotExpert(),
+				ItemType<global::ArknightsMod.Content.Items.BossArsenal.FrostNovaShotgun.FrostNovaWhiteoutShotgun>(),
+				global::ArknightsMod.Content.Items.BossArsenal.FrostNovaShotgun.FrostNovaWhiteoutShotgun.DropDenominator));
 			npcLoot.Add(ItemDropRule.Common(ItemType<IncandescentAlloyBlock>(), 3, 3, 5));
 			npcLoot.Add(ItemDropRule.Common(ItemType<CrystallineCircuit>(), 3, 3, 5));
 			npcLoot.Add(ItemDropRule.Common(ItemType<OptimizedDevice>(), 3, 3, 5));

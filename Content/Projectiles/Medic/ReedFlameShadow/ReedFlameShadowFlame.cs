@@ -98,7 +98,8 @@ namespace ArknightsMod.Content.Projectiles.Medic.ReedFlameShadow
 			noiseSeed = new Vector2(Main.rand.NextFloat(), Main.rand.NextFloat());
 			wobblePhase = Main.rand.NextFloat(MathHelper.TwoPi);
 			_history.Clear();
-			_history.Add(Projectile.Center);
+			if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) == null)
+				_history.Add(Projectile.Center);
 		}
 
 		public override void AI() {

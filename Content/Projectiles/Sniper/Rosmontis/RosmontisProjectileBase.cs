@@ -47,6 +47,7 @@ public class RosmontisProjectileBase : ModProjectile
 		RosmontisAttack.ExpandingMind or RosmontisAttack.MarkSword => 24,
 		_ => 32
 	};
+	internal int ReadyTicks => ReadyTime;
 	private bool IsHeavy => Attack == RosmontisAttack.TerminalBlockade;
 	private bool IsOwner => Main.myPlayer == Projectile.owner;
 	internal bool Marks(NPC npc) => state == State.Marked && TargetIndex == npc.whoAmI;
@@ -246,7 +247,16 @@ public class RosmontisProjectileBase : ModProjectile
 	}
 
 	public override bool PreDraw(ref Color lightColor) {
-		bool numberedSword = !IsHeavy;
+		if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) != null) {
+            float visibility = state == State.Ready ? MathHelper.SmoothStep(0f,1f,timer/(float)(ReadyTime-5))
+                : state == State.Return ? 1f-timer/(float)ReturnTime : 1f;
+            global::ArknightsMod.Content.OperatorSupport.AdvancedPlate.Draw(Projectile, IsHeavy, MarkSlot,
+                visibility, state == State.Ready, state == State.Attack, trail, trailCount);
+            if (state == State.Marked)
+                RosmontisImpactVisuals.DrawMark(Projectile.Center-Main.screenPosition, RosmontisImpactVisuals.EnergyColor(Attack), timer);
+            return false;
+        }
+        bool numberedSword = !IsHeavy;
 		string art = IsHeavy ? "RosmontisProjectile_Skill2"
 			: MarkSlot == 1 ? "WeaponInPlayer/Rosmontis Sword2" : "WeaponInPlayer/Rosmontis Sword1";
 		Texture2D texture = ModContent.Request<Texture2D>(Art + art).Value;

@@ -20,16 +20,9 @@ public sealed class BlastCasterFluxPacket : ModProjectile
     private bool redirected, fading, exploded;
     private Vector2 target;
     private BlastCasterKind kind = BlastCasterKind.Aphrissa;
-    private PhoenixBeamPulse opticalBeam;
-    private Vector2 beamOrigin;
-    private bool visualStarted;
     private Vector2 bornAt,bornOwner,bornAxis,relayOrigin,relayAxis;
     private bool frameReady;
     private float relayTravel;
-    private Vector2[] history, axes;
-    private float[] births;
-    private int stampCount;
-    private float nextStamp;
     internal void Configure(BlastCasterKind identity, Vector2 aimTarget, int relay)
     {
         kind = identity; target = aimTarget; relayIdentity = relay;
@@ -85,26 +78,15 @@ public sealed class BlastCasterFluxPacket : ModProjectile
     {
         if (fading) return;
         fading = true; Projectile.friendly = false; Projectile.extraUpdates = 0;
-        opticalBeam?.Stop();
+        
         Projectile.tileCollide = false;
         Projectile.numUpdates = -1; Projectile.timeLeft = 7; Projectile.velocity = Vector2.Zero;
         if (Projectile.owner == Main.myPlayer) Projectile.netUpdate = true;
     }
-    private void Stamp()
-    {
-        if (Main.dedServ) return;
-        history ??= new Vector2[BlastCasterRules.OpticalHistory];
-        axes ??= new Vector2[BlastCasterRules.OpticalHistory];
-        births ??= new float[BlastCasterRules.OpticalHistory];
-        int last = Math.Min(stampCount, history.Length - 1);
-        for (int i = last; i > 0; i--) { history[i] = history[i - 1]; axes[i] = axes[i - 1]; births[i] = births[i - 1]; }
-        history[0] = Projectile.Center; axes[0] = Projectile.velocity.SafeNormalize(Vector2.UnitX); births[0] = clock;
-        stampCount = Math.Min(stampCount + 1, history.Length);
-    }
     public override void AI()
     {
         clock += 1f / Projectile.MaxUpdates;
-        if (fading) { opticalBeam?.Stop();Projectile.extraUpdates = 0; Projectile.numUpdates = -1; return; }
+        if (fading) { Projectile.extraUpdates = 0; Projectile.numUpdates = -1; return; }
         if (!float.IsFinite(Projectile.velocity.X) || !float.IsFinite(Projectile.velocity.Y)) { Projectile.Kill(); return; }
         if (distance >= FlightRange || clock>BlastCasterRules.FlightTicks(kind,(int)Projectile.ai[0],redirected)+1f/Projectile.MaxUpdates) { Fade(); return; }
         if(!frameReady)
@@ -117,8 +99,6 @@ public sealed class BlastCasterFluxPacket : ModProjectile
             :BlastCasterProjection.Nozzle(Projectile.owner,kind,(int)Projectile.ai[0],bornAt,bornOwner,bornAxis);
         Projectile.Center=frame.Position(new Vector2(distance-(redirected?relayTravel:0),0));
         Projectile.velocity=frame.Axis*BlastCasterRules.OpticalStep;
-        if(kind!=BlastCasterKind.Corroserum && !visualStarted && !Main.dedServ){visualStarted=true;beamOrigin=Vector2.Zero;StartBeam();}
-        if (kind == BlastCasterKind.Corroserum && clock >= nextStamp) { Stamp(); nextStamp += 1f / 3; }
         if (kind == BlastCasterKind.Aphrissa && !redirected && relayIdentity >= 0)
         {
             Vector2 relayAt = new(Projectile.ai[1], Projectile.ai[2]);
@@ -130,8 +110,7 @@ public sealed class BlastCasterFluxPacket : ModProjectile
                     redirected=true;
                     Projectile.velocity = (target - Projectile.Center).SafeNormalize(Projectile.velocity.SafeNormalize(Vector2.UnitX)) * BlastCasterRules.OpticalStep;
                     relayTravel=distance;relayOrigin=Projectile.Center;relayAxis=Projectile.velocity.SafeNormalize(Vector2.UnitX);
-                    opticalBeam?.Stop();beamOrigin=Vector2.Zero;
-                    if(!Main.dedServ)StartBeam();
+                    
                     if (Projectile.ai[0] == 3) Projectile.damage = (int)(Projectile.damage * 1.25f);
                     BlastCasterVisuals.RelayFlash(relayAt, Projectile.velocity.SafeNormalize(Vector2.UnitX));
                 }
@@ -145,7 +124,6 @@ public sealed class BlastCasterFluxPacket : ModProjectile
         if(Projectile.velocity.Length()>remaining)
             Projectile.velocity=Projectile.velocity.SafeNormalize(Vector2.UnitX)*remaining;
         distance += Projectile.velocity.Length();
-        opticalBeam?.Advance(new Vector2(distance-(redirected?relayTravel:0),0));
         if (Projectile.numUpdates == -1)
         {
             Color tint = BlastCasterRules.Tint(kind);
@@ -199,18 +177,5 @@ public sealed class BlastCasterFluxPacket : ModProjectile
             ModContent.ProjectileType<BlastCasterHeat>(), damage, mode == 0 ? 2 : 0, Projectile.owner, mode);
         heat.CritChance = Projectile.CritChance;
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        if (kind == BlastCasterKind.Corroserum && stampCount > 0)
-            BlastCasterFluxTrail.Draw(history, axes, births, stampCount, clock, kind, WidthScale);
-        return false;
-    }
-    private void StartBeam()
-    {
-        var style=BlastCasterProjection.Style(Projectile.owner,kind,(int)Projectile.ai[0],WidthScale,
-            redirected?relayOrigin:bornAt,bornOwner,redirected?relayAxis:bornAxis,redirected?relayIdentity:-1);
-        opticalBeam=PhoenixBeamPulse.Acquire(Projectile.owner,(int)kind*8+(int)Projectile.ai[0]*2+(redirected?1:0),beamOrigin,
-            Vector2.UnitX,FlightRange,style);
-    }
-    public override void OnKill(int timeLeft)=>opticalBeam?.Stop();
+    public override bool PreDraw(ref Color lightColor) => false;
 }

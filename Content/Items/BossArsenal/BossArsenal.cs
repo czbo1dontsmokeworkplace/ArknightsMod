@@ -16,7 +16,7 @@ public abstract class BossArsenalWeapon : ModItem
         "WinterScar", "YetiSnowGrenade", "BlackIceCoffin", "YetiChime", "BasaltBreaker", "CalderaBellows", "CinderTestament", "BasaltBrood" };
     internal static readonly int[] Art = { ItemID.BreakerBlade, ItemID.RocketLauncher, ItemID.LaserMachinegun, ItemID.SnowmanCannon,
         ItemID.IceBlade, ItemID.Grenade, ItemID.WaterBolt, ItemID.BlizzardStaff, ItemID.FieryGreatsword, ItemID.Flamethrower, ItemID.BookofSkulls, ItemID.SlimeStaff };
-    internal static readonly int[] Damage = { 82, 99, 200, 48, 48, 133, 78, 34, 26, 15, 37, 15 };
+    internal static readonly int[] Damage = { 45, 146, 60, 55, 38, 27, 29, 9, 24, 9, 32, 19 };
     public override string Texture => "Terraria/Images/Item_" + Art[Kind];
     public override void SetDefaults()
     {
@@ -24,13 +24,12 @@ public abstract class BossArsenalWeapon : ModItem
         Item.width = Item.height = 40; Item.damage = Damage[Kind]; Item.knockBack = role == 0 ? 6 : 3;
         Item.DamageType = role switch { 0 => DamageClass.Melee, 1 => DamageClass.Ranged, 2 => DamageClass.Magic, _ => DamageClass.Summon };
         Item.useStyle = role == 0 ? ItemUseStyleID.Swing : ItemUseStyleID.Shoot;
-        Item.useTime = Item.useAnimation = Kind switch { 1 => 72, 5 => 32, 9 => 6, 6 => 55, _ => 28 };
+        Item.useTime = Item.useAnimation = Kind switch { 1 => CatastropheSalvo.Cycle, 5 => 32, 9 => 6, 6 => 55, _ => 28 };
         Item.noMelee = role != 0; Item.autoReuse = true; Item.useTurn = role == 0;
         Item.mana = role == 2 ? Kind == 6 ? 12 : 5 : role == 3 ? 10 : 0;
         Item.rare = Kind < 4 ? ItemRarityID.Pink : Kind < 8 ? ItemRarityID.LightRed : ItemRarityID.Orange;
         Item.value = Item.sellPrice(gold: Kind < 8 ? 4 : 2);
         Item.shoot = ModContent.ProjectileType<BossArsenalShot>(); Item.shootSpeed = 14;
-        if (Kind == 1) Item.useTime = Item.useAnimation = 48; // 72 / 1.5: 50% more attacks per second.
         if (Kind == 4)
         {
             Item.useTime = Item.useAnimation = 38;
@@ -110,8 +109,7 @@ public abstract class BossArsenalWeapon : ModItem
             }
         }
         else if (Kind == 1)
-            Spawn(player.MountedCenter + aim * 30, aim * Main.rand.NextFloat(7, 9) * 1.35f,
-                ModContent.ProjectileType<BossArsenalShot>(), Kind);
+            CatastropheSalvo.FirePair(player, Item, source, aim, damage);
         else if (Kind == 5) Spawn(player.MountedCenter, aim * 18 - Vector2.UnitY * 2, type, Kind);
         else if (Kind == 8) {
             for (int i = 0; i < 2; i++)
@@ -152,7 +150,6 @@ public abstract class BossArsenalWeapon : ModItem
 }
 
 public sealed class HarbingerGuillotine : BossArsenalWeapon { public override int Kind => 0; }
-public sealed class CatastropheSalvo : BossArsenalWeapon { public override int Kind => 1; }
 public sealed class ScarletMeson : BossArsenalWeapon { public override int Kind => 2; }
 public sealed class UrsusArtilleryLink : BossArsenalWeapon { public override int Kind => 3; }
 public sealed class WinterScar : BossArsenalWeapon { public override int Kind => 4; }

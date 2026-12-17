@@ -1,3 +1,4 @@
+using ArknightsMod.Content.Projectiles.Caster.CoreCasters;
 using ArknightsMod.Content.Items.Weapons.Caster.CoreCasters;
 using ArknightsMod.Content.Projectiles.Caster.Haze;
 using ArknightsMod.Content.Items.Material;
@@ -18,10 +19,9 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Haze
 {
 	public class HazeMagicBook : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [86, 100, 114];
-		public override string Texture => "Terraria/Images/Item_" + ItemID.AmethystStaff;
-		public override void SetStaticDefaults() => Item.staff[Type] = true;
-		private const int BaseUseTime = 38;
+		protected override int[] EliteDamage => [49, 53, 57];
+		public override string Texture => "ArknightsMod/Content/Items/Weapons/Caster/Haze/HazeMagicBook";
+		public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
 		private static SoundStyle SkillActiveSound;
 
 		public override void Load()
@@ -35,15 +35,12 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Haze
 
 		public override void SetDefaults() {
 			Item.damage = EliteDamage[0];
-			Item.mana = 8;
 			Item.knockBack = 3;
-			Item.useAnimation = BaseUseTime;
-			Item.useTime = BaseUseTime;
             CoreCasterCadence.Apply(Item);
 			Item.shootSpeed = 8;
 			Item.width = Item.height = 40;
 			Item.autoReuse = true;
-			Item.channel = Item.noUseGraphic = false;
+			Item.channel = false;
 
 			Item.shoot = ModContent.ProjectileType<Haze_Magicball>();
 			Item.DamageType = DamageClass.Magic;
@@ -65,49 +62,30 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Haze
             recipe.Register();
         }
 
-        public override bool AltFunctionUse(Player player) => false;
+        public override bool AltFunctionUse(Player player) => true;
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
-        {
-            var modPlayer = player.GetModPlayer<WeaponPlayer>();
-            if (modPlayer.Skill == 0 && modPlayer.SkillActive)
-            {
-                Projectile.NewProjectile(
-                    source, position, velocity,
-                    ModContent.ProjectileType<Haze_Magicball>(),
-                    damage, knockback, player.whoAmI,
-                    0f, 0f, 2f);
-                return false;
-            }
-            else if (modPlayer.Skill == 1 && modPlayer.SkillActive)
-            {
-                Projectile.NewProjectile(
-                    source, position, velocity,
-                    ModContent.ProjectileType<Haze_Crimsonball>(),
-                    damage, knockback, player.whoAmI,
-                    0f, 0f, 2f);
-                return false;
-            }
-			else{
-				Projectile.NewProjectile(
-					source, position, velocity,
-					ModContent.ProjectileType<Haze_Magicball>(),
-					damage, knockback, player.whoAmI,
-					0f, 0f, 0f);
-				return false;
-			}
-            
-		}
+		    => CoreCasterCast.Begin(player, source, velocity, (tip, aim) =>
+		        Release(player, source, tip, aim * Item.shootSpeed, type, damage, knockback));
 
-		public override bool CanUseItem(Player player)
+		private bool Release(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
+		{
+            var skills = player.GetModPlayer<WeaponPlayer>();
+            bool crimson = skills.SkillActive && skills.Skill == 1;
+            CoreCasterVisuals.Muzzle(position, velocity.SafeNormalize(Vector2.UnitX), CoreCasterKind.Haze, skills.SkillActive, crimson ? 2 : 0);
+            Projectile.NewProjectile(source, position, velocity,
+                crimson ? ModContent.ProjectileType<Haze_Crimsonball>() : ModContent.ProjectileType<Haze_Magicball>(),
+                damage, knockback, player.whoAmI, 0, 0, skills.SkillActive ? 2 : 0);
+            return false;
+        }
+
+        public override bool CanUseItem(Player player)
         {
             if (Main.myPlayer != player.whoAmI)
                 return base.CanUseItem(player);
 
             var modPlayer = player.GetModPlayer<WeaponPlayer>();
 
-            Item.useTime = BaseUseTime;
-            Item.useAnimation = BaseUseTime;
             Item.UseSound = SoundID.Item9;
 
             if (ArknightsKeybinds.SkillActivatePressed(player))
@@ -131,13 +109,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Haze
                 return false;
             }
 
-            if (modPlayer.Skill == 1 && modPlayer.SkillActive)
-            {
-                Item.useTime = 24;
-                Item.useAnimation = Item.useTime;
-            }
-
-            CoreCasterCadence.Apply(Item);
+            if (player.itemAnimation <= 0) CoreCasterCadence.Apply(Item);
             return base.CanUseItem(player);
         }
 

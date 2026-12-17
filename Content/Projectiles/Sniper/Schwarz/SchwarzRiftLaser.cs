@@ -12,28 +12,28 @@ using Terraria.ModLoader;
 namespace ArknightsMod.Content.Projectiles.Sniper.Schwarz;
 
 /// <summary>
-/// 敌人命中点是整道光束的中点。随机斜率决定上方起点，末端与起点关于命中点对称。
+/// 敌人命中点是整道光束的中点。暴击生成水平方向的短裂隙。
 /// </summary>
 public sealed class SchwarzRiftLaser : ModProjectile
 {
     private const int Lifetime = 24;
     private const int Windup = 7;
-    private const float SkyHeight = 3000f;
-    private const float BeamLength = SkyHeight * 2f;
+    private const float HalfLength = 76f;
+    private const float BeamLength = HalfLength * 2f;
     private const string Assets = "ArknightsMod/Content/Projectiles/Sniper/Schwarz/Assets/";
     private bool Rose => Projectile.ai[1] == 1f;
-    private Color Violet => Rose ? new Color(255, 85, 159) : new Color(143, 90, 205);
-    private Color Pale => Rose ? new Color(255, 225, 240) : new Color(224, 206, 255);
+    private Color Violet => Rose ? new Color(255, 85, 159) : new Color(234, 19, 33);
+    private Color Pale => Rose ? new Color(255, 225, 240) : new Color(255, 157, 126);
     private int Age => Lifetime - Projectile.timeLeft;
-    private Vector2 Up => -Vector2.UnitY.RotatedBy(Projectile.ai[0]);
-    private Vector2 Start => Projectile.Center + Up * SkyHeight;
-    private Vector2 End => Projectile.Center - Up * SkyHeight;
+    private Vector2 Up => -Vector2.UnitX;
+    private Vector2 Start => Projectile.Center + Up * HalfLength;
+    private Vector2 End => Projectile.Center - Up * HalfLength;
     private Vector2 Down => -Up;
     private float Sweep => MathHelper.Clamp((Age - Windup + 1f) / 3f, 0f, 1f);
     private Vector2 VisibleEnd => Vector2.Lerp(Start, End, Sweep);
 
     public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.None;
-    public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 6400;
+    public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 320;
 
     public override void SetDefaults()
     {
@@ -132,7 +132,7 @@ public sealed class SchwarzRiftLaser : ModProjectile
         float telegraph = MathHelper.Clamp(Age / (float)Windup, 0f, 1f);
         float active = Age >= Windup ? MathF.Pow(1f - (Age - Windup) / (float)(Lifetime - Windup), 1.2f) : 0f;
         float opacity = Age < Windup ? .18f + .25f * telegraph : active;
-        float width = Age < Windup ? 7f : 53f * active;
+        float width = Age < Windup ? 4f : 22f * active;
         Texture2D beam = ModContent.Request<Texture2D>(Assets + "SchwarzRiftBeam").Value;
         Texture2D end = ModContent.Request<Texture2D>(Assets + "SchwarzRiftEnd").Value;
         Texture2D impact = ModContent.Request<Texture2D>(Assets + "SchwarzRiftImpact").Value;
@@ -142,7 +142,7 @@ public sealed class SchwarzRiftLaser : ModProjectile
         float rotation = Down.ToRotation() - MathHelper.PiOver2;
 
         // Fran 裂隙的结构：宽的有色边缘、窄的黑色主体、末端高精度爆发纹理。
-        // (X,Y) -> 命中点 -> (-X,-Y)：完整长度六千像素，命中点恰为中点。
+        // (X,Y) -> 命中点 -> (-X,-Y)：完整长度十六格，命中点恰为中点。
         BeginAdditive();
         DrawSized(beam, midpoint, new Vector2(width * 1.45f, visibleLength),
             Violet * (opacity * .62f), rotation);
@@ -150,20 +150,20 @@ public sealed class SchwarzRiftLaser : ModProjectile
         DrawSized(beam, midpoint, new Vector2(width * .78f, visibleLength),
             (Rose ? new Color(61, 8, 36) : Color.Black) * (opacity * .92f), rotation);
         if (Age >= Windup + 1)
-            DrawSized(core, Projectile.Center, new Vector2(118f * active),
+            DrawSized(core, Projectile.Center, new Vector2(68f * active),
                 Color.Black * (opacity * .72f));
         BeginAdditive();
         if (Age >= Windup)
         {
             Vector2 side = Down.RotatedBy(MathHelper.PiOver2);
-            // Two sharp coloured edges flank the opaque core. The moving front comes from the sky.
+            // Two sharp coloured edges flank the opaque core. The moving front comes from the left.
             for (int sign = -1; sign <= 1; sign += 2)
                 DrawSized(beam, midpoint + side * sign * width * .39f, new Vector2(3f * active, visibleLength), Pale * (active * .7f), rotation);
             DrawSized(end, VisibleEnd, new Vector2(width * 1.5f, 90f), Pale * active, rotation);
         }
         DrawSized(end, Projectile.Center, new Vector2(82f * opacity, 50f * opacity),
             Pale * (opacity * .7f), rotation);
-        DrawSized(impact, Projectile.Center, new Vector2(165f * opacity, 112f * opacity),
+        DrawSized(impact, Projectile.Center, new Vector2(108f * opacity, 68f * opacity),
             Violet * (opacity * .64f), Projectile.ai[0]);
         EndAdditive();
         return false;

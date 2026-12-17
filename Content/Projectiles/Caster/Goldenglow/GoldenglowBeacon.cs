@@ -13,7 +13,7 @@ public class GoldenglowBeacon : ModProjectile
 {
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Caster/Goldenglow/GoldenglowBeacon";
     public const int BaseMaxBeacons = 1;
-    private float cooldown;
+    private float cooldown, blinkAngle;
     private int consecutiveHits;
     private int explosionFailures;
     private int previousSkill = -1;
@@ -84,6 +84,7 @@ public class GoldenglowBeacon : ModProjectile
             { held = staff; break; }
         bool attacking = held != null || skill >= 0;
         bool retire = Projectile.ai[0] >= GetMaxBeacons(owner) || !attacking;
+        bool entering = skill>=0 && skill!=previousSkill;
         if (skill != previousSkill)
         {
             if (previousSkill >= 0) ReturnHome();
@@ -93,6 +94,7 @@ public class GoldenglowBeacon : ModProjectile
         if (Projectile.ai[1] > 0 && target == null) ReturnHome();
         if (retire) ReturnHome();
         Vector2 home = owner.Center + new Vector2((Projectile.ai[0] - 1f) * 28f, -55f);
+        if (entering && !retire) { Projectile.ai[2]=0; cooldown=1; }
         if (Projectile.ai[2] > 0)
         {
             MoveTo(home, 32f);
@@ -106,9 +108,9 @@ public class GoldenglowBeacon : ModProjectile
         else
         {
             // S3 has no staff attack; all other modes follow the staff lock every tick.
-            if (skill != 2 || target == null)
+            if (skill < 0 || target == null || entering || Main.GameUpdateCount % 12 == 0)
             {
-                NPC selected = skill == 2 ? Acquire(owner, owner.Center, skill) : held?.LockedTarget;
+                NPC selected = skill >= 0 ? Acquire(owner, owner.Center, skill) : held?.LockedTarget;
                 int index = selected == null ? 0 : selected.whoAmI + 1;
                 if ((int)Projectile.ai[1] != index)
                 {
@@ -122,8 +124,14 @@ public class GoldenglowBeacon : ModProjectile
             else
             {
                 float radius = Math.Max(target.width, target.height) * 0.5f + 48f;
-                // Fly to the new lock, then settle into a slow orbit. Never jump between enemies.
-                MoveTo(OrbitPosition(target, owner), Projectile.Distance(target.Center) > radius + 100f ? 38f : 6f);
+                Vector2 orbit = OrbitPosition(target,owner);
+                if (skill>=0 && (entering || Projectile.Distance(target.Center)>radius+100f))
+                {
+                    Projectile.Center=orbit;
+                    Projectile.velocity=Vector2.Zero;
+                    Projectile.netUpdate=true;
+                }
+                else MoveTo(orbit,Projectile.Distance(target.Center)>radius+100f?38f:6f);
                 if (--cooldown <= 0 && Projectile.Distance(target.Center) <= radius + 100f)
                 {
                     Attack(owner, target, skill, held?.Bursting == true);
@@ -140,7 +148,7 @@ public class GoldenglowBeacon : ModProjectile
 
     private Vector2 OrbitPosition(NPC target, Player owner)
     {
-        float angle = (float)Main.GameUpdateCount * 0.015f + Projectile.ai[0] * MathHelper.TwoPi / GetMaxBeacons(owner);
+        float angle = blinkAngle + (float)Main.GameUpdateCount * 0.015f + Projectile.ai[0] * MathHelper.TwoPi / GetMaxBeacons(owner);
         float radius = Math.Max(target.width, target.height) * 0.5f + 48f;
         return target.Center + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius;
     }
@@ -181,7 +189,7 @@ public class GoldenglowBeacon : ModProjectile
     {
         int damage = owner.GetWeaponDamage(owner.HeldItem);
         var weapon = (GoldenglowWand)owner.HeldItem.ModItem;
-        bool explode = skill >= 0 && weapon.EliteStage >= 1 &&
+        bool explode =
             (explosionFailures >= 40 || Main.rand.NextFloat() < (explosionFailures + 1) * 0.015f);
         float multiplier = explode ? (weapon.EliteStage >= 2 ? 3f : 2f) : Math.Min(1.1f, 0.2f + consecutiveHits * 0.15f);
         if (bursting) multiplier *= GoldenglowLightningBalance.BurstOutputMultiplier;
@@ -194,12 +202,19 @@ public class GoldenglowBeacon : ModProjectile
         if (explode)
         {
             explosionFailures = 0;
+            Projectile.Center = owner.MountedCenter + new Vector2(-owner.direction * 30,-22);
+            Projectile.velocity = Vector2.Zero;
+            Projectile.netUpdate = true;
             ReturnHome();
         }
         else
         {
             consecutiveHits = Math.Min(6, consecutiveHits + 1);
-            if (skill >= 0 && weapon.EliteStage >= 1) explosionFailures++;
+            explosionFailures++;
+            blinkAngle += MathHelper.PiOver2 + Main.rand.NextFloat(.2f,1f);
+            Projectile.Center = OrbitPosition(target,owner);
+            Projectile.velocity = Vector2.Zero;
+            Projectile.netUpdate = true;
         }
     }
     public override bool PreDraw(ref Color lightColor)

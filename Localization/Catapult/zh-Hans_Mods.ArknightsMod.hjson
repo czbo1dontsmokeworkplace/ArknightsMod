@@ -9,8 +9,8 @@ Items: {
 		DisplayName: 榴弹发射器 [空爆]
 		Tooltip:
 			'''
-			向高空发射榴弹，从目标上方落下并爆炸
-			不消耗弹药，不会破坏地形
+			向高处抛射榴弹，落地时爆炸
+			不消耗弹药，不破坏地形
 			'''
 	}
 }
@@ -76,4 +76,5 @@ Projectiles: {
 	// IsharmlaTorpedoFish.DisplayName: Isharmla Torpedo Fish
 	// IsharmlaUnholyWave.DisplayName: Isharmla Unholy Wave
 	// IsharmlaWaterSlug.DisplayName: Isharmla Water Slug
+	// CrazelyseonHazard.DisplayName: Crazelyseon Hazard
 }

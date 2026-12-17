@@ -51,12 +51,12 @@ internal static class CrusherUpheavalVisuals
         Vector2 axis = q.velocity.SafeNormalize(-Vector2.UnitY);
         if (kind == CrusherKind.Ulpianus) {
             // The same original anchor sprite becomes a heavy rising crown.
-            float reach = CrusherRules.Reach(kind) * 1.65f;
+            float reach = CrusherRules.Reach(kind) * 1.16f;
             for (int i = Math.Min(samples - 1, 15); i >= 3; i -= 4) {
                 Vector2 at = history[i];
-                CrusherVisuals.DrawBlade(at - axis * reach * .5f, at + axis * reach * .5f, kind, .22f * (1 - i / 18f) * q.Opacity, false);
+                CrusherVisuals.DrawBlade(at - axis * reach * .5f, at + axis * reach * .5f, kind, .11f * (1 - i / 18f) * q.Opacity, false);
             }
-            CrusherVisuals.DrawBlade(q.Center - axis * reach * .5f, q.Center + axis * reach * .5f, kind, q.Opacity, true);
+            CrusherVisuals.DrawBlade(q.Center - axis * reach * .5f, q.Center + axis * reach * .5f, kind, q.Opacity*.62f, true);
         }
         using (new ChargedOperatorVfx.Pass(true)) {
             float rotation = axis.ToRotation();
@@ -88,7 +88,7 @@ internal static class CrusherUpheavalVisuals
         material.Parameters["BodyTint"].SetValue(CrusherRules.Tint(kind).ToVector3());
         material.Parameters["EdgeTint"].SetValue(CrusherRules.Edge(kind).ToVector3());
         material.Parameters["Phase"].SetValue(Main.GlobalTimeWrappedHourly);
-        material.Parameters["Style"].SetValue((float)kind); material.Parameters["Opacity"].SetValue(q.Opacity);
+        material.Parameters["Style"].SetValue((float)kind); material.Parameters["Opacity"].SetValue(q.Opacity*(kind is CrusherKind.Ulpianus or CrusherKind.Hoederer?.48f:1f));
         GraphicsDevice device = Main.spriteBatch.GraphicsDevice;
         Main.spriteBatch.End();
         try {

@@ -1,4 +1,6 @@
+using System;
 using ArknightsMod.Content.Projectiles.Guard.Earthshaker;
+using ArknightsMod.Content.Items.Weapons.Charged;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -25,7 +27,7 @@ public abstract class EarthshakerWeapon : ExpansionWeaponBase
     {
         Item.hammer = 0;
         Item.shoot = throwing ? ModContent.ProjectileType<EarthshakerReturningHammer>() : ModContent.ProjectileType<EarthshakerHeldHammer>();
-        Item.shootSpeed = throwing ? 14f : 1f;
+        Item.shootSpeed = throwing ? EarthshakerReturningHammer.ThrowSpeed : 1f;
         Item.knockBack = throwing ? 9f : 9 + (int)Kind;
         Item.useStyle = ItemUseStyleID.Swing;
         Item.noMelee = true; Item.noUseGraphic = throwing; Item.channel = !throwing;
@@ -33,27 +35,35 @@ public abstract class EarthshakerWeapon : ExpansionWeaponBase
         Item.useTime = Item.useAnimation = 15;
         Item.UseSound = throwing ? SoundID.Item1 with { Pitch = -.5f } : SoundID.Item1;
     }
-    public override bool AltFunctionUse(Player player) => false;
+    public override bool AltFunctionUse(Player player) => true;
     public override bool CanUseItem(Player player)
     {
         var state = player.GetModPlayer<EarthshakerPlayer>();
         if (ArknightsKeybinds.SkillActivatePressed(player)) { state.TryActivate(); return false; }
-        if (state.Busy || state.Throwing) return false;
-        if(!state.LeftHeld&&!state.RightHeld)return false;
-        Configure(state.ThrowUse);
+        if (!ChargedOperatorWeapon.WorldInputAllowed(player) || state.Busy || state.Throwing) return false;
+        // At CanUseItem Terraria has already selected the action. Do not re-read the
+        // previous SetControls state, which may belong to another slot or user interface.
+        Configure(player.altFunctionUse == 2);
         return base.CanUseItem(player);
     }
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
         var state = player.GetModPlayer<EarthshakerPlayer>();
         if (player.whoAmI != Main.myPlayer) return false;
-        if (state.RightHeld && state.ThrowUse)
+        if (player.altFunctionUse == 2)
         {
-            Projectile.NewProjectile(source, position, velocity, ModContent.ProjectileType<EarthshakerReturningHammer>(),
+            Vector2 aim = velocity.SafeNormalize(Vector2.UnitX * player.direction);
+            float distance = global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.IsSurrogate(player)
+                ? 280f : Vector2.Distance(player.MountedCenter, Main.MouseWorld);
+            // Lift the arc just enough to meet a horizontal cursor, without
+            // overriding downward throws, gamepad aim or a surrogate's heading.
+            float flight = MathHelper.Clamp(distance / EarthshakerReturningHammer.ThrowSpeed, 0f, 26f);
+            Vector2 launch = aim * EarthshakerReturningHammer.ThrowSpeed;
+            launch.Y -= player.gravDir * EarthshakerReturningHammer.Gravity * .5f * flight * Math.Abs(aim.X);
+            Projectile.NewProjectile(source, player.MountedCenter, launch, ModContent.ProjectileType<EarthshakerReturningHammer>(),
                 damage, knockback, player.whoAmI, 0f, 0f, (int)Kind);
             return false;
         }
-        if (!state.LeftHeld || state.ThrowUse || state.RightHeld) return false;
         state.BeginCharge(damage, knockback);
         return false;
     }
@@ -63,14 +73,14 @@ public abstract class EarthshakerWeapon : ExpansionWeaponBase
 public sealed class OddaHammer : EarthshakerWeapon
 {
     public override EarthshakerKind Kind => EarthshakerKind.Odda;
-    protected override int[] EliteDamage => [48, 58, 67];
+    protected override int[] EliteDamage => [25, 30, 35];
     public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.HellstoneBar, 12)
         .AddRecipeGroup(OperatorWeaponRecipeGroups.GoldOrPlatinumBar, 8).AddIngredient(ItemID.StoneBlock, 35).AddTile(TileID.Anvils).Register();
 }
 public sealed class ZimaFuryHammer : EarthshakerWeapon
 {
     public override EarthshakerKind Kind => EarthshakerKind.Zima;
-    protected override int[] EliteDamage => [114, 138, 162];
+    protected override int[] EliteDamage => [74, 90, 105];
     public override void AddRecipes() => CreateRecipe().AddIngredient<OddaHammer>()
         .AddRecipeGroup("ArknightsMod:CobaltOrPalladiumBar", 16)
         .AddIngredient(ItemID.SoulofLight, 8).AddTile(TileID.Anvils).Register();
@@ -78,7 +88,7 @@ public sealed class ZimaFuryHammer : EarthshakerWeapon
 public sealed class PepeHammer : EarthshakerWeapon
 {
     public override EarthshakerKind Kind => EarthshakerKind.Pepe;
-    protected override int[] EliteDamage => [190, 225, 260];
+    protected override int[] EliteDamage => [165, 195, 226];
     public override void AddRecipes() => CreateRecipe().AddIngredient<ZimaFuryHammer>().AddIngredient(ItemID.FragmentSolar, 12)
         .AddIngredient(ItemID.FragmentStardust, 12).AddIngredient(ItemID.Amber, 8).AddTile(TileID.LunarCraftingStation).Register();
 }

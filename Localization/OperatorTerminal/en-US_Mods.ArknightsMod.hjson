@@ -1,4 +1,16 @@
 Items: {
+	AdvancedOperatorDispatcher: {
+		DisplayName: Rhodes Island Advanced Terminal
+		Tooltip:
+			'''
+			Summon weapon. Right-click to select up to 5 of 21 operators and set skills
+			Hold the terminal and left-drag a portrait above your head. Release to deploy
+			Operators land on blocks or platforms and fight in place without taking damage
+			Base attack uses max-level Elite 2 ATK and scales with summon damage
+			Defenders block any number of enemies. Remove an operator to withdraw them
+			'''
+	}
+
 	OperatorDispatcher: {
 		DisplayName: Rhodes Island Tactical Terminal
 		Tooltip:
@@ -12,6 +24,45 @@ Items: {
 }
 
 OperatorTerminal: {
+	AdvancedTitle: Rhodes Island Advanced Terminal
+	AdvancedCount: Selected {0} / {1}
+	AdvancedControls: Select operators, close the inventory, then drag a portrait to deploy.
+	PutOnStandby: Remove and withdraw
+	DeployOne: Add to squad
+	StandbyAll: Clear squad
+	AdvancedFull: All 5 slots are full. Remove an operator first.
+	SentryAttack: Elite 2 Lv. 90 ATK {0}
+	SentryDirect: Attack enemies in range from this position.
+	SentryCommand: Fire from this position only when you attack.
+	DragDeploy: Left-drag onto a block or platform and release to deploy
+	Redeploy: Deployed. Drag to redeploy
+
+	Hub: {
+		Tab0: Squad
+		Tab1: Materials
+		Tab2: Rhodes Island
+		Tab3: Contingency Contract
+		ShipAboard: You are aboard {0}.
+		ShipIntro: Choose a destination. Both worlds save your changes separately.
+		ShipLandship: Rhodes Island Landship
+		ShipLandshipDesc: Visit the original, fully built Rhodes Island landship.
+		ShipDeck: Free-build Deck
+		ShipDeckDesc: Return to the original blank deck and any buildings you left there.
+		ShipMissing: The landship blueprint is missing; the free-build deck is still available.
+		ShipReturn: Return to main world
+		ShipEnter: Board the landship
+		ShipSinglePlayer: Travel is available in single-player.
+		ShipBusy: Finish the current encounter or wait for travel.
+		ShipHomeOnly: Return to the main world before boarding.
+		ShipUnavailable: The landship cannot be reached here.
+		Search: Search materials
+		AutoOn: Auto-deposit: on
+		AutoOff: Auto-deposit: off
+		Deposit: Deposit material on cursor
+		Empty: No matching materials.
+		Withdraw: Left: withdraw stack / Right: withdraw one / {0}/{1}
+	}
+
 	AttackModeApplyAll: Click to apply to the entire squad.
 	CommandAttack: Command fire
 	DirectAttack: Fire at will

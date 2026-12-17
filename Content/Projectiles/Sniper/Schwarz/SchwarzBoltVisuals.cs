@@ -14,8 +14,8 @@ internal static class SchwarzBoltVisuals
 {
     private const string Assets = "ArknightsMod/Content/Projectiles/Sniper/Schwarz/Assets/";
     private const string Arrow = "ArknightsMod/Content/Projectiles/Sniper/Schwarz/SchwarzArrow";
-    private static readonly Color Violet = new(155, 111, 210);
-    private static readonly Color Pale = new(230, 218, 255);
+    private static readonly Color Violet = new(246, 34, 42);
+    private static readonly Color Pale = new(255, 145, 112);
 
     private static void DrawSized(Texture2D texture, Vector2 position, Vector2 size,
         Color tint, float rotation = 0f)
@@ -40,7 +40,7 @@ internal static class SchwarzBoltVisuals
 
     internal static void Draw(Projectile projectile, int age)
     {
-        CasterShaderTrail.Draw(projectile, new Color(33, 18, 49), Violet, 10f);
+        CasterShaderTrail.Draw(projectile, new Color(74, 6, 13), Violet, 10f);
         Texture2D arrow = ModContent.Request<Texture2D>(Arrow).Value;
         Texture2D smear = ModContent.Request<Texture2D>(Assets + "SchwarzSmear").Value;
         Vector2 direction = projectile.velocity.SafeNormalize(Vector2.UnitX);

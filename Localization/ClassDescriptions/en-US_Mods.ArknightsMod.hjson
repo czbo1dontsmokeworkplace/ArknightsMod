@@ -4,8 +4,8 @@ BranchTraits: {
 	Charger: Charger:  Left-click to thrust; right-click for a long-distance charge with a cooldown
 	PrimalCaster: Primal Caster: Create temporary allied servants when enemies die
 	Fortress: Fortress:  Launch ranged artillery attacks while guarding with a shield
-	Protector: Protector:  Hold right-click to guard; cannot attack while guarding, but gains 50% DEF and 50% damage reduction
-	ArtsProtector: Arts Protector:  Attacks deal magic damage during skills
+	Protector: Protector:  Hold right-click to guard; cannot attack while guarding, but gains 50% DEF and 50% damage reduction. A precise block grants Striking Moment
+	ArtsProtector: Arts Protector:  Attacks deal magic damage during skills. A precise block grants Striking Moment
 	SentinelProtector: Sentinel Protector:  Perform powerful ranged Arts attacks
 	Juggernaut: Juggernaut:  Hold right-click to guard; cannot attack while guarding, but gains 50% DEF and 50% damage reduction
 	Duelist: Duelist:  Right-click to charge fiercely, dealing heavy collision damage

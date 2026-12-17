@@ -146,7 +146,7 @@ public sealed class VanguardLanceCharge : ModProjectile
         owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, Aim.ToRotation() - MathHelper.PiOver2);
         Vector2 hand = owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, Aim.ToRotation() - MathHelper.PiOver2);
         previousGrip = grip; previousTip = tip;
-        grip = hand + Aim * 8;
+        grip = hand;
         tip = grip + Aim * VanguardSpearRules.Length(Kind) * size * .78f;
         if (Projectile.ai[1] == 0) { previousGrip = grip; previousTip = tip; }
         Array.Copy(history, 0, history, 1, history.Length - 1); history[0] = Projectile.Center;

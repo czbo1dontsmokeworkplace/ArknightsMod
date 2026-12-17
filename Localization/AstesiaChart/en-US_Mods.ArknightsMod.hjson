@@ -1,0 +1,363 @@
+NPCs: {
+	Astesia: {
+		DisplayName: Astesia
+		Bestiary: An astrologer of Rhodes Island. Her stars track a journey, never its traveler's birthday.
+		Chat: Doctor, which star shall we begin with tonight? Only your first victory over each vanilla boss adds starlight to this chart.
+		ChartButton: Star Chart
+		WaitForNight: The stars are washed out in daylight. Come back after dark, and I will show you.
+
+		TownNPCMood: {
+			Content: 我很满足。
+			NoHome: 我讨厌没有家。
+			FarFromHome: 我离家太远了。
+			LoveSpace: 我非常喜欢有这么大的空间。
+			DislikeCrowded: 我不喜欢这么拥挤。
+			HateCrowded: 我讨厌这么拥挤。
+			LikeNPC_Princess: 我喜欢 {NPCName}。
+			Princess_LovesNPC: 我喜欢 {NPCName}。
+		}
+
+		Census.SpawnCondition: Conditions unknown
+	}
+
+	RhodesHomeResident.DisplayName: Rhodes Home Resident
+}
+
+AstesiaChart: {
+	Title: Star chart
+	Status: Free {0}   Spent {1}   Earned {2}/{3}
+	Close: Close
+	Hub: Polaris · Origin
+	Hint: Start from the free central star. Each star costs 1 point. Single rings mark branch endings. Reach two in one path to unlock its double-ringed crown.
+	Budget: Vanilla first clears give 1 point. The Wall of Flesh, Plantera, Golem, Duke Fishron, Empress of Light, Cultist and Moon Lord give 2 each. The evil bosses share a flag, as do the Twins. Mod bosses give none.
+	Controls: Left click to learn. Right click to refund. Mix paths freely.
+	Unlocked: Learned
+	Refund: Right click to recover 1 point.
+	Dependent: Refund the stars that depend on this one first.
+	Cost: Costs 1 starlight
+	Insufficient: Need 1 more starlight
+	Needs: Requires {0}
+	NeedsTips: Branch endings required in this path   {0}/2
+	Crown: Crown
+	Tip: Branch ending
+	Spine: Main path
+	Base: Branch
+
+	Path: {
+		Melee: Melee
+		Ranged: Ranged
+		Magic: Magic
+		Summon: Summoner
+		Rogue: Rogue
+	}
+
+	Nodes: {
+		Melee0: {
+			Name: Red edge
+			Description: +2% melee damage.
+		}
+
+		Melee1: {
+			Name: Mail
+			Description: +2 defense.
+		}
+
+		Melee2: {
+			Name: Quick edge
+			Description: +4% melee attack speed.
+		}
+
+		Melee3: {
+			Name: Fourfold cut
+			Description: Every 5 melee hits, four blades gather around the impact point, pause, then dash across it. Cooldown 2.5s.
+		}
+
+		Melee4: {
+			Name: Heartfire
+			Description: +10 maximum life.
+		}
+
+		Melee5: {
+			Name: Riposte
+			Description: Melee hits within 10 tiles let you parry one contact hit over the next 1.5s. Cooldown 12s after a parry.
+		}
+
+		Melee6: {
+			Name: Keen eye
+			Description: +2% melee critical strike chance.
+		}
+
+		Melee7: {
+			Name: Wave cutter
+			Description: Melee hits within 10 tiles launch a cutting wave through the target and onward. Cooldown 1s.
+		}
+
+		Melee8: {
+			Name: Split mail
+			Description: +3 melee armor penetration.
+		}
+
+		Melee9: {
+			Name: Sky step
+			Description: Land a melee hit within 10 tiles while airborne, then tap Jump for an extra leap. Resets on landing.
+		}
+
+		Melee10: {
+			Name: Warmth
+			Description: +1 life regeneration.
+		}
+
+		Melee11: {
+			Name: Reprisal
+			Description: Taking an enemy hit while wielding a melee weapon sends eight blades out around you. Cooldown 5s.
+		}
+
+		Ranged0: {
+			Name: Crosshair
+			Description: +2% ranged damage.
+		}
+
+		Ranged1: {
+			Name: Light step
+			Description: +4% movement speed.
+		}
+
+		Ranged2: {
+			Name: True sight
+			Description: +2% ranged critical strike chance.
+		}
+
+		Ranged3: {
+			Name: Wingstar
+			Description: Every 5 ranged hits summon an orbiting star for 4s. While you hold a ranged weapon it fires repeatedly at nearby visible enemies. Cooldown 5s.
+		}
+
+		Ranged4: {
+			Name: Taut string
+			Description: +2% ranged damage.
+		}
+
+		Ranged5: {
+			Name: Ricochet
+			Description: A ranged hit sends a star shot toward a different nearby enemy. Cooldown 0.6s.
+		}
+
+		Ranged6: {
+			Name: Falcon
+			Description: +2% ranged critical strike chance.
+		}
+
+		Ranged7: {
+			Name: Flare marker
+			Description: Ranged hits leave a flare at the impact point. It bursts after 0.8s to hit enemies in the area. Cooldown 2.5s.
+		}
+
+		Ranged8: {
+			Name: Bodkin
+			Description: +3 ranged armor penetration.
+		}
+
+		Ranged9: {
+			Name: Updraft
+			Description: Land a ranged hit from over 25 tiles away while airborne to refill your wing time. Once per flight.
+		}
+
+		Ranged10: {
+			Name: Vault
+			Description: +0.25 jump speed.
+		}
+
+		Ranged11: {
+			Name: Steady breath
+			Description: Stand still with a ranged weapon for 1s without firing. Your next shot launches a piercing lance of light.
+		}
+
+		Magic0: {
+			Name: Arcana
+			Description: +2% magic damage.
+		}
+
+		Magic1: {
+			Name: Deep spring
+			Description: +20 maximum mana.
+		}
+
+		Magic2: {
+			Name: Rhythm
+			Description: −4% mana cost.
+		}
+
+		Magic3: {
+			Name: Gravity well
+			Description: Spend 80 mana on magic weapons. Your next magic hit opens a well for 2s, pulling light enemies inward and repeatedly damaging foes inside. Cooldown 3s.
+		}
+
+		Magic4: {
+			Name: Return flow
+			Description: +5 mana regeneration bonus.
+		}
+
+		Magic5: {
+			Name: Hidden reserve
+			Description: If a magic cast falls short by at most 40 mana, restore up to 40 mana to complete it. Cooldown 15s.
+		}
+
+		Magic6: {
+			Name: Prism
+			Description: +2% magic critical strike chance.
+		}
+
+		Magic7: {
+			Name: Refraction
+			Description: Magic critical hits split into three shards that fly outward before turning back toward the enemy. Cooldown 1.5s.
+		}
+
+		Magic8: {
+			Name: Permeation
+			Description: +3 magic armor penetration.
+		}
+
+		Magic9: {
+			Name: Stardust
+			Description: Magic hits leave a mote for 3s. Move near it to collect 10 mana. Cooldown 1.5s.
+		}
+
+		Magic10: {
+			Name: Star pool
+			Description: +10 maximum mana.
+		}
+
+		Magic11: {
+			Name: Inversion
+			Description: While holding a magic weapon, automatically spend 40 mana to negate one enemy projectile hit. Cooldown 16s.
+		}
+
+		Summon0: {
+			Name: Call
+			Description: +2% summon damage.
+		}
+
+		Summon1: {
+			Name: Long lash
+			Description: +6% whip range.
+		}
+
+		Summon2: {
+			Name: Resonance
+			Description: +2% summon damage.
+		}
+
+		Summon3: {
+			Name: Star chorus
+			Description: Every 7 summon hits, up to 6 minions and sentries each fire a homing star at the target, switching to a nearby foe if it fell. Cooldown 3s.
+		}
+
+		Summon4: {
+			Name: Outpost
+			Description: +1 sentry slot.
+		}
+
+		Summon5: {
+			Name: Portable black hole
+			Description: Sentries form ranks above you, follow through terrain and keep firing. Their duration and slot costs stay the same.
+		}
+
+		Summon6: {
+			Name: Companion
+			Description: +1 minion slot.
+		}
+
+		Summon7: {
+			Name: Medic star
+			Description: When wounded, defeat a foe with a summon hit to release a star that flies back to you and heals 8 life. Cooldown 4s.
+		}
+
+		Summon8: {
+			Name: Barb
+			Description: +3 summon armor penetration.
+		}
+
+		Summon9: {
+			Name: Lash sigil
+			Description: Whip hits inscribe a sigil for 1.2s. It pulses three times to damage enemies inside. Cooldown 2s.
+		}
+
+		Summon10: {
+			Name: Shelter
+			Description: +10 maximum life.
+		}
+
+		Summon11: {
+			Name: Next quarry
+			Description: When a summon defeats a foe and no other target is designated, your minions lock onto a nearby enemy.
+		}
+
+		Rogue0: {
+			Name: Dark edge
+			Description: +2% rogue damage.
+		}
+
+		Rogue1: {
+			Name: Swiftness
+			Description: +4% movement speed.
+		}
+
+		Rogue2: {
+			Name: Hidden edge
+			Description: +2% rogue damage.
+		}
+
+		Rogue3: {
+			Name: Five shadows
+			Description: Every 4 rogue hits launch five homing blades from positions you occupied during the past second. Cooldown 2.75s.
+		}
+
+		Rogue4: {
+			Name: Vault
+			Description: +0.25 jump speed.
+		}
+
+		Rogue5: {
+			Name: Returning edge
+			Description: Rogue hits send a shadow blade back to you from the target, piercing foes along the way. Cooldown 0.8s.
+		}
+
+		Rogue6: {
+			Name: Glint
+			Description: +2% rogue critical strike chance.
+		}
+
+		Rogue7: {
+			Name: Ambush
+			Description: Strike a foe from behind with rogue damage to summon two crossing blades. Cooldown 1.5s.
+		}
+
+		Rogue8: {
+			Name: Pierce
+			Description: +3 rogue armor penetration.
+		}
+
+		Rogue9: {
+			Name: Night walk
+			Description: Hold a rogue weapon without attacking for 1.5s to turn invisible and draw less attention. Attack or switch classes to end it. Disabled in PvP.
+		}
+
+		Rogue10: {
+			Name: Quiet step
+			Description: −100 aggro.
+		}
+
+		Rogue11: {
+			Name: Thread
+			Description: Hit two different foes with rogue damage within 3s. If the impacts are less than 45 tiles apart, a thread cuts through enemies between them. Cooldown 0.75s.
+		}
+	}
+}
+
+Projectiles: {
+	AstesiaEcho.DisplayName: Starlight
+	BrokenPlate.DisplayName: Broken Plate
+	EmeraldVolley.DisplayName: Emerald Volley
+	SussurroHalo.DisplayName: Sussurro Halo
+	OperatorAreaPulse.DisplayName: Operator Area Pulse
+}

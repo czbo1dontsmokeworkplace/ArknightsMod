@@ -14,7 +14,7 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Gravel
 {
 	public class GravelDualBlades : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [17, 17, 17];
+		protected override int[] EliteDamage => [15, 15, 15];
 
 		private static SoundStyle SkillActiveSfx;
 

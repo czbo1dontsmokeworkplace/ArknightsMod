@@ -20,7 +20,7 @@ public sealed class ChargedOperatorHoldout : ModProjectile
     internal ChargedOperatorKind Kind => (ChargedOperatorKind)(int)Projectile.ai[0];
     private bool Melee => ChargedOperatorRules.IsMelee(Kind);
     private bool AutomaticShot => !Melee && Projectile.ai[1] < 0;
-    private bool RequiresFullSniperCharge => Kind is ChargedOperatorKind.Ambriel or ChargedOperatorKind.Andreana or ChargedOperatorKind.Firewatch;
+    private bool RequiresFullSniperCharge => !Melee;
     private int skill, secondaryHits, recovery = 26;
     private bool heavy, playedRelease, playedChargeReady;
     private float power;
@@ -86,17 +86,22 @@ public sealed class ChargedOperatorHoldout : ModProjectile
         Projectile.timeLeft = 2;
         if (Projectile.ai[2] == 0)
         {
-            // Release is evaluated BEFORE advancing the charge: a 59-tick hold cannot become heavy.
-            if (local && (Melee ? !owner.channel : AutomaticShot || !Main.mouseRight)) Release(owner, weapon);
+            // Use the same physical or mapped button as HoldItem, before advancing charge.
+            if (local && (Melee ? !owner.channel : AutomaticShot || !ChargedOperatorWeapon.SecondaryHeld(owner))) Release(owner, weapon);
             else if (!AutomaticShot)
             {
+                if (RequiresFullSniperCharge && Projectile.ai[1] == 0 && !Main.dedServ)
+                {
+                    SoundEngine.PlaySound(SoundID.Item149 with { Volume = .38f, Pitch = -.42f }, owner.Center);
+                    ScopeCue(owner, false);
+                }
                 Projectile.ai[1] = Math.Min(ChargedOperatorRules.ChargeTicks(Kind), Projectile.ai[1] + 1);
                 if (local && (int)Projectile.ai[1] % 6 == 0 && Completion < 1) Projectile.netUpdate = true;
                 if (!playedChargeReady && Completion >= 1)
                 {
                     playedChargeReady = true;
                     Projectile.netUpdate = local;
-                    // Vanilla gun-cocking cue for the three charged sniper rifles.
+                    // Vanilla gun-cocking cue for the charged sniper rifles.
                     if (!Main.dedServ) SoundEngine.PlaySound((RequiresFullSniperCharge ? SoundID.Item149 : SoundID.MaxMana)
                         with { Volume = RequiresFullSniperCharge ? .75f : .55f }, owner.Center);
                     ChargedOperatorVfx.Burst(Muzzle(owner), Kind, 12, 28);
@@ -134,8 +139,8 @@ public sealed class ChargedOperatorHoldout : ModProjectile
     {
         // Match the same recoil age used by PreDraw, including the frame the shot is released.
         owner.itemRotation = (GunAim * owner.direction).ToRotation();
-        owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, GunAim.ToRotation() - MathHelper.PiOver2);
-        owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.ThreeQuarters, GunAim.ToRotation() - MathHelper.PiOver2 + .15f * owner.direction);
+        owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, GunAim.ToRotation() * owner.gravDir - MathHelper.PiOver2);
+        owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.ThreeQuarters, GunAim.ToRotation() * owner.gravDir - MathHelper.PiOver2 + .15f * owner.direction);
     }
     private Vector2 Muzzle(Player player)
     {
@@ -143,11 +148,29 @@ public sealed class ChargedOperatorHoldout : ModProjectile
             : GunCenter + GunAim * 36 - player.MountedCenter;
         return player.MountedCenter + Collision.TileCollision(player.MountedCenter - new Vector2(3), offset, 6, 6, true, true);
     }
+    private void ScopeCue(Player owner, bool cancelled)
+    {
+        Vector2 tip = Muzzle(owner);
+        Vector2 axis = Projectile.velocity.SafeNormalize(Vector2.UnitX * owner.direction);
+        Color tint = ChargedOperatorRules.ColorFor(Kind);
+        for (int i = 0; i < 6; i++)
+        {
+            Vector2 radial = axis.RotatedBy(i * MathHelper.TwoPi / 6);
+            Vector2 at = tip + radial * (cancelled ? 7f : 24f);
+            Vector2 speed = cancelled ? radial * 1.2f - axis * 1.6f : radial * -1.25f;
+            ChargedOperatorVfx.Sparkle(at, speed, tint, radial.ToRotation(), cancelled ? .45f : .72f);
+        }
+    }
     private void Release(Player owner, ChargedOperatorWeapon weapon)
     {
         if (RequiresFullSniperCharge && !AutomaticShot && Completion < 1)
         {
             // Cancel before picking ammo or entering any firing/recoil/cooldown path.
+            if (!Main.dedServ)
+            {
+                SoundEngine.PlaySound(SoundID.MenuClose with { Volume = .27f, Pitch = .45f }, owner.Center);
+                ScopeCue(owner, true);
+            }
             owner.heldProj = -1;
             owner.itemTime = owner.itemAnimation = 0;
             owner.SetCompositeArmFront(false, Player.CompositeArmStretchAmount.Full, 0);
@@ -165,8 +188,6 @@ public sealed class ChargedOperatorHoldout : ModProjectile
         Projectile.damage = Math.Max(1, (int)(damage * (Melee ? heavy ? 3f : .8f : AutomaticShot ? 1f : ChargedOperatorRules.ShotMultiplier(power))
             * ChargedOperatorPlayer.DamageMultiplier(Kind, skill)));
         Projectile.knockBack = knockback * MathHelper.Lerp(.5f, 1.8f, power);
-        if (Kind == ChargedOperatorKind.Fartooth && owner.GetModPlayer<ChargedOperatorPlayer>().UnhurtTicks >= 300)
-            Projectile.damage = (int)(Projectile.damage * 1.2f);
         Projectile.CritChance = owner.GetWeaponCrit(weapon.Item);
         Projectile.ai[2] = 1;
         owner.GetModPlayer<ChargedOperatorPlayer>().Recovery = recovery;
@@ -222,18 +243,21 @@ public sealed class ChargedOperatorHoldout : ModProjectile
     }
     private NPC FindSupportTarget(Player owner)
     {
-        NPC best = null; float distance = 1200 * 1200;
+        NPC best = null, nearby = null;
+        float distance = 1200 * 1200, nearest = 240 * 240;
         foreach (NPC npc in Main.ActiveNPCs)
         {
             float d = npc.DistanceSQ(owner.Center);
             if (!npc.CanBeChasedBy(Projectile) || d >= distance || !Collision.CanHitLine(owner.Center, 1, 1, npc.position, npc.width, npc.height)) continue;
+            // A nearby enemy engaging the wielder is a valid fallback in solo play.
+            if (d < nearest) { nearest = d; nearby = npc; }
             foreach (Player ally in Main.ActivePlayers)
                 if (ally.whoAmI != owner.whoAmI && ally.active && !ally.dead
                     && (!ally.hostile && !owner.hostile || owner.team != 0 && ally.team == owner.team)
                     && ally.DistanceSQ(npc.Center) < 240 * 240)
                 { best = npc; distance = d; break; }
         }
-        return best;
+        return best ?? nearby;
     }
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {

@@ -12,8 +12,8 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Red;
 // By T
 public sealed class RedDagger : ExpansionWeaponBase
 {
-    // 原基础攻击 72 × 1.2 = 86.4，按整数面板取 86。
-    protected override int[] EliteDamage => [86, 86, 86];
+    // 快速部署的斩击频率与伤害独立，三精英档共用基础面板。
+    protected override int[] EliteDamage => [40, 40, 40];
     internal const float AttackSpeedBonus = 1.1f;
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Specialist/Red/RedDagger";
     public override void SetDefaults()

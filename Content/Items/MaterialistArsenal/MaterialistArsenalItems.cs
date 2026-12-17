@@ -19,7 +19,7 @@ public sealed class FighterDispatchTerminal : ModItem
     }
     public override void SetDefaults()
     {
-        Item.width = Item.height = 40; Item.damage = 36; Item.DamageType = DamageClass.Summon;
+        Item.width = Item.height = 40; Item.damage = 39; Item.DamageType = DamageClass.Summon;
         Item.mana = 10; Item.useTime = Item.useAnimation = 30; Item.useStyle = ItemUseStyleID.Swing;
         Item.noMelee = true; Item.autoReuse = true; Item.knockBack = 2;
         Item.rare = ItemRarityID.Lime; Item.value = Item.sellPrice(gold: 8); Item.UseSound = SoundID.Item44;
@@ -44,10 +44,14 @@ public sealed class MiniGatling : ModItem
     private bool pickingAmmo;
     public override string LocalizationCategory => "Items.MaterialistArsenal";
     public override string Texture => $"Terraria/Images/Item_{ItemID.ChainGun}";
-    public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
+    public override void SetStaticDefaults()
+    {
+        Item.ResearchUnlockCount = 1;
+        ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
+    }
     public override void SetDefaults()
     {
-        Item.width = 56; Item.height = 24; Item.damage = 31; Item.DamageType = DamageClass.Ranged;
+        Item.width = 56; Item.height = 24; Item.damage = 18; Item.DamageType = DamageClass.Ranged;
         Item.ArmorPenetration = 20;
         Item.useTime = Item.useAnimation = 2; Item.useStyle = ItemUseStyleID.Shoot;
         Item.noMelee = Item.noUseGraphic = true; Item.channel = true; Item.autoReuse = true;
@@ -66,6 +70,7 @@ public sealed class MiniGatling : ModItem
         try { return player.PickAmmo(Item, out _, out _, out damage, out knockback, out _); }
         finally { pickingAmmo = false; }
     }
+    public override bool AltFunctionUse(Player player) => true;
     public override bool CanUseItem(Player player) => player.ownedProjectileCounts[Item.shoot] == 0;
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
         Vector2 velocity, int type, int damage, float knockback)
@@ -73,7 +78,7 @@ public sealed class MiniGatling : ModItem
         if (player.whoAmI == Main.myPlayer)
             Projectile.NewProjectile(source, player.MountedCenter,
                 (Main.MouseWorld - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction),
-                ModContent.ProjectileType<MiniGatlingHoldout>(), 0, 0, player.whoAmI);
+                ModContent.ProjectileType<MiniGatlingHoldout>(), 0, 0, player.whoAmI, 0, 0, player.altFunctionUse == 2 ? -1 : 0);
         return false;
     }
 }
@@ -85,7 +90,7 @@ public sealed class OrbitalLaser : ModItem
     public override void SetStaticDefaults() { Item.ResearchUnlockCount = 1; Item.staff[Type] = true; }
     public override void SetDefaults()
     {
-        Item.width = Item.height = 40; Item.damage = 106; Item.DamageType = DamageClass.Magic;
+        Item.width = Item.height = 40; Item.damage = 93; Item.DamageType = DamageClass.Magic;
         Item.mana = 14; Item.useTime = Item.useAnimation = 25; Item.useStyle = ItemUseStyleID.Shoot;
         Item.autoReuse = true; Item.noMelee = true; Item.knockBack = 3;
         Item.rare = ItemRarityID.Lime; Item.value = Item.sellPrice(gold: 8); Item.shootSpeed = 1;
@@ -116,7 +121,7 @@ public sealed class RotorBladeCraft : ModItem
     public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
     public override void SetDefaults()
     {
-        Item.width = Item.height = 36; Item.damage = 36; Item.DamageType = DamageClass.Melee;
+        Item.width = Item.height = 36; Item.damage = 62; Item.DamageType = DamageClass.Melee;
         Item.useTime = Item.useAnimation = 24; Item.useStyle = ItemUseStyleID.Swing;
         Item.noMelee = Item.noUseGraphic = true; Item.autoReuse = true;
         Item.knockBack = 4; Item.rare = ItemRarityID.Lime; Item.value = Item.sellPrice(gold: 8);

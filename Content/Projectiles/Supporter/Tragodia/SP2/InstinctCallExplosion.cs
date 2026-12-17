@@ -120,6 +120,7 @@ namespace ArknightsMod.Content.Projectiles.Supporter.Tragodia.SP2
 		private List<MidRibbon> midRibbons;
 
 		private int owner;
+		private bool fieldCast;
 
 
 		private abstract class BaseRibbon
@@ -243,6 +244,7 @@ namespace ArknightsMod.Content.Projectiles.Supporter.Tragodia.SP2
 
 		public void Initialize(Vector2 center, int ownerIndex) {
 			owner = ownerIndex;
+			fieldCast = global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(ownerIndex) != null;
 			explodeAngle = Main.rand.NextFloat(MathHelper.TwoPi);
 
 			if (gradientTexture == null)
@@ -451,6 +453,14 @@ namespace ArknightsMod.Content.Projectiles.Supporter.Tragodia.SP2
 			screenCenter.Y += 30f * zoom;
 
 			float totalScale = scale * zoom;
+			// Preserve all three moving ribbon layers without saturating the entire target area.
+			if (fieldCast) {
+				totalScale *= 0.51f;
+				sphereAlpha *= 0.36f;
+				darkSphereAlpha *= 0.52f;
+				ribbonAlpha *= 0.56f;
+				midRibbonAlpha *= 0.5f;
+			}
 
 			BlendState origBlend = device.BlendState;
 			DepthStencilState origDepth = device.DepthStencilState;
@@ -589,7 +599,7 @@ namespace ArknightsMod.Content.Projectiles.Supporter.Tragodia.SP2
 
 					float u = i / (float)(ribbon.Points.Count - 1);
 					float widthScale = (float)Math.Pow(Math.Sin(u * MathHelper.Pi), 1.6f);
-					float halfW = ribbon.Width * widthScale * 0.5f;
+					float halfW = ribbon.Width * widthScale * (fieldCast ? 0.28f : 0.5f);
 
 					Color vertColor = baseCol * alpha;
 
@@ -677,7 +687,7 @@ namespace ArknightsMod.Content.Projectiles.Supporter.Tragodia.SP2
 
 					float u = i / (float)(ribbon.Points.Count - 1);
 					float widthScale = (float)Math.Pow(Math.Sin(u * MathHelper.Pi), 1.6f);
-					float halfW = ribbon.Width * widthScale * 0.5f;
+					float halfW = ribbon.Width * widthScale * (fieldCast ? 0.28f : 0.5f);
 
 					float v = totalLength > 0 ? cumLength[i] / totalLength : 0f;
 					v = (v + timeOffset) % 1f;

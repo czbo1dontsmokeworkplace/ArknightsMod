@@ -31,7 +31,7 @@ internal static class IsharmlaDragonRim
                     IsharmlaDragon.FinalBreathStart - 10, IsharmlaDragon.FinalBreathEnd, 15));
             if (head.FanBurstFacing)
                 energy = Math.Max(energy, IsharmlaRules.Envelope(t,
-                    IsharmlaDragon.FanBurstLock - 5, IsharmlaDragon.FanBurstRecovery, 22));
+                    IsharmlaDragon.FanBurstLock - 5, head.FanRecoveryClock, 22));
             if (order >= 0) energy = Math.Max(energy, head.SegmentCharge(order) * .87f);
         }
         // A shallow head-to-tail wave controls opacity only; the contour never grows or changes hue.

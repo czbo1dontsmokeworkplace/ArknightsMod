@@ -11,7 +11,7 @@ internal static class IsharmlaHumanAnimation
 {
     internal const int FrameCount = 132, Width = 110, Height = 102, Pad = 3, Columns = 12;
     private static readonly Vector2 Pivot = new(52f, 41f);
-    internal const float Scale = 1.18f; // 78px neutral artwork ≃ 92px in the encounter.
+    internal const float Scale = 1f; // Draw the human form at the atlas's native pixel size.
 
     internal static Rectangle FrameBounds(int frame)
     {
@@ -69,20 +69,6 @@ internal static class IsharmlaHumanAnimation
         < Isharmla.SoloDashDuration => Run(113, 120, age, Isharmla.SoloDashDuration),
         _ => Run(121, 131, age - Isharmla.SoloDashDuration, 18)
     };
-
-    internal static void EmitAsh(Isharmla boss)
-    {
-        Texture2D sheet = IsharmlaVisuals.Art("IsharmlaHumanAnimation");
-        bool mirrored = boss.NPC.spriteDirection < 0;
-        Vector2 center = boss.NPC.Center;
-        float rotation = FlightAngle(boss.Lean);
-        IsharmlaDeathAsh.Emit(sheet, FrameBounds(SingerFrame(boss)), Scale, boss.NPC.velocity, point =>
-        {
-            point -= Pivot;
-            if (mirrored) point.X = -point.X;
-            return center + (point * Scale).RotatedBy(rotation);
-        });
-    }
 
     private static float FlightAngle(float lean) => MathHelper.Clamp(lean * .28f, -.11f, .11f);
 

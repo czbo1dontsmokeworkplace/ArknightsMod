@@ -11,22 +11,19 @@ internal static class DreadnoughtSwingMotion
     private static float Ease(float x) { x = Math.Clamp(x, 0, 1); return x * x * (3 - 2 * x); }
     internal static float Offset(float progress) {
         float p = Math.Clamp(progress, 0, 1);
-        if (p < .08f) return ReadyAngle;
-        if (p < BackEnd) return ReadyAngle - MathHelper.Pi * Ease((p - .08f) / (BackEnd - .08f));
-        if (p < CutStart) return ReadyAngle - MathHelper.Pi;
-        // 180 degrees back, a brief stop, then 105 degrees through the low cut.
-        // The blade finishes 45 degrees down, for a 285-degree attacking arc.
-        float end = -MathHelper.TwoPi + MathHelper.PiOver4;
-        if (p < CutEnd) return MathHelper.Lerp(ReadyAngle - MathHelper.Pi, end, Ease((p - CutStart) / (CutEnd - CutStart)));
-        if (p < .82f) return end;
-        // Harmless recovery takes the short path back to the 30-degree guard.
-        return MathHelper.Lerp(end, ReadyAngle - MathHelper.TwoPi, Ease((p - .82f) / .18f));
+        // Lift out of the lowered grip, pause at the shoulder, cut down across the aim,
+        // then rotate back towards the hip while the blade is sheathed.
+        const float rest = .98f, peak = -2.24f, follow = 1.04f;
+        if (p < BackEnd) return MathHelper.Lerp(rest, peak, Ease(p / BackEnd));
+        if (p < CutStart) return peak;
+        if (p < CutEnd) return MathHelper.Lerp(peak, follow, Ease((p - CutStart) / (CutEnd - CutStart)));
+        return MathHelper.Lerp(follow, rest, Ease((p - CutEnd) / (1f - CutEnd)));
     }
     internal static float Angle(float aim, int facing, float progress) => aim + Offset(progress) * facing;
-    internal static bool Striking(float p) => p >= .08f && p < BackEnd || p >= CutStart && p < CutEnd;
+    internal static bool Striking(float p) => p >= CutStart && p < CutEnd;
     internal static float Intensity(float p) {
         if (!Striking(p)) return 0;
-        float lo = p < BackEnd ? .08f : CutStart, hi = p < BackEnd ? BackEnd : CutEnd;
+        float lo = CutStart, hi = CutEnd;
         return MathF.Sin(MathHelper.Pi * (p - lo) / (hi - lo));
     }
 }

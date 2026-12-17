@@ -36,13 +36,13 @@ public class T_Squash_Particle : ModDust
         Vector2 squash = new(Utils.Remap(speed, 2f, 7f, 1f, .5f),
             Utils.Remap(speed, 2f, 7f, 1f, 2.5f));
         float opacity = Utils.GetLerpValue(255f, 0f, dust.alpha, true);
-        Texture2D glow = MousseMaterials.Get("GlowOrb");
-        MousseVisuals.DrawPixels(glow, dust.position, squash * dust.scale * 20f,
-            MousseVisuals.Light(dust.color, opacity), dust.rotation, new Vector2(.5f));
-        MousseVisuals.DrawPixels(glow, dust.position, squash * dust.scale * 8f,
-            MousseVisuals.Light(dust.color, opacity * .85f), dust.rotation, new Vector2(.5f));
-        MousseVisuals.DrawPixels(MousseMaterials.Get("SolidOrb"), dust.position, squash * dust.scale * 4.8f,
-            MousseVisuals.Light(Color.Lerp(dust.color, Color.White, .3f), opacity), dust.rotation, new Vector2(.5f));
+        Texture2D atlas = MousseMaterials.DustAtlas;
+        MousseVisuals.DrawPixels(atlas, dust.position, squash * dust.scale * 20f,
+            MousseVisuals.Light(dust.color, opacity), dust.rotation, new Vector2(.5f), source: MousseMaterials.GlowRect);
+        MousseVisuals.DrawPixels(atlas, dust.position, squash * dust.scale * 8f,
+            MousseVisuals.Light(dust.color, opacity * .85f), dust.rotation, new Vector2(.5f), source: MousseMaterials.GlowRect);
+        MousseVisuals.DrawPixels(atlas, dust.position, squash * dust.scale * 4.8f,
+            MousseVisuals.Light(Color.Lerp(dust.color, Color.White, .3f), opacity), dust.rotation, new Vector2(.5f), source: MousseMaterials.CoreRect);
         return false;
     }
 }

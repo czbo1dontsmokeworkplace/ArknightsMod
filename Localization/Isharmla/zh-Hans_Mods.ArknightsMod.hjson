@@ -1,7 +1,7 @@
 NPCs: {
 	Isharmla: {
 		DisplayName: 伊莎玛拉，腐化之心
-		// BossChecklistIntegration.EntryName: Isharmla
+		BossChecklistIntegration.EntryName: 伊莎玛拉
 	}
 
 	IsharmlaDragon.DisplayName: 伊莎玛拉，溟海之躯
@@ -30,18 +30,23 @@ Items: {
 	}
 
 	HeavensDeluge: {
-		DisplayName: 深潮喷流
-		Tooltip: 消耗凝胶，持续喷射可贯穿敌人的高压水流
+		DisplayName: 终潮机枪
+		Tooltip:
+			'''
+			将火枪子弹、银弹和钨弹转化为高速潮压弹
+			持续开火时喷出碧蓝水液，并发射追踪鱼雷
+			右键呼叫潮汐核弹，不消耗弹药，冷却十秒
+			'''
 	}
 
 	FinalTideFlute: {
-		DisplayName: 回潮共鸣
-		Tooltip: 吹奏潮音，释放三股交织前进的螺旋水流
+		DisplayName: 海渊咒典
+		Tooltip: 从身后连续放出四对幼龙，它们朝准星飞出，交错穿行并追踪附近的敌人
 	}
 
 	TidebornStaff: {
-		DisplayName: 潮裔螺
-		Tooltip: 召唤潮裔幼龙，以水流协同攻击敌人
+		DisplayName: 归潮音叉
+		Tooltip: 召唤伴随你的潮音符，以蓄势、冲撞和回转的节奏攻击敌人
 	}
 
 	HeartOfTheTides: {
@@ -85,7 +90,13 @@ Projectiles: {
 	TideCutterDisk.DisplayName: 切潮回盘
 	TideGreatswordArc.DisplayName: 裁潮刀光
 	TideBolt.DisplayName: 潮流
-	TidebornMinion.DisplayName: 潮裔幼龙
+	TideSeekingMissile.DisplayName: 追踪潮弹
+	TidePressureRound.DisplayName: 潮压弹
+	TideBileDroplet.DisplayName: 碧潮液滴
+	TideNukeWarhead.DisplayName: 潮汐核弹
+	TideNukeSurge.DisplayName: 潮汐冲击波
+	TideOrbitWyrm.DisplayName: 环流幼龙
+	TidebornMinion.DisplayName: 潮音符
 }
 
 Buffs: {

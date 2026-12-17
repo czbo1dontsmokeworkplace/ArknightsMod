@@ -58,7 +58,8 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Earthspirit
 					mp.SkillActive = true;
 					mp.SkillTimer = 0;
 					mp.DelStockCount();
-					SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+					if (!EarthspiritOriginalAudio.TryPlay(player.whoAmI, player.Center, true))
+						SoundEngine.PlaySound(SkillActiveSfx, player.Center);
 				}
 				return false;
 			}

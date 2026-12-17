@@ -24,13 +24,16 @@ namespace ArknightsMod.Systems
 				spawnItems: new List<int> { ModContent.ItemType<Content.NPCs.Enemy.MaterialistAntagonizer.MaterialistUplink>() }
 			);
 
-			TryLogBoss(bossChecklist,
-				internalName: "FaustAndMephisto",
-				progression: 6.9f,
-				downed: () => DownedBossSystem.DownedFaustAndMephisto,
-				npcIDs: new List<int> { ModContent.NPCType<Content.NPCs.Enemy.FaustAndMephisto.Mephisto>(), ModContent.NPCType<Content.NPCs.Enemy.FaustAndMephisto.Faust>() },
-				spawnItems: new List<int> { ModContent.ItemType<Content.Items.Weapons.FaustAndMephisto.ReunionSignal>() }
-			);
+			if (Content.NPCs.Enemy.FaustAndMephisto.DuoEncounter.Enabled)
+			{
+				TryLogBoss(bossChecklist,
+					internalName: "FaustAndMephisto",
+					progression: 6.9f,
+					downed: () => DownedBossSystem.DownedFaustAndMephisto,
+					npcIDs: new List<int> { ModContent.NPCType<Content.NPCs.Enemy.FaustAndMephisto.Mephisto>(), ModContent.NPCType<Content.NPCs.Enemy.FaustAndMephisto.Faust>() },
+					spawnItems: new List<int> { ModContent.ItemType<Content.Items.Weapons.FaustAndMephisto.ReunionSignal>() }
+				);
+			}
 
 			TryLogBoss(bossChecklist,
 				internalName: "Pompeii",

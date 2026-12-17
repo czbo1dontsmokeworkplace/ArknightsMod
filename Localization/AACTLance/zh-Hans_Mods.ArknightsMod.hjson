@@ -1,0 +1,21 @@
+Items: {
+	ExtractionDirective: {
+		DisplayName: 逆牵战矛
+		Tooltip:
+			'''
+			左键朝准星方向先后投出两枚刀刃，贯穿沿途敌人
+			按住右键可连续投出缓慢飞行的长矛，每支长矛命中或引信耗尽时引爆一次
+			'''
+	}
+}
+
+Projectiles: {
+	ExtractionBlade.DisplayName: 回收刀刃
+	DirectiveChargeLance.DisplayName: 攻坚战矛
+	DirectiveCollapse.DisplayName: 崩解脉冲
+	// NianFlameBurst.DisplayName: Nian Flame Burst
+	// StaffCast.DisplayName: Staff Cast
+	// MagallanCommand.DisplayName: Magallan Command
+	// EthanOrbit.DisplayName: Ethan Orbit
+	// RopeCursorCast.DisplayName: Rope Cursor Cast
+}

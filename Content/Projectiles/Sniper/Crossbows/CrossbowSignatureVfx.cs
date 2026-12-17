@@ -19,8 +19,8 @@ internal static class CrossbowSignatureVfx
         CrossbowKind.Kroos => new(new(190, 115, 43), new(255, 218, 153), 52f, 2.2f, 3),
         CrossbowKind.KroosAlter => new(new(61, 160, 156), new(193, 255, 235), 80f, 3f, 4),
         CrossbowKind.Melanite => new(new(115, 48, 205), new(226, 182, 255), 130f, 4.6f, 6),
-        CrossbowKind.Provence => new(new(137, 76, 173), new(255, 211, 150), 110f, 5.2f, 5),
-        CrossbowKind.Schwarz => new(new(52, 24, 77), new(202, 158, 242), 165f, 5.7f, 7),
+        CrossbowKind.Provence => new(new(142, 47, 245), new(234, 174, 255), 110f, 5.2f, 5),
+        CrossbowKind.Schwarz => new(new(221, 14, 32), new(255, 87, 64), 165f, 5.7f, 7),
         CrossbowKind.GreyThroat => new(new(111, 162, 197), new(229, 249, 255), 74f, 2.4f, 4),
         CrossbowKind.BluePoison => new(new(39, 149, 112), new(156, 248, 199), 78f, 3.1f, 4),
         _ => new(new(180, 64, 117), new(255, 204, 227), 110f, 3.8f, 5) };
@@ -253,7 +253,7 @@ internal sealed class CrossbowFlightEmitter
                             CrossbowParticles.Mote(at, drift, new(161, 241, 221), 4f, 13, MoteMaterial.Frost);
                         break;
                     case CrossbowKind.Provence:
-                        CrossbowParticles.Spark(at, drift * 1.6f, i == 0 ? tint : new(255, 195, 121),
+                        CrossbowParticles.Spark(at, drift * 1.6f, i == 0 ? tint : new(238, 177, 255),
                             Main.rand.NextFloat(12f, 20f), 3.2f, 12, .05f);
                         if (frame % 5 == 0 && i == 0)
                             CrossbowParticles.Wisp(at, drift * .3f, new(103, 67, 124), 17f, 18, .18f);
@@ -264,7 +264,7 @@ internal sealed class CrossbowFlightEmitter
                                 drift, new(43, 21, 58), new(27f, 7f), 12, aim.ToRotation(),
                                 spin: Main.rand.NextFloat(-.035f, .035f), bright: false, opacity: .5f);
                         else if (frame % 2 == 0)
-                            CrossbowParticles.Spark(at, drift, new(189, 140, 228), 17f, 2.5f, 9);
+                            CrossbowParticles.Spark(at, drift, new(255, 95, 92), 17f, 2.5f, 9);
                         break;
                     case CrossbowKind.GreyThroat:
                         if ((frame + p.identity) % 3 == 0)

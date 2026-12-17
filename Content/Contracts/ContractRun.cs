@@ -48,6 +48,18 @@ public sealed class ContractRun : ModSystem
     internal static bool Pending => transit != Transit.None;
 
     internal static int Level(int group) => ContractRules.Level(tags, group);
+    internal static int RemainingSeconds => !Active ? 0 :
+        (Math.Max(0, BreakTicks > 0 ? BreakTicks : Deadline - waveAge) + 59) / 60;
+
+    internal static bool TryStartEarly(Player p)
+    {
+        if (!Active || Pending || BreakTicks <= 60 || Main.netMode != NetmodeID.SinglePlayer ||
+            p != Main.LocalPlayer || p.whoAmI != Owner || !p.active || p.dead || p.statLife <= 0)
+            return false;
+        // Only shorten this break. The normal world update owns all wave transitions.
+        BreakTicks = 60;
+        return true;
+    }
 
     internal static string BlockReason(Player p, int selection)
     {
@@ -247,17 +259,7 @@ public sealed class ContractRun : ModSystem
             || onField != Spawned - Cleared || Wave != completedWaves + 1)
         { Stop("Missing"); return; }
         if (++waveAge > Deadline) { Stop("Timeout"); return; }
-        if (Spawned < Planned && onField < ContractRules.Concurrent(Stage, Wave, Level(2)))
-        {
-            if (step-- <= 0)
-            {
-                if (SpawnUnit(Spawned)) Spawned++;
-                if (Spawned < Planned && Spawned % 2 == 1 && onField + 1 < ContractRules.Concurrent(Stage, Wave, Level(2))
-                    && SpawnUnit(Spawned)) Spawned++;
-                step = ContractRules.DeployEvery(Stage, Wave);
-            }
-        }
-        else if (Spawned == Planned && Cleared == Planned && onField == 0)
+        if (Spawned == Planned && Cleared == Planned && onField == 0)
         {
             completedWaves++;
             if (completedWaves == ContractRules.Waves(Stage)) { Complete(); return; }
@@ -266,6 +268,28 @@ public sealed class ContractRun : ModSystem
             ClearActors(Encounter);
             BreakTicks = ContractRules.PrepSeconds(Level(5)) * 60;
             Planned = Cleared = Spawned = Kills = 0;
+            return;
+        }
+
+        if (waveAge == Deadline - 30 * 60) Notify("TimeWarning", Wave, Planned - Cleared);
+        DeployPair(onField);
+    }
+
+    private static void DeployPair(int onField)
+    {
+        if (Spawned >= Planned) return;
+        if (step > 0) { step--; return; }
+        int surge = Level(2);
+        int free = ContractRules.Concurrent(Stage, Wave, surge) - onField;
+        if (free <= 0) return;
+
+        // If only one lane fit last time, finish that pair before opening the next.
+        int batch = Math.Min(free, Math.Min(2 - Spawned % 2, Planned - Spawned));
+        for (int i = 0; i < batch; i++)
+        {
+            if (!SpawnUnit(Spawned)) break;
+            Spawned++;
+            step = ContractRules.DelayAfter(Stage, Wave, surge, Spawned);
         }
     }
 
@@ -281,7 +305,7 @@ public sealed class ContractRun : ModSystem
 
     private static bool SpawnUnit(int i)
     {
-        var unit = ContractRules.Plan(Stage, Wave, i);
+        var unit = ContractRules.Plan(Stage, Wave, Level(2), i);
         bool right = (i + Wave) % 2 == 0;
         Vector2 portal = right ? Right : Left;
         Vector2 feet = portal + new Vector2((right ? -1 : 1) * (i % 3) * 7, unit.Job == ContractRules.Flyer ? -65f : -2f);

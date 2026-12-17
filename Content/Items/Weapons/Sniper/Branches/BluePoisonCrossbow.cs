@@ -12,7 +12,7 @@ public sealed class BluePoisonCrossbow : BranchCrossbowWeapon
     public override CrossbowKind Kind => CrossbowKind.BluePoison;
     protected override int PlaceholderItem => ItemID.ChlorophyteShotbow;
     protected override int Rarity => ItemRarityID.Lime;
-    protected override int[] Damages => [40, 47, 55];
+    protected override int[] Damages => [37, 44, 51];
     public override void AddRecipes() => CreateRecipe()
         .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Sniper.Branches.GreyThroatCrossbow>()
         .AddIngredient(ItemID.ChlorophyteBar, 14).AddIngredient(ItemID.SoulofFright, 10)

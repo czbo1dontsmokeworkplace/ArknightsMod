@@ -4,4 +4,7 @@ ContractBoard: {
 	RankLocked: The selected risk exceeds your rank. Clear the current maximum first.
 }
 
-"Keybinds.Deploy Filed Contract.DisplayName": Deploy Filed Contract
+Keybinds: {
+	"Deploy Filed Contract.DisplayName": Deploy Filed Contract
+	"Open Rhodes Island Terminal.DisplayName": Open  Rhodes  Island  Terminal
+}

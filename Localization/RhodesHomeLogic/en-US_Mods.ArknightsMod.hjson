@@ -1,0 +1,49 @@
+RhodesHome: {
+	OpenJournal: Open ship log · Crew / Visitors / Support
+	Amiya: Amiya
+	Unknown: Unknown operator
+	Duty0: Check in: speak with Amiya on the bridge and pick up your keys.
+	Duty1: Learn the ship: visit Kal'tsit in the infirmary and Closure in the workshop.
+	Duty2: Meet the crew: say hello to one of today's visitors in the lounge.
+	Duty3: Handover complete. The infirmary now offers you a daily recovery visit.
+	PerkBuilding: Construction: place tiles and walls 15% faster in the main world.
+	PerkTriage: Follow-up care: regenerate 1 life per second out of combat in the main world.
+	PerkTools: Workshop maintenance: mine tiles about 8% faster in the main world.
+	PerkRoutes: Field route: run 8% faster out of combat in the main world.
+	PerkForaging: Supply kit: recover mana faster out of combat in the main world.
+	PerkFortification: Safety training: no fall damage out of combat in the main world.
+	TalkAmiya0: The keys on the desk are yours. Come back whenever you want. We leave the bridge light on.
+	TalkAmiya1: Someone else has the watch today. You don't have to bring a report every time you come home.
+	TalkKaltsit0: Leave the field report by the door. Your most pressing assignment is to get some sleep.
+	TalkKaltsit1: Spare medicine is on the second shelf. The 'do not touch' note is for Closure.
+	TalkClosure0: Word was you were coming back, so I replaced the workshop's flickering light. No charge this time.
+	TalkClosure1: I put the tools you borrow in their own box by the door. Knock the dirt off before you put them back.
+	TalkBagpipe0: The stove's still warm. That's your bowl on the table. Eat before you look at the route.
+	TalkBagpipe1: I marked two routes by the outer hatch. One's quick. The other won't fill your boots with mud.
+	TalkBuilding0: The rail in the corridor is safe to lean on again. The scaffold instructions are behind the door.
+	TalkBuilding1: More work as soon as you get back? Clear a space on the table for dinner first.
+	TalkTriage0: I've just boiled some water. You don't have to be hurt to get a cup. No intake form today.
+	TalkTriage1: First-aid packs are by the entrance. Come sit if you can't sleep. The night light stays on.
+	TalkTools0: I sharpened your pick while I was here. There's a clean pair of gloves in the workshop, too.
+	TalkTools1: You left the tools in the wrong drawer. I left them there and changed the label.
+	TalkRoutes0: Use the lit side of the ship if you're coming home after dark. It's longer, but the footing is better.
+	TalkRoutes1: I tried the route you marked. There's a shortcut around the steep part. I'll draw it once you've rested.
+	TalkForaging0: There's tea in the supply cabinet. Red labels are the strong ones. Blue labels have cooled.
+	TalkForaging1: I put a supply kit aside for you. It's off the counter so nobody takes it for the shared stock.
+	TalkFortification0: I retied the spare ropes by the hatch. Use one if you come across a long drop.
+	TalkFortification1: I've got the outer watch. Someone's keeping an eye on things tonight. Come inside and rest.
+	TalkFang0: The watch roster is by the door. Rest first. I'll take the next shift.
+	TalkFang1: I left your cup where you always put it.
+	TalkKroos0: The window seat has been in the sun all afternoon. Sit down and see if you can get up again.
+	TalkKroos1: I saved you a cookie. Five minutes later and I couldn't have promised it would still be here.
+	TalkKroosAlter0: I kept the window seat for you. Get some sleep. I'll watch the door.
+	TalkKroosAlter1: I finished what you asked on your way out. The rest can wait until tomorrow.
+	TalkBeagle0: You can put down your gear for dinner. Your shoulders need a break, too.
+	TalkBeagle1: I put a shim under the wobbly chair. I think it'll stay put this time.
+	TalkTexas0: You're back? Those snacks are yours. I was buying some anyway.
+	TalkTexas1: I left the hatch lights on. Leave them. People are still on their way back.
+	TalkOrchid0: Give me your coat. Tea is ready. There's no form for that, I promise.
+	TalkOrchid1: I moved the plant nearer the window. Check if it has bloomed next time you walk by.
+	TalkVulcan0: Your kit was missing a wrench. I replaced it. Put the guard back over the wheel next time.
+	TalkVulcan1: It's loud in the workshop. I'll watch the forge. Go sit somewhere quiet.
+}

@@ -1,0 +1,17 @@
+Items: {
+	FrostNovaWhiteoutShotgun: {
+		DisplayName: Whiteout Shotgun
+		Tooltip:
+			'''
+			Left-click fires a wide burst of forty cryogenic pellets, consuming one bullet
+			Pellets pass through walls and travel up to 100 tiles
+			Right-click releases a dense snowblast without spending ammo
+			'''
+	}
+}
+
+Projectiles: {
+	FrostNovaWhiteoutHoldout.DisplayName: Whiteout Shotgun
+	FrostNovaCryogenicPellet.DisplayName: Cryogenic Pellet
+	FrostNovaWhiteoutCloud.DisplayName: Whiteout
+}

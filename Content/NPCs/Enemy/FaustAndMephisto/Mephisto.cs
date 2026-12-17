@@ -16,6 +16,7 @@ public sealed partial class Mephisto : global::ArknightsMod.Common.Networking.Le
 {
     // ai: Faust + 1 / phrase clock / retreat flag / shared token.
     internal bool Retreating => NPC.ai[2] == 1;
+    public override bool IsLoadingEnabled(Mod mod) => DuoEncounter.Enabled;
     public override string LocalizationCategory => "FaustAndMephisto.NPCs";
     public override string Texture => DuoVisuals.MephistoSheet;
     public override string BossHeadTexture => "ArknightsMod/Content/NPCs/Friendly/Kaltsit_Head";

@@ -1,0 +1,54 @@
+Items: {
+	CrazelyseonCeaselessGnawing: {
+		DisplayName: Ceaseless Gnawing
+		Tooltip:
+			'''
+			Left click: Rising sweep, falling sweep, then piercing thrust. Hits leave erosion marks; the third stroke opens a lingering green singularity.
+			Right click: Instantly throw the javelin. Its growing gold-rimmed black hole pulls lesser foes, fires seeking bolts, then bursts.
+			'''
+	}
+
+	CrazelyseonReaver: {
+		DisplayName: Nether Rend
+		Tooltip:
+			'''
+			Left click to fan out seven blades that lunge and return. Hold right click to gather them into a shield that blocks one hostile shot.
+			A successful block shatters the blades, locking attacks, guarding and weapon swaps for 2 seconds.
+			'''
+	}
+
+	CrazelyseonVoidpiercer: {
+		DisplayName: Nightglass Cannon
+		Tooltip:
+			'''
+			Tap to fire a spark, or charge and release for a volley. At full charge, release to launch a golden black hole.
+			The black hole sticks to the first enemy hit and draws six waves of sparks into it.
+			'''
+	}
+
+	CrazelyseonSingularity: {
+		DisplayName: Dark Star
+		Tooltip:
+			'''
+			Swing to cast a dark star. Hold to guide it, or release to let it seek enemies. Click again to cast another.
+			On contact or at the end of its flight, the star opens a black hole that pulls in lesser foes and fires homing shards.
+			'''
+	}
+
+	CrazelyseonVortex: {
+		DisplayName: Orbit of the Afterdark
+		Tooltip: Summons an orbiting vortex that fires five homing shards in two volleys
+	}
+
+	CrazelyseonRewardBag: {
+		DisplayName: Treasure Bag (Crazelyseon)
+		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+	}
+}
+
+Buffs: {
+	CrazelyseonVortexBlessing: {
+		DisplayName: Afterdark Orbit
+		Description: A void vortex is circling you
+	}
+}

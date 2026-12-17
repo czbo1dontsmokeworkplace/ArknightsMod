@@ -20,13 +20,13 @@ internal sealed class CoreCasterFlight
         CoreCasterKind.Hoolheyak => 6, _ => 5
     };
     internal static float SpeedFor(CoreCasterKind kind) => kind switch {
-        CoreCasterKind.Durin => 36, CoreCasterKind.Steward => 44, CoreCasterKind.Haze => 52,
-        CoreCasterKind.Nightmare => 56, CoreCasterKind.Absinthe => 76,
-        CoreCasterKind.Hoolheyak => 68, _ => 60
+        CoreCasterKind.Durin => 14, CoreCasterKind.Steward => 19, CoreCasterKind.Haze => 18,
+        CoreCasterKind.Nightmare => 16, CoreCasterKind.Absinthe => 36,
+        CoreCasterKind.Hoolheyak => 22, _ => 19
     };
     internal static int UpdatesFor(CoreCasterKind kind) => kind switch {
-        CoreCasterKind.Durin => 4, CoreCasterKind.Steward => 4,
-        CoreCasterKind.Absinthe => 8, CoreCasterKind.Hoolheyak => 6, _ => 6
+        CoreCasterKind.Durin or CoreCasterKind.Haze or CoreCasterKind.Nightmare => 2,
+        CoreCasterKind.Absinthe => 4, _ => 3
     };
     // Keep each collision step short. Preserve real lifetime when increasing update count.
     // Spawn already contains authoritative velocity, so this deterministic conversion is safe on peers.
@@ -38,11 +38,9 @@ internal sealed class CoreCasterFlight
         p.extraUpdates = updates - 1;
         p.velocity = Unit(p.velocity) * SpeedFor(kind) / updates;
     }
-    // Ordinary / empowered shots never acquire steering, including armor-provided homing.
-    // Explicitly retained special attack forms keep their previous guidance.
     internal bool CanGuide(CoreCasterKind kind, int mode = 0) => kind == CoreCasterKind.Eyjafjalla && mode == 3
-        ? Descending : (kind == CoreCasterKind.Absinthe && mode == 2 || kind == CoreCasterKind.Hoolheyak && mode >= 3)
-            && Time > LaunchTicks(kind) + .0001f;
+        ? Descending : (kind == CoreCasterKind.Steward || kind == CoreCasterKind.Absinthe && mode > 0
+            || kind == CoreCasterKind.Hoolheyak && mode > 0) && Time > LaunchTicks(kind) + .0001f;
     internal CoreCasterFlight(Vector2 center, Vector2 velocity, int updates, int seed, Vector2? aim = null)
     {
         origin = center; direction = Unit(velocity); side = new(-direction.Y, direction.X);

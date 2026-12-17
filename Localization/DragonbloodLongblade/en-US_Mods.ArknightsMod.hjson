@@ -1,0 +1,18 @@
+Items: {
+	DragonbloodLongblade: {
+		DisplayName: Blood Pact
+		Tooltip:
+			'''
+			Left click thrusts straight toward the cursor and retracts; the first hit releases a Bloodstone Core burst
+			Hold right click to trade health for charge, then release to throw the blade
+			Charging increases the throw's piercing and damage; hits heal the wielder
+			'''
+	}
+}
+
+Projectiles: {
+	DragonbloodThrust.DisplayName: Dragonblood Thrust
+	DragonbloodChargeToss.DisplayName: Dragonblood Throw
+	DragonbloodCoreBlast.DisplayName: Bloodstone Core Burst
+	DragonbloodTossBlast.DisplayName: Dragonblood Eruption
+}

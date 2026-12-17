@@ -4,9 +4,9 @@ NPCs: {
 		Bestiary: 罗德岛医疗部门的负责人。只要还在基地附近，墙壁挡不住她的治疗。
 
 		Chat: {
-			Examination: 受伤了就到我身边来。我先处理一半伤势，余下的交给后续五秒的治疗。
-			FieldCare: 先打一针，再每秒补一次，共五次。第一针打完，你不必留在这里。
-			Rounds: 基地里的伤员我会照看。隔墙也无妨，前提是别跑得太远。
+			Examination: 博士，过来，让我看清伤口。处理完最棘手的部分，余下的治疗还需要五秒。
+			FieldCare: 第一针打完就可以走了。药效还会持续一会儿。博士，我说的是走。
+			Rounds: 镇上还有几位伤员。巡诊的事交给我，你也该去休息了。
 		}
 
 		TownNPCMood: {
@@ -19,5 +19,7 @@ NPCs: {
 			// LikeNPC_Princess: 我喜欢 {NPCName}。
 			// Princess_LovesNPC: 我喜欢 {NPCName}。
 		}
+
+		// Census.SpawnCondition: Conditions unknown
 	}
 }
