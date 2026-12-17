@@ -325,7 +325,8 @@ TyphonBow: {
 		Label: Storm of Arrows
 		Desc:
 			'''
-			Rain a barrage of arrows on the marked target; each arrow has weak homing and stuns non-boss targets for 0.4 seconds
+			Start with [c/3791db:6] rounds. Each barrage consumes one round. The skill ends when all rounds are spent.
+			Rain arrows on the marked target. Each arrow has weak homing and stuns non-boss targets for 0.4 seconds
 			On hit, the arrow stays embedded in the enemy for 3.5 seconds
 			Each arrow embedded in the target increases subsequent hit damage by 7%
 			Once 10 or more arrows are embedded, fires an additional 100%-ATK arrow from the wielder

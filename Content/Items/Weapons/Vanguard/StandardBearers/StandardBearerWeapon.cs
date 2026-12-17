@@ -77,6 +77,7 @@ public sealed class ElysiumStandard : StandardBearerWeapon
 }
 public sealed class JacintStandard : StandardBearerWeapon
 {
+    public override string Texture => FlagFolder + "JacintOpen";
     public override StandardBearerKind Kind => StandardBearerKind.Jacint;
     protected override int[] EliteDamage => [105, 109, 114];
     public override void AddRecipes() => CreateRecipe().AddIngredient<ElysiumStandard>().AddIngredient(ItemID.HallowedBar, 12)

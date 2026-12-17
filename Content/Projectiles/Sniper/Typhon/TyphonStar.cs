@@ -137,9 +137,12 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
             return false;
         }
 
+        private uint activationId;
+
         public override void OnSpawn(IEntitySource source)
         {
             Player owner = Main.player[Projectile.owner];
+            activationId = owner.GetModPlayer<global::ArknightsMod.Players.WeaponPlayer>().SkillActivationId;
             int interval = owner.itemAnimationMax;
             if (interval <= 0)
                 interval = owner.HeldItem.useAnimation;
@@ -202,7 +205,10 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
                 Projectile.owner,
                 target.X, target.Y, 1f);
 
-            if (lockedTarget != null && rainArrowIdx >= 0 && rainArrowIdx < Main.maxProjectiles)
+            if ((uint)rainArrowIdx >= Main.maxProjectiles) return;
+            // Only the owner pays once for the barrage, before it splits into individual hits.
+            owner.GetModPlayer<TyphonBow.TyphonState>().OnBarrageReleased(activationId);
+            if (lockedTarget != null)
             {
                 Main.projectile[rainArrowIdx].localAI[0] = lockedTarget.whoAmI + 1f;
                 Main.projectile[rainArrowIdx].netUpdate = true;

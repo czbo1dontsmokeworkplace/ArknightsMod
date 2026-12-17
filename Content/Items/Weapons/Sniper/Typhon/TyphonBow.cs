@@ -20,6 +20,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Typhon
         public const float NormalAttackMuzzleRingRadius = 66, NormalAttackMuzzleVisualScale = 1.12f, NormalAttackMuzzleCrossGeometryScale = .3f;
         public const int NormalAttackMuzzleCrossDurationTicks = 32;
         public const int S2FollowupDelay = 6;
+        internal const int S3Capacity = 6;
         internal static readonly SoundStyle FireSound = new("ArknightsMod/Assets/Sounds/Typhon/StarmadaFire") { Volume = .5f, MaxInstances = 4 };
         public static Vector2 MortarDirection(Player player, Vector2 target)
         {
@@ -88,6 +89,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Typhon
             if (skills.SkillActive || skills.StockCount <= 0 || skills.CurrentSkill == null) return;
             skills.SkillActive = true; skills.SkillTimer = 0; skills.DelStockCount();
             if (skills.Skill == 0) player.GetModPlayer<TyphonState>().S1Stacks = 0;
+            if (skills.Skill == 2) player.GetModPlayer<TyphonState>().S3ShotsFired = 0;
             if (skills.Skill == 1)
             {
                 var state = player.GetModPlayer<TyphonState>();
@@ -161,6 +163,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Typhon
             }
 
             Projectile.NewProjectile(source,player.MountedCenter,aim,ModContent.ProjectileType<TyphonDraw>(),0,0,player.whoAmI,player.selectedItem);
+            Item.noUseGraphic = true;
             return false;
         }
 
@@ -237,6 +240,26 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Typhon
 
         public class TyphonState : ModPlayer
         {
+            internal int S3ShotsFired;
+
+            internal void OnBarrageReleased(uint activationId)
+            {
+                var skills = Player.GetModPlayer<WeaponPlayer>();
+                if (!skills.SkillActive || skills.Skill != 2 || skills.SkillActivationId != activationId
+                    || Player.HeldItem.ModItem is not TyphonBow) return;
+                if (++S3ShotsFired >= S3Capacity)
+                    skills.SkillActive = false;
+            }
+
+            public override void HideDrawLayers(PlayerDrawSet drawInfo)
+            {
+                // The charge projectile draws the bow itself, including on the first frame.
+                Player owner = drawInfo.drawPlayer;
+                if (owner.HeldItem.ModItem is TyphonBow && (uint)owner.heldProj < Main.maxProjectiles
+                    && Main.projectile[owner.heldProj] is { active: true, ModProjectile: TyphonDraw or TyphonMagazine })
+                    PlayerDrawLayers.HeldItem.Hide();
+            }
+
             private int s2Delay, s2Damage, s2Crit, s2Ammo, s2Target;
             private float s2Knockback;
             private Vector2 s2Aim;

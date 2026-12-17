@@ -14,7 +14,15 @@ public static class StandardBearerRules
     public const int ThrustSoundFrame = 7; // ceil(16 / 2.5)
     public const int CrescentFrame = 10; // 25 / 2.5
     public const float AuraRange = 800;
-    public const float Reach = 96;
+    // Native sprite coordinates, also available to dedicated servers without loading textures.
+    public static (Vector2 Grip, Vector2 Head) Pole(StandardBearerKind kind) => kind switch
+    {
+        StandardBearerKind.Myrtle => (new Vector2(8, 63), new Vector2(4, 1)),
+        StandardBearerKind.Elysium => (new Vector2(16, 67), new Vector2(14, 1)),
+        StandardBearerKind.Jacint => (new Vector2(40, 76), new Vector2(34, 1)),
+        StandardBearerKind.Saileach => (new Vector2(8, 68), new Vector2(5, 1)),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
     public const int WaveSize = 32;
     public const int WaveLife = 12;
     public const int WaveTravelFrames = 9;

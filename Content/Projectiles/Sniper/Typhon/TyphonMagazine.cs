@@ -143,6 +143,7 @@ public sealed class TyphonMagazine : ModProjectile
     {
         Player owner = Main.player[Projectile.owner];
         if (!ArcherCharge.Supports(owner.HeldItem)) return false;
+        if (owner.HeldItem.ModItem is TyphonBow && owner.heldProj != Projectile.whoAmI) return false;
         Main.instance.LoadItem(owner.HeldItem.type);
         Vector2 aim = Projectile.velocity.SafeNormalize(Vector2.UnitX);
         Texture2D bow = TextureAssets.Item[owner.HeldItem.type].Value;

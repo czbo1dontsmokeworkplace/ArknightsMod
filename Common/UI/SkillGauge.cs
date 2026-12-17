@@ -1,6 +1,7 @@
 ﻿using ArknightsMod.Content.Items.Weapons;
 using ArknightsMod.Players;
 using ArknightsMod.Content.Items.Weapons.Endfield;
+using ArknightsMod.Content.Items.Weapons.Sniper.Typhon;
 using ArknightsMod.Systems.Gameplay.Skill;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -142,7 +143,9 @@ namespace ArknightsMod.Common.UI
 			//Calculate quotient
 			float quotient1 = (float)mp.SkillCharge / mp.SkillChargeMax;
 			quotient1 = Utils.Clamp(quotient1, 0f, 1f);
-			float quotient2 = mp.SkillTimer / activeTime;
+			float quotient2 = mp.SkillActive && mp.Skill == 2 && Main.LocalPlayer.HeldItem.ModItem is TyphonBow
+				? Main.LocalPlayer.GetModPlayer<TyphonBow.TyphonState>().S3ShotsFired / (float)TyphonBow.S3Capacity
+				: mp.SkillTimer / activeTime;
 			quotient2 = Utils.Clamp(quotient2, 0f, 1f);
 			DrawMeter(sb, quotient1, quotient2, mp.SkillActive, skill.IsPermanent, stock, maxStock,
 				skill.AutoTrigger, skill.SuppressReadyPulse, 65);

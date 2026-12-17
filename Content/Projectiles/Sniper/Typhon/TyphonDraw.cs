@@ -49,6 +49,7 @@ public sealed class TyphonDraw : ModProjectile
     public override bool PreDraw(ref Color lightColor)
     {
         Player player=Main.player[Projectile.owner];
+        if (player.heldProj != Projectile.whoAmI || player.HeldItem.ModItem is not TyphonBow) return false;
         var tex=TextureAssets.Item[ModContent.ItemType<TyphonBow>()].Value;
         Main.EntitySpriteDraw(tex,Projectile.Center-Main.screenPosition,null,lightColor,
             Projectile.rotation+(player.direction<0?MathHelper.Pi:0),tex.Size()/2,1,
