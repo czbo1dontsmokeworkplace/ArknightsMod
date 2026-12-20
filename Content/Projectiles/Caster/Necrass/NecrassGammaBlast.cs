@@ -110,6 +110,19 @@ public sealed class NecrassGammaBlast : NecrassAttack
         Vector2 p = Projectile.Center, dir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
         float a = Projectile.rotation, t = Projectile.localAI[0] * .24f;
         float scale = IsNormalCast ? VisualScale : 1f;
+        // Two converging wisps make the normal cast legible against bright skies.
+        Vector2 side=new(-dir.Y,dir.X);
+        for(int lane=-1;lane<=1;lane+=2)
+        {
+            Vector2 last=p;
+            for(int i=1;i<=9;i++)
+            {
+                float u=i/9f;
+                Vector2 point=p-dir*u*60f+side*lane*(MathF.Sin(t-u*6)*9*u);
+                CombatLight.Beam(last,point,3.7f-u*2,Violet,.82f*(1-u));
+                last=point;
+            }
+        }
         StrikeLight.Fleck(p - dir * (8f * scale), new Vector2(39, 13) * scale, a, Ink, 1);
         StrikeLight.Slash(p - dir * (7f * scale), 14f * scale, a + .15f, Ink, Violet, 1, .6f);
         StrikeLight.Ray(p - dir * (16f * scale), a, 56f * scale, 7f * scale, Violet, .9f);

@@ -27,10 +27,11 @@ public sealed partial class Crazelyseon
         if (t is 0 or 151)
         {
             bool vertical = t != 0;
-            Vector2 axis = vertical ? Vector2.UnitY : Vector2.UnitX;
+            float angle = (vertical ? MathHelper.PiOver2 : 0) + (Variation - 1) * .66f;
+            Vector2 axis = angle.ToRotationVector2();
             for (int side = -1; side <= 1; side += 2)
                 Spawn(HazardKind.ConvergenceKnot, anchor + axis * (side * ConvergenceStartDistance),
-                    Vector2.Zero, vertical ? 1f : 0f, side);
+                    Vector2.Zero, angle, side);
         }
         int local = t < 151 ? t : t - 151;
         if (local == 18)

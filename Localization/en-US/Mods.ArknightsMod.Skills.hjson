@@ -401,7 +401,7 @@ SaintBell: {
 		Label: Belltone Snowsquall
 		Desc:
 			'''
-			(Coming soon)
+			Fire 6 snowflakes. Hits deal [c/3791db:520%] magic damage, knock enemies back and slow them for [c/3791db:3.5] seconds.
 			2 charges, costs [c/3791db:12] SP
 			'''
 	}

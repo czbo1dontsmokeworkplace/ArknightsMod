@@ -82,6 +82,9 @@ namespace ArknightsMod.Systems
 			{
 				["spawnItems"] = spawnItems,
 			};
+			string key = $"Mods.ArknightsMod.NPCs.{internalName}.BossChecklistIntegration.SpawnInfo";
+			if (Terraria.Localization.Language.Exists(key))
+				extra["spawnInfo"] = Terraria.Localization.Language.GetText(key);
 
 			bossChecklist.Call("LogBoss", Mod, internalName, progression, downed, npcIDs, extra);
 		}

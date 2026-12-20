@@ -108,7 +108,8 @@ public sealed partial class AdvancedRig
     public void Prepare(int cell, string animation, float frame, Vector2 scale, float tilt) =>
         Prepare(cell, Find(animation), frame, scale, tilt);
 
-    internal void Prepare(int cell, Clip clip, float frame, Vector2 scale, float tilt)
+    internal void Prepare(int cell, Clip clip, float frame, Vector2 scale, float tilt,
+        ReadOnlySpan<Vector2> offsets = default)
     {
         region = new Rectangle(cell * Tile, 0, Tile, Tile);
         int index = (int)frame % clip.Frames.Length;
@@ -121,6 +122,7 @@ public sealed partial class AdvancedRig
         {
             int u = a.Offset + j * 5, v = b.Offset + j * 5;
             Vector2 p = Vector2.Lerp(Point(u), Point(v), t) * scale * .25f;
+            if (j < offsets.Length) p += offsets[j];
             Vector2 screen = new Vector2(cos * p.X - sin * p.Y, sin * p.X + cos * p.Y);
             min = Vector2.Min(min, screen);
             max = Vector2.Max(max, screen);

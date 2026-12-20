@@ -89,7 +89,7 @@ public sealed class ArtsTyrantPlayer : ModPlayer
         lastItem = item;
         if (idle > 0 && --idle == 0) beat = 0;
         bool altDown = Main.mouseRight || Player.controlUseTile;
-        bool alt = input && altDown && !previousAlt;
+        bool alt = input && altDown && !previousAlt && !(Main.mouseLeft && charge == ChargeLimit && ultimate == 0);
         bool left = input && (Main.mouseLeft || (!altDown && Player.controlUseItem));
         previousAlt = altDown;
         previousLeft = left;
@@ -105,7 +105,7 @@ public sealed class ArtsTyrantPlayer : ModPlayer
             ultimate = 600;
             rapid = RapidDuration;
             recovery = 5;
-            SoundEngine.PlaySound(SoundID.Item68 with { Volume = .68f, Pitch = .32f }, Player.Center);
+            SoundEngine.PlaySound(EndfieldSound.PistolIce with { Volume = .59f, Pitch = -.37f }, Player.Center);
         }
 
         if (rapid > 0 && --rapid == 0)
@@ -196,14 +196,15 @@ public sealed class ArtsTyrantPlayer : ModPlayer
         p.ArmorPenetration = Player.GetWeaponArmorPenetration(Player.HeldItem);
     }
 
-    internal static bool Eligible(NPC npc) => npc.active && !npc.friendly && !npc.townNPC && !npc.immortal &&
+    internal static bool Eligible(NPC npc) => npc.active && Hostile(npc);
+    private static bool Hostile(NPC npc) => !npc.friendly && !npc.townNPC && !npc.immortal &&
         !NPCID.Sets.ProjectileNPC[npc.type];
 
     internal static NPC Root(NPC npc) => (uint)npc.realLife < Main.maxNPCs && Main.npc[npc.realLife].active
         ? Main.npc[npc.realLife] : npc;
 
     internal static bool Rewards(NPC npc) => Root(npc) is { SpawnedFromStatue: false, lifeMax: > 5 }
-        && npc.type != NPCID.TargetDummy && Eligible(npc);
+        && npc.type != NPCID.TargetDummy && Hostile(npc) && (npc.active || npc.life <= 0);
 
     private ColdTarget Target(NPC npc)
     {

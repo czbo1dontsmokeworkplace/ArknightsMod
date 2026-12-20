@@ -297,6 +297,29 @@ internal static class WandererVisuals
             }
         }
 
+        if (after is >= -70 and < 0)
+        {
+            // The outer ellipse shows the blast footprint. A smaller broken ring locks
+            // onto its center as tracking ends, even if the portal is above the camera.
+            float lit = Sat((after + 70) / 12f);
+            float closing = Out((after + 47) / 36f);
+            float locked = Sat((after + 11) / 8f);
+            float spin = .014f * age * side;
+            Vector2 bounds = new Vector2(1, .32f) * WandererOrbitalDrop.MaxRadius;
+            Vector2 inner = bounds * (1.04f - .76f * closing);
+            for (int i = 0; i < 4; i++)
+            {
+                float offset = i * MathHelper.PiOver2;
+                Crescent(point, bounds, spin + offset, 1.38f, 0, 3f, lit * (.33f + .32f * locked));
+                Crescent(point, inner, offset - spin * 2, 1.16f, 0, 4f, lit * .82f);
+                Vector2 dart = point + Angle(offset) * inner;
+                Streak(dart, Vector2.Lerp(dart, point, .34f), Core, 6, lit * closing);
+            }
+            Diamond(point, 11 + 9 * (1 - closing), 0, lit);
+            Flash(point, new(58, 39), Gold, lit * (.39f + locked * .5f));
+            if (after >= -EntryTicks)
+                Beam(point - Fall(side) * 165, point, Amber, 4f, .32f + locked * .31f);
+        }
         if (after < -EntryTicks) return;
         Vector2 axis = Fall(side);
         Vector2 normal = new(-axis.Y, axis.X);

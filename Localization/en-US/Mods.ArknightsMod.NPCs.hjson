@@ -1,6 +1,6 @@
 FrostNova: {
 	DisplayName: Frost Nova
-	BossChecklistIntegration.SpawnInfo: Use [i:ArknightsMod/SpicyCandy] {$Items.SpicyCandy.DisplayName} in the Snow biome (only one Frost Nova at a time)
+	BossChecklistIntegration.SpawnInfo: Use [i:ArknightsMod/SpicyCandy] {$Items.SpicyCandy.DisplayName} in the Snow biome
 }
 
 IceCrystalAltar.DisplayName: Ice Crystal Altar
@@ -17,7 +17,7 @@ SnowHound.DisplayName: Snow Hound
 
 Evolution: {
 	DisplayName: Essence of Evolution
-	BossChecklistIntegration.SpawnInfo: After defeating all three mechanical bosses, use the Origin of Evolution on the surface at any time. Crafting requires Souls of Might, Sight, and Fright. Above 80% health, the arena has a 75-tile radius. From 80% to 40%, combat is confined to a 62.5-tile-high band with no horizontal limits. Use in an open area.
+	BossChecklistIntegration.SpawnInfo: After defeating all three mechanical bosses, use the Origin of Evolution on the surface.
 }
 
 EvolutionSpider.DisplayName: Mutant Rock Spider
@@ -33,7 +33,7 @@ AcidOgSlug.DisplayName: Acid Og Slug
 
 Pompeii: {
 	DisplayName: Pompeii
-	BossChecklistIntegration.SpawnInfo: Use [i:ArknightsMod/PompeiiSummon] {$Items.PompeiiSummon.DisplayName} in any biome; it appears off-screen
+	BossChecklistIntegration.SpawnInfo: Use [i:ArknightsMod/PompeiiSummon] {$Items.PompeiiSummon.DisplayName}
 }
 
 AACT: {
@@ -58,7 +58,7 @@ ShellSeaRunner.DisplayName: Shell Sea Runner
 
 TheFirstToTalk: {
 	DisplayName: The First To Talk
-	BossChecklistIntegration.SpawnInfo: Use [i:ArknightsMod/TheFirstToTalkSummon] {$Items.TheFirstToTalkSummon.DisplayName} (no biome or time requirement)
+	BossChecklistIntegration.SpawnInfo: Use [i:ArknightsMod/TheFirstToTalkSummon] {$Items.TheFirstToTalkSummon.DisplayName}
 }
 
 Caster.DisplayName: Caster
@@ -183,5 +183,10 @@ WBoss.DisplayName: W
 WDecoy.DisplayName: W
 CasterShoot.DisplayName: Caster Shoot
 RaptorDrone.DisplayName: Raptor Drone
-MaterialistAntagonizer.DisplayName: '''"Materialist Antagonizer"'''
+
+MaterialistAntagonizer: {
+	DisplayName: '''"Materialist Antagonizer"'''
+	BossChecklistIntegration.SpawnInfo: After defeating Plantera, use the Construction Uplink on the surface.
+}
+
 DeploymentCost.DisplayName: Deployment Cost

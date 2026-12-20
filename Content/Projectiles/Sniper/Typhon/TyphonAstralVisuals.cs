@@ -49,6 +49,7 @@ internal static class TyphonAstralVisuals
     internal static void Unload()
     {
         textures.Clear(); shader = null;
+        TyphonArrowSkillTrailEffects.Unload();
         Texture2D[] owned = new Texture2D[alphaMasks.Count]; alphaMasks.Values.CopyTo(owned, 0); alphaMasks.Clear();
         Texture2D outline = arrowSilhouette; arrowSilhouette = null;
         BlendState blend = darkTrailBlend; darkTrailBlend = null;

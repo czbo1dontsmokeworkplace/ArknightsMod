@@ -193,8 +193,8 @@ public sealed class ArtsRoundEffect : ModProjectile, IEndfieldFx
         if (age++ == 0 && !Main.dedServ && Kind != ArtsShot.Rapid)
         {
             bool heavy = Kind is ArtsShot.Heavy or ArtsShot.Finish;
-            SoundEngine.PlaySound((heavy ? SoundID.Item27 : SoundID.Item28) with
-                { Volume = heavy ? .54f : .24f, Pitch = heavy ? -.19f : .43f, MaxInstances = 3 }, Projectile.Center);
+            SoundEngine.PlaySound(EndfieldSound.PistolShatter with
+                { Volume = heavy ? .52f : .19f, Pitch = heavy ? -.19f : .32f, MaxInstances = 3 }, Projectile.Center);
             if (heavy) ArtsTyrantVisuals.Impact(Projectile.Center, Kind == ArtsShot.Finish ? 5f : 2f);
         }
     }

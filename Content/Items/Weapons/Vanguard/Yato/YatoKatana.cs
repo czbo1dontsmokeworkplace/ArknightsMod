@@ -56,7 +56,7 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.Yato
                 var it = Player.HeldItem;
                 if (it.type == ModContent.ItemType<YatoKatana>() ) {
                     if (Player.ownedProjectileCounts[ModContent.ProjectileType<YatoKatana_Projectile>()] == 0 && (Player.controlUseItem||Player.controlUseTile)) {
-                        Projectile.NewProjectile(Player.GetSource_FromThis(), Player.Center, Vector2.Zero, ModContent.ProjectileType<YatoKatana_Projectile>(), it.damage, it.knockBack, Player.whoAmI);
+                        Projectile.NewProjectile(Player.GetSource_FromThis(), Player.Center, Vector2.Zero, ModContent.ProjectileType<YatoKatana_Projectile>(), Common.WeaponPanels.BaseDamage(it), it.knockBack, Player.whoAmI);
                     }
 					if (Player.ownedProjectileCounts[ModContent.ProjectileType<YatoKatanaSheath_Projectile>()] == 0 && (Player.controlUseItem||Player.controlUseTile)) {
                         Projectile.NewProjectile(Player.GetSource_FromThis(), Player.Center, Vector2.Zero, ModContent.ProjectileType<YatoKatanaSheath_Projectile>(), 0, 0, Player.whoAmI);

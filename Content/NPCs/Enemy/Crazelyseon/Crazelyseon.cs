@@ -12,7 +12,8 @@ namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 public sealed partial class Crazelyseon : ModNPC
 {
     internal enum Move { Arrival, Crosscut, Slingshot, Collapse, Rebirth, Parallax, EventHorizon, Reversal, Score, Death, OrbitPass, RelayPass, Retreat, Convergence, Skyfall,
-        Fracture, MirrorPass, InwardSpiral, Palindrome, Eclipse }
+        Fracture, MirrorPass, InwardSpiral, Palindrome, Eclipse,
+        CrescentDive, Shuttle, Orrery, Blossom, Trellis, Pollinate, Sundew, Corolla, Graft, Duet }
     internal Move Attack => (Move)(int)NPC.ai[0];
     internal int Tick => (int)NPC.ai[1];
     internal int Phase => 1 + (int)NPC.ai[2];
@@ -66,6 +67,11 @@ public sealed partial class Crazelyseon : ModNPC
         writer.Write(Epoch);
         writer.WriteVector2(aim);
         writer.WriteVector2(anchor);
+        WriteShade(writer);
+        writer.Write(pending);
+        writer.WriteVector2(remainingMove);
+        writer.WriteVector2(remainingShade);
+        writer.WriteVector2(logicalVelocity);
     }
     public override void ReceiveExtraAI(BinaryReader reader)
     {
@@ -73,8 +79,62 @@ public sealed partial class Crazelyseon : ModNPC
         Epoch = reader.ReadInt32();
         aim = reader.ReadVector2();
         anchor = reader.ReadVector2();
+        ReadShade(reader);
+        pending = reader.ReadByte();
+        remainingMove = reader.ReadVector2();
+        remainingShade = reader.ReadVector2();
+        logicalVelocity = reader.ReadVector2();
     }
+    // Four authored attack ticks span five game updates. Carry the unspent
+    // part of each movement segment so bodies and contact hitboxes move every
+    // frame, while discrete attacks, transitions and sounds run only once.
+    internal const int Beats = 4, Frames = 5;
+    internal const float Tempo = (float)Beats / Frames;
+    private byte pending;
+    private Vector2 remainingMove, remainingShade, logicalVelocity;
+
     public override void AI()
+    {
+        Vector2 displayed = NPC.Center, shade = ShadeCenter;
+        Vector2 start = displayed + remainingMove, shadeStartPoint = shade + remainingShade;
+        if (pending >= Beats)
+        {
+            pending -= Beats;
+            remainingMove = remainingShade = Vector2.Zero;
+            NPC.velocity = start - displayed;
+            ShadeCenter = shadeStartPoint;
+        }
+        else
+        {
+            NPC.Center = start;
+            NPC.velocity = logicalVelocity;
+            ShadeCenter = shadeStartPoint;
+            AdvanceEncounter();
+            if (!NPC.active) return;
+            logicalVelocity = NPC.velocity;
+            pending += Frames - Beats;
+            // Fold portals and spawn placement must never sweep across the arena.
+            if (Vector2.DistanceSquared(NPC.Center, start) > 96f * 96f)
+                displayed = start = NPC.Center;
+            if (shadeAge == 2 || Vector2.DistanceSquared(ShadeCenter, shadeStartPoint) > 96f * 96f)
+                shade = shadeStartPoint = ShadeCenter;
+
+            float leftover = pending / (float)Frames;
+            remainingMove = (NPC.Center - start + logicalVelocity) * leftover;
+            remainingShade = (ShadeCenter - shadeStartPoint) * leftover;
+            NPC.velocity = NPC.Center - displayed + logicalVelocity - remainingMove;
+            NPC.Center = displayed; // Terraria integrates velocity after AI.
+            ShadeCenter -= remainingShade;
+        }
+        ShadeLast = shade;
+        if (ShadePresent) ShadeSpin = MathHelper.WrapAngle(ShadeSpin + sawSpeed);
+        if (!Ready || deadTicks != 0 || Attack == Move.Death) return;
+        EmitSoot();
+        if (!Main.dedServ && (Attack != Move.Arrival || Tick > 20))
+            Lighting.AddLight(NPC.Center, .15f + ChargeGlow * .2f, .08f, .27f);
+    }
+
+    private void AdvanceEncounter()
     {
         NPC.damage = 0;
         DashGlow = ChargeGlow = SightOpacity = 0;
@@ -82,7 +142,9 @@ public sealed partial class Crazelyseon : ModNPC
         {
             NPC.dontTakeDamage = true;
             NPC.timeLeft = 750;
+            BeginShade();
             Departure();
+            UpdateShade(null);
             NPC.ai[1]++;
             return;
         }
@@ -138,10 +200,14 @@ public sealed partial class Crazelyseon : ModNPC
             Set(Move.Rebirth, player);
             swapped = false;
         }
+        BeginShade();
         int t = Tick;
         NPC.dontTakeDamage = Attack == Move.Arrival && t < 55 || Attack is Move.Rebirth or Move.Death;
         switch (Attack)
         {
+            case Move.Duet:
+                RunDuet(player);
+                break;
             case Move.Fracture or Move.MirrorPass or Move.InwardSpiral or Move.Palindrome or Move.Eclipse:
                 RunRitual(player);
                 break;
@@ -176,6 +242,12 @@ public sealed partial class Crazelyseon : ModNPC
             case Move.Skyfall:
                 RunSkyfall(player);
                 break;
+            case Move.CrescentDive or Move.Shuttle or Move.Orrery:
+                RunOrbit(player);
+                break;
+            case Move.Blossom or Move.Trellis or Move.Pollinate or Move.Sundew or Move.Corolla or Move.Graft:
+                RunGarden(player);
+                break;
             case Move.EventHorizon:
                 Cage(player, true);
                 break;
@@ -188,11 +260,13 @@ public sealed partial class Crazelyseon : ModNPC
                 break;
             case Move.Death: Departure(); break;
         }
-        if (!swapped) ScoreLayers(player);
-        EmitSoot();
+        if (!swapped)
+        {
+            UpdateShade(player);
+            if (Attack != Move.Duet) ScoreLayers(player);
+            RimVolley(player);
+        }
         NPC.rotation = BodyRotation(NPC.rotation, NPC.velocity.X, NPC.damage > 0);
-        if (!Main.dedServ && (Attack != Move.Arrival || t > 20))
-            Lighting.AddLight(NPC.Center, .15f + ChargeGlow * .2f, .08f, .27f);
         if (!swapped) NPC.ai[1]++;
         swapped = false;
     }
@@ -206,17 +280,27 @@ public sealed partial class Crazelyseon : ModNPC
     private void FinishAt(int time, Player player)
     {
         if (!Authority || Tick < time) return;
-        int index = Attack is Move.Arrival or Move.Rebirth ? 0 : (Cycle + 1) % Scores[Phase - 1].Length;
+        if (ShadePresent && Phase >= 3 && duetPhase != Phase)
+        {
+            duetPhase = Phase;
+            NPC.ai[3] = Phase - 3;
+            Set(Move.Duet, player);
+            return;
+        }
+        int index = repertoire.Draw(Phase, Main.rand.Next);
         NPC.ai[3] = index;
         Set(Scores[Phase - 1][index].Move, player);
     }
     private void Set(Move attack, Player player)
     {
         Epoch++;
+        shadeLaunch = -1;
+        ShadeWarning = 0;
+        ShadeStrike = false;
         NPC.ai[0] = (float)attack;
         NPC.ai[1] = 0;
         aim = Vector2.Zero;
-        anchor = IsRitual ? ArenaPoint(player.Center) : player.Center;
+        anchor = IsRitual || IsGarden ? ArenaPoint(player.Center) : player.Center;
         NPC.damage = 0;
         swapped = true;
         NPC.netUpdate = true;
@@ -236,7 +320,7 @@ public sealed partial class Crazelyseon : ModNPC
             return;
         }
         int pass = t / period, step = t % period;
-        float side = pass % 2 == 0 ? -1 : 1;
+        float side = (pass % 2 == 0 ? -1 : 1) * Hand;
         Vector2 setup = p.Center + new Vector2(side * (cross ? 275 : 330), pass % 3 == 1 ? 190 : -175);
         if (Attack == Move.Slingshot && step < 25)
             setup += new Vector2(0, -MathF.Sin(step / 25f * MathHelper.Pi) * 170);
@@ -263,6 +347,11 @@ public sealed partial class Crazelyseon : ModNPC
         if (local < wind)
         {
             const int commit = 18;
+            if (local == wind - 24 && ShadePresent && Authority)
+            {
+                Vector2 toPlayer = (player.Center - ShadeCenter).SafeNormalize(Vector2.UnitX);
+                LockShade(player.Center + toPlayer * 288f + player.velocity * 4f, 24, run);
+            }
             NPC.velocity *= .73f;
             if (local < wind - commit)
             {
@@ -296,7 +385,7 @@ public sealed partial class Crazelyseon : ModNPC
     private void Cage(Player p, bool late)
     {
         int t = Tick, period = late ? 96 : 113, warmup = 66, passes = late ? 3 : 2;
-        if (t == 0) Spawn(HazardKind.Cage, anchor, Vector2.Zero, late ? 1 : 0);
+        if (t == 0) Spawn(HazardKind.Cage, anchor, Vector2.Zero, late ? 1 : 0, Hand);
         if (t == 36 || t == warmup + passes * period) Play(SoundID.Item122 with { Pitch = late ? -.38f : -.17f, Volume = .55f }, anchor);
         if (t < warmup)
         {
@@ -318,7 +407,7 @@ public sealed partial class Crazelyseon : ModNPC
         Glide(p.Center - new Vector2(0, 240), 9, .07f);
         FinishAt(warmup + passes * period + 60, p);
     }
-    internal static float Radius(int age, bool late) => MathHelper.Lerp(late ? 655 : 700, late ? 320 : 370, Smooth((age - 65) / (late ? 288f : 226f)));
+    internal static float Radius(float age, bool late) => MathHelper.Lerp(late ? 655 : 700, late ? 320 : 370, Smooth((age - 65) / (late ? 288f : 226f)));
     internal static float Smooth(float x) { x = MathHelper.Clamp(x, 0, 1); return x * x * (3 - 2 * x); }
     private void Fan(float angle, int count, float separation, float speed, int warning)
     {
@@ -329,9 +418,16 @@ public sealed partial class Crazelyseon : ModNPC
     {
         if (!Authority) return;
         int damage = (Main.masterMode ? 17 : Main.expertMode ? 20 : 27) + (Phase - 1) * 2;
-        int active = 0;
+        bool rim = kind is HazardKind.Perimeter or HazardKind.Breach;
+        if (rim) damage = Math.Max(1, damage * 2 / 3);
+        int active = 0, occupied = 0;
         foreach (Projectile p in Main.ActiveProjectiles)
-            if (p.ModProjectile is CrazelyseonHazard h && h.BossSerial == serial && ++active >= 192) return;
+        {
+            if (rim && ++occupied >= Main.maxProjectiles - 192) return;
+            if (p.ModProjectile is not CrazelyseonHazard h || h.BossSerial != serial) continue;
+            if (rim ? h.Kind != kind : h.Kind is HazardKind.Perimeter or HazardKind.Breach) continue;
+            if (++active >= (rim ? 2 : 192)) return;
+        }
         int index = Projectile.NewProjectile(NPC.GetSource_FromAI(), center, velocity, ModContent.ProjectileType<CrazelyseonHazard>(),
             damage, 0, Main.myPlayer, (float)kind, NPC.whoAmI, parameter);
         if (Main.projectile.IndexInRange(index) && Main.projectile[index].ModProjectile is CrazelyseonHazard hazard)
@@ -362,6 +458,9 @@ public sealed partial class Crazelyseon : ModNPC
             ResetShots();
             Set(Move.Death, Main.player[Math.Clamp(NPC.target, 0, Main.maxPlayers - 1)]);
             anchor = NPC.Center;
+            pending = 0;
+            remainingMove = remainingShade = logicalVelocity = Vector2.Zero;
+            NPC.damage = 0;
             NPC.velocity = Vector2.Zero;
             NPC.dontTakeDamage = true;
         }

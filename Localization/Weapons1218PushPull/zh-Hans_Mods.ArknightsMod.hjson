@@ -1,0 +1,115 @@
+Items: {
+	FEaterGauntlets: {
+		DisplayName: 铁掌动力拳套
+		Tooltip: 左键出掌推开敌人，右键蓄力打出重掌。
+	}
+
+	EnforcerImpactGun: {
+		DisplayName: 见行者冲击铳
+		Tooltip: 左键近距离扇射，右键集中火力将敌人推远。
+	}
+
+	WeedyNitrogenCannon: {
+		DisplayName: 温蒂液氮炮
+		Tooltip: 左键用炮管向前顶击，右键在地面部署蓄水炮。
+	}
+
+	CliffheartClimbingChain: {
+		DisplayName: 崖心登山锁链
+		Tooltip: 左键钩斩，右键抛出锁链拉回敌人。
+	}
+
+	SnowsantCaptureNet: {
+		DisplayName: 雪雉伸缩式捕网器
+		Tooltip: 左键用倒钩刺击，右键向光标投网。
+	}
+
+	GladiiaAbyssalLance: {
+		DisplayName: 歌蕾蒂娅深海长槊
+		Tooltip: 左键直刺，右键将一名敌人拉向自己。
+	}
+}
+
+Skills: {
+	FEaterGauntlets: {
+		1: {
+			Label: 铁意六合
+			Desc: 下一掌强化推力，并减缓敌人。
+		}
+
+		2: {
+			Label: 崩拳式
+			Desc: 以直线上最近的可见敌人为中心击散附近敌人。
+		}
+	}
+
+	EnforcerImpactGun: {
+		1: {
+			Label: 护身射击
+			Desc: 下一击强化推力，撞墙时眩晕。
+		}
+
+		2: {
+			Label: 惊爆射击
+			Desc: 同向推出正面及两侧敌人；真正撞墙时延长眩晕。
+		}
+	}
+
+	WeedyNitrogenCannon: {
+		1: {
+			Label: 炮管敲击
+			Desc: 强化下一次炮管顶击，使目标眩晕。
+		}
+
+		2: {
+			Label: 水炮模式
+			Desc: 永久切入较慢的远程群攻水炮模式，换技能时结束。
+		}
+
+		3: {
+			Label: 液氮大炮
+			Desc: 主炮与附近蓄水炮发射液氮弹；强制移动可触发有上限的额外伤害。
+		}
+	}
+
+	CliffheartClimbingChain: {
+		1: {
+			Label: 锁链勾爪
+			Desc: 下次钩索附带强化伤害与牵引。
+		}
+
+		2: {
+			Label: 束缚链
+			Desc: 从同一处向前投出至多三根束缚链。
+		}
+	}
+
+	SnowsantCaptureNet: {
+		1: {
+			Label: 倒刺钩爪
+			Desc: 下一钩强化回拉并减缓敌人。
+		}
+
+		2: {
+			Label: 伸缩式电捕网
+			Desc: 在选定地点展开网，锁定并牵引范围内敌人。
+		}
+	}
+
+	GladiiaAbyssalLance: {
+		1: {
+			Label: 缺水的大洋裂断
+			Desc: 下一次左刺或右拉强化并牵引敌人，可存三次。
+		}
+
+		2: {
+			Label: 缺水的掌握怒海
+			Desc: 接下来一段时间攻击节奏更慢，但可同时牵引两个目标。
+		}
+
+		3: {
+			Label: 缺水的碎漩狂舞
+			Desc: 远端漩涡周期伤害并向中心聚怪；结束时向玩家回收。
+		}
+	}
+}

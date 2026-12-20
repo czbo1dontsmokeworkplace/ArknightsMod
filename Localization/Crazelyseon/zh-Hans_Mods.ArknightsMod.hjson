@@ -1,4 +1,9 @@
-NPCs.Crazelyseon.DisplayName: 无垠回荡克雷松
+NPCs: {
+	Crazelyseon: {
+		DisplayName: 无垠回荡克雷松
+		BossChecklistIntegration.SpawnInfo: 进入困难模式后，在地表使用「回荡信标」。
+	}
+}
 
 Items: {
 	EchoBeacon: {
@@ -9,12 +14,4 @@ Items: {
 			可重复使用
 			'''
 	}
-}
-
-CrazelyseonCue: {
-	Fracture: 裂隙即将展开，避开亮边
-	MirrorPass: 两道回声，从相反方向穿过
-	InwardSpiral: 暗星向内盘旋，中心留有空隙
-	Palindrome: 记住三个落点，回声将倒序引爆
-	Eclipse: 虚空交叠，沿着缺口换位
 }

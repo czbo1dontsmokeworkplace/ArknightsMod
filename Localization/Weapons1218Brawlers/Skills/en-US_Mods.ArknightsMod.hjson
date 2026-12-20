@@ -1,0 +1,59 @@
+Skills: {
+	BeehunterSprintFists1218: {
+		1: {
+			Label: High Mobility
+			Desc: Only close body contact can be evaded, with a cooldown between tries.
+		}
+
+		2: {
+			Label: Rapid Fists
+			Desc: Shortens the two-punch cadence without adding reach.
+		}
+	}
+
+	IndraFistBlades1218: {
+		1: {
+			Label: Armor Crusher
+			Desc: A charged two-punch accent; no armor break.
+		}
+
+		2: {
+			Label: Soul Breaker
+			Desc: Empowered contact punches restore a small portion of real damage.
+		}
+	}
+
+	MountainGauntlets1218: {
+		1: {
+			Label: Sweeping Jab
+			Desc: The next hook can catch another target, with no push.
+		}
+
+		2: {
+			Label: Sweeping Stance
+			Desc: Toggle a lower, shorter sweep with multiple targets and limited recovery.
+		}
+
+		3: {
+			Label: Earth-Shattering Smash
+			Desc: Two close strikes, without displacement.
+		}
+	}
+
+	ChongyueFistSeal1218: {
+		1: {
+			Label: Abundance
+			Desc: Stores three charges, then releases all three as short punches.
+		}
+
+		2: {
+			Label: Whisk Away
+			Desc: Mark close targets then strike marked targets still within reach.
+		}
+
+		3: {
+			Label: Anatta
+			Desc: After five effective casts, normal punches become paired and earned charges trigger an enhanced beat.
+		}
+	}
+}

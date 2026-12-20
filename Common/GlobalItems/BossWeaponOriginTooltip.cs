@@ -15,7 +15,7 @@ public sealed class BossWeaponOriginTooltip : GlobalItem
         ["TerminusLight"] = "Evolution", ["OriginSever"] = "Evolution", ["NestOfLife"] = "Evolution", ["RushingEnd"] = "Evolution",
         ["FighterDispatchTerminal"] = "MaterialistAntagonizer", ["MiniGatling"] = "MaterialistAntagonizer", ["OrbitalLaser"] = "MaterialistAntagonizer",
         ["RotorBladeCraft"] = "MaterialistAntagonizer", ["PlasmaProjector"] = "MaterialistAntagonizer",
-        ["AbyssalSpine"] = "Isharmla", ["HeartOfTheTides"] = "Isharmla"
+        ["AbyssalSpine"] = "Isharmla", ["HeartOfTheTides"] = "Isharmla", ["TideIncarnation"] = "Isharmla"
     };
     public override void ModifyTooltips(Item item, List<TooltipLine> tooltips) {
         if (item.ModItem?.Mod != Mod || !Sources.TryGetValue(item.ModItem.Name, out string boss)) return;

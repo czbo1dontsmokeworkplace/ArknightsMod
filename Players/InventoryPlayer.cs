@@ -19,7 +19,7 @@ namespace ArknightsMod.Players
 			yield return new Item(ModContent.ItemType<Content.Items.Consumables.StartBag>());
 			yield return new Item(ModContent.ItemType<Content.Items.Placeable.Furniture.AnniversaryWheel>());
 			if (!mediumCoreDeath)
-				yield return new Item(ModContent.ItemType<Content.OperatorSupport.OperatorDispatcher>());
+				yield return new Item(ModContent.ItemType<Content.OperatorSupport.SquadTerminal>());
 		}
 
 		public override void ResetEffects() {

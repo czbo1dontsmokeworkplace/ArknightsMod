@@ -17,14 +17,14 @@ public sealed partial class CrazelyseonHazard
     internal bool IsRitualHazard => Kind is HazardKind.Seam or HazardKind.MirrorGate or HazardKind.MirrorShade or HazardKind.Spiral or HazardKind.Resonance;
     internal Vector2 Axis => Projectile.velocity.SafeNormalize(Vector2.UnitX);
 
-    internal static Vector2 MirrorPosition(Vector2 center, Vector2 axis, int frame)
+    internal static Vector2 MirrorPosition(Vector2 center, Vector2 axis, float frame)
     {
         float t = MathHelper.Clamp(frame / (float)(MirrorTravel - 1), 0, 1);
         float distance = MathHelper.Lerp(-MirrorRange, MirrorRange, .56f * t + .44f * Crazelyseon.Smooth(t));
         return center + axis * distance;
     }
 
-    internal Vector2 MirrorAt(int frame) => MirrorPosition(Projectile.Center, Axis, frame);
+    internal Vector2 MirrorAt(float frame) => MirrorPosition(Projectile.Center, Axis, frame);
 
     internal Vector2 SpiralAt(float frame)
     {
@@ -35,7 +35,7 @@ public sealed partial class CrazelyseonHazard
     }
 
     internal float WaveRadius => MathHelper.Lerp(12f, ResonanceOuter,
-        MathHelper.Clamp(FlightAge / (ResonanceTravel - 1f), 0f, 1f));
+        MathHelper.Clamp(FlightTime / (ResonanceTravel - 1f), 0f, 1f));
 
     internal bool WaveOpening(Vector2 radial) =>
         Math.Abs(MathHelper.WrapAngle(radial.ToRotation() - Turn)) < ResonanceGap ||
@@ -53,7 +53,7 @@ public sealed partial class CrazelyseonHazard
         }
         if (Kind is HazardKind.MirrorShade or HazardKind.Spiral)
         {
-            Vector2 core = Kind == HazardKind.Spiral ? SpiralAt(FlightAge) : MirrorAt(FlightAge);
+            Vector2 core = Kind == HazardKind.Spiral ? SpiralAt(FlightTime) : MirrorAt(FlightTime);
             float radius = Kind == HazardKind.Spiral ? SpiralRadius : MirrorRadius;
             Vector2 near = Vector2.Clamp(core, target.TopLeft(), target.BottomRight());
             return Vector2.DistanceSquared(core, near) <= radius * radius;

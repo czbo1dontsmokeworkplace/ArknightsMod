@@ -22,12 +22,16 @@ public sealed class AphrissaBeamPacket : ModProjectile
     private int hitDirection;
     private float distance;
     private bool fading, retiring, swept;
+    // 0..1 brightness of this laser emission. Below 1 the laser is still brightening and deals no damage.
+    private float brightness = 1f;
+    private bool Spent => brightness < .999f;
+    internal void SetBrightness(float value) { brightness = Math.Clamp(value, 0f, 1f); Projectile.netUpdate = true; }
 
     internal IReadOnlyList<Vector2> Corners => corners;
     internal Vector2 LaunchAxis { get; private set; }
     internal ulong LaunchTick { get; private set; }
     internal float Distance => distance;
-    internal float VisualOpacity => fading ? Projectile.timeLeft / (float)FadeTicks : 1f;
+    internal float VisualOpacity => (fading ? Projectile.timeLeft / (float)FadeTicks : 1f) * brightness;
     internal float WidthScale => BlastCasterRules.ShotSize(BlastCasterKind.Aphrissa, (int)Projectile.ai[0]);
     private float RemainingRange => Math.Max(0f, BlastCasterRules.Range((int)Projectile.ai[0]) - distance);
 
@@ -39,7 +43,8 @@ public sealed class AphrissaBeamPacket : ModProjectile
         Projectile.DamageType = DamageClass.Ranged;
         Projectile.tileCollide = false;
         Projectile.ignoreWater = true;
-        Projectile.penetrate = -1;
+        // The laser hits one enemy, then disappears (terrain refraction is unchanged).
+        Projectile.penetrate = -1; // ends through retiring after the first damaging hit
         Projectile.timeLeft = 600;
         Projectile.extraUpdates = BlastCasterRules.OpticalUpdates - 1;
         Projectile.usesLocalNPCImmunity = true;
@@ -58,7 +63,7 @@ public sealed class AphrissaBeamPacket : ModProjectile
     }
 
     public override bool ShouldUpdatePosition() => false;
-    public override bool? CanDamage() => swept && !fading ? null : false;
+    public override bool? CanDamage() => swept && !fading && !Spent ? null : false;
     public override bool? CanHitNPC(NPC target) => target.whoAmI == contact ? null : false;
     public override bool PreDraw(ref Color lightColor) => false;
 
@@ -91,6 +96,16 @@ public sealed class AphrissaBeamPacket : ModProjectile
             if (npc != null)
             {
                 contact = npc.whoAmI;
+                // Fully bright: damage this one enemy, then the beam ends here.
+                // While still brightening the beam deals no damage and keeps its old path.
+                if (!Spent)
+                {
+                    // Fully bright: damage this enemy, then the beam ends here.
+                    visited.Add(contact);
+                    retiring = true;
+                    if (Projectile.owner == Main.myPlayer && Main.netMode != NetmodeID.SinglePlayer) Projectile.netUpdate = true;
+                    return;
+                }
                 hitDirection = axis.X < 0f ? -1 : 1;
                 visited.Add(contact);
                 Vector2 bend = Refract(legEnd, axis);
@@ -196,6 +211,7 @@ public sealed class AphrissaBeamPacket : ModProjectile
     public override void SendExtraAI(BinaryWriter writer)
     {
         writer.Write(distance);
+        writer.Write(brightness);
         writer.WriteVector2(LaunchAxis);
         writer.Write((byte)visited.Count);
         foreach (int npc in visited) writer.Write((byte)npc);
@@ -208,6 +224,7 @@ public sealed class AphrissaBeamPacket : ModProjectile
     {
         if (corners.Count == 0) InitializePath();
         distance = reader.ReadSingle();
+        brightness = Math.Clamp(reader.ReadSingle(), 0f, 1f);
         if (RemainingRange > SurfaceClearance)
         {
             retiring = fading = false;

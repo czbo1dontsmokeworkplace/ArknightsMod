@@ -1,0 +1,154 @@
+Items: {
+	ToddifonsBallista: {
+		DisplayName: 熔泉·破城重弩
+		Tooltip: 左键蓄弩发射重矢，右键指定优先目标。
+	}
+
+	RosaHarpoon: {
+		DisplayName: 早露·缚索弩炮
+		Tooltip: 左键发射重叉，右键快速发射短程叉。
+	}
+
+	ColdshotHunter: {
+		DisplayName: 冰酿·猎枪
+		Tooltip: 左键发射子弹，按住连续射击。弹匣打空后自动装填，期间无法攻击或切换武器。
+	}
+
+	SnowhunterRepeater: {
+		DisplayName: 雪猎·风雪连弩
+		Tooltip: 左键发射弩矢，按住连续射击。弹匣打空后自动装填，期间无法攻击或切换武器。
+	}
+
+	RayHunter: {
+		DisplayName: 莱伊·沙地猎枪
+		Tooltip: 左键发射子弹，按住连续射击。右键部署沙地兽。弹匣打空后自动装填，期间无法攻击或切换武器。
+	}
+
+	CaperDisc: {
+		DisplayName: 跃跃·兔耳回旋刃
+		Tooltip: 左键投出回旋刃，返程可穿过方块和敌人。
+	}
+
+	BrigidDisc: {
+		DisplayName: 水灯心·水泽回旋刃
+		Tooltip: 左键投出回旋刃，返程可穿过方块和敌人。
+	}
+
+	NarantuyaDisc: {
+		DisplayName: 娜仁图亚·恶魇回旋刃
+		Tooltip: 左键投出回旋刃，返程可穿过方块和敌人。
+	}
+}
+
+Skills: {
+	ToddifonsBallista: {
+		1: {
+			Label: 信号矢
+			Desc: 重型敌人优先；降低目标防御并强化重矢。
+		}
+
+		2: {
+			Label: 便携破城矢
+			Desc: 十发龙矢，命中后延迟爆炸，可主动结束。
+		}
+	}
+
+	RosaHarpoon: {
+		1: {
+			Label: 攻击力强化·γ型
+			Desc: 提升攻击力。
+		}
+
+		2: {
+			Label: 分裂射击
+			Desc: 强化攻击力，额外攻击一名不同目标。
+		}
+
+		3: {
+			Label: 雪崩击
+			Desc: 重型优先，至多四条束缚索共八跳。
+		}
+	}
+
+	ColdshotHunter: {
+		1: {
+			Label: 攻击力强化·γ型
+			Desc: 攻击力提升。
+		}
+
+		2: {
+			Label: 酣醉之夜
+			Desc: 攻击力提升，换弹耗时增加50%。命中使可减速目标的移动速度降低80%，持续1秒（默认二倍速为0.5秒）。
+		}
+	}
+
+	SnowhunterRepeater: {
+		1: {
+			Label: 强力击·β型
+			Desc: 下一发自动强化。
+		}
+
+		2: {
+			Label: 风雪连弩
+			Desc: 额外发射两支弩矢，对静止目标伤害更高。可充能两次。
+		}
+	}
+
+	RayHunter: {
+		1: {
+			Label: 脱身矢
+			Desc: 发射一枚特殊弹推开目标，击杀后下次装填额外补充两发。
+		}
+
+		2: {
+			Label: 广域警觉
+			Desc: 自动开启强化，部署间隔缩短。沙地兽撤走时回收区域内命中的弹药。
+		}
+
+		3: {
+			Label: “得见光芒”
+			Desc: 先补满弹仓，再快速装填。强化攻击束缚敌人，技能期间击杀可在结束后回复技力。
+		}
+	}
+
+	CaperDisc: {
+		1: {
+			Label: 强力击·β型
+			Desc: 下一发自动强化。
+		}
+
+		2: {
+			Label: 乐趣加倍
+			Desc: 每次投出两枚更强的回旋刃。
+		}
+	}
+
+	BrigidDisc: {
+		1: {
+			Label: 所熟知的
+			Desc: 下一枚飞盘在敌人之间最多弹跳三次。
+		}
+
+		2: {
+			Label: 可驯服的
+			Desc: 飞盘附着目标并斩击四次，使目标停顿。
+		}
+	}
+
+	NarantuyaDisc: {
+		1: {
+			Label: 旋刃
+			Desc: 切换为短程弹跳飞盘。
+		}
+
+		2: {
+			Label: 恶魇
+			Desc: 命中后继续向前再折返，返程切割穿过的所有敌人。
+		}
+
+		3: {
+			Label: 吞日
+			Desc: 每次投三枚，接回三枚时最多斩击三个邻近敌人。
+		}
+	}
+}

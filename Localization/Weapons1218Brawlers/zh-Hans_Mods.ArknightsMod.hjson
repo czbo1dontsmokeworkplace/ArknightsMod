@@ -1,0 +1,21 @@
+Items: {
+	BeehunterSprintFists1218: {
+		DisplayName: 猎蜂竞速拳套
+		Tooltip: 按住左键，交替打出两记快拳。
+	}
+
+	IndraFistBlades1218: {
+		DisplayName: 因陀罗拳刃
+		Tooltip: 按住左键，用拳刃连续攻击近处的敌人。
+	}
+
+	MountainGauntlets1218: {
+		DisplayName: 山重拳护手
+		Tooltip: 按住左键，交替打出左右摆拳。
+	}
+
+	ChongyueFistSeal1218: {
+		DisplayName: 重岳宗师拳印
+		Tooltip: 按住左键，朝光标方向连续出拳。
+	}
+}

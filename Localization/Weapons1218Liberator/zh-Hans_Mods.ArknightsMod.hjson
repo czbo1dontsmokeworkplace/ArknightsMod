@@ -1,0 +1,22 @@
+Items: {
+	TequilaLiberationBlade: {
+		DisplayName: 蓄势长刀
+		Tooltip: 平时收剑蓄势。开启技能后才能攻击。
+	}
+
+	MlynarWanderersSword: {
+		DisplayName: 游侠佩剑
+		Tooltip: 平时收剑蓄势。开启技能后才能攻击。
+	}
+
+	LeiziThunderbringerBlade: {
+		DisplayName: 巡雷长刃
+		Tooltip: 平时收剑蓄势。开启技能后才能攻击。
+	}
+}
+
+Liberator1218: {
+	Ground: 没有可用的落点
+	Ready: 技能可开启
+	Wait: 等待技力
+}

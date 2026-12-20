@@ -75,7 +75,9 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Deepcolor
 
 				player.AddBuff(Item.buffType, 2);
 				Vector2 spawnPos = DeepcolorMinion.FindGroundSpawnPosition(Main.MouseWorld, DeepcolorMinion.FrameWidth, DeepcolorMinion.FrameHeight);
-				Projectile.NewProjectile(source, spawnPos, Vector2.Zero, type, damage, knockback, player.whoAmI);
+				int index = Projectile.NewProjectile(source, spawnPos, Vector2.Zero, type, damage, knockback, player.whoAmI);
+				if (Main.projectile.IndexInRange(index) && EliteStage > 0 && Common.WeaponPanels.TryGet(this, out var panel))
+					Main.projectile[index].originalDamage = Item.damage + panel.At(EliteStage) - panel.Base;
 				sketchPlayer.StartRedeployCooldown();
 				return false;
 			}
@@ -83,7 +85,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Deepcolor
 			// 左键：LOGO 攻击。伤害按魔法伤害类型单独结算（弹幕本身是 DamageClass.Magic），
 			// 不能直接用传入的 damage——那是按 Item.DamageType（Summon）算出来的召唤伤害。
 			sketchPlayer.LogoStrikeWorld = Main.MouseWorld;
-			int logoDamage = (int)Math.Round(player.GetDamage(DamageClass.Magic).ApplyTo(Item.damage));
+			int logoDamage = (int)Math.Round(player.GetDamage(DamageClass.Magic).ApplyTo(Common.WeaponPanels.BaseDamage(Item)));
 			Projectile.NewProjectile(source, player.Center, Vector2.Zero,
 				ModContent.ProjectileType<DeepcolorSketchLogoAttack>(), logoDamage, player.GetWeaponKnockback(Item), player.whoAmI);
 			return false;

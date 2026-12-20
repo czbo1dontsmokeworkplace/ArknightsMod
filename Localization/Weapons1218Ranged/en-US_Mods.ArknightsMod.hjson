@@ -1,0 +1,154 @@
+Items: {
+	ToddifonsBallista: {
+		DisplayName: Toddifons Ballista
+		Tooltip: Left-click to fire a heavy bolt. Right-click to mark a priority target.
+	}
+
+	RosaHarpoon: {
+		DisplayName: Rosa Harpoon
+		Tooltip: Left-click to fire a heavy harpoon. Right-click for a faster, shorter shot.
+	}
+
+	ColdshotHunter: {
+		DisplayName: Coldshot Hunter
+		Tooltip: Hold left-click to fire. An empty magazine forces a reload, preventing attacks and weapon swaps.
+	}
+
+	SnowhunterRepeater: {
+		DisplayName: Snowhunter Repeater
+		Tooltip: Hold left-click to fire. An empty magazine forces a reload, preventing attacks and weapon swaps.
+	}
+
+	RayHunter: {
+		DisplayName: Ray Hunter
+		Tooltip: Hold left-click to fire. Right-click to deploy the Sandbeast. An empty magazine forces a reload, preventing attacks and weapon swaps.
+	}
+
+	CaperDisc: {
+		DisplayName: Caper Disc
+		Tooltip: Left-click to throw a disc. It passes through blocks and enemies on return.
+	}
+
+	BrigidDisc: {
+		DisplayName: Brigid Disc
+		Tooltip: Left-click to throw a disc. It passes through blocks and enemies on return.
+	}
+
+	NarantuyaDisc: {
+		DisplayName: Narantuya Disc
+		Tooltip: Left-click to throw a disc. It passes through blocks and enemies on return.
+	}
+}
+
+Skills: {
+	ToddifonsBallista: {
+		1: {
+			Label: Signal Arrow
+			Desc: Left draws a heavy bolt; right chooses a priority target. Signal bolts mark armor; siege bolts embed and detonate.
+		}
+
+		2: {
+			Label: Portable Siege Arrow
+			Desc: Left draws a heavy bolt; right chooses a priority target. Signal bolts mark armor; siege bolts embed and detonate.
+		}
+	}
+
+	RosaHarpoon: {
+		1: {
+			Label: Attack Power Up γ
+			Desc: Fire a heavy bolt or right-click a fast short harpoon. Avalanche binds up to four heavy targets.
+		}
+
+		2: {
+			Label: Split Shot
+			Desc: Fire a heavy bolt or right-click a fast short harpoon. Avalanche binds up to four heavy targets.
+		}
+
+		3: {
+			Label: Avalanche
+			Desc: Fire a heavy bolt or right-click a fast short harpoon. Avalanche binds up to four heavy targets.
+		}
+	}
+
+	ColdshotHunter: {
+		1: {
+			Label: Attack Power Up γ
+			Desc: Increases attack power.
+		}
+
+		2: {
+			Label: Night of Revelry
+			Desc: Increases attack power. Reloading takes 50% longer. Hits slow susceptible targets by 80% for 1 second (0.5 seconds at double speed).
+		}
+	}
+
+	SnowhunterRepeater: {
+		1: {
+			Label: Power Strike β
+			Desc: Automatically empowers the next attack.
+		}
+
+		2: {
+			Label: Snowstorm Repeater
+			Desc: Immediately fires two special bolts that deal more damage to stationary targets. Stores two charges.
+		}
+	}
+
+	RayHunter: {
+		1: {
+			Label: Escape Arrow
+			Desc: Fires a special round that knocks the target back. A kill adds two rounds on the next reload.
+		}
+
+		2: {
+			Label: Wide Alert
+			Desc: Automatically increases attack power and reduces deployment cooldown. The Sandbeast returns ammunition on retreat for hits in its area.
+		}
+
+		3: {
+			Label: “See the Light”
+			Desc: Refills the magazine before firing. Reloads faster and binds targets. Kills refund skill points when the skill ends.
+		}
+	}
+
+	CaperDisc: {
+		1: {
+			Label: Power Strike β
+			Desc: Throw a disc that can hit multiple enemies and passes through tiles on return. Double Fun throws two.
+		}
+
+		2: {
+			Label: Double Fun
+			Desc: Throw a disc that can hit multiple enemies and passes through tiles on return. Double Fun throws two.
+		}
+	}
+
+	BrigidDisc: {
+		1: {
+			Label: What Is Familiar
+			Desc: The returning disc pierces enemies and tiles. Its upgrades provide rebound or repeated attached cuts.
+		}
+
+		2: {
+			Label: What Can Be Tamed
+			Desc: The returning disc pierces enemies and tiles. Its upgrades provide rebound or repeated attached cuts.
+		}
+	}
+
+	NarantuyaDisc: {
+		1: {
+			Label: Twirling Blade
+			Desc: Returns through tiles. Twirling Blade toggles rebounds, Nightmare sweeps the return path, and Devouring Sun needs three catches.
+		}
+
+		2: {
+			Label: Nightmare
+			Desc: Returns through tiles. Twirling Blade toggles rebounds, Nightmare sweeps the return path, and Devouring Sun needs three catches.
+		}
+
+		3: {
+			Label: Devouring Sun
+			Desc: Returns through tiles. Twirling Blade toggles rebounds, Nightmare sweeps the return path, and Devouring Sun needs three catches.
+		}
+	}
+}

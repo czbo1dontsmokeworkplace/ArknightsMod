@@ -11,6 +11,17 @@ NPCs: {
 }
 
 Items: {
+	TideIncarnation: {
+		DisplayName: 溟海化身
+		Tooltip:
+			'''
+			左键化身海龙，再次攻击喷射潮牙
+			方向键穿行天地，双击冲撞
+			右键蓄力后自动吐息
+			化身期间强化防御，切换物品复原
+			'''
+	}
+
 	CallOfTheTides: {
 		DisplayName: 归溟之唤
 		Tooltip:
@@ -84,6 +95,8 @@ Items: {
 }
 
 Projectiles: {
+	LeviathanForm.DisplayName: 溟海化身
+	LeviathanFang.DisplayName: 潮牙
 	TideEchoHarpoon.DisplayName: 追潮矛
 	IsharmlaHazard.DisplayName: 归溟之潮
 	TideSpine.DisplayName: 溟海脊索
@@ -108,7 +121,7 @@ Buffs: {
 
 IsharmlaText: {
 	Bestiary: 歌声仍从海面传来。你终于明白，海水之下的庞然躯体也在随之呼吸。
-	SpawnInfo: 击败拜月教邪教徒后，收集四种星柱碎片制作归溟之唤，并在海洋使用。歌声、破海与双体合奏构成六个乐章，全程可以飞行。
+	SpawnInfo: 击败拜月教邪教徒后，在海洋使用「归溟之唤」。
 	Stage1: 第一乐章 · 无风之歌
 	Stage2: 第二乐章 · 深海来客
 	Stage3: 第三乐章 · 天海合唱

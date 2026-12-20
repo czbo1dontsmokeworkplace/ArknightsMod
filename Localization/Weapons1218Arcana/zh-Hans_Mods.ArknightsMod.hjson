@@ -1,0 +1,26 @@
+Items: {
+	VodfoxCursedDoll: {
+		DisplayName: 巫恋的诅咒娃娃
+		Tooltip: 左键投出诅咒弹。诅咒降低敌人的攻击与防御。
+	}
+
+	GnosisCryoStaff: {
+		DisplayName: 灵知的低温法杖
+		Tooltip: 命中施加寒冷，叠加转为冻结。强敌不被定身。
+	}
+
+	TecnoPuppetController: {
+		DisplayName: 特克诺的提线木偶操控器
+		Tooltip: 用法术击倒敌人生成木偶舞者，最多三个。
+	}
+
+	GracebNeuralAxe: {
+		DisplayName: 聆音的神经斧
+		Tooltip: 左键挥斧，命中积累神经损伤。
+	}
+
+	HaakDartPistol: {
+		DisplayName: 阿的注射手枪
+		Tooltip: 左键发射注射针，标记命中的敌人供召唤物集火。
+	}
+}

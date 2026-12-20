@@ -121,18 +121,18 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Rope
 				SpawnHook(player, Main.MouseWorld, dmg);
 				return;
 			}
-			foreach (NPC npc in targets)
-				SpawnHook(player, npc.Center, dmg);
+			for (int i = 0; i < targets.Count; i++)
+				SpawnHook(player, targets[i].Center, dmg, targets[i].whoAmI + 1, -1 - i);
 		}
 
-		private void SpawnHook(Player player, Vector2 target, int dmg) {
+		private void SpawnHook(Player player, Vector2 target, int dmg, int lockId = 0, int arm = -1) {
 			Vector2 dir = (target - player.Center).SafeNormalize(new Vector2(player.direction, 0f));
 			Projectile.NewProjectile(
 				player.GetSource_ItemUse(Item),
 				player.Center,
 				dir * HookSpeed,
 				ModContent.ProjectileType<RopeHookProjectile>(),
-				dmg, Item.knockBack, player.whoAmI);
+				dmg, Item.knockBack, player.whoAmI, 0, arm, lockId);
 		}
 
 		// 找出范围内最远的若干个敌人

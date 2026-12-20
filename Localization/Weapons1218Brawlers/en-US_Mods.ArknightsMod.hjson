@@ -1,0 +1,21 @@
+Items: {
+	BeehunterSprintFists1218: {
+		DisplayName: Beehunter Sprint Fists
+		Tooltip: Hold left-click to alternate quick jabs.
+	}
+
+	IndraFistBlades1218: {
+		DisplayName: Indra Fist Blades
+		Tooltip: Hold left-click to strike nearby enemies with the fist blades.
+	}
+
+	MountainGauntlets1218: {
+		DisplayName: Mountain Heavy Gauntlets
+		Tooltip: Hold left-click to alternate left and right hooks.
+	}
+
+	ChongyueFistSeal1218: {
+		DisplayName: Chongyue Fist Seal
+		Tooltip: Hold left-click to punch towards the cursor.
+	}
+}

@@ -172,17 +172,33 @@ public sealed class ShawSplash : ModProjectile
     {
         Vector2 axis = shot.velocity.SafeNormalize(Vector2.UnitX);
         bool basic = shot.ModProjectile is ShawWaterCannon_Projectile;
-        Vector2 start = shot.Center - axis * (basic ? Math.Min(58, shot.localAI[0] * 12) : high ? 32f : 20f);
-        if (basic)
+        float maxTail = basic ? 54f : high ? 34f : 22f;
+        float speed = Math.Clamp(shot.velocity.Length(), 1f, 25f);
+        float length = Math.Clamp((shot.localAI[0] - .28f) * speed, 1f, maxTail);
+        // Narrow, dim headwaters feed a brighter meniscus instead of a flat rectangular bar.
+        Vector2 start = shot.Center - axis * length;
+        Vector2 prev = start;
+        for (int i = 1; i <= 6; i++)
         {
-            ChargedOperatorVfx.Line(start, shot.Center, Blue * .33f, 11f);
-            ChargedOperatorVfx.Line(Vector2.Lerp(start, shot.Center, .26f), shot.Center, Aqua * .72f, 6f);
+            float t = i / 6f;
+            Vector2 next = Vector2.Lerp(start, shot.Center, t);
+            float fade = t * t;
+            float width = MathHelper.Lerp(.6f, basic ? 8.4f : high ? 6.3f : 4.1f, t);
+            ChargedOperatorVfx.Line(prev, next, Blue * (fade * .31f), width * 1.45f);
+            ChargedOperatorVfx.Line(prev, next, Aqua * (fade * .74f), width * .62f);
+            ChargedOperatorVfx.Line(prev, next, Color.Lerp(Aqua, Color.White, .49f) * (fade * .9f), width * .23f);
+            prev = next;
         }
-        ChargedOperatorVfx.Line(start, shot.Center, Blue * .8f, high ? 5f : 2.4f);
-        ChargedOperatorVfx.Line(start, shot.Center, Color.Lerp(Aqua, Color.White, .64f), high ? 2f : 1f);
+        CombatLight.Spot(shot.Center-axis*5,high?58:31,high?21:13,axis.ToRotation(),Aqua,.58f);
+        for(int j=-1;j<=1;j+=2)
+        {
+            float wobble=2f*MathF.Sin(shot.localAI[0]*.26f+j);
+            CombatLight.Arc(shot.Center-axis*length*.5f,axis.ToRotation(),length*.48f,
+                (high?12:6)+wobble,j*.29f,j*2.42f,high?4:2.4f,Aqua,.68f,10);
+        }
         var tex = TextureAssets.Projectile[ModContent.ProjectileType<ShawWaterCannon_Projectile>()].Value;
         Main.EntitySpriteDraw(tex, shot.Center - Main.screenPosition, null, Color.Lerp(light, Color.White, .64f),
-            axis.ToRotation(), tex.Size() * .5f, basic ? 1.28f : high ? 1.35f : .95f, SpriteEffects.None);
+            axis.ToRotation(), tex.Size() * .5f, basic ? 1.07f : high ? 1.22f : .92f, SpriteEffects.None);
     }
 
     public override void SetDefaults()
@@ -221,10 +237,10 @@ public sealed class ShawSplash : ModProjectile
         Vector2 at = Projectile.Center;
         using var pass = new ChargedOperatorVfx.Pass(true);
         if (action != ShawAction.Swing)
-            ChargedOperatorVfx.Sprite("RuptureRing", at, new Vector2((30f + t * 76f) * scale), Blue * fade, t * .4f);
+            ChargedOperatorVfx.Sprite("RuptureRing", at, new Vector2((27f + t * 68f) * scale), Blue * (fade * .70f), t * .4f);
         Color glint = action == ShawAction.Swing ? new Color(255, 207, 131) : Aqua;
-        ChargedOperatorVfx.Sprite("StarCore", at, new Vector2(68f, 60f) * scale * fade, glint * fade, -.6f + t);
-        ChargedOperatorVfx.Sprite("LinearSpark", at, new Vector2(88f, 17f) * scale * fade, Color.White * fade, Projectile.ai[1] - .42f);
+        ChargedOperatorVfx.Sprite("StarCore", at, new Vector2(59f, 49f) * scale * fade, glint * (fade * .72f), -.6f + t);
+        ChargedOperatorVfx.Sprite("LinearSpark", at, new Vector2(76f, 12f) * scale * fade, Color.White * (fade * .78f), Projectile.ai[1] - .42f);
         return false;
     }
 }

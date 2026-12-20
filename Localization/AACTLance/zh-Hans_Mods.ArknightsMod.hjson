@@ -18,4 +18,41 @@ Projectiles: {
 	// MagallanCommand.DisplayName: Magallan Command
 	// EthanOrbit.DisplayName: Ethan Orbit
 	// RopeCursorCast.DisplayName: Rope Cursor Cast
+	// FistAura1218.DisplayName: Fist Aura1218
+	// FistBeat1218.DisplayName: Fist Beat1218
+	// FistContact1218.DisplayName: Fist Contact1218
+	// FistImpact1218.DisplayName: Fist Impact1218
+	// LiberatorContact.DisplayName: Liberator Contact
+	// LiberatorCurrent.DisplayName: Liberator Current
+	// LiberatorHeld.DisplayName: Liberator Held
+	// LiberatorSlash.DisplayName: Liberator Slash
+	// DiscThrow1218.DisplayName: Disc Throw1218
+	// HunterBolt1218.DisplayName: Hunter Bolt1218
+	// HunterVolley1218.DisplayName: Hunter Volley1218
+	// NarantCatch1218.DisplayName: Narant Catch1218
+	// NarantSunCut1218.DisplayName: Narant Sun Cut1218
+	// OrbitDisc1218.DisplayName: Orbit Disc1218
+	// RangedFxPulse1218.DisplayName: Ranged Fx Pulse1218
+	// RaySandZone1218.DisplayName: Ray Sand Zone1218
+	// RosaBind1218.DisplayName: Rosa Bind1218
+	// SiegeDraw1218.DisplayName: Siege Draw1218
+	// SiegeShot1218.DisplayName: Siege Shot1218
+	// ToddiFuse1218.DisplayName: Toddi Fuse1218
+	// PPDevice.DisplayName: P P Device
+	// PPDirectedHit.DisplayName: P P Directed Hit
+	// PPFx.DisplayName: P P Fx
+	// PPHook.DisplayName: P P Hook
+	// PPPose.DisplayName: P P Pose
+	// PPWaterShot.DisplayName: P P Water Shot
+	// PPZone.DisplayName: P P Zone
+	// ArcanaBolt.DisplayName: Arcana Bolt
+	// ArcanaCut.DisplayName: Arcana Cut
+	// ArcanaEffigy.DisplayName: Arcana Effigy
+	// ArcanaFocusedHit.DisplayName: Arcana Focused Hit
+	// ArcanaInjection.DisplayName: Arcana Injection
+	// ArcanaPulse.DisplayName: Arcana Pulse
+	// ArcanaRitual.DisplayName: Arcana Ritual
+	// ArcanaWindup.DisplayName: Arcana Windup
+	// BellChime.DisplayName: Bell Chime
+	// HunterStance1218.DisplayName: Hunter Stance1218
 }

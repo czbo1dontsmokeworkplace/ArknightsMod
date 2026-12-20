@@ -21,6 +21,23 @@ internal static class BlastCasterRules
     internal static int Interval(BlastCasterKind kind) => kind switch
     { BlastCasterKind.Corroserum => 4, BlastCasterKind.Ifrit => 3, _ => 2 };
     internal static float Range(int mode) => mode == 1 ? 1680f : 1248f;
+    // Left click: Homeward Journey style flames first; after one second of continuous
+    // spraying the laser joins in and brightens from nothing to full over one second.
+    internal const int FlameLeadTicks = 60;
+    internal const int LaserRampTicks = 60;
+    // The jet decelerates for half a second. Center travel = 30 * speed - 93 px.
+    internal const int FlameLife = 30;
+    internal const float FlameDrag = .2f;
+    internal static float FlameSpeed(BlastCasterKind kind) => kind switch
+    { BlastCasterKind.Corroserum => 14f, BlastCasterKind.Ifrit => 19f, _ => 24f };
+    // 蚀清: neither flame nor laser passes solid blocks. 伊芙利特 and 谬因 pass blocks.
+    // 伊芙利特's 灼地 (mode 3) keeps its own documented rule: flames stop at blocks and stick to them.
+    internal static bool FlamePassesWalls(BlastCasterKind kind, int mode)
+        => kind != BlastCasterKind.Corroserum && !(kind == BlastCasterKind.Ifrit && mode == 3);
+    internal static bool LaserPassesWalls(BlastCasterKind kind)
+        => kind != BlastCasterKind.Corroserum;
+    internal static float LaserBrightness(int sprayTicks)
+        => Math.Clamp((sprayTicks - FlameLeadTicks) / (float)LaserRampTicks, 0f, 1f);
     internal static float FlightRange(BlastCasterKind kind, int mode)
         => kind == BlastCasterKind.Aphrissa ? Range(mode) : kind == BlastCasterKind.Ifrit ? 752f : 547f;
     internal static int Updates(BlastCasterKind kind) => OpticalUpdates;
@@ -71,10 +88,13 @@ internal static class BlastCasterRules
     internal const string GunTexture = "ArknightsMod/Content/Items/Weapons/Sniper/Fiammetta/FiammettaHandCannon";
     internal static float GunWidth(BlastCasterKind kind) => 58f + (int)kind * 10f;
     internal static Vector2 Grip => new(.29f, .58f);
-    internal static Vector2 Barrel => new(.98f, .45f);
+    // IfritFlamethrower.Load mirrors the 108x24 sprite. Its six-pixel bore
+    // occupies rows 0..5 at the right edge in the resulting draw space.
+    private static Vector2 Barrel(BlastCasterKind kind) => kind == BlastCasterKind.Ifrit
+        ? new Vector2(1f, 3f / 24f) : new Vector2(.98f, .45f);
     internal static Vector2 MuzzleOffset(Vector2 textureSize, BlastCasterKind kind, float angle, int facing)
     {
-        Vector2 local = (Barrel - Grip) * textureSize * (GunWidth(kind) / textureSize.X);
+        Vector2 local = (Barrel(kind) - Grip) * textureSize * (GunWidth(kind) / textureSize.X);
         local.Y *= facing;
         float c = MathF.Cos(angle), s = MathF.Sin(angle);
         return new Vector2(local.X * c - local.Y * s, local.X * s + local.Y * c);

@@ -1,0 +1,24 @@
+ForgeScathe: {
+	DisplayName: Forgeborn Scathe [Laevatain]
+	Tooltip:
+		'''
+		Left click for five attacks, including a thrust and a crosscut. Hits three and five build Melting Flame.
+		Right click spends 100 SP to slash and fire two volleys of molten shards. Consumes four stacks for a final explosion.
+		After 8 seconds of attacks, hits raise pillars of fire for 6 seconds.
+		When ready, hold left and tap right for Twilight. For 15 seconds, a second blade joins a four-hit chain and the skill always explodes.
+		Gains damage after Plantera and the Moon Lord.
+		'''
+}
+
+Khravengger: {
+	DisplayName: Khravengger [Last Rite]
+	Tooltip:
+		'''
+		Left click to launch, spin, cleave and finish with a charged overhead strike.
+		Right click even in mid-swing to imbue the blade with frost. Spends 100 SP and refunds 30.
+		While the ice crystals shine, the next heavy hit within 15 seconds calls two phantom swords for a crossing strike.
+		After 8 seconds of attacks, hits form and shatter ice spikes for 6 seconds.
+		When ready, hold left and tap right for three scythe cuts. The final cut deals double damage.
+		Gains damage after Plantera and the Moon Lord.
+		'''
+}

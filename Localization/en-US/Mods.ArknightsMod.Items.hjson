@@ -1195,12 +1195,7 @@ OrchidUmbrellla: {
 
 ShawAxe: {
 	DisplayName: Fire Axe and Water Cannon [Shaw]
-	Tooltip:
-		'''
-		Left-click to swing at up to two enemies. Hold right-click to spray water through enemies until it hits a wall.
-		Down + right-click switches skills. At full SP, right-click or press the skill key to cast.
-		Water can push bosses. Holding this weapon reduces incoming Arts projectile damage by 7%.
-		'''
+	Tooltip: Swing with left-click or hold right-click to spray water. Down + right-click changes the selected skill.
 }
 
 OblivionisBody: {
@@ -1465,12 +1460,7 @@ BeagleWeapon: {
 
 TyphonBow: {
 	DisplayName: Bow [Typhon]
-	Tooltip:
-		'''
-		Hold left-click to aim for up to 1.2 seconds and release to shoot during normal attacks and Skills 1 and 2
-		Tap right-click for a crystal arrow or hold it for 54 frames and release for a fast explosive arrow with triple damage
-		Explodes after one direct hit or terrain impact; loading wooden arrows adds homing
-		'''
+	Tooltip: Hold left-click to aim and release to fire. Charge right-click for an explosive shot. Uses arrows.
 }
 
 TyphonDefault: {
@@ -3030,7 +3020,7 @@ SolidifiedFiberBoard: {
 
 SaintBell: {
 	DisplayName: Bell [Pramanix]
-	Tooltip: ""
+	Tooltip: Hold left-click to fire chimes towards the cursor.
 }
 
 DeepcolorSketch: {

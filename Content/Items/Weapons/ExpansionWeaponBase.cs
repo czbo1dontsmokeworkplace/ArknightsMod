@@ -33,9 +33,17 @@ namespace ArknightsMod.Content.Items.Weapons
 		/// </summary>
 		public override void ModifyWeaponDamage(Player player, ref StatModifier damage)
 		{
-			int stage = Math.Clamp(EliteStage, 0, EliteDamage.Length - 1);
-			if (stage > 0)
-				damage.Base += EliteDamage[stage] - EliteDamage[0];
+			damage.Base += EliteDamageBonus;
+		}
+
+		protected int EliteDamageBonus {
+			get {
+				if (EliteStage <= 0) return 0;
+				if (Common.WeaponPanels.TryGet(this, out var panel))
+					return panel.At(EliteStage) - panel.Base;
+				int[] values = EliteDamage;
+				return values[Math.Min(EliteStage, values.Length - 1)] - values[0];
+			}
 		}
 
 		/// <summary>手持时同步技能图标名，供技力条 UI 取用。</summary>

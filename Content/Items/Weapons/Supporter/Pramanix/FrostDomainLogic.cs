@@ -25,7 +25,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Pramanix
 			Item item = player.HeldItem;
 			if (item.ModItem is not SaintBell)
 				return 0;
-			return (int)player.GetDamage(DamageClass.Magic).ApplyTo(item.damage);
+			return (int)player.GetDamage(DamageClass.Magic).ApplyTo(Common.WeaponPanels.BaseDamage(item));
 		}
 
 		public static float GetRadius(int tier, bool skill3Active) {

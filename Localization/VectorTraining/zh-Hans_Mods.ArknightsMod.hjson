@@ -1,0 +1,23 @@
+NPCs: {
+	RosmontisTrial: {
+		DisplayName: “迷迭香”，虚实之握
+		BossChecklistIntegration.SpawnInfo: 击败世纪之花后，在开阔地面或平台上使用矢量突破终端。
+	}
+}
+
+Items: {
+	VectorLicense: {
+		DisplayName: 矢量突破终端
+		Tooltip:
+			'''
+			击败世纪之花后，在开阔地面或平台上召唤“迷迭香”，虚实之握
+			战场从迷迭香登场时的落脚点向上延伸50格，左右不限
+			可重复使用
+			'''
+	}
+}
+
+Projectiles: {
+	VectorOrdnance.DisplayName: 矢量战术装备
+	VectorFragment.DisplayName: 念力破片
+}

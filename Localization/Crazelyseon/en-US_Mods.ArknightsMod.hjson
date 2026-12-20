@@ -1,4 +1,9 @@
-NPCs.Crazelyseon.DisplayName: Crazelyseon, the Boundless Echo
+NPCs: {
+	Crazelyseon: {
+		DisplayName: Crazelyseon, the Boundless Echo
+		BossChecklistIntegration.SpawnInfo: Use the Echo Beacon on the surface in Hardmode.
+	}
+}
 
 Items: {
 	EchoBeacon: {
@@ -9,12 +14,4 @@ Items: {
 			Reusable.
 			'''
 	}
-}
-
-CrazelyseonCue: {
-	Fracture: Step clear of the lit seams
-	MirrorPass: Two echoes pass in opposite directions
-	InwardSpiral: Dark stars spiral inward. The center is clear
-	Palindrome: Three marks detonate in reverse order
-	Eclipse: Move between the gaps as the void folds
 }

@@ -8,7 +8,7 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 
-internal enum HazardKind { Shard, Cage, Knot, Echo, Wavelet, Seed, Mine, Boomerang, Crescent, Satellite, Rift, ConvergenceKnot, FinaleInfall, SkyfallKnot, Seam, MirrorGate, MirrorShade, Spiral, Resonance }
+internal enum HazardKind { Shard, Cage, Knot, Echo, Wavelet, Seed, Mine, Boomerang, Crescent, Satellite, Rift, ConvergenceKnot, FinaleInfall, SkyfallKnot, Seam, MirrorGate, MirrorShade, Spiral, Resonance, Nursery, Thorn, Perimeter, Breach, ShadeContact }
 public sealed partial class CrazelyseonHazard : ModProjectile
 {
     internal const int EchoTravel = 27;
@@ -20,7 +20,17 @@ public sealed partial class CrazelyseonHazard : ModProjectile
     // Terraria decrements timeLeft after collision and before drawing.
     // Keep the exact simulated sample for analytical paths through that draw.
     private int ritualSample = -1;
-    internal int Age => ritualSample >= 0 ? ritualSample : InitialLifetime - Projectile.timeLeft;
+    internal float SampleTime { get; private set; }
+    private int Clock => (InitialLifetime - Projectile.timeLeft) * Crazelyseon.Beats;
+    private int Scale => Crazelyseon.Frames * (Projectile.extraUpdates + 1);
+    internal float StepTime => Crazelyseon.Tempo / (Projectile.extraUpdates + 1);
+    internal float FlightTime => SampleTime - (int)Parameter;
+    private bool FreeFlight => Moving && Kind != HazardKind.FinaleInfall;
+    private void SetCadence() => Projectile.extraUpdates =
+        Kind is HazardKind.Perimeter or HazardKind.Breach ? 2 : FreeFlight ? 1 : 0;
+
+    public override void OnSpawn(Terraria.DataStructures.IEntitySource source) => SetCadence();
+    internal int Age => ritualSample >= 0 ? ritualSample : Clock / Scale;
     internal int FlightAge => Age - (int)Parameter;
     internal int BossSerial;
     internal int Epoch;
@@ -28,6 +38,9 @@ public sealed partial class CrazelyseonHazard : ModProjectile
     internal bool Narrow => Kind == HazardKind.Cage && Parameter > 0;
     internal int Lifetime => Kind switch
     {
+        HazardKind.Perimeter or HazardKind.Breach or HazardKind.ShadeContact => (int)Parameter,
+        HazardKind.Nursery => (int)Parameter + 108,
+        HazardKind.Thorn => (int)Parameter + 32,
         HazardKind.Seam => (int)Parameter + SeamActive + 18,
         HazardKind.MirrorGate or HazardKind.MirrorShade => (int)Parameter + MirrorTravel + 17,
         HazardKind.Spiral => (int)Parameter + SpiralTravel + 18,
@@ -45,8 +58,8 @@ public sealed partial class CrazelyseonHazard : ModProjectile
     };
     internal Crazelyseon Parent => BossSerial != 0 && Main.npc.IndexInRange(OwnerSlot) && Main.npc[OwnerSlot].active &&
         Main.npc[OwnerSlot].ModNPC is Crazelyseon b && b.PermitsHazards && b.Serial == BossSerial && b.Epoch == Epoch ? b : null;
-    internal float Radius => Crazelyseon.Radius(Age, Narrow);
-    internal float Gate => -.62f + Age * (Narrow ? .0046f : .0037f);
+    internal float Radius => Crazelyseon.Radius(SampleTime, Narrow);
+    internal float Gate => (Turn < 0 ? -1 : 1) * (-.62f + SampleTime * (Narrow ? .0046f : .0037f));
     internal float GateHalf => Narrow ? .26f : .31f;
     internal bool SafeAngle(float angle) => Math.Abs(MathHelper.WrapAngle(angle - Gate)) < GateHalf ||
         Math.Abs(MathHelper.WrapAngle(angle - Gate - MathHelper.Pi)) < GateHalf;
@@ -56,6 +69,11 @@ public sealed partial class CrazelyseonHazard : ModProjectile
         or HazardKind.Boomerang or HazardKind.Crescent or HazardKind.Satellite or HazardKind.FinaleInfall;
     internal bool Live => Kind switch
     {
+        HazardKind.ShadeContact => Parent is { ShadeStrike: true },
+        HazardKind.Breach => Turn != 0 && Age >= 8 && Age < Lifetime - 6,
+        HazardKind.Perimeter => Turn != 0 && Age >= RimField.Warning && Age < Lifetime - RimField.Tail,
+        HazardKind.Nursery => FlightAge is >= 0 and < 88,
+        HazardKind.Thorn => FlightAge is >= 0 and < 14,
         HazardKind.Shard or HazardKind.Wavelet or HazardKind.Boomerang or HazardKind.Crescent or HazardKind.Satellite => FlightAge >= 0 && Age < Lifetime - 16,
         HazardKind.Seed => FlightAge is >= 10 and < 72,
         HazardKind.Mine => FlightAge is >= 0 and < 13,
@@ -71,7 +89,7 @@ public sealed partial class CrazelyseonHazard : ModProjectile
         HazardKind.FinaleInfall => FlightAge is >= 0 and < Crazelyseon.FinaleTravel,
         _ => false
     };
-    internal Vector2 ConvergenceAxis => Parameter < .5f ? Vector2.UnitX : Vector2.UnitY;
+    internal Vector2 ConvergenceAxis => Parameter.ToRotationVector2();
     internal float ConvergenceSide => Turn < 0f ? -1f : 1f;
     internal Vector2 ConvergenceRouteStart(Crazelyseon parent) =>
         parent.ConvergenceAnchor + ConvergenceAxis * (ConvergenceSide * Crazelyseon.ConvergenceStartDistance);
@@ -84,7 +102,7 @@ public sealed partial class CrazelyseonHazard : ModProjectile
             if (Kind != HazardKind.Satellite || FlightAge >= 0) return Projectile.Center;
             Vector2 tangent = Projectile.velocity.SafeNormalize(Vector2.UnitX);
             Vector2 radius = tangent.RotatedBy(-Turn * MathHelper.PiOver2) * 54f;
-            return Projectile.Center - radius + radius.RotatedBy(Turn * FlightAge * .035f);
+            return Projectile.Center - radius + radius.RotatedBy(Turn * FlightTime * .035f);
         }
     }
     public override string Texture => "ArknightsMod/Assets/null";
@@ -118,13 +136,39 @@ public sealed partial class CrazelyseonHazard : ModProjectile
         Projectile.timeLeft = reader.ReadInt32();
         ritualSample = -1;
         Turn = reader.ReadSingle();
+        SetCadence();
+        SampleTime = Clock / (float)Scale;
     }
-    public override bool ShouldUpdatePosition() => Moving && FlightAge >= 0 && Kind != HazardKind.FinaleInfall && (Kind != HazardKind.Echo || FlightAge < EchoTravel);
+    // Velocity stays in pixels per encounter tick for prediction, rendering and networking.
+    public override bool ShouldUpdatePosition() => false;
     public override bool? CanDamage() => Live && Parent != null ? null : false;
     public override bool? CanCutTiles() => false;
+    internal const float BloomRadius = 74, ThornWidth = 24;
+    internal bool InBloom(Rectangle target) => Vector2.DistanceSquared(Projectile.Center,
+        Vector2.Clamp(Projectile.Center, target.TopLeft(), target.BottomRight())) <= BloomRadius * BloomRadius;
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
         if (!Live || Parent == null) return false;
+        if (Kind == HazardKind.ShadeContact)
+        {
+            Vector2 tip = Parent.ShadeCenter;
+            Vector2 start = Parent.ShadeLast;
+            Vector2 nearest = Vector2.Clamp(tip, targetHitbox.TopLeft(), targetHitbox.BottomRight());
+            if (Vector2.DistanceSquared(tip, nearest) <= MirrorRadius * MirrorRadius) return true;
+            if (Vector2.DistanceSquared(tip, start) > 64 * 64) return false;
+            float distance = 0;
+            return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
+                start, tip, MirrorRadius * 2, ref distance);
+        }
+        if (Kind == HazardKind.Perimeter) return RimField.Hits(this, targetHitbox);
+        if (Kind == HazardKind.Breach) return BreachFan.Hits(this, targetHitbox);
+        if (Kind == HazardKind.Nursery) return InBloom(targetHitbox);
+        if (Kind == HazardKind.Thorn)
+        {
+            float hit = 0;
+            return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
+                Projectile.Center, Projectile.Center + Axis * Turn, ThornWidth, ref hit);
+        }
         if (IsRitualHazard) return RitualCollision(targetHitbox);
         if (Moving && Kind != HazardKind.Echo) return null;
         if (Kind == HazardKind.Echo)
@@ -142,69 +186,58 @@ public sealed partial class CrazelyseonHazard : ModProjectile
     }
     public override void AI()
     {
-        if (IsRitualHazard) ritualSample = InitialLifetime - Projectile.timeLeft;
+        int clock = Clock, scale = Scale;
+        ritualSample = clock / scale;
+        SampleTime = clock / (float)scale;
+        // Test integer crossings, not floating point equality. A repeated
+        // age must not split another seed or release a second volley.
+        bool firstSample = clock == 0 || ritualSample != (clock - Crazelyseon.Beats) / scale;
         var parent = Parent;
         if (Age >= Lifetime || parent == null)
         {
             if (Main.netMode != NetmodeID.MultiplayerClient || Age >= Lifetime + 8) Projectile.Kill();
             return;
         }
+        if (Kind == HazardKind.ShadeContact)
+        {
+            Projectile.Center = parent.ShadeCenter;
+            return;
+        }
+        if (Kind is HazardKind.Perimeter or HazardKind.Breach) return;
         int run = FlightAge;
+        if (FreeFlight && run >= 0) AdvanceFlight(run, firstSample);
         switch (Kind)
         {
-            case HazardKind.Shard when run >= 0:
-                if (Projectile.velocity.LengthSquared() < 16f * 16f)
-                    Projectile.velocity = Projectile.velocity.SafeNormalize(Vector2.UnitX) * Math.Min(16f, Projectile.velocity.Length() * 1.025f);
-                if (run == 0 && Projectile.identity % 4 == 0)
-                    Crazelyseon.Play(SoundID.Item8 with { Volume = .35f, MaxInstances = 3 }, Projectile.Center);
-                break;
-            case HazardKind.Wavelet when run >= 0:
-                Projectile.velocity = Projectile.velocity.RotatedBy(.027f * MathF.Cos(run * .115f + (Projectile.identity % 3) * .8f));
-                break;
-            case HazardKind.Boomerang when run > 28 && run <= 70:
-                float step = Crazelyseon.Smooth((run - 28) / 42f) - Crazelyseon.Smooth((run - 29) / 42f);
-                Projectile.velocity = Projectile.velocity.RotatedBy(Turn * step);
-                break;
-            case HazardKind.Crescent when run > 0:
-                Projectile.velocity = Projectile.velocity.RotatedBy(Turn * (MathF.Sin(run * .06f) - MathF.Sin((run - 1) * .06f)));
-                break;
-            case HazardKind.Seed when run == 72:
-                Vector2 direction = Projectile.velocity.SafeNormalize(Vector2.UnitY);
-                if (Main.netMode != NetmodeID.MultiplayerClient)
-                    for (int j = -1; j <= 1; j++)
-                        Emit(parent, HazardKind.Shard, direction.RotatedBy(j * .58f), 6.1f, 22);
-                Projectile.velocity = Vector2.Zero;
-                break;
-            case HazardKind.Mine when run == 0:
+            case HazardKind.Mine when firstSample && run == 0:
                 Crazelyseon.Play(SoundID.Item122 with { Volume = .32f, Pitch = -.34f, MaxInstances = 3 }, Projectile.Center);
                 break;
-            case HazardKind.Rift when run == 0:
+            case HazardKind.Rift when firstSample && run == 0:
                 ReleaseRift(parent);
                 break;
             case HazardKind.FinaleInfall:
                 // Analytic trajectory: the server and clients use the same immutable,
                 // replicated boss center and projectile direction; no homing or mistimed drift.
-                float progress = MathHelper.Clamp((run + 1f) / Crazelyseon.FinaleTravel, 0f, 1f);
+                float progress = MathHelper.Clamp((FlightTime + StepTime) / Crazelyseon.FinaleTravel, 0f, 1f);
                 float travel = .28f * progress + .72f * progress * progress;
                 Vector2 outward = -Projectile.velocity.SafeNormalize(Vector2.UnitX);
                 Projectile.Center = parent.ConvergenceAnchor + outward * MathHelper.Lerp(
                     Crazelyseon.FinaleOuterRadius, Crazelyseon.FinaleInnerRadius, travel);
                 break;
             case HazardKind.SkyfallKnot:
-                float drop = MathHelper.Clamp((Age - Crazelyseon.SkyfallWarning) / (float)(Crazelyseon.SkyfallTravel - 1), 0f, 1f);
+                float drop = MathHelper.Clamp((SampleTime - Crazelyseon.SkyfallWarning) / (float)(Crazelyseon.SkyfallTravel - 1), 0f, 1f);
                 Projectile.Center = SkyfallRouteStart(parent) + Vector2.UnitY *
                     (Crazelyseon.SkyfallDistance * (.57f * drop + .43f * drop * drop));
                 break;
             case HazardKind.ConvergenceKnot:
-                float squeeze = Crazelyseon.Smooth((Age - Crazelyseon.ConvergenceWarning) / (float)Crazelyseon.ConvergenceTravel);
+                float squeeze = Crazelyseon.Smooth((SampleTime - Crazelyseon.ConvergenceWarning) / (float)Crazelyseon.ConvergenceTravel);
                 Projectile.Center = ConvergenceRouteStart(parent) - ConvergenceAxis * (ConvergenceSide *
                     (Crazelyseon.ConvergenceStartDistance - Crazelyseon.ConvergenceStopDistance) * squeeze);
                 break;
-            case HazardKind.Knot when Age is 72 or 148 or 224 && Main.netMode != NetmodeID.MultiplayerClient:
+            case HazardKind.Knot when firstSample && Age is 72 or 148 or 224 && Main.netMode != NetmodeID.MultiplayerClient:
                 ReleaseKnot(parent);
                 break;
         }
-        if (!Main.dedServ)
+        if (!Main.dedServ && Projectile.numUpdates == 0 && (run != 0 || firstSample || FreeFlight))
         {
             if (IsRitualHazard) CrazelyseonVisuals.EmitRitualMotes(this);
             else CrazelyseonVisuals.EmitMotes(this);

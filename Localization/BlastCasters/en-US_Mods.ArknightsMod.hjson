@@ -3,11 +3,8 @@ Items: {
 		DisplayName: Purification Flamethrower [Corroserum]
 		Tooltip:
 			'''
-			Sprays terrain-piercing flames that inflict Hellfire and Cursed Inferno
-			Hold right click to charge, then release at full charge to fire a compressed energy orb. Releasing early cancels.
-			The orb hits its primary target hard and splashes nearby enemies.
-			Right-click cooldown: 10 seconds, tracked separately for each weapon.
-			Uses gel; scales with ranged damage
+			Left click to spray toxic flames that inflict Hellfire and Cursed Inferno
+			Fully charge and release right click to fire an explosive orb
 			'''
 	}
 
@@ -15,11 +12,8 @@ Items: {
 		DisplayName: Incineration Flamethrower [Ifrit]
 		Tooltip:
 			'''
-			Sprays terrain-piercing superheated flames that inflict Hellfire
-			Hold right click to charge, then release at full charge to fire a compressed energy orb. Releasing early cancels.
-			The orb hits its primary target hard and splashes nearby enemies.
-			Right-click cooldown: 10 seconds, tracked separately for each weapon.
-			Uses gel; scales with ranged damage
+			Left click to spray flames through blocks and inflict Hellfire
+			Fully charge and release right click to fire an explosive orb
 			'''
 	}
 
@@ -27,12 +21,8 @@ Items: {
 		DisplayName: Refraction Projector [Aphrissa]
 		Tooltip:
 			'''
-			Projects an energy beam that inflicts Hellfire
-			The beam bends when it touches a block or an enemy
-			Hold right click to charge, then release at full charge to fire a compressed energy orb. Releasing early cancels.
-			The orb hits its primary target hard and splashes nearby enemies.
-			Right-click cooldown: 10 seconds, tracked separately for each weapon.
-			Uses gel; scales with ranged damage
+			Left click to spray flames through blocks. Lasers refract on terrain
+			Fully charge and release right click to fire an explosive orb
 			'''
 	}
 }
@@ -42,7 +32,7 @@ BlastCasterText: {
 	Placeholder: Weapon art and skill icons use temporary sprites
 }
 
-BranchTraits.BlastCaster: Blast Caster:  Sprays lightflames with unlimited enemy piercing
+BranchTraits.BlastCaster: Blast Caster: Flames pierce enemies. Sustained fire adds a laser
 
 Projectiles: {
 	BlastCasterQuasar.DisplayName: Compressed Energy Orb
@@ -106,7 +96,7 @@ Skills: {
 	AphrissaProjector: {
 		1: {
 			Label: Continuous Mapping
-			Desc: Manual. Increases flame damage by 30% to 70% and base total range from 1248 to 1680 pixels.
+			Desc: Manual. Increases flame damage by 30% to 70% and laser range from 1248 to 1680 pixels.
 		}
 
 		2: {

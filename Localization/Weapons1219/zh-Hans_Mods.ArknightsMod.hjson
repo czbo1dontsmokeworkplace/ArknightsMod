@@ -1,0 +1,177 @@
+Items: {
+	GreyyBeacon: {
+		DisplayName: 承曦格雷伊·雷电发射器
+		Tooltip: 左键向光标投射，落点产生一次余震。
+	}
+
+	RobinSnare: {
+		DisplayName: 罗宾·夹子
+		Tooltip: 左键投掷，右键在光标处放置夹子。陷阱不占召唤栏，离手10秒后消失。
+	}
+
+	WulfenCharge: {
+		DisplayName: 钼铅·矿石“杀手”
+		Tooltip: 左键投刀，右键在光标处放置矿石，再次右键点击就绪的矿石引爆。陷阱不占召唤栏，离手10秒后消失。
+	}
+
+	DorothyResonator: {
+		DisplayName: 多萝西·共振装置
+		Tooltip: 左键发射探针，右键在光标处放置共振装置。陷阱不占召唤栏，离手10秒后消失。
+	}
+
+	ContrailLauncher: {
+		DisplayName: 云迹·飞翎铳
+		Tooltip: 左键射击。右键切换悬空，冷却1秒，最长30秒，切换武器立即结束。
+	}
+
+	TippiSprayer: {
+		DisplayName: 蒂比·喷绘枪
+		Tooltip: 左键发射涂料。右键切换悬空，冷却1秒，最长30秒，切换武器立即结束。
+	}
+
+	AngelinaGravityStaff: {
+		DisplayName: 予愿安洁莉娜·重力杖
+		Tooltip: 左键发射重力弹。右键切换悬空，冷却1秒，最长30秒，切换武器立即结束。
+	}
+}
+
+Skills: {
+	GreyyBeacon: {
+		1: {
+			Label: 迅捷打击·γ型
+			Desc: 攻击力与攻击速度提高20%至45%。
+		}
+
+		2: {
+			Label: 晨曦信标
+			Desc: 在目标位置持续攻击6至12秒，每1.5秒造成80%至130%的范围伤害，有40%概率使敌人停顿。可储存两次。
+		}
+	}
+
+	RobinSnare: {
+		1: {
+			Label: 束缚“夹子”
+			Desc: 首个踩中的敌人受到200%至350%的伤害并被束缚1.5至3秒。技力充满时补充一个陷阱。
+		}
+
+		2: {
+			Label: 弹射“夹子”
+			Desc: 对首个踩中的敌人造成230%至380%的伤害并将其推开。技力充满时补充一个陷阱。
+		}
+	}
+
+	WulfenCharge: {
+		1: {
+			Label: “驱兽专用”
+			Desc: 引爆指定矿石，造成180%至250%的范围伤害并使敌人晕眩2至3秒。技力充满时补充一个陷阱。
+		}
+
+		2: {
+			Label: “顽石专用”
+			Desc: 同时引爆所有就绪的同类矿石，扩大范围，造成两次150%至250%的伤害。降低防御力15%至25%，持续5秒，不叠加。技力充满时补充一个陷阱。
+		}
+	}
+
+	DorothyResonator: {
+		1: {
+			Label: 危险目标清除
+			Desc: 首个触发的敌人受到300%至450%的伤害，防御力降低25%至35%，持续5秒。技力充满时补充一个陷阱。
+		}
+
+		2: {
+			Label: 流沙区域生成
+			Desc: 造成200%至300%的范围伤害并束缚2至3.5秒。仅命中一个敌人时束缚3.5至6秒。技力充满时补充一个陷阱。
+		}
+
+		3: {
+			Label: 高速共振排障
+			Desc: 造成200%至350%的范围伤害，使敌人停顿3至5秒。2秒后触发范围内其他同类装置。技力充满时补充一个陷阱。
+		}
+	}
+
+	ContrailLauncher: {
+		1: {
+			Label: 紧急升空
+			Desc: 悬空时攻击力提高30%至80%，有40%至60%概率闪避攻击。
+		}
+
+		2: {
+			Label: 掠空飞翎
+			Desc: 攻击力提高30%至90%，同时攻击两个目标。悬空时可额外攻击一个飞行目标，命中飞行敌人使其停顿1至1.5秒。
+		}
+	}
+
+	TippiSprayer: {
+		1: {
+			Label: 专业喷绘技巧
+			Desc: 攻击力提高30%至100%。
+		}
+
+		2: {
+			Label: 紧急赶场通知
+			Desc: 受击时自动发动并闪避该次攻击，攻击力提高10%至50%，每次攻击改为三连射。
+		}
+	}
+
+	AngelinaGravityStaff: {
+		1: {
+			Label: 极速送达
+			Desc: 悬空时同时攻击两个目标，攻击力提高60%至135%。
+		}
+
+		2: {
+			Label: 重力自定义
+			Desc: 向前滑翔，使附近的地面敌人浮空8至12秒，飞行敌人缚地18至22秒。攻击间隔缩短，攻击力提高75%至165%，同时攻击3至5个目标。
+		}
+
+		3: {
+			Label: 酸橙的心事
+			Desc: 攻击力提高15%至30%，对三个目标造成245%至380%的伤害，悬空时可额外攻击一个飞行目标。减速附近飞行敌人，所受空中接触伤害降低50%至65%。可攻击30至33次，再次按技能键可提前结束。
+		}
+	}
+}
+
+Buffs: {
+	Airborne: {
+		DisplayName: 悬空
+		Description: 飞行时间无限，提高跳跃速度、移动速度和加速度。按上或跳跃升空，按下下降。
+	}
+
+	AirDrag: {
+		DisplayName: 停顿
+		Description: 移动减慢
+	}
+
+	Snared: {
+		DisplayName: 束缚
+		Description: 暂时无法移动
+	}
+
+	GroundBound: {
+		DisplayName: 缚地
+		Description: 被压向地面
+	}
+
+	GravityLift: {
+		DisplayName: 浮空
+		Description: 暂时浮空
+	}
+
+	FieldStun: {
+		DisplayName: 晕眩
+		Description: 暂时无法行动
+	}
+
+	FieldFracture: {
+		DisplayName: 破甲
+		Description: 防御力降低
+	}
+}
+
+Projectiles: {
+	DawnBeacon.DisplayName: 晨曦信标
+	FieldCast.DisplayName: 攻击动作
+	FieldPulse.DisplayName: 范围冲击
+	FieldShot.DisplayName: 飞射物
+	FieldTrap.DisplayName: 陷阱
+}

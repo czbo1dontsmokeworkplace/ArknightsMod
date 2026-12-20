@@ -13,6 +13,7 @@ public sealed class RhodesMaterialWarehouse : ModPlayer
     internal bool AutoDeposit { get; set; } = true;
     internal IEnumerable<Item> Items => items.Where(Accepts);
     private bool recipeDirty;
+    private bool hadAccess;
 
     internal static bool Accepts(Item item)
     {
@@ -24,14 +25,28 @@ public sealed class RhodesMaterialWarehouse : ModPlayer
 
     public override void PostUpdate()
     {
-        if (!recipeDirty || Player.whoAmI != Main.myPlayer) return;
+        if (Player.whoAmI != Main.myPlayer || Main.dedServ) return;
+        bool access = HasTerminal(Player);
+        if (access != hadAccess)
+        {
+            hadAccess = access;
+            recipeDirty = true;
+            RhodesMagicStorageBridge.StockChanged();
+        }
+        if (!recipeDirty) return;
         recipeDirty = false;
         Recipe.FindRecipes();
     }
 
-    internal static bool HasTerminal(Player player) =>
-        player.GetModPlayer<OperatorTerminalPlayer>().Equipped != null ||
-        player.inventory.Take(50).Any(item => item.ModItem is OperatorDispatcher);
+    internal static bool HasTerminal(Player player)
+    {
+        if (player.GetModPlayer<OperatorTerminalPlayer>().Equipped?.Supports(TerminalPage.Materials) == true)
+            return true;
+        for (int i = 0; i < 50; i++)
+            if (player.inventory[i]?.ModItem is OperatorDispatcher terminal && terminal.Supports(TerminalPage.Materials))
+                return true;
+        return false;
+    }
 
     internal bool Deposit(Item source)
     {
@@ -70,7 +85,7 @@ public sealed class RhodesMaterialWarehouse : ModPlayer
     public override IEnumerable<Item> AddMaterialsForCrafting(out ItemConsumedCallback itemConsumedCallback)
     {
         itemConsumedCallback = (_, _) => RhodesMagicStorageBridge.StockChanged();
-        return Items;
+        return HasTerminal(Player) ? Items : System.Array.Empty<Item>();
     }
 
     public override void SaveData(TagCompound tag)

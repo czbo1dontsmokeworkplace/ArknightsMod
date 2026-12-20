@@ -58,6 +58,30 @@ Items: {
 			The bolt flies straight without homing
 			'''
 	}
+
+	BrigidDisc: {
+	}
+
+	CaperDisc: {
+	}
+
+	ColdshotHunter: {
+	}
+
+	NarantuyaDisc: {
+	}
+
+	RayHunter: {
+	}
+
+	RosaHarpoon: {
+	}
+
+	SnowhunterRepeater: {
+	}
+
+	ToddifonsBallista: {
+	}
 }
 
 Projectiles: {

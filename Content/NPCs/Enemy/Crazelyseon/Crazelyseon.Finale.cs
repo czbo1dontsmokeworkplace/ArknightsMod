@@ -30,13 +30,13 @@ public sealed partial class Crazelyseon
             if (Authority)
             {
                 const int spokes = 18;
-                int skip = 2 + wave * 2;
+                int skip = (Cycle % 9 + 2 + (Hand > 0 ? wave * 2 : 18 - wave * 2)) % spokes;
                 for (int i = 0; i < spokes; i++)
                 {
                     int rel = (i - skip + spokes) % spokes;
                     // Two opposite, three-spoke gaps. The rays never reach the central refuge.
                     if (rel < 3 || rel is >= 9 and < 12) continue;
-                    Vector2 radial = (MathHelper.TwoPi * i / spokes + wave * .16f).ToRotationVector2();
+                    Vector2 radial = (MathHelper.TwoPi * i / spokes + Hand * wave * .16f).ToRotationVector2();
                     Spawn(HazardKind.FinaleInfall, anchor + radial * FinaleOuterRadius, -radial,
                         FinaleLead + (i % 2) * 5);
                 }

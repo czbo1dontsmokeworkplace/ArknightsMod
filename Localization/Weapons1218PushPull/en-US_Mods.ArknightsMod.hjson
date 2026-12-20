@@ -1,0 +1,115 @@
+Items: {
+	FEaterGauntlets: {
+		DisplayName: Iron Palm Power Gauntlets
+		Tooltip: Left-click to push enemies back. Right-click for a charged palm strike.
+	}
+
+	EnforcerImpactGun: {
+		DisplayName: Enforcer Impact Gun
+		Tooltip: Left-click for a close spread. Right-click for a focused shove.
+	}
+
+	WeedyNitrogenCannon: {
+		DisplayName: Weedy Nitrogen Cannon
+		Tooltip: Left-click to thrust the barrel forward. Right-click on the ground to deploy a water cannon.
+	}
+
+	CliffheartClimbingChain: {
+		DisplayName: Cliffheart Climbing Chain
+		Tooltip: Left-click to slash. Right-click to throw a chain and reel in an enemy.
+	}
+
+	SnowsantCaptureNet: {
+		DisplayName: Snowsant Capture Net
+		Tooltip: Left-click to jab. Right-click to cast a net at the cursor.
+	}
+
+	GladiiaAbyssalLance: {
+		DisplayName: Gladiia Abyssal Lance
+		Tooltip: Left-click to thrust. Right-click to pull an enemy closer.
+	}
+}
+
+Skills: {
+	FEaterGauntlets: {
+		1: {
+			Label: Iron Defense
+			Desc: The next palm pushes farther and slows enemies.
+		}
+
+		2: {
+			Label: Crushing Fist
+			Desc: A heavy impact sends foes away from the frontmost enemy in the aimed lane.
+		}
+	}
+
+	EnforcerImpactGun: {
+		1: {
+			Label: Underarm Shot
+			Desc: Boosts the next shove. Stuns only on real wall impact.
+		}
+
+		2: {
+			Label: Shock Trigger
+			Desc: Push and stun a group in the aim direction. Wall impacts extend the stun.
+		}
+	}
+
+	WeedyNitrogenCannon: {
+		1: {
+			Label: Barrel Strike
+			Desc: The next barrel strike knocks enemies back and briefly stuns them.
+		}
+
+		2: {
+			Label: Water Cannon Mode
+			Desc: When ready, enters an enduring, slower ranged stance while held.
+		}
+
+		3: {
+			Label: Liquid Nitrogen Cannon
+			Desc: Launches compression shots from the weapon and a nearby reservoir. Forced motion can add capped damage.
+		}
+	}
+
+	CliffheartClimbingChain: {
+		1: {
+			Label: Chain Hook
+			Desc: The next hook hits harder and reels farther.
+		}
+
+		2: {
+			Label: Binding Chains
+			Desc: Cast separate chains at up to three visible targets ahead.
+		}
+	}
+
+	SnowsantCaptureNet: {
+		1: {
+			Label: Barbed Hook
+			Desc: The next net reels a single enemy and slows it.
+		}
+
+		2: {
+			Label: Telescopic Electric Net
+			Desc: Deploys a conductive net and reels only the enemies caught at opening.
+		}
+	}
+
+	GladiiaAbyssalLance: {
+		1: {
+			Label: Ocean Split
+			Desc: The next thrust or water pull gains damage and reel strength; stores up to three charges.
+		}
+
+		2: {
+			Label: Grasp of the Raging Seas
+			Desc: Temporarily attacks more slowly, but can pull two enemies at once.
+		}
+
+		3: {
+			Label: Whirlpool of Rending
+			Desc: Anchors a whirlpool at a distant point. It pulls foes inward, then reels them toward you.
+		}
+	}
+}

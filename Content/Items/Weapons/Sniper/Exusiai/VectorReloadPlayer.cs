@@ -1,4 +1,5 @@
 using Terraria;
+using ArknightsMod.Content.Items.Weapons.Sniper.Ranged1218;
 using Terraria.ModLoader;
 using Terraria.UI;
 
@@ -6,14 +7,20 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Exusiai;
 
 public sealed class VectorReloadPlayer : ModPlayer
 {
-    private ExusiaiVector bound;
+    private ModItem bound;
+    private static bool Reloading(ModItem gun) => gun switch
+    {
+        ExusiaiVector vector => vector.Magazine.Reloading,
+        Hunter1218 hunter => hunter.Reloading,
+        _ => false
+    };
     internal int BoundSlot { get; private set; } = -1;
-    public bool Locked => Player.active && !Player.dead && bound?.Magazine.Reloading == true
+    public bool Locked => Player.active && !Player.dead && Reloading(bound)
         && BoundSlot >= 0 && BoundSlot < Player.inventory.Length
         && ReferenceEquals(Player.inventory[BoundSlot].ModItem, bound);
-    internal void Bind(ExusiaiVector weapon)
+    internal void Bind(ModItem weapon)
     {
-        if (Locked || !weapon.Magazine.Reloading) return;
+        if (Locked || !Reloading(weapon)) return;
         for (int i = 0; i < Player.inventory.Length; i++)
             if (ReferenceEquals(Player.inventory[i].ModItem, weapon)) { bound = weapon; BoundSlot = i; return; }
     }

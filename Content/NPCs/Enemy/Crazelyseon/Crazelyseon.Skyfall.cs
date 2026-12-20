@@ -34,12 +34,17 @@ public sealed partial class Crazelyseon
                     NPC.netUpdate = true;
                 }
                 // Five lanes, omit adjacent lanes to leave a traversable corridor.
-                int gap = wave switch { 0 => 1, 1 => 2, _ => 0 };
+                int gap = (Variation, wave) switch
+                {
+                    (0, 0) or (1, 1) or (2, 2) => 1,
+                    (0, 1) or (1, 2) or (2, 0) => 2,
+                    (1, 0) => 3, _ => 0
+                };
                 for (int lane = 0; lane < 5; lane++)
                 {
                     if (lane == gap || lane == gap + 1)
                         continue;
-                    float offset = (lane - 2) * SkyfallLaneSpacing;
+                    float offset = (lane - 2) * (SkyfallLaneSpacing - 14 * Variation);
                     Spawn(HazardKind.SkyfallKnot, anchor + new Vector2(offset, -SkyfallHeight), Vector2.Zero, offset);
                 }
             }

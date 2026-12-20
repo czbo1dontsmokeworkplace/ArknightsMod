@@ -73,7 +73,7 @@ public sealed class ArtsTyrant : ModItem
         int held = ModContent.ProjectileType<ArtsTyrantHoldout>();
         if (player.ownedProjectileCounts[held] == 0)
             Projectile.NewProjectile(player.GetSource_ItemUse(Item), player.MountedCenter,
-                player.MountedCenter.DirectionTo(Main.MouseWorld).SafeNormalize(Vector2.UnitX * player.direction),
+                (Main.MouseWorld - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction),
                 held, 0, 0f, player.whoAmI, player.selectedItem);
     }
 
@@ -92,6 +92,7 @@ public sealed class ArtsTyrant : ModItem
 public sealed class ArtsTyrantHoldout : ModProjectile, IEndfieldFx
 {
     private Item boundItem;
+    private Vector2 lastSyncedAim;
     private int lastShot, winding, priming, spinning, finishing;
     private Pistol front, back;
     private struct Pistol
@@ -141,11 +142,12 @@ public sealed class ArtsTyrantHoldout : ModProjectile, IEndfieldFx
         if (local)
         {
             Vector2 aim = (Main.MouseWorld - owner.MountedCenter).SafeNormalize(Axis);
-            if (Vector2.DistanceSquared(aim, Projectile.velocity) > .0003f)
+            if (Vector2.DistanceSquared(aim, lastSyncedAim) > .0003f)
             {
-                Projectile.velocity = aim;
+                lastSyncedAim = aim;
                 Projectile.netUpdate = true;
             }
+            Projectile.velocity = aim;
         }
         Vector2 axis = Axis;
         owner.ChangeDir(axis.X < 0 ? -1 : 1);
@@ -205,8 +207,8 @@ public sealed class ArtsTyrantHoldout : ModProjectile, IEndfieldFx
         Vector2 origin = Owner.MountedCenter;
         Vector2 wanted = RestGrip(axis, BackNext, lowered) + Offset(axis, 38, -12);
         muzzle = origin + Collision.TileCollision(origin - new Vector2(3), wanted - origin, 6, 6, true, true);
-        direction = (Main.MouseWorld - muzzle).SafeNormalize(axis);
-        if (Vector2.Dot(direction, axis) < .45f) direction = axis;
+        // Both barrels fire parallel to the player's aim, even with the cursor inside the grip.
+        direction = axis;
     }
 
     private void Pose(ref Pistol pistol, Vector2 axis, bool rear)

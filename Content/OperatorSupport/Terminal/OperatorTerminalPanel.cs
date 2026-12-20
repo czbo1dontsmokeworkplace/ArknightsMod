@@ -152,8 +152,10 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         {
             guestContract = false;
             returnToDeployment = false;
-            page = dispatcher is AdvancedOperatorDispatcher ? TerminalPage.Squad
-                : Main.LocalPlayer.GetModPlayer<OperatorTerminalPlacement>().LastPage;
+            searchFocus = false;
+            OperatorSkillPanel.CloseTerminalPanel();
+            page = dispatcher.DedicatedPage ?? (dispatcher is AdvancedOperatorDispatcher ? TerminalPage.Squad
+                : Main.LocalPlayer.GetModPlayer<OperatorTerminalPlacement>().LastPage);
             if (page == TerminalPage.Contract) ContractPanel.ResetDraft(Main.LocalPlayer);
             editing = dispatcher;
             RestorePosition(Main.LocalPlayer);
@@ -267,7 +269,8 @@ public sealed partial class OperatorTerminalPanel : ModSystem
     // Shared by both click gestures. Rejections leave the exact item in its slot.
     internal static string QuickStore(Item[] inventory, int slot, OperatorDispatcher dispatcher)
     {
-        if ((uint)slot >= 50 || dispatcher == null || dispatcher is AdvancedOperatorDispatcher) return "OnlyOperatorWeapons";
+        if ((uint)slot >= 50 || dispatcher?.Supports(TerminalPage.Squad) != true ||
+            dispatcher is AdvancedOperatorDispatcher) return "OnlyOperatorWeapons";
         Item weapon = inventory[slot];
         if (weapon is not { favorited: false } || !OperatorDispatcher.TryProfile(weapon, out var profile))
             return "OnlyOperatorWeapons";
@@ -451,7 +454,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
 
         // Share actual Battle Record weapon-upgrade artwork and its silver/graphite/blue hierarchy.
         sb.Draw(panelArt.Value, layout.Bounds, Color.White);
-        Label(layout, Text("Title"), 22, 14, 1.04f, Ink, layout.Width - 74);
+        Label(layout, TerminalTitle, 22, 14, 1.04f, Ink, layout.Width - 74);
         var cross = layout.Box(layout.Width - 30, 17, 16, 18);
         sb.Draw(closeArt.Value, cross, closeHover ? Color.White : new Color(225, 225, 223));
         Fill(layout.Box(20, 66, layout.Width - 40, 1), new Color(37, 37, 37, 152));

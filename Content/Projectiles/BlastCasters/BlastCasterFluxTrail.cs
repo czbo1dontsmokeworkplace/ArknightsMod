@@ -14,7 +14,7 @@ internal static class BlastCasterFluxTrail
 {
     private static Texture2D mask;
     internal static void Unload()=>mask=null;
-    internal static void Stream(Vector2 at,Vector2 axis,float reach,BlastCasterKind kind,float width,int tick)
+    internal static void Stream(Vector2 at,Vector2 axis,float reach,BlastCasterKind kind,float width,int tick,float brightness=1f)
     {
         if(reach<1 || Main.dedServ)return;
         mask??=ModContent.Request<Texture2D>("ArknightsMod/Content/Textures/ShpcEnergy/BloomCircle",AssetRequestMode.ImmediateLoad).Value;
@@ -25,7 +25,7 @@ internal static class BlastCasterFluxTrail
         float angle=axis.ToRotation();
         Rectangle strip=new(mask.Width/2,0,1,mask.Height);
         var batch=Main.spriteBatch;
-        Color Glow(Color c,float a)=>new Color(c.R,c.G,c.B,(byte)0)*a;
+        Color Glow(Color c,float a)=>new Color(c.R,c.G,c.B,(byte)0)*(a*brightness);
         void Line(float len,float height,Color c,float intensity)
         {
             batch.Draw(mask,origin,strip,Glow(c,intensity),angle,new Vector2(0,mask.Height*.5f),

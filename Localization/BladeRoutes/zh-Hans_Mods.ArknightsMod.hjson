@@ -58,6 +58,30 @@ Items: {
 			光弹沿直线飞行，不会追踪目标
 			'''
 	}
+
+	BrigidDisc: {
+	}
+
+	CaperDisc: {
+	}
+
+	ColdshotHunter: {
+	}
+
+	NarantuyaDisc: {
+	}
+
+	RayHunter: {
+	}
+
+	RosaHarpoon: {
+	}
+
+	SnowhunterRepeater: {
+	}
+
+	ToddifonsBallista: {
+	}
 }
 
 Projectiles: {

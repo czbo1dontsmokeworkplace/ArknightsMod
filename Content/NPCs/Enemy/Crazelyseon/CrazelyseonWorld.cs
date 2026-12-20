@@ -32,7 +32,7 @@ public sealed class CrazelyseonWorld : ModSystem
                 new List<int> { ModContent.NPCType<Crazelyseon>() }, new Dictionary<string, object>
                 {
                     ["spawnItems"] = new List<int> { ModContent.ItemType<EchoBeacon>() },
-                    ["spawnInfo"] = Language.GetText("Mods.ArknightsMod.Items.EchoBeacon.Tooltip")
+                    ["spawnInfo"] = Language.GetText("Mods.ArknightsMod.NPCs.Crazelyseon.BossChecklistIntegration.SpawnInfo")
                 });
     }
 }

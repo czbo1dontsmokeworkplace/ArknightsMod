@@ -20,6 +20,10 @@ public sealed class BlastCasterFluxPacket : ModProjectile
     private bool redirected, fading, exploded;
     private Vector2 target;
     private BlastCasterKind kind = BlastCasterKind.Aphrissa;
+    // 0..1 brightness of this laser emission. Below 1 the laser is still brightening and deals no damage.
+    private float brightness = 1f;
+    private bool Spent => brightness < .999f;
+    internal void SetBrightness(float value) { brightness = Math.Clamp(value, 0f, 1f); Projectile.netUpdate = true; }
     private Vector2 bornAt,bornOwner,bornAxis,relayOrigin,relayAxis;
     private bool frameReady;
     private float relayTravel;
@@ -40,7 +44,8 @@ public sealed class BlastCasterFluxPacket : ModProjectile
         Projectile.width = Projectile.height = 30;
         Projectile.friendly = true; Projectile.DamageType = DamageClass.Ranged;
         Projectile.ignoreWater = true; Projectile.tileCollide = false;
-        Projectile.penetrate = Projectile.maxPenetrate = -1;
+        // Flame and laser each hit one enemy, then disappear.
+        Projectile.penetrate = Projectile.maxPenetrate = -1; // ends through Fade() after the first hit
         Projectile.extraUpdates = BlastCasterRules.OpticalUpdates - 1;
         Projectile.timeLeft = 600;
         Projectile.usesLocalNPCImmunity = true; Projectile.localNPCHitCooldown = -1;
@@ -50,6 +55,7 @@ public sealed class BlastCasterFluxPacket : ModProjectile
         writer.Write((byte)kind); writer.WriteVector2(target); writer.Write(relayIdentity);
         writer.Write(redirected); writer.Write(fading);
         writer.Write(frameReady);writer.WriteVector2(bornAt);writer.WriteVector2(bornOwner);writer.WriteVector2(bornAxis);
+        writer.Write(brightness);
         writer.Write(distance);writer.Write(clock);writer.Write(relayTravel);writer.WriteVector2(relayOrigin);writer.WriteVector2(relayAxis);
     }
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -57,6 +63,7 @@ public sealed class BlastCasterFluxPacket : ModProjectile
         kind = (BlastCasterKind)Math.Clamp(reader.ReadByte(), (byte)0, (byte)2);
         target = reader.ReadVector2(); relayIdentity = reader.ReadInt32();
         redirected = reader.ReadBoolean(); fading = reader.ReadBoolean();
+        brightness = Math.Clamp(reader.ReadSingle(), 0f, 1f);
         frameReady=reader.ReadBoolean();bornAt=reader.ReadVector2();bornOwner=reader.ReadVector2();bornAxis=reader.ReadVector2();
         distance=reader.ReadSingle();clock=reader.ReadSingle();relayTravel=reader.ReadSingle();relayOrigin=reader.ReadVector2();relayAxis=reader.ReadVector2();
         ApplySize();
@@ -72,7 +79,7 @@ public sealed class BlastCasterFluxPacket : ModProjectile
         Projectile.Center = center;
         Projectile.tileCollide = kind == BlastCasterKind.Ifrit && Projectile.ai[0] == 3 && !fading;
     }
-    public override bool? CanDamage() => fading ? false : null;
+    public override bool? CanDamage() => fading || Spent ? false : null;
     public override bool ShouldUpdatePosition() => !fading;
     private void Fade()
     {
@@ -88,6 +95,10 @@ public sealed class BlastCasterFluxPacket : ModProjectile
         clock += 1f / Projectile.MaxUpdates;
         if (fading) { Projectile.extraUpdates = 0; Projectile.numUpdates = -1; return; }
         if (!float.IsFinite(Projectile.velocity.X) || !float.IsFinite(Projectile.velocity.Y)) { Projectile.Kill(); return; }
+        if (!fading && !BlastCasterRules.LaserPassesWalls(kind)
+            && AphrissaTerrainRay.Hit(Projectile.Center, Projectile.velocity.SafeNormalize(Vector2.UnitX),
+                Math.Max(Projectile.velocity.Length(), 1f) + 2f, out _, out _))
+        { Fade(); return; }
         if (distance >= FlightRange || clock>BlastCasterRules.FlightTicks(kind,(int)Projectile.ai[0],redirected)+1f/Projectile.MaxUpdates) { Fade(); return; }
         if(!frameReady)
         {
@@ -132,7 +143,7 @@ public sealed class BlastCasterFluxPacket : ModProjectile
     }
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
-        if (kind == BlastCasterKind.Ifrit && Projectile.ai[0] == 3
+        if ((kind == BlastCasterKind.Ifrit && Projectile.ai[0] == 3 || !BlastCasterRules.LaserPassesWalls(kind))
             && !Collision.CanHitLine(Projectile.Center, 1, 1,
                 targetHitbox.TopLeft(), targetHitbox.Width, targetHitbox.Height)) return false;
         float radius = BlastCasterRules.FluxContactRadius * WidthScale;
@@ -145,6 +156,7 @@ public sealed class BlastCasterFluxPacket : ModProjectile
     public override void OnHitNPC(NPC npc, NPC.HitInfo hit, int damageDone)
     {
         int mode = (int)Projectile.ai[0];
+        Fade(); // disappears after hitting one enemy
         npc.AddBuff(BuffID.OnFire3, kind == BlastCasterKind.Aphrissa ? 300 : 1200);
         if (kind == BlastCasterKind.Corroserum) npc.AddBuff(BuffID.CursedInferno, 1200);
         if (kind == BlastCasterKind.Corroserum && mode == 2 || kind == BlastCasterKind.Aphrissa && mode == 3) npc.AddBuff(BuffID.Ichor, 180);

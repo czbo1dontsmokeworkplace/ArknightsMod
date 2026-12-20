@@ -40,12 +40,12 @@ internal static class ArtsTyrantVisuals
     internal static void Report(Vector2 at, ArtsShot shot)
     {
         bool heavy = shot is ArtsShot.Heavy or ArtsShot.Finish or ArtsShot.Execute;
-        var sound = heavy ? SoundID.Item38 : shot == ArtsShot.Ice ? SoundID.Item30 : SoundID.Item11;
+        var sound = shot == ArtsShot.Ice ? EndfieldSound.PistolIce : EndfieldSound.PistolShot;
         SoundEngine.PlaySound(sound with
         {
             MaxInstances = 4,
-            Pitch = heavy ? -.36f : shot == ArtsShot.Rapid ? .45f : -.11f + .11f * (int)shot,
-            Volume = heavy ? .66f : shot == ArtsShot.Rapid ? .22f : .42f
+            Pitch = heavy ? -.29f : shot == ArtsShot.Rapid ? .15f : shot == ArtsShot.Ice ? -.09f : -.09f + .04f * (int)shot,
+            Volume = heavy ? .64f : shot == ArtsShot.Rapid ? .24f : .44f
         }, at);
         if (heavy) Impact(at, shot == ArtsShot.Finish ? 3.6f : 1.6f);
     }
@@ -90,14 +90,38 @@ internal static class ArtsTyrantVisuals
             Swirl(center, new Vector2(.62f, .32f) * diameter, -turn, -turn * .23f, diameter * .23f, Pearl, .8f, 3.7f);
     }
 
+    // Fourth round vents two fans of frost. The puff travels farther than the muzzle flash.
+    internal static void ColdVent(Vector2 c, Vector2 axis, int age, int stamp)
+    {
+        Vector2 normal = new(-axis.Y, axis.X);
+        float angle = axis.ToRotation();
+        for (int i = 0; i < 6; i++)
+        {
+            float t = Sat((age - (i / 2) * 1.4f) / 10f);
+            if (t <= 0 || t >= 1) continue;
+            float scatter = Salt(stamp * 31 + i);
+            float spread = Rise(t);
+            float sign = (i & 1) == 0 ? 1f : -1f;
+            Vector2 at = c + axis * (9 + (25 + 26 * scatter) * spread)
+                + normal * sign * (3 + (9 + 13 * scatter) * t) - Vector2.UnitY * (t * t * 11);
+            float alpha = MathF.Sin(t * MathF.PI) * (1 - t * .56f);
+            Mist(at, new Vector2(34, 21) * (.44f + t * 1.5f), .2f + t * .7f,
+                i % 3 == 0 ? Pearl : Aqua, .69f * alpha, angle + sign * (.23f + t));
+            Vector2 tip = at + axis * (5 + 13 * scatter);
+            Ice(at, tip, 3f + 3 * scatter, Pearl, .83f * alpha, scatter);
+        }
+    }
+
     internal static void Muzzle(Vector2 c, Vector2 axis, ArtsShot shot, int age, int stamp)
     {
+        if (shot == ArtsShot.Fourth && !Reduced) ColdVent(c, axis, age, stamp);
         bool heavy = shot is ArtsShot.Heavy or ArtsShot.Finish or ArtsShot.Execute;
         bool blue = shot is ArtsShot.Fourth or ArtsShot.Ice || heavy || shot == ArtsShot.Rapid && (stamp & 16) == 0;
         float t = Sat(age / (shot == ArtsShot.Rapid ? 6f : heavy ? 13f : 10f));
         float scale = (heavy ? 1.52f : shot == ArtsShot.Rapid ? .79f : 1f);
         Color tint = blue ? Aqua : Pink;
         float power = 1 - t;
+        if (power <= 0) return;
         Vector2 n = new(-axis.Y, axis.X);
         float angle = axis.ToRotation();
         Flash(c, new Vector2(107, 46) * scale, tint, power, angle);

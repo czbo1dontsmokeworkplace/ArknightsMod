@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria.ModLoader;
 using ArknightsMod.Content.Items.Weapons.Vanguard.Fang;
+using ArknightsMod.Content.Items.Weapons.Guard.Liberator;
 using ArknightsMod.Content.Items.Weapons.Sniper.Kroos;
 using ArknightsMod.Content.Items.Weapons.Defender.Beagle;
 using ArknightsMod.Content.Items.Weapons.Guard.Melantha;
@@ -202,24 +203,44 @@ public static class OperatorCatalog
         AddUncostumed<IfritFlamethrower>(71, "Ifrit", 2, 726, OperatorAttack.Bolt);
         AddUncostumed<AphrissaProjector>(72, "Aphrissa", 2, 1222, OperatorAttack.Bolt);
         Add<FartoothRifle>(73, "Fartooth", 2, false, 900, OperatorAttack.Bolt, "Sniper/Fartooth/FartoothDefault");
+        Add<MlynarWanderersSword>(74, "Mlynar", 2, false, 144, OperatorAttack.Blade, "Guard/Mlynar/MlynarDefault", male: true);
+        Add<global::ArknightsMod.Content.Weapons1219.DorothyResonator>(75, "Dorothy", 2, false, 425,
+            OperatorAttack.Bolt, "Specialist/Dorothy/DorothyDefault");
         return entries;
     }
 
     public static IReadOnlyDictionary<int, OperatorProfile> Profiles => profiles ??= Build();
     public static bool TryGet(int id, out OperatorProfile profile) => Profiles.TryGetValue(id, out profile);
+    // Keep historical IDs for save recovery and the separate advanced roster.
+    // A weapon portrait alone cannot supply a normal terminal's field model.
+    private static Dictionary<int, OperatorProfile> insertable;
+    private static Dictionary<int, OperatorProfile> BuildInsertable()
+    {
+        var result = new Dictionary<int, OperatorProfile>();
+        foreach (var profile in Profiles.Values)
+        {
+            if (profile.WeaponType <= 0 || profile.AppearancePath == null ||
+                profile.HeadItemName == null || profile.BodyItemName == null || profile.LegsItemName == null ||
+                ItemLoader.GetItem(profile.WeaponType) is not ModItem weapon) continue;
+            var mod = weapon.Mod;
+            if (!mod.TryFind<ModItem>(profile.HeadItemName, out var head) ||
+                !mod.TryFind<ModItem>(profile.BodyItemName, out var body) ||
+                !mod.TryFind<ModItem>(profile.LegsItemName, out var legs) ||
+                head.Item.headSlot < 0 || body.Item.bodySlot < 0 || legs.Item.legSlot < 0) continue;
+            // Use each item's declared texture, including custom names such as MudrockGreaves.
+            if (!Main.dedServ && (!ModContent.HasAsset(profile.HeadTexturePath) ||
+                !ModContent.HasAsset(head.Texture + "_Head") ||
+                !ModContent.HasAsset(body.Texture + "_Body") ||
+                !ModContent.HasAsset(legs.Texture + "_Legs"))) continue;
+            result.TryAdd(profile.WeaponType, profile);
+        }
+        return result;
+    }
+
     public static bool TryFromWeapon(int weaponType, out OperatorProfile profile)
     {
-        if (weaponType > 0)
-        {
-            foreach (var candidate in Profiles.Values)
-            {
-                if (candidate.WeaponType != weaponType) continue;
-                profile = candidate;
-                return true;
-            }
-        }
         profile = null;
-        return false;
+        return weaponType > 0 && (insertable ??= BuildInsertable()).TryGetValue(weaponType, out profile);
     }
 
     internal static bool TryLoadPortrait(OperatorProfile profile, out Texture2D texture)
@@ -276,7 +297,11 @@ public static class OperatorCatalog
     public static bool IsStageUnlocked(OperatorProfile profile) =>
         profile != null && profile.Stage >= 0 && profile.Stage <= DeploymentStage;
 
-    internal static void Reset() => profiles = null;
+    internal static void Reset()
+    {
+        profiles = null;
+        insertable = null;
+    }
 }
 
 public sealed class OperatorRosterLifecycle : ModSystem

@@ -7,78 +7,24 @@ namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 public sealed partial class Crazelyseon
 {
     private enum Motif { Sides, Tide, Sweep, Lattice, Cradle, Rosette, Pillars, Scissors, Fan, Halo, Minefield, Infall, Return, Counterflow, Orbitals, Gates }
-    private readonly record struct Score(Move Move, Motif A, Motif B, int Length);
-    private static readonly Score[][] Scores =
-    [
-        [
-            new(Move.Fracture, default, default, FractureDuration),
-            new(Move.Crosscut, Motif.Sides, Motif.Rosette, 288),
-            new(Move.OrbitPass, Motif.Tide, Motif.Return, 270),
-            new(Move.Slingshot, Motif.Counterflow, Motif.Cradle, 280),
-            new(Move.RelayPass, Motif.Gates, Motif.Sides, 280),
-            new(Move.Collapse, Motif.Cradle, Motif.Rosette, 340),
-            new(Move.Retreat, Motif.Orbitals, Motif.Tide, 268),
-            new(Move.Score, Motif.Pillars, Motif.Sweep, 288)
-        ],
-        [
-            new(Move.MirrorPass, default, default, MirrorDuration),
-            new(Move.Parallax, Motif.Lattice, Motif.Orbitals, 330),
-            new(Move.OrbitPass, Motif.Scissors, Motif.Return, 278),
-            new(Move.EventHorizon, Motif.Pillars, Motif.Fan, 346),
-            new(Move.Convergence, Motif.Cradle, Motif.Gates, ConvergenceDuration),
-            new(Move.Skyfall, Motif.Pillars, Motif.Gates, SkyfallDuration),
-            new(Move.RelayPass, Motif.Cradle, Motif.Gates, 290),
-            new(Move.Slingshot, Motif.Tide, Motif.Counterflow, 305),
-            new(Move.Retreat, Motif.Return, Motif.Minefield, 273),
-            new(Move.Score, Motif.Sweep, Motif.Rosette, 274)
-        ],
-        [
-            new(Move.InwardSpiral, default, default, SpiralDuration),
-            new(Move.Reversal, Motif.Halo, Motif.Cradle, 392),
-            new(Move.RelayPass, Motif.Minefield, Motif.Gates, 308),
-            new(Move.Slingshot, Motif.Counterflow, Motif.Pillars, 302),
-            new(Move.OrbitPass, Motif.Orbitals, Motif.Sweep, 302),
-            new(Move.Retreat, Motif.Pillars, Motif.Return, 278),
-            new(Move.EventHorizon, Motif.Tide, Motif.Minefield, 346),
-            new(Move.Score, Motif.Fan, Motif.Lattice, 284)
-        ],
-        [
-            new(Move.Palindrome, default, default, PalindromeDuration),
-            new(Move.Crosscut, Motif.Scissors, Motif.Orbitals, 323),
-            new(Move.OrbitPass, Motif.Rosette, Motif.Return, 288),
-            new(Move.RelayPass, Motif.Gates, Motif.Minefield, 306),
-            new(Move.Parallax, Motif.Counterflow, Motif.Halo, 355),
-            new(Move.Retreat, Motif.Tide, Motif.Orbitals, 306),
-            new(Move.Collapse, Motif.Pillars, Motif.Cradle, 344),
-            new(Move.Score, Motif.Minefield, Motif.Infall, 290)
-        ],
-        [
-            new(Move.Eclipse, default, default, EclipseDuration),
-            new(Move.EventHorizon, Motif.Counterflow, Motif.Halo, 375),
-            new(Move.RelayPass, Motif.Infall, Motif.Gates, 295),
-            new(Move.Reversal, Motif.Minefield, Motif.Return, 389),
-            new(Move.OrbitPass, Motif.Halo, Motif.Counterflow, 283),
-            new(Move.Parallax, Motif.Pillars, Motif.Orbitals, 376),
-            new(Move.Retreat, Motif.Cradle, Motif.Return, 309),
-            new(Move.Score, Motif.Lattice, Motif.Fan, 317)
-        ]
-    ];
-    private Score CurrentScore => Scores[Phase - 1][Cycle % Scores[Phase - 1].Length];
+    private Score CurrentScore => Scores[Phase - 1][Cycle];
+    private int Variation => CurrentScore.Variant;
+    private float Hand => (Cycle + Phase) % 2 == 0 ? 1f : -1f;
 
     // Each wave commits to the arena snapshot. Later waves can mirror the route.
     private void ScoreLayers(Player p)
     {
-        if (IsRitual || Attack is Move.Arrival or Move.Rebirth or Move.Death or Move.Convergence or Move.Skyfall) return;
+        if (IsRitual || IsGarden || Attack is Move.Arrival or Move.Rebirth or Move.Death or Move.Convergence or Move.Skyfall) return;
         Score score = CurrentScore;
         int t = Tick;
-        if (t == 13) MotifWave(score.A, 0, p);
-        if (t == 93) MotifWave(score.B, 1, p);
-        if (t == 165) MotifWave(score.A, 2, p);
-        if (t == 231 && Phase >= 3) MotifWave(score.B, 3, p);
-        if (t == 299 && Phase >= 4 && Attack is not (Move.Score or Move.OrbitPass or Move.RelayPass or Move.Retreat))
-            MotifWave(score.A, 4, p);
-        if (Phase == 5 && t == 113 && score.B is not (Motif.Halo or Motif.Lattice or Motif.Gates))
-            MotifWave(Motif.Orbitals, 4, p);
+        // Avoid telegraphs that get cut off before they can reach the player.
+        int beat = 86 - Phase * 3 + Variation % 3 * 5;
+        int age = t - (8 + Variation * 2);
+        if (age < 0 || age % beat != 0 || age / beat >= Phase + 2) return;
+        int wave = age / beat;
+        Motif motif = (wave & 1) == 0 ? score.A : score.B;
+        int reserve = motif is Motif.Cradle or Motif.Return ? 128 : 96;
+        if (score.Length - t >= reserve) MotifWave(motif, wave, p);
     }
 
     private void RunScore(Player p)
@@ -120,7 +66,9 @@ public sealed partial class Crazelyseon
         float sign = (wave + Cycle + Phase) % 2 == 0 ? -1 : 1;
         int warm = 35 - Phase * 2;
         float theta = (Cycle * .43f + wave * .41f) * sign;
-        Vector2 center = anchor;
+        // New waves can catch up with a runner. Once visible, a wave never follows.
+        Vector2 center = Attack is Move.Collapse or Move.EventHorizon ? anchor :
+            Vector2.Lerp(anchor, p.Center, wave == 0 ? 0 : .8f);
         switch (motif)
         {
             case Motif.Sides:

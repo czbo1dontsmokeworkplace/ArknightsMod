@@ -15,6 +15,8 @@ public sealed partial class BlastCasterHoldout : ModProjectile
 {
     private float shotClock;
     private int volley, ticks;
+    // Game ticks of continuous left-click spraying by this holdout. Drives the flame -> laser sequence.
+    private int sprayTicks;
     private int ItemType = -1;
     private BlastCasterWeapon chargeWeapon;
     internal void BindCharge(BlastCasterWeapon weapon) => chargeWeapon = weapon;
@@ -46,6 +48,7 @@ public sealed partial class BlastCasterHoldout : ModProjectile
             : !owner.channel || !Main.hasFocus || Main.playerInventory || Main.blockInput || Main.drawingPlayerChat))
         { Projectile.Kill(); return; }
         ticks++;
+        if (!Quasar) sprayTicks++;
         Vector2 aim = Projectile.velocity.SafeNormalize(Vector2.UnitX * owner.direction);
         if (local && Quasar)
         {
@@ -92,7 +95,7 @@ public sealed partial class BlastCasterHoldout : ModProjectile
             }
         }
         if (ticks % 18 == 1 && BlastCasterVisuals.Visible(muzzle))
-            SoundEngine.PlaySound((Kind == BlastCasterKind.Aphrissa ? SoundID.Item93 : SoundID.Item34)
+            SoundEngine.PlaySound((Kind == BlastCasterKind.Aphrissa && sprayTicks > BlastCasterRules.FlameLeadTicks ? SoundID.Item93 : SoundID.Item34)
                 with { Volume = .22f, Pitch = Kind == BlastCasterKind.Ifrit ? -.15f : .12f, MaxInstances = 3 }, muzzle);
     }
     private void Fire(Player owner, BlastCasterWeapon weapon, Vector2 muzzle, Vector2 aim)
@@ -107,6 +110,9 @@ public sealed partial class BlastCasterHoldout : ModProjectile
         { mode = 2; skills.DelStockCount(); }
         damage = Math.Max(1, (int)(damage * BlastCasterRules.DamageMultiplier(Kind, mode, rank)));
         var source = owner.GetSource_ItemUse_WithPotentialAmmo(weapon.Item, ammo);
+        FireFlame(owner, weapon, source, muzzle, aim, damage, knockback, mode);
+        if (sprayTicks <= BlastCasterRules.FlameLeadTicks) return;
+        float brightness = BlastCasterRules.LaserBrightness(sprayTicks);
         if (Kind == BlastCasterKind.Aphrissa)
         {
             Vector2 offset = muzzle - owner.MountedCenter;
@@ -115,6 +121,7 @@ public sealed partial class BlastCasterHoldout : ModProjectile
                 muzzle = owner.MountedCenter + barrelAxis * Math.Max(0f, wall - .05f);
             Projectile beam = Projectile.NewProjectileDirect(source, muzzle, aim * BlastCasterRules.OpticalStep,
                 ModContent.ProjectileType<AphrissaBeamPacket>(), damage, knockback, owner.whoAmI, mode);
+            if (beam.ModProjectile is AphrissaBeamPacket refracted) refracted.SetBrightness(brightness);
             beam.CritChance = owner.GetWeaponCrit(weapon.Item);
             return;
         }
@@ -127,22 +134,49 @@ public sealed partial class BlastCasterHoldout : ModProjectile
         Projectile shot = Projectile.NewProjectileDirect(source, muzzle, aim * BlastCasterRules.ShotStep(Kind, mode),
             ModContent.ProjectileType<BlastCasterFluxPacket>(), damage, knockback, owner.whoAmI, mode, -1, -1);
         if (shot.ModProjectile is BlastCasterFluxPacket packet)
+        {
             packet.Configure(Kind, Main.MouseWorld, -1);
+            packet.SetBrightness(brightness);
+        }
         shot.CritChance = owner.GetWeaponCrit(weapon.Item);
+    }
+    private void FireFlame(Player owner, BlastCasterWeapon weapon, Terraria.DataStructures.IEntitySource source,
+        Vector2 muzzle, Vector2 aim, int damage, float knockback, int mode)
+    {
+        // Do not let the barrel spawn a flame on the far side of a thin wall.
+        if (!BlastCasterRules.FlamePassesWalls(Kind, mode))
+        {
+            Vector2 offset = muzzle - owner.MountedCenter;
+            Vector2 barrel = offset.SafeNormalize(aim);
+            if (AphrissaTerrainRay.Hit(owner.MountedCenter, barrel, offset.Length(), out float wall, out _))
+                muzzle = owner.MountedCenter + barrel * Math.Max(0f, wall - 1f);
+        }
+        Vector2 velocity = aim.RotatedByRandom(.028f) * BlastCasterRules.FlameSpeed(Kind);
+        float spacing = BlastCasterRules.Interval(Kind) / Math.Max(.1f, owner.GetWeaponAttackSpeed(weapon.Item)
+            * BlastCasterRules.RateMultiplier(Kind, (int)Projectile.ai[1], (int)Projectile.ai[2]));
+        Projectile flame = Projectile.NewProjectileDirect(source, muzzle, velocity,
+            ModContent.ProjectileType<BlastCasterSprayFlame>(), damage, knockback, owner.whoAmI, (int)Kind, mode, spacing);
+        flame.CritChance = owner.GetWeaponCrit(weapon.Item);
     }
     public override bool PreDraw(ref Color lightColor)
     {
         if (Main.player[Projectile.owner].HeldItem.ModItem is not BlastCasterWeapon weapon || weapon.Kind != Kind)
             return false;
+        Texture2D texture = TextureAssets.Item[weapon.Type].Value;
+        int facing = Projectile.direction;
+        // Follow the rendered grip, including charge vibration and the exact flip at vertical aim.
+        Vector2 DrawMuzzle(Vector2 aim) => Kind == BlastCasterKind.Ifrit
+            ? Projectile.Center + BlastCasterRules.MuzzleOffset(texture.Size(), Kind, Projectile.rotation, facing)
+            : Muzzle(Main.player[Projectile.owner], aim, Kind);
         if (!Quasar && Kind != BlastCasterKind.Aphrissa)
         {
             Player user=Main.player[Projectile.owner];
             Vector2 axis=Projectile.rotation.ToRotationVector2();
-            Vector2 start=Muzzle(user,axis,Kind);
+            Vector2 start=DrawMuzzle(axis);
             int mode=(int)Projectile.ai[1];
             float reach=Math.Min(BlastCasterRules.FlightRange(Kind,mode),
                 ticks*BlastCasterRules.OpticalStep*BlastCasterRules.OpticalUpdates);
-            if(Kind==BlastCasterKind.Ifrit && mode==3)
+            if(Kind==BlastCasterKind.Ifrit && mode==3 || !BlastCasterRules.LaserPassesWalls(Kind))
             {
                 var offset=start-user.MountedCenter;
                 float radius=BlastCasterRules.FluxContactRadius*BlastCasterRules.ShotSize(Kind,mode);
@@ -150,10 +184,13 @@ public sealed partial class BlastCasterHoldout : ModProjectile
                 start=user.MountedCenter+Collision.TileCollision(user.MountedCenter-new Vector2(radius),offset,diameter,diameter,true,true);
                 if(AphrissaTerrainRay.Hit(start,axis,reach,out float stop,out _))reach=Math.Min(reach,stop);
             }
-            BlastCasterFluxTrail.Stream(start,axis,reach,Kind,BlastCasterRules.ShotSize(Kind,mode),ticks);
+            float laserLight = BlastCasterRules.LaserBrightness(sprayTicks);
+            if (laserLight > 0f)
+                BlastCasterFluxTrail.Stream(start,axis,reach,Kind,BlastCasterRules.ShotSize(Kind,mode),ticks,laserLight);
         }
-        Texture2D texture = TextureAssets.Item[weapon.Type].Value;
-        int facing = Projectile.direction;
+        if (!Quasar)
+            BlastCasterSprayFlame.DrawNozzleJet(DrawMuzzle(Projectile.velocity.SafeNormalize(Vector2.UnitX)),
+                Projectile.rotation.ToRotationVector2(), Kind, sprayTicks);
         Vector2 origin = BlastCasterRules.Grip * texture.Size();
         if (facing < 0) origin.Y = texture.Height - origin.Y;
         Main.spriteBatch.End();
@@ -164,7 +201,7 @@ public sealed partial class BlastCasterHoldout : ModProjectile
             facing < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None, 0);
         BlastCasterVisuals.RestoreBatch();
         if (Quasar && Projectile.ai[2] > 0)
-            DrawQuasar(Muzzle(Main.player[Projectile.owner], Projectile.velocity, Kind) - Main.screenPosition);
+            DrawQuasar(DrawMuzzle(Projectile.velocity) - Main.screenPosition);
         return false;
     }
 }

@@ -1,0 +1,22 @@
+Items: {
+	TequilaLiberationBlade: {
+		DisplayName: Tequila’s Readied Blade
+		Tooltip: Rest with the blade lowered to build readiness. Activate a skill before attacking.
+	}
+
+	MlynarWanderersSword: {
+		DisplayName: Młynar’s Wanderer Sword
+		Tooltip: Rest with the blade lowered to build readiness. Activate a skill before attacking.
+	}
+
+	LeiziThunderbringerBlade: {
+		DisplayName: Leizi’s Thunderblade
+		Tooltip: Rest with the blade lowered to build readiness. Activate a skill before attacking.
+	}
+}
+
+Liberator1218: {
+	Ground: No valid ground
+	Ready: Skill ready
+	Wait: Waiting for SP
+}

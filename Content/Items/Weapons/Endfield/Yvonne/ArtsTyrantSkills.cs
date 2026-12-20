@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -75,8 +76,9 @@ public sealed class ArtsBlast : ModProjectile, IEndfieldFx
     {
         if (age++ != 0 || Main.dedServ) return;
         bool pulse = Kind == ArtsBlastKind.DrawIn;
-        var cue = pulse ? SoundID.Item30 : Kind == ArtsBlastKind.Closure ? SoundID.Item37 : SoundID.Item27;
-        SoundEngine.PlaySound(cue with { Volume = pulse ? .34f : .68f, Pitch = pulse ? .39f : -.34f, MaxInstances = 3 },
+        var cue = pulse ? EndfieldSound.PistolIce : EndfieldSound.PistolShatter;
+        SoundEngine.PlaySound(cue with { Volume = pulse ? .31f : .66f,
+                Pitch = pulse ? .24f : Kind == ArtsBlastKind.Closure ? -.33f : -.09f, MaxInstances = 3 },
             Projectile.Center);
         if (!pulse) ArtsTyrantVisuals.Impact(Projectile.Center, Kind == ArtsBlastKind.Shatter ? 5 : 2.7f);
     }
@@ -184,6 +186,19 @@ public sealed class ArtsFreezer : ModProjectile, IEndfieldFx
     private const int Flight = 22, Duration = Flight + 180;
     private int age;
     private Vector2 origin;
+    public override void SendExtraAI(BinaryWriter writer)
+    {
+        writer.Write((ushort)Projectile.timeLeft);
+        writer.WriteVector2(origin);
+    }
+    public override void ReceiveExtraAI(BinaryReader reader)
+    {
+        Projectile.timeLeft = Math.Clamp((int)reader.ReadUInt16(), 1, Duration + 1);
+        origin = reader.ReadVector2();
+        if (!(Vector2.DistanceSquared(origin, Projectile.Center) < 3200f * 3200f))
+            origin = Projectile.Center;
+        age = Duration + 1 - Projectile.timeLeft;
+    }
     public override string Texture => "Terraria/Images/MagicPixel";
     public override void SetDefaults()
     {

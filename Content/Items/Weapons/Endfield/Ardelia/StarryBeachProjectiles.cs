@@ -199,7 +199,7 @@ public sealed class StarryBeachShot : StarryBeachAttack
             if (t == 0)
             {
                 if (IsOwner) Projectile.netUpdate = true;
-                if (!Secondary) Sound(SoundID.Item28, Projectile.Center, Beat == 3 ? .53f : .32f, Beat == 3 ? -.42f : .1f + Lane * .2f);
+                if (!Secondary) Sound(EndfieldSound.ShoreThrow, Projectile.Center, Beat == 3 ? .53f : .32f, Beat == 3 ? -.3f : .04f + Lane * .085f);
             }
             return;
         }
@@ -344,7 +344,7 @@ public sealed class StarryBeachRush : StarryBeachAttack
     public override void AI()
     {
         if (!Owner.active || Owner.dead) { Projectile.Kill(); return; }
-        if (Age == 0) Sound(SoundID.Item29, Projectile.Center, Echo ? .33f : .54f, -.28f);
+        if (Age == 0) Sound(EndfieldSound.ShoreThrow, Projectile.Center, Echo ? .33f : .54f, -.28f);
         if (Echo)
         {
             NPC target = Resolve((int)Projectile.ai[1] - 1);
@@ -367,6 +367,10 @@ public sealed class StarryBeachRush : StarryBeachAttack
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
+        // On contact the dash ends early, before its normal slowdown. Keep a short
+        // follow-through without handing the full dash speed back to the player.
+        if (!Echo && IsOwner && State.Motion == this && Owner.velocity.LengthSquared() > 36f)
+            Owner.velocity = Owner.velocity.SafeNormalize(Vector2.Zero) * 6f;
         if (Record(target))
         {
             NPC root = StarryBeachNPC.Root(target);
@@ -462,7 +466,9 @@ public sealed class StarryBeachBurst : StarryBeachAttack
         if (Age >= Impact + 24 || !Owner.active || Owner.dead) { Projectile.Kill(); return; }
         if (Kind == StarryBeachBurstKind.Cloud && Age <= Impact)
         {
-            if (Target is NPC n && n.WithinRange(Projectile.Center, Age < Arrival ? 960 : 160))
+            // The initiating shot may already have hit beyond the old player range.
+            // Follow that target during travel, then limit movement after attachment.
+            if (Target is NPC n && (Age < Arrival || n.WithinRange(Projectile.Center, 160)))
             {
                 int left = Math.Max(1, Arrival - Age + 1);
                 Vector2 desired = (n.Center - Projectile.Center) / left;
@@ -476,7 +482,7 @@ public sealed class StarryBeachBurst : StarryBeachAttack
             }
             if (Age == Arrival)
             {
-                Sound(SoundID.Item21, Projectile.Center, .36f, .44f);
+                Sound(EndfieldSound.ShoreHit, Projectile.Center, .36f, .21f);
                 if (IsOwner) Projectile.netUpdate = true;
             }
             if (Age == Impact)
@@ -497,7 +503,7 @@ public sealed class StarryBeachBurst : StarryBeachAttack
         if (Age == Impact && Kind != StarryBeachBurstKind.Comet)
         {
             bool heavy = Kind != StarryBeachBurstKind.Hit;
-            Sound(heavy ? SoundID.Item14 : SoundID.Item21, Projectile.Center, heavy ? .45f : .21f, heavy ? .1f : .47f);
+            Sound(EndfieldSound.ShoreHit, Projectile.Center, heavy ? .45f : .21f, heavy ? -.3f : .12f);
         }
     }
 
@@ -536,8 +542,9 @@ public sealed class StarryBeachParty : StarryBeachAttack
         float ceiling = Math.Max(0f, Perlica.WandererTargeting.ClearDistance(Projectile.Center, up, 176f) - 16f);
         CloudCenter = Projectile.Center + up * ceiling;
         Pose(1.26f + .15f * MathF.Sin(Age * .21f), true);
-        if (Age == 0) Sound(SoundID.Item29, Projectile.Center, .68f, -.24f);
-        if (Age % 12 == 4) Sound(SoundID.Item28, CloudCenter, .24f, .13f + .22f * MathF.Sin(Age * .17f));
+        if (Age == 0) Sound(EndfieldSound.ShoreRain, Projectile.Center, .59f, -.23f);
+        if (Age % 12 == 4 && Age <= 154)
+            Sound(EndfieldSound.ShoreThrow, CloudCenter, .19f, .13f + .16f * MathF.Sin(Age * .17f));
         if (!IsOwner || Age < 4 || Age > 154 || Age % 3 != 1) return;
 
         // A new random lane every three ticks. Alternating sides keeps both flanks covered.

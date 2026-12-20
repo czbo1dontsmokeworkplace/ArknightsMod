@@ -280,15 +280,13 @@ internal static class StarryBeachVisuals
         }
     }
 
-    private static float PartyOpacity(int age) => Sat(age/14f)*Sat((180-age)/23f);
+    private static float PartyOpacity(int age) => Sat(age/14f)*Sat((StarryBeachParty.Duration-age)/23f);
 
     private static Vector2 Cloud(StarryBeachParty party) =>
         Vector2.Lerp(party.Projectile.Center,party.CloudCenter,Ease(party.Age/17f));
 
-    private static void Party(StarryBeachParty party)
+    internal static void Storm(Vector2 at, int age, int seed, float gravity)
     {
-        Vector2 at=Cloud(party);
-        int age=party.Age;
         float alpha=PartyOpacity(age);
         float spread=Ease(age/27f);
         float phase=age*.125f;
@@ -306,9 +304,38 @@ internal static class StarryBeachVisuals
             Vector2 offset=new(0,-14+i*8);
             Ribbon(at+offset,new Vector2(length,21+i*3),phase+i*2.1f,4.5f,.04f-i*.035f,27-i*4,
                 i==1?Pearl:Candy,alpha*(i==1?.74f:.88f));
-            Spray(at+offset,party.Projectile.identity+i,age*.025f,length,alpha*.72f);
+            Spray(at+offset,seed+i,age*.025f,length,alpha*.72f);
+        }
+        // The flock spreads out of the cloud. The small sparks inherit the same
+        // outward drift and downward acceleration as the falling comets.
+        for (int i = 0; i < 26; i++)
+        {
+            int id = seed * 149 + i * 19;
+            float t = (Rand(id) + age / (23f + 16f * Rand(id + 1))) % 1f;
+            float side = (i & 1) == 0 ? -1 : 1;
+            float drift = 32 + Rand(id + 2) * 84;
+            float drop = 93 + Rand(id + 3) * 79;
+            float opacity = alpha * MathF.Sin(MathF.PI * t) * .73f;
+            float x = (48 + 98 * Rand(id + 4)) * spread + t * drift;
+            Vector2 tip = at + new Vector2(side * x, gravity * (t * t * drop + 17));
+            Vector2 velocity = new(side * drift, gravity * 2 * t * drop);
+            Color color = i % 5 == 0 ? Honey : i % 3 == 0 ? Glass : Pearl;
+            Streak(tip - velocity * .124f, tip, color, 3.2f, opacity);
+            if ((i & 2) == 0)
+                Flash(tip, new(12, 22), color, opacity, t * side * .7f);
         }
         if(age<27) Flash(at,new Vector2(370,142),Pearl,1-Sat(age/27f));
+    }
+
+    internal static void DrawStormBody(Vector2 at, int age, bool flip)
+    {
+        at -= Main.screenPosition;
+        float alpha = PartyOpacity(age);
+        float wobble = MathF.Sin(age * .13f);
+        Vector2 body = new Vector2(3.92f + .12f * wobble, 3.63f - .12f * wobble) * Ease(age / 16f);
+        Dolly(at, age, body * 1.055f, Pearl * (.8f * alpha), .055f * wobble, flip, true);
+        Dolly(at, age, body, Color.White * (.95f * alpha), .055f * wobble, flip);
+        Stamp(Halo, at - new Vector2(13, 14), new Vector2(106, 55), Rose * (.26f * alpha), glow: true);
     }
 
     private static float ShadowAlpha(StarryBeachShadow shadow) =>
@@ -328,10 +355,12 @@ internal static class StarryBeachVisuals
                 Burst(p,burst);
                 break;
             case StarryBeachParty party:
-                Party(party);
+                Storm(Cloud(party), party.Age, p.identity, Main.player[p.owner].gravDir);
                 break;
             case StarryBeachComet:
-                Trail(p,Candy,34,132,.9f);
+                Trail(p,(p.identity & 3) == 0 ? Glass : Candy,34,132,.9f);
+                Vector2 tail = p.Center - p.velocity * 2.6f;
+                Streak(tail, p.Center, Pearl, 7, .74f);
                 Glow(p.Center,new(59,59),Rose,.8f);
                 Flash(p.Center,new(59,25),Pearl,.8f,p.rotation);
                 break;
@@ -362,14 +391,7 @@ internal static class StarryBeachVisuals
                 Dolly(center,ride.Age,scale,Color.White,lean,side<0);
                 break;
             case StarryBeachParty party:
-                Vector2 at=Cloud(party)-Main.screenPosition;
-                float alpha=PartyOpacity(party.Age);
-                float wobble=MathF.Sin(party.Age*.13f);
-                Vector2 body=new Vector2(3.92f+.12f*wobble,3.63f-.12f*wobble)*Ease(party.Age/16f);
-                bool flip=Main.player[p.owner].direction<0;
-                Dolly(at,party.Age,body*1.055f,Pearl*(.8f*alpha),.055f*wobble,flip,true);
-                Dolly(at,party.Age,body,Color.White*(.95f*alpha),.055f*wobble,flip);
-                Stamp(Halo,at-new Vector2(13,14),new Vector2(106,55),Rose*(.26f*alpha),glow:true);
+                DrawStormBody(Cloud(party), party.Age, Main.player[p.owner].direction < 0);
                 break;
             case StarryBeachComet comet:
                 Dolly(center,comet.Age,new Vector2(.80f),Color.White,p.velocity.Y*.027f,p.velocity.X<0);

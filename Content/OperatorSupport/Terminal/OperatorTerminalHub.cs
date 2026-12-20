@@ -42,8 +42,10 @@ public sealed partial class OperatorTerminalPanel
     {
         RhodesHomePanel.Dismiss();
         var p = Main.LocalPlayer;
-        var dispatcher = p.GetModPlayer<OperatorTerminalPlayer>().Equipped ??
-            p.inventory.Take(50).Select(i => i.ModItem).OfType<OperatorDispatcher>().FirstOrDefault();
+        var dispatcher = p.GetModPlayer<OperatorTerminalPlayer>().Equipped;
+        if (dispatcher?.Supports(TerminalPage.Contract) != true)
+            dispatcher = p.inventory.Take(50).Select(i => i.ModItem).OfType<OperatorDispatcher>()
+                .FirstOrDefault(t => t.Supports(TerminalPage.Contract));
         if (!OpenSquad(dispatcher))
         {
             Close();
@@ -56,29 +58,37 @@ public sealed partial class OperatorTerminalPanel
 
     private static void SwitchPage(TerminalPage target)
     {
+        if (guestContract ? target != TerminalPage.Contract : editing?.Supports(target) != true) return;
         page = target;
         searchFocus = false;
         OperatorSkillPanel.CloseTerminalPanel();
         if (target == TerminalPage.Contract) ContractPanel.ResetDraft(Main.LocalPlayer);
         if (!guestContract)
         {
-            Main.LocalPlayer.GetModPlayer<OperatorTerminalPlacement>().LastPage = target;
+            if (editing.DedicatedPage == null)
+                Main.LocalPlayer.GetModPlayer<OperatorTerminalPlacement>().LastPage = target;
             RestorePosition(Main.LocalPlayer);
         }
     }
 
-    private static Rectangle Tab(Layout layout, int i) =>
-        layout.Box(18 + i * ((layout.Width - 32) / 4), 73 - (page == TerminalPage.Contract ? 29 : 0),
-            (layout.Width - 32) / 4 - 4, 27);
+    private static bool SinglePage => guestContract || editing?.DedicatedPage != null;
+    private static string TerminalTitle => editing?.DedicatedPage != null ? editing.DisplayName.Value :
+        Text(editing is AdvancedOperatorDispatcher ? "AdvancedTitle" : "Title");
+
+    private static Rectangle Tab(Layout layout, int i)
+    {
+        int width = (layout.Width - 32) / (SinglePage ? 1 : 4);
+        return layout.Box(18 + (SinglePage ? 0 : i * width), page == TerminalPage.Contract ? 44 : 73, width - 4, 27);
+    }
 
     private static bool HandleTabs(Layout layout, Point hover, bool left)
     {
-        if (!left || OperatorSkillPanel.OwnsPointer()) return false;
+        if (SinglePage || !left || OperatorSkillPanel.OwnsPointer()) return false;
         for (int i = 0; i < 4; i++)
         {
             if (!Tab(layout, i).Contains(hover)) continue;
             Consume();
-            if (!guestContract && page != (TerminalPage)i) SwitchPage((TerminalPage)i);
+            if (page != (TerminalPage)i) SwitchPage((TerminalPage)i);
             SoundEngine.PlaySound(SoundID.MenuTick);
             return true;
         }
@@ -89,12 +99,13 @@ public sealed partial class OperatorTerminalPanel
     {
         for (int i = 0; i < 4; i++)
         {
-            var rect = Tab(layout, i);
             bool current = page == (TerminalPage)i;
+            if (SinglePage && !current) continue;
+            var rect = Tab(layout, i);
             Fill(rect, current ? new Color(46, 80, 104) :
-                !guestContract && rect.Contains(hover) ? new Color(55, 66, 80) : new Color(34, 43, 54));
+                rect.Contains(hover) ? new Color(55, 66, 80) : new Color(34, 43, 54));
             if (current) Border(rect, new Color(125, 198, 227));
-            DrawCenter(rect, Text("Hub.Tab" + i), layout.Scale * .76f, current || !guestContract ? Ink : Color.Gray);
+            DrawCenter(rect, Text("Hub.Tab" + i), layout.Scale * .76f, Ink);
         }
     }
 
@@ -119,7 +130,7 @@ public sealed partial class OperatorTerminalPanel
     private static bool DrawAuxiliary(Layout layout, Player player, Point pointer, bool left, bool right)
     {
         Main.spriteBatch.Draw(panelArt.Value, layout.Bounds, Color.White);
-        Label(layout, Text(editing is AdvancedOperatorDispatcher ? "AdvancedTitle" : "Title"), 22, 14, 1.04f, Ink, layout.Width - 74);
+        Label(layout, TerminalTitle, 22, 14, 1.04f, Ink, layout.Width - 74);
         var cross = layout.Box(layout.Width - 30, 17, 16, 18);
         Main.spriteBatch.Draw(closeArt.Value, cross, Color.White);
         if (left && layout.CloseButton.Contains(pointer))

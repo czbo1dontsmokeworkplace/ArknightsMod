@@ -2,7 +2,6 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
-using Terraria.Localization;
 
 namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 
@@ -11,7 +10,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 public sealed partial class Crazelyseon
 {
     private const int FractureDuration = 278;
-    private const int MirrorPeriod = 113, MirrorDuration = 3 * MirrorPeriod;
+    private const int MirrorPeriod = 162, MirrorDuration = 3 * MirrorPeriod;
     private const int SpiralDuration = 300;
     private const int PalindromeDuration = 370;
     private const int EclipseDuration = 464;
@@ -22,6 +21,7 @@ public sealed partial class Crazelyseon
         {
             int age = Attack switch
             {
+                _ when IsGarden && Tick < GardenBeat * 2 => Math.Max(0, Tick - 1) % GardenBeat,
                 Move.MirrorPass => Math.Max(0, Tick - 1) % MirrorPeriod,
                 Move.Eclipse => Tick - 262,
                 _ => -1
@@ -40,16 +40,14 @@ public sealed partial class Crazelyseon
 
     private void RunRitual(Player player)
     {
-        if (Tick == 7 && !Main.dedServ)
-            CombatText.NewText(NPC.Hitbox, new Color(211,188,253),
-                Language.GetTextValue("Mods.ArknightsMod.CrazelyseonCue." + Attack), true);
         switch (Attack)
         {
             case Move.Fracture: RunFracture(); break;
             case Move.MirrorPass:
                 int pass = Math.Min(2, Tick / MirrorPeriod);
                 Vector2 axis = pass == 0 ? Vector2.UnitX : pass == 1 ? -Vector2.UnitY : .59f.ToRotationVector2();
-                Mirror(Tick - pass * MirrorPeriod, axis, pass == 1 ? 176f : -176f);
+                Mirror(Tick - pass * MirrorPeriod, axis.RotatedBy((Variation - 1) * .57f),
+                    (pass == 1 ? 1 : -1) * (154 + Variation * 31));
                 break;
             case Move.InwardSpiral: RunSpiral(); break;
             case Move.Palindrome: RunPalindrome(player); break;
@@ -69,7 +67,7 @@ public sealed partial class Crazelyseon
         int t = Tick - wave * 86;
         const int warning = 50;
         float angle = wave == 0 ? 0 : wave == 1 ? MathHelper.PiOver2 : -.63f;
-        Vector2 axis = angle.ToRotationVector2();
+        Vector2 axis = (angle + (Variation - 1) * .5f).ToRotationVector2();
         if (t == 6)
         {
             // Start with parallel seams, rotate their broad passage, then tilt it.
@@ -84,14 +82,28 @@ public sealed partial class Crazelyseon
     private void Mirror(int t, Vector2 axis, float separation)
     {
         Vector2 entry = anchor - axis * CrazelyseonHazard.MirrorRange;
+        Vector2 twin = anchor + new Vector2(-axis.Y, axis.X) * separation;
         if (t == 0)
         {
-            Vector2 twin = anchor + new Vector2(-axis.Y, axis.X) * separation;
             Spawn(HazardKind.MirrorGate, anchor, axis, MirrorWarning);
             Spawn(HazardKind.MirrorShade, twin, -axis, MirrorWarning);
         }
+        if (ShadePresent && t < MirrorWarning + CrazelyseonHazard.MirrorTravel + 9)
+        {
+            shadeDirected = true;
+            Vector2 mirror = CrazelyseonHazard.MirrorPosition(twin, -axis, t - MirrorWarning);
+            ShadeCenter = Vector2.Lerp(ShadeCenter, mirror, Smooth((t + 1f) / FoldAt));
+        }
         CuePulse(t, MirrorWarning);
         int run = t - MirrorWarning;
+        if (run == CrazelyseonHazard.MirrorTravel - 1)
+        {
+            // Both outflows follow the committed gate axes, even if the target has moved.
+            Vector2 exit = anchor + axis * CrazelyseonHazard.MirrorRange;
+            Spawn(HazardKind.Breach, exit, axis, BreachFan.Duration, 1);
+            Spawn(HazardKind.Breach, twin - axis * CrazelyseonHazard.MirrorRange, -axis, BreachFan.Duration, -1);
+            Play(SoundID.Item122 with { Pitch = .24f, Volume = .53f }, exit);
+        }
         if (run < 0)
         {
             // Fold into the already visible entry. Both departure and arrival
@@ -135,7 +147,7 @@ public sealed partial class Crazelyseon
         int t = Tick < 143 ? Tick : Tick - 143;
         bool reverse = Tick >= 143;
         const int warning = 44;
-        if (t == 0) Spiral(reverse ? 8 : 6, reverse ? -1 : 1, warning);
+        if (t == 0) Spiral(reverse ? 8 : 6, (reverse ? -1 : 1) * (Variation switch { 0 => .68f, 1 => 1f, _ => -1.16f }), warning);
         CuePulse(t, warning);
         float angle = (reverse ? -1 : 1) * MathHelper.Pi * Smooth(t / 135f);
         Glide(anchor + new Vector2(MathF.Cos(angle) * (reverse ? -302 : 302),
@@ -150,7 +162,7 @@ public sealed partial class Crazelyseon
         if (Tick is 8 or 48 or 88)
         {
             int i = (Tick - 8) / 40;
-            Spawn(HazardKind.Resonance, player.Center, Vector2.Zero, 267 - 106 * i, (i - 1) * .72f);
+            Spawn(HazardKind.Resonance, player.Center, Vector2.Zero, 267 - 106 * i, (i - 1) * (.54f + Variation * .42f));
             Play(SoundID.Item8 with { Pitch = .12f * i, Volume = .54f }, player.Center);
         }
         if (Tick >= 100)
@@ -167,7 +179,7 @@ public sealed partial class Crazelyseon
         // Previously learned signals now overlap *during wind-up*, never while live.
         if (Tick == 8 || Tick == 369)
         {
-            Vector2 axis = (Tick == 8 ? .67f : -.67f).ToRotationVector2();
+            Vector2 axis = ((Tick == 8 ? .67f : -.67f) + (Variation - 1) * .54f).ToRotationVector2();
             if (Tick == 8)
             {
                 Seam(axis, 0, 47);
@@ -185,7 +197,7 @@ public sealed partial class Crazelyseon
             Spawn(HazardKind.Resonance, player.Center, Vector2.Zero, 56, -.67f);
         if (Tick is >= 261 and < 369)
         {
-            Mirror(Tick - 261, .41f.ToRotationVector2(), 190f);
+            Mirror(Tick - 261, (.41f + (Variation - 1) * .64f).ToRotationVector2(), 190f);
             return;
         }
         if (Tick < 65) CuePulse(Tick - 8, 47);

@@ -11,14 +11,50 @@ Items: {
 			'''
 	}
 
+	SquadTerminal: {
+		DisplayName: Rhodes Island Squad Terminal
+		Tooltip:
+			'''
+			Right-click to slot weapons and form a squad
+			Equip to have operators fight alongside you
+			They gain half your highest class damage bonus
+			Each operator can join the squad only once
+			Crafting the Tactical Terminal preserves your squad
+			'''
+	}
+
+	MaterialTerminal: {
+		DisplayName: Rhodes Island Storage Terminal
+		Tooltip:
+			'''
+			Right-click to open the material warehouse
+			Carry to collect materials automatically
+			Craft directly from stored materials
+			'''
+	}
+
+	LandshipTerminal: {
+		DisplayName: Rhodes Island Boarding Terminal
+		Tooltip:
+			'''
+			Right-click to board the landship or the free-build deck
+			Use again to return home
+			'''
+	}
+
+	ContractTerminal: {
+		DisplayName: Rhodes Island Contract Terminal
+		Tooltip: Right-click to select and file a Contingency Contract
+	}
+
 	OperatorDispatcher: {
 		DisplayName: Rhodes Island Tactical Terminal
 		Tooltip:
 			'''
-			Equip to deploy operators you have recruited
-			Use the terminal or right-click it to open the squad list
-			Deployed operators gain half of your summon damage bonus
-			Each operator can be assigned only once
+			Right-click for squads, storage, boarding and contracts
+			Slot weapons and equip to deploy your squad
+			Operators gain half your highest class damage bonus
+			Carry to collect and craft with stored materials
 			'''
 	}
 }
@@ -84,7 +120,7 @@ OperatorTerminal: {
 	Controls: Left: equip or lift  /  Right: return
 	ControlsMore: Shift + right: return all ｜ Inventory: Shift + left / right to quick load
 	TerminalFull: No empty, unlocked terminal slots.
-	OnlyOperatorWeapons: Insert one signature weapon of a supported operator.
+	OnlyOperatorWeapons: Insert one registered operator weapon with a complete head, body and leg outfit.
 	SocketLocked: This weapon slot is not unlocked in the current world.
 	OperatorLocked: This operator is not available at the current world stage.
 	Duplicate: This operator or their alternate already has a slot.

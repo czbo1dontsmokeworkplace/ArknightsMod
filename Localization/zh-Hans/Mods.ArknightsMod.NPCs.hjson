@@ -1,6 +1,6 @@
 FrostNova: {
 	DisplayName: 霜星
-	BossChecklistIntegration.SpawnInfo: 在雪原使用 [i:ArknightsMod/SpicyCandy] {$Items.SpicyCandy.DisplayName} 召唤
+	BossChecklistIntegration.SpawnInfo: 在雪原使用 [i:ArknightsMod/SpicyCandy]「{$Items.SpicyCandy.DisplayName}」。
 }
 
 IceCrystalAltar.DisplayName: 冰晶祭坛
@@ -17,7 +17,7 @@ SnowHound.DisplayName: 霜牙
 
 Evolution: {
 	DisplayName: “进化的本质”
-	BossChecklistIntegration.SpawnInfo: 击败全部机械三王后，在任意时间的地表使用进化的原点召唤；合成需要力量、视域与恐惧之魂。80%血量以上为半径75格的圆形场地；80%至40%限制在上下相隔62.5格、横向不限的区域。建议在开阔场地使用。
+	BossChecklistIntegration.SpawnInfo: 击败机械三王后，在地表使用「进化的原点」。
 }
 
 EvolutionSpider.DisplayName: 变异岩蛛
@@ -33,12 +33,12 @@ AcidOgSlug.DisplayName: 酸液源石虫
 
 Pompeii: {
 	DisplayName: “庞贝”
-	BossChecklistIntegration.SpawnInfo: 在任意群系使用 [i:ArknightsMod/PompeiiSummon] {$Items.PompeiiSummon.DisplayName} 召唤
+	BossChecklistIntegration.SpawnInfo: 使用 [i:ArknightsMod/PompeiiSummon]「{$Items.PompeiiSummon.DisplayName}」。
 }
 
 AACT: {
 	DisplayName: 邪魔炮火中枢先兆者
-	BossChecklistIntegration.SpawnInfo: 夜晚使用 [i:ArknightsMod/AACTSummon] {$Items.AACTSummon.DisplayName} 召唤
+	BossChecklistIntegration.SpawnInfo: 在夜晚使用 [i:ArknightsMod/AACTSummon]「{$Items.AACTSummon.DisplayName}」。
 }
 
 AACTIntro.DisplayName: 邪魔炮火中枢先兆者（引物）
@@ -58,7 +58,7 @@ ShellSeaRunner.DisplayName: 壳海狂奔者
 
 TheFirstToTalk: {
 	DisplayName: 首言者
-	BossChecklistIntegration.SpawnInfo: 使用 [i:ArknightsMod/TheFirstToTalkSummon] {$Items.TheFirstToTalkSummon.DisplayName} 召唤
+	BossChecklistIntegration.SpawnInfo: 使用 [i:ArknightsMod/TheFirstToTalkSummon]「{$Items.TheFirstToTalkSummon.DisplayName}」。
 }
 
 Caster.DisplayName: 术士
@@ -183,5 +183,10 @@ WBoss.DisplayName: W
 WDecoy.DisplayName: W
 // CasterShoot.DisplayName: Caster Shoot
 RaptorDrone.DisplayName: 威龙无人机
-MaterialistAntagonizer.DisplayName: “物欲拮抗者”
+
+MaterialistAntagonizer: {
+	DisplayName: “物欲拮抗者”
+	BossChecklistIntegration.SpawnInfo: 击败世纪之花后，在地表使用「施工指挥终端」。
+}
+
 // DeploymentCost.DisplayName: Deployment Cost

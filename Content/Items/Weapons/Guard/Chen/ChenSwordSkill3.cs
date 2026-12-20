@@ -73,7 +73,7 @@ public partial class sw_Proj_2
         Vector2 start = AttackPos + new Vector2((final ? 240 : 220) * direction, 0).RotatedBy(angle);
         float speed = ChenSwordRules.Skill3Speed(skill3Strikes - 1);
         Vector2 velocity = (AttackPos - start).SafeNormalize(Vector2.UnitX) * ((final ? 70 : 60) * speed);
-        int damage = (int)Math.Round(player.GetTotalDamage(DamageClass.Melee).ApplyTo(player.HeldItem.damage) * 3.2f);
+        int damage = (int)Math.Round(player.GetTotalDamage(DamageClass.Melee).ApplyTo(Common.WeaponPanels.BaseDamage(player.HeldItem)) * 3.2f);
         Projectile.NewProjectile(Projectile.GetSource_FromThis(), start, velocity,
             ModContent.ProjectileType<Skill_3_Attack_Proj>(), damage, 1, player.whoAmI, 0, speed);
         if (!_playedSkill3Sound && !Main.dedServ) {

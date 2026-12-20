@@ -1,0 +1,177 @@
+Items: {
+	GreyyBeacon: {
+		DisplayName: Greyy the Lightningbearer · Launcher
+		Tooltip: Left click to lob a charge that strikes twice.
+	}
+
+	RobinSnare: {
+		DisplayName: Robin · Clip
+		Tooltip: Left click to throw. Right click to place a clip at the cursor. Traps use no minion slots and expire 10 seconds after switching away.
+	}
+
+	WulfenCharge: {
+		DisplayName: Wulfenite · Ore Killer
+		Tooltip: Left click to throw a knife. Right click to place a mine at the cursor or detonate a ready mine. Traps use no minion slots and expire 10 seconds after switching away.
+	}
+
+	DorothyResonator: {
+		DisplayName: Dorothy · Resonator
+		Tooltip: Left click to fire probes. Right click to place a resonator at the cursor. Traps use no minion slots and expire 10 seconds after switching away.
+	}
+
+	ContrailLauncher: {
+		DisplayName: Contrail · Feather Rifle
+		Tooltip: Left click to fire. Right click to toggle flight for up to 30 seconds with a 1-second cooldown. Switching weapons ends flight.
+	}
+
+	TippiSprayer: {
+		DisplayName: Tippi · Paint Sprayer
+		Tooltip: Left click to fire paint. Right click to toggle flight for up to 30 seconds with a 1-second cooldown. Switching weapons ends flight.
+	}
+
+	AngelinaGravityStaff: {
+		DisplayName: Angelina · Gravity Staff
+		Tooltip: Left click to launch gravity bolts. Right click to toggle flight for up to 30 seconds with a 1-second cooldown. Switching weapons ends flight.
+	}
+}
+
+Skills: {
+	GreyyBeacon: {
+		1: {
+			Label: Swift Strike γ
+			Desc: Increase attack and attack speed by 20–45%.
+		}
+
+		2: {
+			Label: Dawn Beacon
+			Desc: Strike the target area every 1.5 seconds for 6–12 seconds, dealing 80–130% damage with a 40% chance to slow. Stores two charges.
+		}
+	}
+
+	RobinSnare: {
+		1: {
+			Label: Binding Clip
+			Desc: Deal 200–350% damage to the first enemy to step on a clip and bind it for 1.5–3 seconds. Regain a trap at full SP.
+		}
+
+		2: {
+			Label: Launch Clip
+			Desc: Deal 230–380% damage to the first enemy to step on a clip and push it away. Regain a trap at full SP.
+		}
+	}
+
+	WulfenCharge: {
+		1: {
+			Label: Beast Control
+			Desc: Detonate one mine for 180–250% damage and stun for 2–3 seconds. Regain a trap at full SP.
+		}
+
+		2: {
+			Label: Rock Breaker
+			Desc: Detonate all matching ready mines in a wider area for two hits of 150–250% each. Reduce defense by 15–25% for 5 seconds without stacking. Regain a trap at full SP.
+		}
+	}
+
+	DorothyResonator: {
+		1: {
+			Label: Dangerous Target Removal
+			Desc: Deal 300–450% damage to the first enemy and lower its defense by 25–35% for 5 seconds. Regain a trap at full SP.
+		}
+
+		2: {
+			Label: Quicksand Generation
+			Desc: Deal 200–300% area damage and bind for 2–3.5 seconds, or 3.5–6 seconds for a lone enemy. Regain a trap at full SP.
+		}
+
+		3: {
+			Label: High-Speed Resonance
+			Desc: Deal 200–350% area damage and slow for 3–5 seconds. Nearby matching resonators activate after 2 seconds. Regain a trap at full SP.
+		}
+	}
+
+	ContrailLauncher: {
+		1: {
+			Label: Emergency Takeoff
+			Desc: While airborne, gain 30–80% attack and 40–60% dodge chance.
+		}
+
+		2: {
+			Label: Sky Sweep
+			Desc: Gain 30–90% attack and strike two targets. While airborne, add one flying target. Slow flying enemies for 1–1.5 seconds.
+		}
+	}
+
+	TippiSprayer: {
+		1: {
+			Label: Professional Spray Painting
+			Desc: Gain 30–100% attack.
+		}
+
+		2: {
+			Label: Urgent Appointment
+			Desc: Dodge an incoming hit to activate. Gain 10–50% attack and fire in bursts of three.
+		}
+	}
+
+	AngelinaGravityStaff: {
+		1: {
+			Label: Express Delivery
+			Desc: While airborne, gain 60–135% attack and strike two targets.
+		}
+
+		2: {
+			Label: Custom Gravity
+			Desc: Glide forward, lifting ground enemies for 8–12 seconds and grounding flyers for 18–22 seconds. Attack faster with 75–165% more attack against 3–5 targets.
+		}
+
+		3: {
+			Label: Lime Thoughts
+			Desc: Gain 15–30% attack. Deal 245–380% damage to three targets plus one flyer while airborne. Slow nearby flyers and take 50–65% less contact damage from them. Lasts 30–33 volleys or until canceled.
+		}
+	}
+}
+
+Buffs: {
+	Airborne: {
+		DisplayName: Airborne
+		Description: Unlimited flight and enhanced movement. Press up or jump to climb and down to descend.
+	}
+
+	AirDrag: {
+		DisplayName: Slowed
+		Description: Movement slowed
+	}
+
+	Snared: {
+		DisplayName: Bound
+		Description: Unable to move
+	}
+
+	GroundBound: {
+		DisplayName: Grounded
+		Description: Forced to land
+	}
+
+	GravityLift: {
+		DisplayName: Levitating
+		Description: Lifted off the ground
+	}
+
+	FieldStun: {
+		DisplayName: Stunned
+		Description: Unable to act
+	}
+
+	FieldFracture: {
+		DisplayName: Fractured
+		Description: Defense reduced
+	}
+}
+
+Projectiles: {
+	DawnBeacon.DisplayName: Dawn Beacon
+	FieldCast.DisplayName: Weapon Motion
+	FieldPulse.DisplayName: Area Pulse
+	FieldShot.DisplayName: Shot
+	FieldTrap.DisplayName: Trap
+}

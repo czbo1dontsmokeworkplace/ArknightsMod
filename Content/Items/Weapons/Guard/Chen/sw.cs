@@ -1823,7 +1823,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 			//Main.NewText(player.MountedCenter);
 			StatModifier meleeDamageMod = player.GetTotalDamage(DamageClass.Melee);
 
-			int baseDamage = player.HeldItem.damage;
+			int baseDamage = Common.WeaponPanels.BaseDamage(player.HeldItem);
 
 			float finalDamage = meleeDamageMod.ApplyTo(baseDamage);
 

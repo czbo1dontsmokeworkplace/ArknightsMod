@@ -9,7 +9,7 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Items.Weapons.Endfield;
 
-// The three equipment slots share the player's battle skill pool. Ultimate charge
+// Endfield weapons share the player's battle skill pool. Ultimate charge
 // remains with each operator. Only the attacking client makes combo decisions.
 public sealed class EndfieldCombat : ModPlayer
 {
@@ -51,7 +51,8 @@ public sealed class EndfieldCombat : ModPlayer
         state.points = Math.Clamp(state.points + amount, 0, MaxSP);
     }
 
-    internal static bool Equipped(Player p) => p.HeldItem.ModItem is Yvonne.ArtsTyrant or Perlica.WildWanderer or Ardelia.StarryBeach;
+    internal static bool Equipped(Player p) => p.HeldItem.ModItem is Yvonne.ArtsTyrant or Perlica.WildWanderer
+        or Ardelia.StarryBeach or Arsenal.FieldBlade or Tangtang.BrigandsCalling;
     internal static bool DefenseBroken(NPC npc) => npc.ichor || npc.HasBuff(BuffID.Ichor) ||
         npc.HasBuff(BuffID.BrokenArmor) || npc.HasBuff(BuffID.BetsysCurse) || npc.HasBuff(BuffID.WitheredArmor);
 

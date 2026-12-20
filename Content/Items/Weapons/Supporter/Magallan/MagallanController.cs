@@ -73,7 +73,7 @@ public sealed class MagallanController : ExpansionWeaponBase
             player.whoAmI, control.Module, 1f);
         if (id < Main.maxProjectiles)
         {
-            Main.projectile[id].originalDamage = Item.damage + EliteDamage[Math.Clamp(EliteStage, 0, 2)] - EliteDamage[0];
+            Main.projectile[id].originalDamage = Item.damage + EliteDamageBonus;
             player.AddBuff(Item.buffType, 2);
             MagallanCommand.Begin(player, source, position);
         }

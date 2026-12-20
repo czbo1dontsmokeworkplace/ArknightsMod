@@ -55,8 +55,9 @@ namespace ArknightsMod.Content.Items.Weapons
 			var pos = rectangle.Location.ToVector2();
 			pos.Y += 20f;
 			var previewLevel = Level + experienceCalculator.UpgradeLevelPreview;
-			int nowDamage = GetDamage(Level);
-			int previewDamage = GetDamage(previewLevel);
+			bool calibrated = Common.WeaponPanels.TryGet(this, out var panel);
+			int nowDamage = calibrated ? panel.At(EliteStage) : GetDamage(Level);
+			int previewDamage = calibrated ? nowDamage : GetDamage(previewLevel);
 			var font = FontAssets.MouseText.Value;
 			string text = Language.GetTextValue("Mods.ArknightsMod.UpgradeWeapon.LevelPreview.Damage");
 			Vector2 textSize = font.MeasureString(text);
@@ -71,7 +72,10 @@ namespace ArknightsMod.Content.Items.Weapons
 			pos.Y += textSize.Y;
 		}
 
-		protected virtual int GetDamage(int level) => weaponData[m_EliteStage][level - 1];
+		protected virtual int GetDamage(int level) {
+			var values = weaponData[m_EliteStage];
+			return values != null && values.IndexInRange(level - 1) ? values[level - 1] : Item.damage;
+		}
 		public override void SaveData(TagCompound tag) {
 			base.SaveData(tag);
 			tag.Add("SkillLevel", skillLevel);

@@ -1,0 +1,23 @@
+NPCs: {
+	RosmontisTrial: {
+		DisplayName: “Rosmontis”, Grasp of Reality
+		BossChecklistIntegration.SpawnInfo: Use the Vector Breakthrough Terminal on open ground or platforms after defeating Plantera.
+	}
+}
+
+Items: {
+	VectorLicense: {
+		DisplayName: Vector Breakthrough Terminal
+		Tooltip:
+			'''
+			Summons “Rosmontis”, Grasp of Reality on open ground or platforms after defeating Plantera
+			The arena extends 50 tiles above her starting ground, with no side walls
+			Reusable
+			'''
+	}
+}
+
+Projectiles: {
+	VectorOrdnance.DisplayName: Vector Tactical Equipment
+	VectorFragment.DisplayName: Kinetic Shard
+}

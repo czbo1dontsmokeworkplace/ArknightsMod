@@ -112,6 +112,7 @@ namespace ArknightsMod.Content.Projectiles.Specialist.Rope
 
 			List<Vector2> list = new List<Vector2>();
 			Projectile.FillWhipControlPoints(Projectile, list);
+			if (list.Count < 3) return false;
 
 			// 链条（鞭身）
 			DrawChain(list);
@@ -150,19 +151,13 @@ namespace ArknightsMod.Content.Projectiles.Specialist.Rope
 		}
 
 		// 用原版链条贴图绘制鞭身
-		private static void DrawChain(List<Vector2> list) {
-			Texture2D chain = TextureAssets.Chain.Value;
-			Vector2 origin = new Vector2(chain.Width / 2f, chain.Height / 2f);
-
-			for (int i = 0; i < list.Count - 2; i++) {
-				Vector2 element = list[i];
-				Vector2 diff = list[i + 1] - element;
-				float rotation = diff.ToRotation() - MathHelper.PiOver2;
-				Color color = Lighting.GetColor(element.ToTileCoordinates());
-				Vector2 scale = new Vector2(1f, (diff.Length() + 2f) / chain.Height);
-				Main.EntitySpriteDraw(chain, element - Main.screenPosition, null, color, rotation, origin, scale, SpriteEffects.None, 0);
-			}
+		private static void DrawChain(List<Vector2> list)
+		{
+			int budget = 90;
+			for (int i = 0; i < list.Count - 2 && budget > 0; i++)
+				budget -= RopeLinkVisual.DrawSpan(list[i], list[i + 1], System.Math.Min(8, budget));
 		}
+
 
 		private Vector2 GetTipPosition() {
 			List<Vector2> list = new List<Vector2>();

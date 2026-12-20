@@ -360,4 +360,5 @@ Projectiles: {
 	EmeraldVolley.DisplayName: Emerald Volley
 	SussurroHalo.DisplayName: Sussurro Halo
 	OperatorAreaPulse.DisplayName: Operator Area Pulse
+	BlastCasterSprayFlame.DisplayName: Blast Caster Spray Flame
 }

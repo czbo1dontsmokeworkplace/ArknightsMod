@@ -143,10 +143,10 @@ public sealed class WandererPulse : WandererAttack
         if (After >= Recovery) { Projectile.Kill(); return; }
         if (Secondary) return; // One pose, sound and camera impulse per pair.
         Pose(WandererVisuals.Lift(Stage, Age, Impact), true);
-        if (Age == 3) Play(SoundID.Item8, Hand, Heavy ? .54f : .26f, Heavy ? -.48f : .03f + Stage * .16f);
-        if (After == -8 && Heavy) Play(SoundID.Item4, Point, .4f, .35f);
+        if (Age == 3) Play(EndfieldSound.RelayCast, Hand, Heavy ? .51f : .31f, Heavy ? -.29f : -.08f + Stage * .09f);
+        if (After == -8 && Heavy) Play(EndfieldSound.RelayCast, Point, .35f, .28f);
         if (After != 0) return;
-        Play(Heavy ? SoundID.Item122 : SoundID.Item93, Point, Heavy ? .64f : .33f, Heavy ? -.35f : .16f + Stage * .13f);
+        Play(EndfieldSound.RelayBolt, Point, Heavy ? .64f : .36f, Heavy ? -.24f : .07f + Stage * .08f);
         WandererVisuals.Impact(Point, Heavy ? 1.2f : .5f + .1f * Stage, Projectile.identity, Heavy);
     }
 
@@ -188,9 +188,9 @@ public sealed class WandererExecution : WandererAttack
     {
         if (!Track(Impact - 1)) return;
         Pose(After < 0 ? 1.15f : -.55f, true);
-        if (After == -24) Play(SoundID.Item29, Hand, .43f, -.28f);
+        if (After == -24) Play(EndfieldSound.RelayCast, Hand, .43f, -.28f);
         if (After != 0) return;
-        Play(SoundID.Item122, Point, .7f, -.63f);
+        Play(EndfieldSound.RelayBolt, Point, .7f, -.36f);
         WandererVisuals.Impact(Point, 1.56f, Projectile.identity, true);
     }
 
@@ -290,11 +290,11 @@ public sealed class WandererStrike : WandererAttack
         bool bolt = Kind == WandererStrikeKind.Bolt;
         if (bolt && !SecondaryBolt && After < 20) Pose(MathHelper.SmoothStep(-.3f, 1.54f, Age / 26f), true);
         if (Age == 1 && Kind != WandererStrikeKind.Relay && !SecondaryBolt)
-            Play(SoundID.Item4, Hand, .44f, bolt ? .17f : .6f);
+            Play(EndfieldSound.RelayCast, Hand, .44f, bolt ? .07f : .26f);
         if (After != 0) return;
         if (!SecondaryBolt)
         {
-            Play(bolt ? SoundID.Item122 : SoundID.Item93, Point, bolt ? .72f : .49f, bolt ? -.28f : .36f);
+            Play(EndfieldSound.RelayBolt, Point, bolt ? .72f : .49f, bolt ? -.19f : .23f);
             WandererVisuals.Impact(Point, bolt ? 1.33f : .9f, Projectile.identity, bolt);
         }
     }
@@ -370,16 +370,14 @@ public sealed class WandererOrbitalDrop : WandererAttack
         if (!Track(Impact - 11, 1160)) return;
         if (After <= 14) Pose(MathHelper.SmoothStep(.15f, 1.23f, Age / 76f) -
             MathHelper.SmoothStep(0, 1.37f, (Age - 84) / 14f), true);
-        if (Age == 3) Play(SoundID.Item4, Hand, .56f, -.48f);
-        if (Age == 49) Play(SoundID.Item29, Hand, .48f, -.38f);
-        if (Age == 95) Play(SoundID.Item8, Point, .57f, -.55f);
+        if (Age == 3) Play(EndfieldSound.RelayCast, Hand, .43f, -.26f);
+        if (Age == 49) Play(EndfieldSound.RelayCast, Hand, .46f, .11f);
+        if (Age == 95) Play(EndfieldSound.RelayCast, Point, .56f, -.47f);
         if (After == 0)
         {
-            Play(SoundID.Item62, Point, .82f, -.55f);
-            Play(SoundID.Item122, Point, .68f, -.59f);
+            Play(EndfieldSound.RelayDrop, Point, .84f, 0f);
             WandererVisuals.Impact(Point, 2.15f, Projectile.identity, true);
         }
-        if (After == 9) Play(SoundID.Item14, Point, .54f, -.54f);
     }
 
     public override void DrawEndfieldFx() => WandererVisuals.Orbital(Hand, Point, Facing, Age, After, Projectile.identity);

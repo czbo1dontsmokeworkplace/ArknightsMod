@@ -1,0 +1,69 @@
+VodfoxCursedDoll: {
+	1: {
+		Label: Ailment of the Mind
+		Desc: Strengthen spell damage and the curse while this skill remains active.
+	}
+
+	2: {
+		Label: Cursed Doll
+		Desc: Place a doll at the cursor to weaken nearby enemies’ attack and defense.
+	}
+}
+
+GnosisCryoStaff: {
+	1: {
+		Label: High-Speed Cogitation
+		Desc: Once charged, the next basic attack fires twice.
+	}
+
+	2: {
+		Label: Zero-Point Burst
+		Desc: Damage and chill enemies around the cursor. Spend two stored charges to freeze them.
+	}
+
+	3: {
+		Label: Hypothermia
+		Desc: Attack faster and hit up to two targets. Sustain freezes in the chosen zone, then shatter them.
+	}
+}
+
+TecnoPuppetController: {
+	1: {
+		Label: Joint Lock
+		Desc: Increase spell and puppet strike damage and let each puppet intercept more enemies.
+	}
+
+	2: {
+		Label: Freehand
+		Desc: The puppets trade interception for ranged fire, then redeploy beside you when the skill ends.
+	}
+}
+
+GracebNeuralAxe: {
+	1: {
+		Label: Cranial Elegy
+		Desc: Follow each axe swing with a reverse cut and build impairment faster.
+	}
+
+	2: {
+		Label: Eviscerating Mass
+		Desc: Cut three times. Detonate full Nervous Impairment to make subsequent cuts elemental.
+	}
+}
+
+HaakDartPistol: {
+	1: {
+		Label: Rapid Fire
+		Desc: Increase firing speed.
+	}
+
+	2: {
+		Label: Stimshot: Gamma
+		Desc: Aim at a town NPC or your summon. Raise town-NPC defense, dealing just 1 damage per needle. Gives no defensive benefit to summons.
+	}
+
+	3: {
+		Label: Durian-Flavored Stimshot
+		Desc: Aim at a town NPC or your summon. Boost summon damage, or quadruple a town NPC’s damage. Needles deal only 1 damage each.
+	}
+}

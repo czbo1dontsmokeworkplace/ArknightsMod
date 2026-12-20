@@ -39,6 +39,7 @@ public class RosmontisSwordShield : UpgradeWeaponBase
 	protected override int GetDamage(int level) => BaseDamage;
 
 	public override void AddRecipes() => CreateRecipe()
+		.AddIngredient<global::ArknightsMod.Content.Weapons1219.GreyyBeacon>()
 		.AddIngredient(ItemID.HallowedBar, 12)
 		.AddIngredient<IntegratedDevice>(2)
 		.AddTile(ModContent.TileType<FactoryTile>())

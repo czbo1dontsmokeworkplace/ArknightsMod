@@ -90,7 +90,8 @@ public sealed class RhodesMagicStorageBridge : ModSystem
     // Magic Storage marks these references as module sources, so it reduces the actual
     // stock on successful recipes and never asks the storage network to withdraw it.
     public static IEnumerable<Item> GetMaterials(Player player) =>
-        player == Main.LocalPlayer ? player.GetModPlayer<RhodesMaterialWarehouse>().Items.ToArray() : Array.Empty<Item>();
+        player == Main.LocalPlayer && RhodesMaterialWarehouse.HasTerminal(player)
+            ? player.GetModPlayer<RhodesMaterialWarehouse>().Items.ToArray() : Array.Empty<Item>();
 
     public override void PostUpdateEverything()
     {

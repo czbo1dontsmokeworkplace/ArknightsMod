@@ -16,6 +16,10 @@ public sealed class EndfieldGauge : WeaponHeadBar
     {
         switch (player.HeldItem.ModItem)
         {
+            case Arsenal.FieldBlade blade:
+                return player.GetModPlayer<Arsenal.BladePlayer>().State(blade.Frost).Meter;
+            case Tangtang.BrigandsCalling:
+                return player.GetModPlayer<Tangtang.BrigandPlayer>().Meter;
             case Yvonne.ArtsTyrant:
                 var y = player.GetModPlayer<Yvonne.ArtsTyrantPlayer>();
                 return new(y.Charge, Yvonne.ArtsTyrantPlayer.ChargeLimit, y.UltimateRemaining,
@@ -42,6 +46,9 @@ public sealed class EndfieldGauge : WeaponHeadBar
         {
             Yvonne.ArtsTyrant => new Color(105, 230, 254),
             Perlica.WildWanderer => new Color(252, 221, 107),
+            Arsenal.ForgeScathe => new Color(255, 99, 43),
+            Arsenal.Khravengger => new Color(142, 195, 255),
+            Tangtang.BrigandsCalling => new Color(33, 231, 188),
             _ => new Color(255, 161, 215)
         };
         request = new HeadBarRequest(EndfieldCombat.SP(Player) / (float)EndfieldCombat.MaxSP,

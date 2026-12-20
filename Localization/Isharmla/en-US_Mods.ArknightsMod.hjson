@@ -11,6 +11,17 @@ NPCs: {
 }
 
 Items: {
+	TideIncarnation: {
+		DisplayName: Avatar of the Deep
+		Tooltip:
+			'''
+			Attack to become a sea dragon, then fire tidal fangs
+			Swim through earth and sky, double-tap to ram
+			Right-click to charge and unleash a beam
+			Grants extra protection until you switch items
+			'''
+	}
+
 	CallOfTheTides: {
 		DisplayName: Call of the Tides
 		Tooltip:
@@ -84,6 +95,8 @@ Items: {
 }
 
 Projectiles: {
+	LeviathanForm.DisplayName: Avatar of the Deep
+	LeviathanFang.DisplayName: Tidal Fang
 	TideEchoHarpoon.DisplayName: Tide Echo Harpoon
 	IsharmlaHazard.DisplayName: Tide of the Deep
 	TideSpine.DisplayName: Abyssal Spine
@@ -108,7 +121,7 @@ Buffs: {
 
 IsharmlaText: {
 	Bestiary: The song still rises from the sea. At last you realize that the immense body beneath the waves breathes in time with it.
-	SpawnInfo: After defeating the Lunatic Cultist, craft the Call of the Tides from the four pillar fragments and use it at the Ocean. Flight remains available throughout the six movements of song, sea and coordinated attacks.
+	SpawnInfo: After defeating the Lunatic Cultist, use the Call of the Tides at the Ocean.
 	Stage1: I · SONG WITHOUT WIND
 	Stage2: II · VISITOR FROM THE DEEP
 	Stage3: III · COVENANT OF SEA AND SKY

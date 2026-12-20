@@ -1,0 +1,26 @@
+Items: {
+	VodfoxCursedDoll: {
+		DisplayName: Shamare’s Cursed Doll
+		Tooltip: Left-click casts an ill omen, reducing enemy attack and defense.
+	}
+
+	GnosisCryoStaff: {
+		DisplayName: Gnosis’s Cryogenic Staff
+		Tooltip: Chill targets on hit; repeated chill freezes them. Bosses cannot be rooted.
+	}
+
+	TecnoPuppetController: {
+		DisplayName: Tecno’s Puppet Controller
+		Tooltip: Spell kills generate up to three Puppet Dancers.
+	}
+
+	GracebNeuralAxe: {
+		DisplayName: Gracebearer’s Neural Axe
+		Tooltip: Left-click to swing the axe and build up Nervous Impairment on hit.
+	}
+
+	HaakDartPistol: {
+		DisplayName: Aak’s Injection Pistol
+		Tooltip: Left-click to shoot a dart and mark the enemy for your summons.
+	}
+}

@@ -25,8 +25,9 @@ public sealed partial class CrazelyseonVisuals
         }
         // Missing lanes (network arrival, projectile cap) retain the per-core
         // cue instead of projecting hazards that may not exist.
-        if (first == null || count != (first.Turn > 0 ? 6 : 8)) return;
-        float progress = MathHelper.Clamp(first.FlightAge / (CrazelyseonHazard.SpiralTravel - 1f), 0, 1);
+        if (first == null || count != (first.Parent?.Attack == Crazelyseon.Move.Eclipse ||
+            first.Parent?.Tick > 143 ? 8 : 6)) return;
+        float progress = MathHelper.Clamp(first.FlightTime / (CrazelyseonHazard.SpiralTravel - 1f), 0, 1);
         float strength = Crazelyseon.Smooth(first.Age / 13f) * (1 - progress * .72f) *
             Crazelyseon.Smooth((first.Lifetime - first.Age) / 17f);
         Layer(batch, first.Projectile.Center, new Vector2(952), 0, Material.SpiralMap, time,
@@ -37,8 +38,13 @@ public sealed partial class CrazelyseonVisuals
     private static void DrawMirrorSprite(SpriteBatch batch, CrazelyseonHazard h, Texture2D sprite)
     {
         float fade = Crazelyseon.Smooth(h.Age / 22f) * Crazelyseon.Smooth((h.Lifetime-h.Age)/17f);
+        DrawShadeBody(batch, h.MirrorAt(h.FlightTime), sprite, fade);
+    }
+
+    private static void DrawShadeBody(SpriteBatch batch, Vector2 center, Texture2D sprite, float fade)
+    {
         Vector2 eye = sprite.Size() * new Vector2(100f / 204f, 138f / 218f);
-        Vector2 at = h.MirrorAt(h.FlightAge) - Main.screenPosition;
+        Vector2 at = center - Main.screenPosition;
         float scale = CrazelyseonHazard.MirrorRadius * 2.56f / sprite.Width;
         Texture2D silhouette = ContourMask.Mask(sprite);
         batch.Draw(silhouette, at, null, Rose * (.87f * fade), 0, eye + new Vector2(ContourMask.Pad),
@@ -50,7 +56,7 @@ public sealed partial class CrazelyseonVisuals
     private static void DrawPhaseCrown(SpriteBatch batch, Crazelyseon boss, float time)
     {
         float fold = boss.Curtain;
-        if (fold < .01f && !boss.IsRitual) return;
+        if (fold < .01f && !boss.IsRitual && !boss.IsGarden) return;
         float power = boss.ChargeGlow;
         float slip = 1 - boss.FoldVisibility;
         float open = Math.Max(fold, power);
@@ -85,13 +91,13 @@ public sealed partial class CrazelyseonVisuals
         Vector2 mid = start + boss.Sight * (reach * .5f);
         Color tone = Color.Lerp(PhaseTone(boss), PaleGold, boss.ChargeGlow * .57f);
         Layer(batch, mid, new Vector2(reach, 148), boss.Sight.ToRotation(), Material.Fracture, time,
-            tone, .82f * boss.SightOpacity, boss.NPC.width / 148f, boss.ChargeGlow, live: 0);
+            tone, boss.SightOpacity, boss.NPC.width / 148f, boss.ChargeGlow, live: 0);
     }
 
     private static void DrawRitualHazard(SpriteBatch batch, CrazelyseonHazard h, float time)
     {
         Vector2 mid = h.Projectile.Center;
-        int run = h.FlightAge;
+        float run = h.FlightTime;
         float near = Crazelyseon.Smooth((run + 40f) / 40f);
         float visible = Crazelyseon.Smooth((h.Age + 1) / 9f)
             * Crazelyseon.Smooth((h.Lifetime - h.Age) / 16f);
@@ -132,13 +138,12 @@ public sealed partial class CrazelyseonVisuals
                     Layer(batch, gate, new Vector2(98, 202 + 32 * intensity), angle,
                         Material.Rift, time, tint, visible * (.56f + .38f * intensity), live: intensity);
                 }
-                if (twin)
+                if (twin && h.Parent is not { ShadePresent: true })
                 {
                     Vector2 shadow = h.MirrorAt(run);
                     float power = visible * (run >= 0 ? 1f : .53f + .34f * near);
-                    Layer(batch, shadow, new Vector2(177), angle, Material.Knot, time, tint, power, live: h.Live ? 1 : 0);
-                    Layer(batch, shadow, new Vector2(169), angle, Material.Mandorla,
-                        time, tint, power, .46f, time, 6, h.Live ? 1f : near * .38f);
+                    float spin = h.Age * .087f + Math.Max(0, run + 16) * .112f;
+                    DrawSaw(batch, shadow, time, spin, power, h.Live ? 1 : near * .48f);
                 }
                 return;
             }
@@ -183,7 +188,7 @@ public sealed partial class CrazelyseonVisuals
 
     private static void DrawRitualWake(SpriteBatch batch, CrazelyseonHazard h)
     {
-        int run = h.FlightAge;
+        float run = h.FlightTime;
         float fade = Crazelyseon.Smooth((h.Age + 1) / 8f) * Crazelyseon.Smooth((h.Lifetime - h.Age) / 15f);
         Vector2 origin = h.Projectile.Center;
         if (h.Kind == HazardKind.Spiral)
@@ -223,7 +228,7 @@ public sealed partial class CrazelyseonVisuals
         if (h.Kind == HazardKind.Resonance && run < 0)
         {
             int number = 2 - Math.Sign(h.Turn);
-            if (h.Parent?.Attack == Crazelyseon.Move.Eclipse) number = 1;
+            if (h.Parent?.Attack != Crazelyseon.Move.Palindrome) number = 1;
             for (int i = 0; i < number; i++)
             {
                 Vector2 p = origin + new Vector2((i - .5f * (number-1)) * 11, 0);

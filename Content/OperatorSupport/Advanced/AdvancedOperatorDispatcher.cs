@@ -12,6 +12,7 @@ using Terraria.ModLoader.IO;
 namespace ArknightsMod.Content.OperatorSupport;
 
 // Bits identify fixed operators, never inventory slots. Keep this order stable in saves.
+[Autoload(false)]
 public sealed class AdvancedOperatorDispatcher : OperatorDispatcher
 {
     internal const int Wisadel = 43, Rosmontis = 41, Tragodia = 46, Closure = 62,

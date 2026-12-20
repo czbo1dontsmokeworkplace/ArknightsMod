@@ -24,7 +24,7 @@ namespace ArknightsMod.Common.UI
 		private readonly UIText initSP, maxSP;
 		private readonly UIImage icon;
 		public SkillSlotUI() : base(noSkill) {
-			icon = new(noSkill);
+			icon = new(noSkill) { AllowResizingDimensions = false, ScaleToFit = true, HAlign = 0.5f, VAlign = 0.5f };
 			Append(icon);
 
 			ml = new();
@@ -177,7 +177,13 @@ namespace ArknightsMod.Common.UI
 			SkillLevelData data = value[level];
 			initSP.SetText(data.InitSP.ToString());
 			maxSP.SetText(data.MaxSP.ToString());
-			icon.SetImage(skillData.Icon.Value);
+			Texture2D texture = skillData.Icon.Value;
+			icon.SetImage(texture);
+			// Fit the slot in UI units. Terraria applies the user's UI scale to the full panel.
+			float scale = System.Math.Min(1f, System.Math.Min(Width.Pixels / texture.Width, Height.Pixels / texture.Height));
+			icon.Width.Set(texture.Width * scale, 0f);
+			icon.Height.Set(texture.Height * scale, 0f);
+			icon.Recalculate();
 		}
 		public SkillData GetSkill() => skillData;
 	}

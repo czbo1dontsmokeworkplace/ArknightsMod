@@ -1215,12 +1215,7 @@ OrchidUmbrellla: {
 
 ShawAxe: {
 	DisplayName: 消防斧与水炮 [阿消]
-	Tooltip:
-		'''
-		左键挥斧，按住右键喷水
-		按住下键再右键切换技能
-		技力充满后按技能键或右键推敌
-		'''
+	Tooltip: 左键挥斧，按住右键持续喷水。按住下键再右键切换技能。
 }
 
 OblivionisBody: {
@@ -1540,12 +1535,7 @@ BeagleWeapon: {
 
 TyphonBow: {
 	DisplayName: 弓 [提丰]
-	Tooltip:
-		'''
-		按住左键瞄准，松手放箭
-		右键蓄满后射出爆炸箭
-		射击消耗箭矢
-		'''
+	Tooltip: 按住左键瞄准，松手放箭。右键蓄满后射出爆炸箭。射击消耗箭矢。
 }
 
 TyphonDefault: {
@@ -3348,7 +3338,7 @@ SolidifiedFiberBoard: {
 
 SaintBell: {
 	DisplayName: 铃铛 [初雪]
-	// Tooltip: ""
+	Tooltip: 按住左键向光标方向发射铃音弹。
 }
 
 DeepcolorSketch: {

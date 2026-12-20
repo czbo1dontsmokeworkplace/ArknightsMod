@@ -15,7 +15,12 @@ public abstract class BranchCrossbowWeapon : CrossbowWeaponBase
     public override string Texture => "Terraria/Images/Item_" + PlaceholderItem;
     public override int EliteStageMax => 2;
     protected override int GetDamage(int level) => Damages[Math.Clamp(EliteStage, 0, 2)];
-    public override void ModifyWeaponDamage(Player player, ref StatModifier damage) => damage.Base += GetDamage(Level) - Damages[0];
+    public override void ModifyWeaponDamage(Player player, ref StatModifier damage)
+    {
+        if (EliteStage > 0)
+            damage.Base += Common.WeaponPanels.TryGet(this, out var panel)
+                ? panel.At(EliteStage) - panel.Base : GetDamage(Level) - Damages[0];
+    }
     public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
     public override string GetSkillActivateKeyHint() => string.IsNullOrEmpty(ArknightsKeybinds.SkillActivateKeyDisplay)
         ? Language.GetTextValue("Mods.ArknightsMod.ChargedArsenal.Unbound")

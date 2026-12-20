@@ -142,12 +142,27 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         if (bossId < 0 || Main.npc[bossId].ModNPC is not Crazelyseon { Ready: true } boss) return;
 
         hazards.Clear();
+        CrazelyseonHazard rimA = null, rimB = null, exitA = null, exitB = null;
         foreach (Projectile projectile in Main.ActiveProjectiles)
         {
             if (projectile.ModProjectile is not CrazelyseonHazard hazard || hazard.Parent != boss) continue;
+            if (hazard.Kind == HazardKind.ShadeContact) continue;
+            if (hazard.Kind == HazardKind.Breach)
+            {
+                if (exitA == null) exitA = hazard;
+                else exitB = hazard;
+                continue;
+            }
+            if (hazard.Kind == HazardKind.Perimeter)
+            {
+                if (rimA == null) rimA = hazard;
+                else rimB = hazard;
+                continue;
+            }
             float margin = hazard.Kind switch
             {
                 _ when hazard.IsRitualHazard => 785f,
+                HazardKind.Thorn => hazard.Turn + 60,
                 HazardKind.Cage => hazard.Radius + 86f,
                 HazardKind.ConvergenceKnot => Crazelyseon.ConvergenceStartDistance + 110f,
                 HazardKind.SkyfallKnot when !hazard.Live => Crazelyseon.SkyfallDistance + 110f,
@@ -163,6 +178,19 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         GraphicsDevice device = Main.instance.GraphicsDevice;
         Prepare(device);
         var batch = Main.spriteBatch;
+        if (rimA != null || exitA != null)
+        {
+            batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None,
+                RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+            try
+            {
+                if (rimA != null) DrawRim(batch, rimA);
+                if (rimB != null) DrawRim(batch, rimB);
+                if (exitA != null) DrawBreach(batch, exitA);
+                if (exitB != null) DrawBreach(batch, exitB);
+            }
+            finally { batch.End(); }
+        }
         Texture previous = device.Textures[1];
         SamplerState sampler = device.SamplerStates[1];
         float time = Main.GlobalTimeWrappedHourly;
@@ -177,6 +205,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
             foreach (CrazelyseonHazard hazard in hazards)
                 if (!hazard.Moving) DrawHazard(batch, hazard, time);
 
+            if (boss.ShadeOpacity > .001f) DrawCompanion(batch, boss, time);
             DrawBoss(batch, boss, time);
 
             foreach (CrazelyseonHazard hazard in hazards)
@@ -195,8 +224,9 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         {
             Texture2D sprite = TextureAssets.Npc[boss.Type].Value;
             foreach (CrazelyseonHazard h in hazards)
-                if (h.Kind == HazardKind.MirrorShade)
+                if (h.Kind == HazardKind.MirrorShade && !boss.ShadePresent)
                     DrawMirrorSprite(batch, h, sprite);
+            if (boss.ShadeOpacity > .001f) DrawShadeBody(batch, boss.ShadeCenter, sprite, boss.ShadeOpacity);
             DrawBossSprite(batch, boss, sprite);
         }
         finally { batch.End(); }
@@ -205,6 +235,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
             RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
         try
         {
+            if (boss.ShadeOpacity > .001f) DrawShadeWake(batch, boss);
             DrawCoreEye(batch, boss, time);
             float wakeOpacity = hazards.Count > 64 ? .72f : 1f;
             foreach (CrazelyseonHazard hazard in hazards)
@@ -314,6 +345,11 @@ public sealed partial class CrazelyseonVisuals : ModSystem
 
     private static void DrawHazard(SpriteBatch batch, CrazelyseonHazard h, float time)
     {
+        if (h.Kind is HazardKind.Nursery or HazardKind.Thorn)
+        {
+            DrawGarden(batch, h, time);
+            return;
+        }
         if (h.IsRitualHazard)
         {
             DrawRitualHazard(batch, h, time);
@@ -483,9 +519,10 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         float fade = h.Live ? 1f : h.Fade * .5f;
         for (int i = 5; i >= 1; i--)
         {
-            int index = i * stride;
-            if (h.FlightAge < index || p.oldPos[index] == Vector2.Zero) continue;
-            Vector2 center = p.oldPos[index] + p.Size * .5f;
+            float offset = i * stride / Crazelyseon.Tempo;
+            int index = (int)offset;
+            if (h.FlightAge < i * stride || p.oldPos[index + 1] == Vector2.Zero) continue;
+            Vector2 center = Vector2.Lerp(p.oldPos[index], p.oldPos[index + 1], offset - index) + p.Size * .5f;
             float retention = 1 - i * .15f;
             float size = 17f + 17f * retention;
             float brightness = opacity * fade * retention;
@@ -533,7 +570,19 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         if (Main.gameMenu || !InView(center, h.Kind == HazardKind.Cage ? h.Radius + 86f : 128f)) return;
         int run = h.FlightAge;
         Color tone = Hue(h.Kind);
-        if (run == 0 && h.Kind is HazardKind.Mine or HazardKind.Rift)
+        if (h.Kind == HazardKind.Nursery)
+        {
+            if (run >= 88 || (run != 0 && h.Age % 3 != 0)) return;
+            for (int i = 0; i < (run == 0 ? 10 : 1); i++)
+            {
+                Vector2 petal = (h.Age * 1.31f * h.Turn + i * .62832f).ToRotationVector2();
+                Vector2 spin = new(-petal.Y, petal.X);
+                AddMote(center + petal * (run < 0 ? 79 : 45),
+                    spin * h.Turn * 1.7f + petal * (run < 0 ? -2.5f : run == 0 ? 4 : 1),
+                    run == 0 ? 16 : 9, 19, run < 0 ? Lilac : PaleGold, i % 3 == 1);
+            }
+        }
+        else if (run == 0 && h.Kind is HazardKind.Mine or HazardKind.Rift)
         {
             Vector2 axis = h.Projectile.velocity.SafeNormalize(Vector2.UnitX);
             for (int i = 0; i < 10; i++)

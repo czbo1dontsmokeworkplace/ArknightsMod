@@ -164,7 +164,22 @@ public sealed class NecrassImpact : NecrassAttack
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        if (Mode == 1) OperatorAreaPulse.Paint(Projectile.Center, age / 32f, false);
+        if (Mode == 1)
+        {
+            float t=Math.Clamp(age/32f,0,1);
+            float spread=Radius*(1-(1-t)*(1-t));
+            float light=MathF.Sin(MathF.PI*t);
+            Vector2 pos=Projectile.Center;
+            for (int i=0;i<5;i++)
+            {
+                float angle=MathHelper.TwoPi*i/5+t*1.3f;
+                CombatLight.Arc(pos,angle,spread,spread,-.55f,1.06f,9,NecrassVisuals.Violet,light*.84f,12);
+                Vector2 needle=pos+angle.ToRotationVector2()*spread;
+                CombatLight.Spot(needle,15,45+spread*.33f,angle+.65f,NecrassVisuals.Violet,light);
+                CombatLight.Glint(needle,angle,26,Color.Plum,light);
+            }
+            NecrassVisuals.Seal(pos,spread*.72f,-t*2,light*.76f);
+        }
         else NecrassVisuals.Impact(Projectile.Center, Projectile.velocity, age / 32f, Radius, Mode);
         return false;
     }

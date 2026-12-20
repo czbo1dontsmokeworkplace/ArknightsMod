@@ -21,7 +21,8 @@ public static class IsharmlaRewards
         ItemDropRule.Common(ModContent.ItemType<AbyssalSpine>()),
         ItemDropRule.Common(ModContent.ItemType<HeavensDeluge>()),
         ItemDropRule.Common(ModContent.ItemType<FinalTideFlute>()),
-        ItemDropRule.Common(ModContent.ItemType<TidebornStaff>())
+        ItemDropRule.Common(ModContent.ItemType<TidebornStaff>()),
+        ItemDropRule.Common(ModContent.ItemType<TideIncarnation>())
     };
 }
 

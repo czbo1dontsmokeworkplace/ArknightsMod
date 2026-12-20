@@ -11,6 +11,7 @@ using ArknightsMod.Content.Items.Weapons.Sniper.Fiammetta;
 using ArknightsMod.Content.Projectiles.Sniper.Fiammetta;
 using ArknightsMod.Content.Projectiles.Charged;
 using ArknightsMod.Content.Projectiles.Sniper.Typhon;
+using ArknightsMod.Content.Items.Weapons.Specialist.Rope;
 using ArknightsMod.Content.Items.Weapons.Sniper.Exusiai;
 using ArknightsMod.Content.Projectiles.Sniper.Exusiai;
 using ArknightsMod.Content.Projectiles.Vanguard.StandardBearers;
@@ -145,9 +146,13 @@ internal sealed class OperatorWeaponRuntime : IDisposable
     internal Item SignatureItem => fighter?.HeldItem;
     internal float SignatureScale(Item signature, Player visual) =>
         (fighter ?? visual).GetAdjustedItemScale(signature);
-    internal bool HasHoldout => fighter != null && (uint)fighter.heldProj < Main.maxProjectiles &&
-        Main.projectile[fighter.heldProj] is { active: true } p && p.owner == fighter.whoAmI
-        && !IsRestingHoldout(p);
+    // Liberators draw their own sheathed blade even between casts. Do not draw
+    // a second inventory icon on the back of the native actor.
+    internal bool HasHoldout => fighter != null &&
+        (fighter.HeldItem.ModItem is global::ArknightsMod.Content.Items.Weapons.Guard.Liberator.LiberatorWeapon ||
+         (uint)fighter.heldProj < Main.maxProjectiles &&
+         Main.projectile[fighter.heldProj] is { active: true } p && p.owner == fighter.whoAmI
+         && !IsRestingHoldout(p));
 
     private bool IsRestingHoldout(Projectile projectile) => projectile.ModProjectile switch
     {
@@ -241,7 +246,7 @@ internal sealed class OperatorWeaponRuntime : IDisposable
         fighter.dead = false;
         fighter.noItems = false;
         // This is an unarmoured separate Player. Do not copy equipment, prefixes, or class stats.
-        // Followers inherit a partial bonus on hit. Sentries inherit full summon
+        // Followers inherit half the best class bonus on hit. Sentries inherit full summon
         // stats once at the weapon source, including attacks that strike directly.
         fighter.statDefense = default;
         fighter.endurance = 0f;
@@ -260,6 +265,8 @@ internal sealed class OperatorWeaponRuntime : IDisposable
         ResetCombatBonuses(DamageClass.Summon);
         ResetCombatBonuses(DamageClass.Throwing);
         ResetCombatBonuses(held.DamageType);
+        // The surrogate never runs Player.ResetEffects, which restores native whip reach.
+        if (held.ModItem is RopeClaw) fighter.whipRangeMultiplier = 1f;
         aimTarget = target;
         aimReady = allowOffense && canAttack && target is { active: true };
         fighter.MinionAttackTargetNPC = aimReady ? target.whoAmI : -1;
@@ -314,6 +321,7 @@ internal sealed class OperatorWeaponRuntime : IDisposable
                 if (ChargeProgress(shot, held, out _)) chargeHoldout = shot;
                 // These two left-click attacks fire only on button release.
                 if (shot.ModProjectile is TyphonDraw && shot.ai[1] >= 72f ||
+                    actor.ModProjectile is FieldOperator { Presentation: not null } &&
                     shot.ModProjectile is global::ArknightsMod.Content.Projectiles.Guard.Crusher.CrusherHeldBlade
                         { IsCharging: true, ChargeProgress: >= 1f })
                     releasePrimary = true;
@@ -380,7 +388,7 @@ internal sealed class OperatorWeaponRuntime : IDisposable
         nativeDashHeld = !resting && !guard && (holdCharge || freshPress && startCharge);
         right = chargeButton || !resting && (guard || (freshPress && alternate) || switchCannon || nativeDashHeld);
         primary = fire && (!pressToUse || freshPress);
-        if (releasePrimary && actor.ModProjectile is FieldOperator { Presentation: not null }) primary = false;
+        if (releasePrimary) primary = false;
         fighter.controlUseItem = primary;
         fighter.controlUseTile = right;
         fighter.controlThrow = false;
@@ -614,10 +622,13 @@ internal sealed class OperatorWeaponRuntime : IDisposable
         bool ready = skills.StockCount > 0 || data.UsesCustomCharge &&
             (skills.SkillChargeMax > 0 && skills.SkillCharge >= skills.SkillChargeMax);
         if (!ready) return;
-        // A skill pulse halfway through Ebenholz's three-shot volley never reaches CanUseItem.
-        // Give ItemCheck a release edge, then trigger on the first idle frame.
-        if (profile.Id == AdvancedOperatorDispatcher.Ebenholz && Main.projectile[actorIndex].ModProjectile is FieldOperator { Presentation: not null }
-            && (fighter.itemAnimation > 0 || fighter.itemTime > 0))
+        // Rope's first skill is consumed by the next whip. The double hook, like
+        // Ebenholz's volley, needs a fresh press after the native animation ends.
+        if (held.ModItem is RopeClaw && skills.Skill == 0) return;
+        bool waitForIdle = held.ModItem is RopeClaw ||
+            profile.Id == AdvancedOperatorDispatcher.Ebenholz &&
+            Main.projectile[actorIndex].ModProjectile is FieldOperator { Presentation: not null };
+        if (waitForIdle && (fighter.itemAnimation > 0 || fighter.itemTime > 0))
         {
             primary = fighter.controlUseItem = false;
             fighter.releaseUseItem = true;
@@ -937,6 +948,7 @@ public sealed class OperatorNativeCombatSystem : ModSystem
     public override void Unload()
     {
         OperatorWeaponRuntime.Clear();
+        OperatorDeploymentDamage.Reset();
         if (!Main.dedServ) Main.OnPreDraw -= AdvancedRig.PrepareAll;
         AdvancedRig.Clear();
         AdvancedEffects.Clear();
@@ -986,13 +998,42 @@ public sealed class OperatorNativeCombatProjectile : GlobalProjectile
 
 internal static class OperatorDeploymentDamage
 {
+    // Damage classes are registered before the first hit. Cache the candidates,
+    // never the owner's stats: even projectiles in flight follow equipment changes.
+    private static DamageClass[] classes;
+    internal static void Reset() => classes = null;
+
+    private static DamageClass[] FindClasses()
+    {
+        var result = new List<DamageClass>();
+        for (int i = 0; i < DamageClassLoader.DamageClassCount; i++)
+        {
+            DamageClass candidate = DamageClassLoader.GetDamageClass(i);
+            if (candidate == DamageClass.Default || candidate == DamageClass.Generic) continue;
+            // Hybrid attacks (e.g. Forbidden Storm) add multiple class bonuses.
+            // They must not turn two smaller bonuses into the winning class.
+            int sources = 0;
+            for (int j = 0; j < DamageClassLoader.DamageClassCount && sources < 2; j++)
+            {
+                DamageClass source = DamageClassLoader.GetDamageClass(j);
+                if (source == candidate || source == DamageClass.Default || source == DamageClass.Generic) continue;
+                if (candidate.GetModifierInheritance(source).damageInheritance > 0f) sources++;
+            }
+            if (sources < 2) result.Add(candidate);
+        }
+        return result.ToArray();
+    }
+
     internal static float Multiplier(Player owner)
     {
-        StatModifier stats = owner.GetTotalDamage(DamageClass.Summon);
-        // Only the current percentage is inherited, including generic percentage effects
-        // that contribute to Summon. Flat damage, crit, and the other classes do not carry.
-        float summon = stats.Additive * stats.Multiplicative;
-        return float.IsFinite(summon) ? 1f + Math.Max(0f, summon - 1f) * .5f : 1f;
+        float best = 1f;
+        foreach (DamageClass damageClass in classes ??= FindClasses())
+        {
+            StatModifier stats = owner.GetTotalDamage(damageClass);
+            float total = stats.Additive * stats.Multiplicative;
+            if (float.IsFinite(total) && total > best) best = total;
+        }
+        return 1f + (best - 1f) * .5f;
     }
 }
 

@@ -32,6 +32,49 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
         private const float SpiralMidHaloAlphaMul = 0.66f;
 
         private const float SpiralOuterBloomAlphaMul = 0.44f;
+        private const int RibbonHeight = 16;
+        private static Texture2D ribbonSoftCrossSection;
+
+        private static Texture2D Ribbon()
+        {
+            if(ribbonSoftCrossSection!=null)return ribbonSoftCrossSection;
+            var data=new Color[RibbonHeight];
+            for(int i=0;i<RibbonHeight;i++)
+            {
+                float t=i/(float)(RibbonHeight-1);
+                float weight=MathF.Sin(t*MathHelper.Pi);
+                byte a=(byte)MathF.Round(255f*weight*weight);
+                data[i]=new Color(a,a,a,a);
+            }
+            ribbonSoftCrossSection=new Texture2D(Main.spriteBatch.GraphicsDevice,1,RibbonHeight);
+            ribbonSoftCrossSection.SetData(data);
+            return ribbonSoftCrossSection;
+        }
+        internal static void Unload()
+        {
+            Texture2D old=ribbonSoftCrossSection;ribbonSoftCrossSection=null;
+            if(old!=null)Main.QueueMainThreadAction(old.Dispose);
+        }
+
+        internal static int ContinuousSamples(Projectile projectile,int cap)
+        {
+            Vector2 prev=projectile.Center;
+            if(!float.IsFinite(prev.X)||!float.IsFinite(prev.Y))return 0;
+            float traveled=0;
+            int i=0;
+            cap=Math.Min(cap,projectile.oldPos.Length);
+            for(;i<cap;i++)
+            {
+                Vector2 raw=projectile.oldPos[i];
+                if(raw==Vector2.Zero)break;
+                Vector2 cur=raw+projectile.Size/2f;
+                float d=Vector2.Distance(cur,prev);
+                // A pull/teleport/network correction is not a visual trajectory.
+                if(!float.IsFinite(d)||d>100||traveled+d>460)break;
+                traveled+=d;prev=cur;
+            }
+            return i;
+        }
 
         public static Color SampleTrailColor(float tHeadToTail)
         {
@@ -76,6 +119,8 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
 
             int effectiveLen = Math.Max(3, (int)Math.Ceiling(len * trailMul));
 
+            effectiveLen=ContinuousSamples(projectile,effectiveLen);
+            if(effectiveLen<2)return;
             DrawMagicPixelGradientTrail(projectile, effectiveLen);
             DrawSpiralTrail(projectile, arrow.SkillTrailSpiralK, effectiveLen);
         }
@@ -85,9 +130,9 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
             int len = ProjectileID.Sets.TrailCacheLength[projectile.type];
             effectiveLen = Math.Min(effectiveLen, len);
 
-            Texture2D px = TextureAssets.MagicPixel.Value;
-            var src = new Rectangle(0, 0, 1, 1);
-            var leftOrigin = new Vector2(0f, 0.5f);
+            Texture2D px = Ribbon();
+            var src = new Rectangle(0, 0, 1, RibbonHeight);
+            var leftOrigin = new Vector2(0f, RibbonHeight*.5f);
 
             Main.spriteBatch.End();
             Main.spriteBatch.Begin(
@@ -130,7 +175,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
                     grad * (segHeadT * 0.34f),
                     rot,
                     leftOrigin,
-                    new Vector2(dist, 18f * segHeadT + 5f),
+                    new Vector2(dist, (18f * segHeadT + 5f) / RibbonHeight),
                     SpriteEffects.None,
                     0f);
                 Main.spriteBatch.Draw(
@@ -140,7 +185,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
                     grad * (segHeadT * 0.62f),
                     rot,
                     leftOrigin,
-                    new Vector2(dist, 11f * segHeadT + 3f),
+                    new Vector2(dist, (11f * segHeadT + 3f) / RibbonHeight),
                     SpriteEffects.None,
                     0f);
                 Main.spriteBatch.Draw(
@@ -150,7 +195,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
                     grad * (segHeadT * 0.92f),
                     rot,
                     leftOrigin,
-                    new Vector2(dist, 5f * segHeadT + 1.8f),
+                    new Vector2(dist, (5f * segHeadT + 1.8f) / RibbonHeight),
                     SpriteEffects.None,
                     0f);
 
@@ -187,9 +232,9 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
             if (totalLen < 2.5f || pts.Length < 2)
                 return;
 
-            Texture2D px = TextureAssets.MagicPixel.Value;
-            var src = new Rectangle(0, 0, 1, 1);
-            var origin = new Vector2(0.5f, 0.5f);
+            Texture2D px = Ribbon();
+            var src = new Rectangle(0, 0, 1, RibbonHeight);
+            var origin = new Vector2(0.5f, RibbonHeight*.5f);
 
             Main.spriteBatch.End();
             Main.spriteBatch.Begin(
@@ -240,7 +285,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
                             core,
                             rot,
                             origin,
-                            new Vector2(segLen * 1.08f, headW),
+                            new Vector2(segLen * 1.08f, headW / RibbonHeight),
                             SpriteEffects.None,
                             0f);
 
@@ -252,7 +297,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
                             midHalo,
                             rot,
                             origin,
-                            new Vector2(segLen * 1.26f, headW * 1.58f),
+                            new Vector2(segLen * 1.26f, headW * 1.58f / RibbonHeight),
                             SpriteEffects.None,
                             0f);
 
@@ -264,7 +309,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
                             outerBloom,
                             rot,
                             origin,
-                            new Vector2(segLen * 1.44f, headW * 2.25f),
+                            new Vector2(segLen * 1.44f, headW * 2.25f / RibbonHeight),
                             SpriteEffects.None,
                             0f);
                     }

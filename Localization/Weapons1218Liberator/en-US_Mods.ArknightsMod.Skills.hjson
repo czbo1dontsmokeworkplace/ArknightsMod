@@ -1,0 +1,45 @@
+TequilaLiberationBlade: {
+	1: {
+		Label: Decisive Action
+		Desc: Activate, then hold primary fire to deliver faster single-target swings.
+	}
+
+	2: {
+		Label: Contrarian Blade
+		Desc: One charge strikes two foes; two charges strike three and last longer. Press the skill key to sheathe early.
+	}
+}
+
+MlynarWanderersSword: {
+	1: {
+		Label: Unvoiced Anger
+		Desc: Raise defense and deliver concentrated strikes.
+	}
+
+	2: {
+		Label: Unresolved Sorrow
+		Desc: Two separate strikes. Preserve readiness after a kill and normal or deliberate closure.
+	}
+
+	3: {
+		Label: Unilluminated Glory
+		Desc: Cleave up to five foes. Kills reduce the extra readiness bonus; confirmed Kazimierz allies can add true damage.
+	}
+}
+
+LeiziThunderbringerBlade: {
+	1: {
+		Label: Enduring Righteousness
+		Desc: The skill key casts immediately across three ground lanes. Stores three charges; no charge is spent without valid ground.
+	}
+
+	2: {
+		Label: Thunderous Authority
+		Desc: Lightning follows reachable ground to hit up to four targets, with attack power stacking on real impacts.
+	}
+
+	3: {
+		Label: Heaven and Earth Illuminate
+		Desc: A heavy physical area strike launches rebounding ground currents, which can tremble regular enemies.
+	}
+}

@@ -30,7 +30,7 @@ namespace ArknightsMod.Content.Projectiles.Supporter.Tragodia.SP3
 			if (frameCounter == 1) {
 				Player player = Main.player[Projectile.owner];
 				if (player != null && player.active && player.HeldItem != null)
-					baseWeaponDamage = player.HeldItem.damage;
+					baseWeaponDamage = Common.WeaponPanels.BaseDamage(player.HeldItem);
 			}
 
 			if (!hasDealtDamage) {
