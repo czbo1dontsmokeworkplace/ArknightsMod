@@ -98,10 +98,14 @@ public sealed class IndigoOrbit : ModProjectile
             Vector2 offset = new(MathF.Cos(angle) * 35f, -38f + MathF.Sin(angle) * 10f);
             Vector2 center = Projectile.Center + offset;
             float scale = MysticChargeRules.VisualMultiplier(i);
-            IndigoVisuals.Droplet(center, (7f + bloom * 1.5f) * scale, age, i + Projectile.owner * 3,
-                -MathHelper.PiOver2 + MathF.Sin(age * .025f + i) * .14f, .95f);
-            IndigoVisuals.Ripple(center + new Vector2(0, 12f * scale), (12f + bloom * 5f) * scale, age * .02f, .35f,
-                IndigoVisuals.Light(IndigoVisuals.Pearl, .5f), 1f);
+            float radius = (13 + bloom * 3 + 1.5f * MathF.Sin(age * .09f + i)) * scale;
+            for (int arm = 0; arm < 4; arm++)
+            {
+                Vector2 v = (arm * MathHelper.PiOver2).ToRotationVector2();
+                Vector2 end = center + v * radius;
+                OperatorStroke.Prism(center, end, IndigoVisuals.Lilac, 2.4f * scale, .95f);
+                OperatorStroke.Line(center, Vector2.Lerp(center, end, .46f), Color.White, 3f, .94f);
+            }
         }
         if (Projectile.ai[1] > 0)
             IndigoVisuals.SkillAura(Projectile.Center, age, (int)Projectile.ai[1], bloom);

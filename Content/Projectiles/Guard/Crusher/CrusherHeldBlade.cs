@@ -283,7 +283,7 @@ public sealed class CrusherHeldBlade : ModProjectile
         sampleAngle ??= AngleAt;
         if (age >= 0) DreadnoughtArcTrail.Draw(grip, SwingAim, facing, Progress, CurrentRadius,
             CrusherRules.Tint(Kind), CrusherRules.Tint(Kind) * .2f, CrusherRules.Edge(Kind), Opacity * MathHelper.Lerp(.35f, 1, swingCharge), sampleAngle);
-        if (Swinging && Kind!=CrusherKind.Quartz)
+        if (Swinging)
         {
             for(int layer=0;layer<3;layer++)
             {

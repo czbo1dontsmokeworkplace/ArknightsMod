@@ -153,6 +153,15 @@ public sealed class DefenderHoldout : ModProjectile
             if (p.HeldItem.ModItem?.Name=="BeagleWeapon") bladeRotation = aim;
             else if (p.HeldItem.ModItem?.Name is "DN_Weapon" or "CardiWeapon" or "CuoraWeapon")
                 bladeRotation = aim + MathHelper.Lerp(-2.22f,2.13f,MathHelper.SmoothStep(0,1,progress))*p.direction;
+            else if (p.HeldItem.ModItem?.Name == "Vulcan_Weapon")
+            {
+                // Back-swing, weight transfer, impact hold, then lift the head clear.
+                float swing = progress < .32f ? MathHelper.SmoothStep(-.65f, -2.25f, progress / .32f)
+                    : progress < .63f ? MathHelper.SmoothStep(-2.25f, 1.09f, (progress - .32f) / .31f)
+                    : progress < .76f ? 1.09f + .035f * MathF.Sin((progress - .63f) * 90f)
+                    : MathHelper.SmoothStep(1.09f, -.65f, (progress - .76f) / .24f);
+                bladeRotation = aim + swing * p.direction;
+            }
             else if (DefenderRules.IsSentinel(p.HeldItem)) bladeRotation = aim;
             else bladeRotation = aim + MathHelper.Lerp(-1.9f, 1.8f, MathHelper.SmoothStep(0, 1, progress)) * p.direction;
             arm = bladeRotation - MathHelper.PiOver2;
@@ -169,6 +178,8 @@ public sealed class DefenderHoldout : ModProjectile
         if (MainWeaponInHands)
             p.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, arm);
         hand = p.GetBackHandPosition(Player.CompositeArmStretchAmount.Full, arm);
+        if (Attacking && p.HeldItem.ModItem?.Name == "Vulcan_Weapon")
+            hand += bladeRotation.ToRotationVector2() * 8f;
         if (Attacking && p.HeldItem.ModItem?.Name=="BeagleWeapon")
         {
             float push=MathF.Sin(MathHelper.Pi*(1-Projectile.ai[2]/duration));
@@ -246,7 +257,17 @@ public sealed class DefenderHoldout : ModProjectile
 
         if (name == "CroissantHammer" && DefenderRules.Skill(Owner, 1))
             DefenderSkillVisuals.Field(target.Center, 90f, DefenderAreaKind.Electric, DefenderRules.Color(Owner.HeldItem), 5);
-        if (name == "Vulcan_Weapon" && DefenderRules.Skill(Owner, 1)) Owner.GetModPlayer<DefenderCombatPlayer>().HealSelf(.04f, 30);
+        if (name == "Vulcan_Weapon" && DefenderRules.Skill(Owner, 1))
+        {
+            Owner.GetModPlayer<DefenderCombatPlayer>().HealSelf(.04f, 30);
+            Vector2 center = target.Hitbox.ClosestPointInRect(hand);
+            OperatorStroke.Flash(center, Color.OrangeRed, 52f);
+            for (int i = 0; i < 16; i++)
+            {
+                Vector2 jet = -Vector2.UnitY.RotatedByRandom(1.16f) * Main.rand.NextFloat(2f, 7f);
+                Dust.NewDustPerfect(center, DustID.Torch, jet, 30, default, 1.6f).noGravity = true;
+            }
+        }
         if (name == "LutonHammer") Owner.GetModPlayer<DefenderCombatPlayer>().HealSelf(DefenderRules.Skill(Owner, 1) ? .04f : .015f, 60);
         if (name == "MudrockHammer") Owner.GetModPlayer<DefenderCombatPlayer>().HealSelf(DefenderRules.Skill(Owner, 1) ? .06f : .02f, 60);
         if (!impact && ((name == "CroissantHammer" && DefenderRules.Skill(Owner, 1))

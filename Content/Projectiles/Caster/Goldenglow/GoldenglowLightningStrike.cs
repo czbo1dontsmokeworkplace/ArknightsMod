@@ -137,10 +137,10 @@ public sealed class GoldenglowLightningStrike : ModProjectile
         if (Mode == 1)
             Main.instance.CameraModifiers.Add(new PunchCameraModifier(End, Vector2.UnitY,
                 3.5f, 6f, 10, 1100f, "GoldenglowOverdrive"));
-        int count = Mode == 4 ? 3 : Strong ? 24 : Mode == 3 ? 5 : 12;
+        int count = Mode == 4 ? 2 : Strong ? 10 : Mode == 3 ? 3 : 6;
         for (int i = 0; i < count; i++)
         {
-            Vector2 velocity = Main.rand.NextVector2Circular(Strong ? 10f : 6f, Strong ? 8f : 4f);
+            Vector2 velocity = Main.rand.NextVector2Circular(Strong ? 5f : 3f, Strong ? 4f : 2.5f);
             Dust dust = Dust.NewDustPerfect(End, DustID.Electric, velocity, 100, Tint, Strong ? 1.15f : 0.75f);
             dust.noGravity = true;
             if (i % 3 == 0)
@@ -161,7 +161,7 @@ public sealed class GoldenglowLightningStrike : ModProjectile
         if (Mode==2 && progress>.26f) return false;
         float phase=Math.Clamp(progress*2.3f,0,1);
         Color circuit=Color.Lerp(Color.White,new Color(123,93,255),phase);
-        ribbon.Draw(Projectile.Center,Mode == 2 ? 1.15f : Mode >= 3 ? 1.55f : 2f,
+        ribbon.Draw(Projectile.Center,Mode == 2 ? .72f : Mode >= 3 ? 1.03f : 1.15f,
             circuit,progress,Mode==2?.26f:.77f);
         if (Mode < 4)
             GoldenglowLightningRenderer.DrawFlare(End, new Color(33,222,255), Strong ? .46f : Mode == 3 ? .21f : .38f,

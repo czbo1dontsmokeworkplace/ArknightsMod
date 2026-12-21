@@ -63,13 +63,13 @@ public sealed class IndigoStaff : ExpansionWeaponBase
         Vector2 aim = (Main.MouseWorld - player.MountedCenter).SafeNormalize(new Vector2(player.direction, 0));
         position = player.MountedCenter;
         if (EbenholzCombat.Clear(position, position + aim * 34f)) position += aim * 34f;
-        int target = EbenholzCombat.FindTarget(position, 900f, Main.MouseWorld, false);
+        Vector2 cursor = Main.MouseWorld;
         if (state.Mode == 1) damage = Math.Max(1, (int)MathF.Round(damage * .5f));
         bool photonFinisher = MysticPhotonVolley.NextNormal(Item);
-        Spawn(position, aim.RotatedByRandom(.035f) * 14f, damage, 0, 0);
+        Spawn(position, aim * 14f, damage, 0, 0);
         int stored = state.ReleaseCharges();
         for (int i = 0; i < stored; i++)
-            Spawn(player.MountedCenter, aim.RotatedBy((i - (stored - 1) * .5f) * .22f) * 11f,
+            Spawn(player.MountedCenter, (cursor - player.MountedCenter).SafeNormalize(aim) * 11f,
                 (int)MathF.Round(damage * MysticChargeRules.DamageMultiplier(i)), MysticChargeRules.StoredMode(i), 1 + i * 4);
         IndigoVisuals.Muzzle(position, aim, stored > 0);
         SoundEngine.PlaySound(SoundID.Item9 with { Volume = .24f, Pitch = .28f, MaxInstances = 3 }, position);
@@ -78,7 +78,7 @@ public sealed class IndigoStaff : ExpansionWeaponBase
         void Spawn(Vector2 origin, Vector2 speed, int hit, int mode, int delay)
         {
             int index = Projectile.NewProjectile(source, origin, speed, type, hit, knockback,
-                player.whoAmI, mode, target + 1, delay);
+                player.whoAmI, mode, 0, delay);
             if (mode == 0 && Main.projectile.IndexInRange(index))
             {
                 Main.projectile[index].GetGlobalProjectile<MysticPhotonShot>().NormalFinisher = photonFinisher;

@@ -77,6 +77,12 @@ public sealed class BlastCasterSprayFlame : ModProjectile
         }
         if (Main.dedServ) return;
         Lighting.AddLight(Projectile.Center, BlastCasterRules.Tint(Kind).ToVector3() * (.52f * Math.Min(1f, Projectile.timeLeft / 6f)));
+        if (Kind == BlastCasterKind.Ifrit && Age > 5 && Age % 9 == 0 && !Main.dedServ)
+        {
+            var smoke = Dust.NewDustPerfect(Projectile.Center + Main.rand.NextVector2Circular(8f, 8f),
+                DustID.Smoke, Projectile.velocity * .075f - Vector2.UnitY * 1.45f, 70, new Color(24, 20, 26), 1.6f);
+            smoke.noGravity = true;
+        }
         if (BlastCasterVisuals.Visible(Projectile.Center) && Main.rand.NextBool(5))
         {
             bool ash = Age > 26;

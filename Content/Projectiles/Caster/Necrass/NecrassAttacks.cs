@@ -167,7 +167,8 @@ public sealed class NecrassImpact : NecrassAttack
         if (Mode == 1)
         {
             float t=Math.Clamp(age/32f,0,1);
-            float spread=Radius*(1-(1-t)*(1-t));
+            OperatorAreaPulse.Paint(Projectile.Center, t, false);
+            float spread=225f*(1-(1-t)*(1-t));
             float light=MathF.Sin(MathF.PI*t);
             Vector2 pos=Projectile.Center;
             for (int i=0;i<5;i++)

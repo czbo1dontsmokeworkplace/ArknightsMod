@@ -31,28 +31,31 @@ public abstract class ArcherBow : ExpansionWeaponBase
     public override void HoldItem(Player player) {
         base.HoldItem(player);
         var state = player.GetModPlayer<WeaponPlayer>();
-        if (ArknightsKeybinds.SkillActivatePressed(player) && !state.SkillActive && state.CurrentSkill != null && state.StockCount > 0) {
+        if ((!Advanced || state.Skill != 1) && ArknightsKeybinds.SkillActivatePressed(player) && !state.SkillActive && state.CurrentSkill != null && state.StockCount > 0) {
             state.SkillActive = true; state.SkillTimer = 0; state.DelStockCount();
             Terraria.Audio.SoundEngine.PlaySound(SoundID.Item4, player.Center);
         }
-        Item.useTime = Item.useAnimation = state.SkillActive ? (Advanced ? 9 : 13) : (Advanced ? 14 : 17);
+        Item.useTime = Item.useAnimation = state.SkillActive && (!Advanced || state.Skill == 0) ? (Advanced ? 9 : 13) : (Advanced ? 14 : 17);
     }
     public override void ModifyWeaponDamage(Player player, ref StatModifier damage) {
         base.ModifyWeaponDamage(player, ref damage);
-        if (player.GetModPlayer<WeaponPlayer>().SkillActive) damage *= Advanced ? 1.15f : 1.4f;
+        var state = player.GetModPlayer<WeaponPlayer>();
+        if (state.SkillActive)
+            damage *= Advanced && state.Skill == 2 ? ArchettoSalvo.StormPower(state) : Advanced ? 1.15f : 1.4f;
     }
     protected virtual int ResolveShotType(EntitySource_ItemUse_WithAmmo source, int projectileType) => projectileType;
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
         if (player.whoAmI != Main.myPlayer) return false;
         type = ResolveShotType(source, type);
-        int count = Advanced && player.GetModPlayer<WeaponPlayer>().SkillActive ? 2 : 1;
+        WeaponPlayer state = player.GetModPlayer<WeaponPlayer>();
+        int count = Advanced && state.SkillActive ? (state.Skill == 2 ? 3 : 2) : 1;
         for (int i = 0; i < count; i++) {
-            Vector2 v = velocity.RotatedBy(count == 1 ? 0 : (i == 0 ? -.035f : .035f));
+            Vector2 v = velocity.RotatedBy((i - (count - 1) * .5f) * .07f);
             int index=Projectile.NewProjectile(source, position, v, type, damage, knockback, player.whoAmI);
             if (Advanced && Main.projectile.IndexInRange(index))
             {
                 Projectile q=Main.projectile[index];
-                q.GetGlobalProjectile<global::ArknightsMod.Content.Projectiles.ArcherWake>().Mark(q,(byte)(count==2?3:2));
+                q.GetGlobalProjectile<global::ArknightsMod.Content.Projectiles.ArcherWake>().Mark(q,(byte)(count>1?3:2));
             }
         }
         return false;
@@ -78,6 +81,30 @@ public sealed class ArchettoBow : ArcherBow
         Item.noUseGraphic = true;
     }
 
+    public override bool CanUseItem(Player player)
+    {
+        if (player.GetModPlayer<WeaponPlayer>().Skill == 1 && ArknightsKeybinds.SkillActivatePressed(player))
+            return false;
+        return base.CanUseItem(player);
+    }
+
+    public override void HoldItem(Player player)
+    {
+        base.HoldItem(player);
+        var state = player.GetModPlayer<WeaponPlayer>();
+        if (player.whoAmI != Main.myPlayer || state.Skill != 1 || state.StockCount <= 0 || state.SkillActive
+            || !ArknightsKeybinds.SkillActivateJustPressed(player)) return;
+        NPC first = ArchettoSalvo.Target(player.MountedCenter, Main.MouseWorld, 880f);
+        if (first == null) return;
+        Vector2 axis = (first.Center - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction);
+        Vector2 muzzle = global::ArknightsMod.Content.Projectiles.Sniper.Crossbows.CrossbowRecovery.Begin(
+            player, player.GetSource_ItemUse(Item), axis);
+        ArchettoSalvo.Fire(player, player.GetSource_ItemUse(Item), muzzle, first, 5,
+            (int)(player.GetWeaponDamage(Item) * ArchettoSalvo.HuntPower(state)), Item.knockBack, true);
+        state.DelStockCount();
+        Terraria.Audio.SoundEngine.PlaySound(SoundID.Item5, muzzle);
+    }
+
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
         Vector2 velocity, int type, int damage, float knockback)
     {
@@ -85,6 +112,19 @@ public sealed class ArchettoBow : ArcherBow
         // Reuse Blue Poison's crossbow pose through the existing single-shot holdout.
         // The item still picks and spends one arrow per use, including twin volleys.
         Vector2 muzzle = global::ArknightsMod.Content.Projectiles.Sniper.Crossbows.CrossbowRecovery.Begin(player, source, velocity);
+        var state = player.GetModPlayer<WeaponPlayer>();
+        if (!state.SkillActive && state.Skill is 1 or 2) state.OffensiveRecovery();
+        if (state.SkillActive && state.Skill == 2)
+        {
+            NPC first = ArchettoSalvo.Target(muzzle, Main.MouseWorld, 1040f);
+            if (first != null)
+            {
+                ArchettoSalvo.Fire(player, source, muzzle, first, 3, damage, knockback, false);
+                NPC second = ArchettoSalvo.Target(muzzle, Main.MouseWorld, 1040f, first.whoAmI);
+                if (second != null) ArchettoSalvo.Fire(player, source, muzzle, second, 3, damage, knockback, false);
+                return false;
+            }
+        }
         return base.Shoot(player, source, muzzle, velocity, type, damage, knockback);
     }
 

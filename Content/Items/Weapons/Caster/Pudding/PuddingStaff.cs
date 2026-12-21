@@ -77,8 +77,9 @@ public sealed class PuddingStaff : ExpansionWeaponBase
         WeaponPlayer skills = player.GetModPlayer<WeaponPlayer>();
         int mode = skills.SkillActive && skills.CurrentSkill?.Key.Item == nameof(PuddingStaff)
             && skills.Skill is 0 or 1 ? skills.Skill + 1 : 0;
-        ChainCasterVolley.Fire(player, source, type, damage, knockback, Main.MouseWorld,
-            LeiziFlyingDischarge.SpeedPerUpdate, mode);
+        Vector2 aim = (Main.MouseWorld - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction);
+        Projectile.NewProjectile(source, player.MountedCenter + aim * 22f, aim * LeiziFlyingDischarge.SpeedPerUpdate,
+            type, damage, knockback, player.whoAmI, mode);
         return false;
     }
 

@@ -20,6 +20,7 @@ public sealed class TideIncarnation : TideItem
     public override bool CanUseItem(Player player)
     {
         var form = player.GetModPlayer<LeviathanPlayer>().Form;
+        if (form?.Opening == true) return false;
         return player.altFunctionUse == 2 ? form != null && form.Ready : form == null || !form.Casting;
     }
 
@@ -48,7 +49,8 @@ public sealed class LeviathanPlayer : ModPlayer
     internal LeviathanForm Form => current != null && current.Projectile.active &&
         current.Projectile.ModProjectile == current && Player.active && !Player.dead &&
         Player.HeldItem.ModItem is TideIncarnation ? current : null;
-    private Vector2 motion, dash, lastClear;
+    internal const float SwimSpeed = 11.8f;
+    private Vector2 motion, dash, dashStart, lastClear;
     private int cooldown, previousKeys;
     private readonly int[] taps = new int[4];
 
@@ -138,15 +140,26 @@ public sealed class LeviathanPlayer : ModPlayer
             if ((keys & ~previousKeys & (1 << i)) == 0) continue;
             if (taps[i] > 0 && cooldown == 0 && input != Vector2.Zero && !form.Casting)
             {
-                dash = input * 32f;
+                dashStart = motion;
+                dash = input * 26f;
                 form.Ram();
                 cooldown = 45;
             }
             taps[i] = 15;
         }
         previousKeys = keys;
-        motion = disabled ? Vector2.Zero : form.Ramming ? dash :
-            Vector2.Lerp(motion, input * (form.Casting ? 8f : 15f), input == Vector2.Zero ? .24f : .16f);
+        if (disabled) motion = Vector2.Zero;
+        else if (form.Ramming)
+            motion = Vector2.SmoothStep(dashStart, dash, form.RamPower);
+        else
+        {
+            // Coast on release, but shed the excess speed after a ram before drifting.
+            float speed = form.Casting ? 6.2f : SwimSpeed;
+            float drag = motion.LengthSquared() > SwimSpeed * SwimSpeed ? .17f :
+                input == Vector2.Zero ? .105f : .076f;
+            motion = Vector2.Lerp(motion, input * speed, drag);
+            if (motion.LengthSquared() < .0025f) motion = Vector2.Zero;
+        }
         Player.velocity = motion;
     }
 

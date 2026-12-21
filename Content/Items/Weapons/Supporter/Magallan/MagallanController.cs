@@ -28,7 +28,7 @@ public sealed class MagallanController : ExpansionWeaponBase
         Item.knockBack = 3f;
         Item.useTime = Item.useAnimation = 25;
         Item.useStyle = ItemUseStyleID.HoldUp;
-        Item.noMelee = true;
+        Item.noUseGraphic = Item.noMelee = true;
         Item.sentry = false;
         Item.shoot = ModContent.ProjectileType<MagallanDrone>();
         Item.shootSpeed = 0f;
@@ -37,33 +37,17 @@ public sealed class MagallanController : ExpansionWeaponBase
         Item.value = Item.sellPrice(gold: 8);
     }
 
-    public override bool AltFunctionUse(Player player) => true;
+    public override bool AltFunctionUse(Player player) => false;
     public override bool? CanAutoReuseItem(Player player) => false;
 
-    public override void ModifyManaCost(Player player, ref float reduce, ref float mult)
-    {
-        if (player.altFunctionUse == 2) mult = 0f;
-    }
-
-    public override bool CanUseItem(Player player)
-    {
-        if (ArknightsKeybinds.SkillActivatePressed(player))
-            return false;
-        Item.noUseGraphic = player.altFunctionUse != 2;
-        return player.altFunctionUse == 2 || player.maxMinions >= 1f;
-    }
+    public override bool CanUseItem(Player player) =>
+        !ArknightsKeybinds.SkillActivatePressed(player) && player.maxMinions >= 1f;
 
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
         Vector2 velocity, int type, int damage, float knockback)
     {
         if (player.whoAmI != Main.myPlayer) return false;
         var control = player.GetModPlayer<MagallanPlayer>();
-        if (player.altFunctionUse == 2)
-        {
-            control.RecallDrones();
-            return false;
-        }
-
         control.UpdateCommand();
         // Air placement: no ground search, gravity or artificial altitude limit.
         position = Main.MouseWorld;
@@ -74,7 +58,7 @@ public sealed class MagallanController : ExpansionWeaponBase
         if (id < Main.maxProjectiles)
         {
             Main.projectile[id].originalDamage = Item.damage + EliteDamageBonus;
-            player.AddBuff(Item.buffType, 2);
+            player.AddBuff(MagallanDroneBuff.ForModule(control.Module), 2);
             MagallanCommand.Begin(player, source, position);
         }
         SoundEngine.PlaySound(SoundID.Item44 with { Volume = 0.65f }, position);
@@ -146,7 +130,6 @@ public sealed class MagallanPlayer : ModPlayer
         if (Player.whoAmI != Main.myPlayer || Player.HeldItem.ModItem is not MagallanController) return;
         var skills = Player.GetModPlayer<WeaponPlayer>();
         int next = Math.Clamp(skills.Skill, 0, 2);
-        bool changed = next != Module;
         Module = next;
         if (skills.CurrentSkill != null)
         {
@@ -156,28 +139,7 @@ public sealed class MagallanPlayer : ModPlayer
             skills.StockCount = 0;
             skills.SP = 0;
         }
-        if (changed) Broadcast();
+
     }
 
-    public void RecallDrones()
-    {
-        if (Player.whoAmI != Main.myPlayer || Player.dead) return;
-        bool recalled = false;
-        foreach (Projectile p in Main.ActiveProjectiles)
-        {
-            if (p.owner != Player.whoAmI || p.ModProjectile is not MagallanDrone drone || drone.Recalling) continue;
-            drone.BeginRecall();
-            recalled = true;
-        }
-        if (recalled) SoundEngine.PlaySound(SoundID.Item8 with { Volume = 0.65f, Pitch = 0.15f }, Player.Center);
-    }
-
-    private void Broadcast()
-    {
-        foreach (Projectile p in Main.ActiveProjectiles)
-        {
-            if (p.owner != Player.whoAmI || p.ModProjectile is not MagallanDrone drone) continue;
-            if (!drone.Recalling) drone.ApplyCommand(Module);
-        }
-    }
 }

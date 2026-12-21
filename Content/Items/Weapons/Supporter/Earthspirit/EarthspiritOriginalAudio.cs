@@ -77,7 +77,7 @@ internal sealed class EarthspiritOriginalProjectileAudio : GlobalProjectile
 
     public override void OnSpawn(Projectile projectile, IEntitySource source)
     {
-        playOnHit = projectile.type == ProjectileID.MagicMissile
+        playOnHit = projectile.ModProjectile is EarthspiritBolt
             && source is EntitySource_ItemUse itemUse && itemUse.Item.ModItem is EarthspiritWand;
     }
 

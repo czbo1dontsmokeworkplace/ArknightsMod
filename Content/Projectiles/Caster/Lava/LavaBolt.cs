@@ -12,34 +12,27 @@ namespace ArknightsMod.Content.Projectiles.Caster.Lava;
 public sealed class LavaBolt : ModProjectile
 {
     public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.None;
-    public override void SetStaticDefaults()
-    {
-        ProjectileID.Sets.TrailCacheLength[Type] = 18;
-        ProjectileID.Sets.TrailingMode[Type] = 2;
-    }
     public override void SetDefaults()
     {
         Projectile.width = Projectile.height = 16;
         Projectile.DamageType = DamageClass.Magic;
         Projectile.friendly = true;
-        Projectile.penetrate = 1;
+        Projectile.tileCollide = false;
         Projectile.ignoreWater = true;
-        Projectile.timeLeft = 135;
-        Projectile.extraUpdates = 2;
+        Projectile.timeLeft = 30;
     }
-    public override void OnSpawn(IEntitySource source) => Projectile.velocity *= .5f;
+
+    public override bool? CanDamage() => false;
+
     public override void AI()
     {
-        if (Projectile.numUpdates == 0) Projectile.velocity *= 1.07f;
-        Projectile.localAI[1] += Projectile.velocity.Length();
-        if (Projectile.localAI[1] > 1200f) { Projectile.Kill(); return; }
-        Projectile.rotation = Projectile.velocity.ToRotation();
         if (Main.dedServ) return;
-        Lighting.AddLight(Projectile.Center, .45f, .12f, .03f);
-        if (Projectile.numUpdates == 0)
-            SpreadArtsVfx.Wake(Projectile.Center, Projectile.velocity, SpreadArt.Ember, (int)Projectile.localAI[0]++);
+        float radius = 66f * Projectile.timeLeft / 30f;
+        Lighting.AddLight(Projectile.Center, .9f, .37f, .09f);
+        Vector2 spoke = Main.rand.NextVector2Unit();
+        Dust.NewDustPerfect(Projectile.Center + spoke * radius, DustID.Torch, -spoke * 2f).noGravity = true;
     }
-    public override bool OnTileCollide(Vector2 oldVelocity) { Projectile.Kill(); return false; }
+
     public override void OnKill(int timeLeft)
     {
         if (Projectile.owner == Main.myPlayer)
@@ -53,7 +46,14 @@ public sealed class LavaBolt : ModProjectile
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        SpreadArtsVfx.Flight(Projectile, SpreadArt.Ember);
+        float t = Projectile.timeLeft / 30f;
+        OperatorStroke.Ring(Projectile.Center, 66f * t, Color.OrangeRed, 1f);
+        OperatorStroke.Ring(Projectile.Center, 54f * t, Color.Gold, .75f);
+        for (int i = 0; i < 6; i++)
+        {
+            Vector2 dir = (t * 2f + i * MathHelper.Pi / 3f).ToRotationVector2();
+            OperatorStroke.Line(Projectile.Center + dir * (47 * t), Projectile.Center + dir * (74 * t), Color.Orange, 2f);
+        }
         return false;
     }
 }

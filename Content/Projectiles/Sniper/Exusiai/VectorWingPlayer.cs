@@ -70,6 +70,6 @@ public sealed class VectorWingLayer : PlayerDrawLayer
         Vector2 center = drawInfo.Center - Main.screenPosition;
         center = new Vector2((int)center.X, (int)center.Y);
 
-        VectorArt.CollectWings(drawInfo.DrawDataCache, center, player.direction, pose);
+        VectorArt.CollectWings(drawInfo.DrawDataCache, center, player.direction, pose, player.HeldItem.ModItem is ExusiaiVector);
     }
 }

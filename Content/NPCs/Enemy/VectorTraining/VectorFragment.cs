@@ -9,11 +9,13 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.NPCs.Enemy.VectorTraining;
 
-internal enum ShardMotion { Arc, Skip, Lift }
+internal enum ShardMotion { Arc, Skip, Lift, Roll }
 
 public sealed class VectorFragment : ModProjectile
 {
     private const int Rise = 18, Release = 42;
+    internal const float FlightScale = .8f;
+    private int tileBounces;
     internal int Serial { get; private set; }
     private int Age;
     private Vector2 origin, offset, aim;
@@ -51,6 +53,7 @@ public sealed class VectorFragment : ModProjectile
     {
         w.Write(Serial);
         w.Write(Age);
+        w.Write(tileBounces);
         w.WriteVector2(origin);
         w.WriteVector2(offset);
         w.WriteVector2(aim);
@@ -59,6 +62,7 @@ public sealed class VectorFragment : ModProjectile
     {
         Serial = r.ReadInt32();
         Age = r.ReadInt32();
+        tileBounces = r.ReadInt32();
         origin = r.ReadVector2();
         offset = r.ReadVector2();
         aim = r.ReadVector2();
@@ -67,19 +71,72 @@ public sealed class VectorFragment : ModProjectile
     public override bool? CanCutTiles() => false;
     public override bool TileCollideStyle(ref int width, ref int height, ref bool fallThrough, ref Vector2 hitboxCenterFrac)
     {
-        // Only skipping stones catch the platform. Other shards may rain onto a lower deck.
-        fallThrough = Motion != ShardMotion.Skip;
+        // All released fragments can land on arena platforms, including rolling ones.
+        fallThrough = false;
         return true;
     }
+
     public override bool OnTileCollide(Vector2 oldVelocity)
     {
-        if (Motion != ShardMotion.Skip || oldVelocity.Y <= 0 || Projectile.velocity.Y == oldVelocity.Y)
-            return true;
-        Projectile.ai[1] = (int)ShardMotion.Arc;
-        Projectile.velocity = new Vector2(oldVelocity.X * .83f, -8.8f);
+        bool hitX = Math.Abs(Projectile.velocity.X - oldVelocity.X) > .01f;
+        bool hitY = Math.Abs(Projectile.velocity.Y - oldVelocity.Y) > .01f;
+        if (!hitX && !hitY) return false;
+        if (Motion == ShardMotion.Roll)
+        {
+            if (hitX) Projectile.velocity.X = -oldVelocity.X * .45f;
+            if (hitY) Projectile.velocity.Y = 0f;
+            if (hitX && Math.Abs(Projectile.velocity.X) < .8f) return true;
+        }
+        else if (hitY && oldVelocity.Y > 0f)
+        {
+            // Explicit skip stones always bounce. The other styles choose a stable
+            // outcome, so the client never invents its own random collision path.
+            bool canBounce = Motion == ShardMotion.Skip || (Projectile.identity & 1) == 0;
+            if (canBounce && tileBounces < 2)
+            {
+                tileBounces++;
+                Projectile.ai[1] = (int)ShardMotion.Skip;
+                Projectile.velocity = new Vector2(hitX ? -oldVelocity.X * .58f : oldVelocity.X * .83f,
+                    -Math.Clamp(oldVelocity.Y * .56f, 3.2f, 8.8f) * FlightScale);
+            }
+            else
+            {
+                Projectile.ai[1] = (int)ShardMotion.Roll;
+                float vx = hitX ? -oldVelocity.X * .55f : oldVelocity.X * .84f;
+                if (Math.Abs(vx) < 1.6f)
+                    vx = (oldVelocity.X < 0f ? -1f : oldVelocity.X > 0f ? 1f : (Projectile.identity & 2) == 0 ? 1f : -1f) * 1.6f;
+                Projectile.velocity = new Vector2(vx, 0f);
+                // Bound the linger window; do not make old fragments accumulate.
+                Projectile.timeLeft = Math.Min(Projectile.timeLeft, 34);
+            }
+        }
+        else
+        {
+            // A wall/ceiling collision can rebound, but only a finite number of times.
+            if (tileBounces >= 2) return true;
+            tileBounces++;
+            Projectile.ai[1] = (int)ShardMotion.Skip;
+            Projectile.velocity = new Vector2(hitX ? -oldVelocity.X * .64f : oldVelocity.X,
+                hitY ? -oldVelocity.Y * .42f : oldVelocity.Y);
+        }
         Projectile.netUpdate = true;
         return false;
     }
+
+    public override void OnKill(int timeLeft)
+    {
+        if (Main.dedServ) return;
+        for (int i = 0; i < 8; i++)
+        {
+            Vector2 v = Main.rand.NextVector2Circular(2.2f, 2.0f) - Vector2.UnitY * .65f;
+            Dust.NewDustPerfect(Projectile.Center, DustID.Stone, v, 60,
+                default, Main.rand.NextFloat(.65f, 1.05f));
+        }
+        for (int i = 0; i < 3; i++)
+            Dust.NewDustPerfect(Projectile.Center, DustID.Smoke, Main.rand.NextVector2Circular(1.1f, 1.1f),
+                130, new Color(116, 105, 95), .65f);
+    }
+
     public override void AI()
     {
         var boss = Owner;
@@ -92,7 +149,12 @@ public sealed class VectorFragment : ModProjectile
         if (Motion != ShardMotion.Lift)
         {
             Projectile.tileCollide = Age >= 3;
-            Projectile.velocity.Y = Math.Min(Projectile.velocity.Y + .46f, 20);
+            Projectile.velocity.Y = Math.Min(Projectile.velocity.Y + .46f * FlightScale, 20f * FlightScale);
+            if (Motion == ShardMotion.Roll)
+            {
+                Projectile.velocity.X *= .955f;
+                if (Math.Abs(Projectile.velocity.X) < .3f) Projectile.timeLeft = Math.Min(Projectile.timeLeft, 6);
+            }
         }
         else if (Suspended)
         {
@@ -122,11 +184,11 @@ public sealed class VectorFragment : ModProjectile
                 return;
             }
             Projectile.tileCollide = true;
-            Projectile.velocity = aim * Math.Min(20f, 5f + (Age - Release) * .65f);
+            Projectile.velocity = aim * (Math.Min(20f, 5f + (Age - Release) * .65f) * FlightScale);
             if (Age == Release && !Main.dedServ)
                 SoundEngine.PlaySound(SoundID.Item7 with { Pitch = -.24f, Volume = .38f, MaxInstances = 2 }, Projectile.Center);
         }
-        Projectile.rotation += .12f + Projectile.velocity.X * .019f;
+        Projectile.rotation += Motion == ShardMotion.Roll ? Projectile.velocity.X / 7f : .12f + Projectile.velocity.X * .019f;
     }
 
     public override bool PreDraw(ref Color lightColor)

@@ -45,7 +45,7 @@ public sealed class CrossbowHoldout : ModProjectile
         {
             bool held = Secondary ? ChargedOperatorWeapon.SecondaryHeld(player) : player.channel;
             // The native use event authorizes the first shot, even for a one-frame tap.
-            if ((boundWeapon != null && !held && weapon.ForcedShots == 0) || !player.HasAmmo(player.HeldItem))
+            if ((boundWeapon != null && !held && weapon.ForcedShots == 0) || !weapon.CanLoad(player))
             { Projectile.Kill(); return; }
         }
         boundWeapon = weapon;

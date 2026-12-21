@@ -163,15 +163,9 @@ internal static class TyphonAstralVisuals
     internal static void Fire(Vector2 center, Vector2 aim, bool large)
     {
         if (!ChargedOperatorVfx.Visible(center) || ParticleManager.activeParticles.Count > 1000) return;
-        for (int i = 0; i < (large ? 24 : 10); i++)
-        {
-            float angle = i * MathHelper.PiOver2;
-            Vector2 velocity = angle.ToRotationVector2().RotatedBy(aim.ToRotation()) * Main.rand.NextFloat(2, large ? 9 : 5);
-            new TyphonStarParticle(center, velocity, large ? DarkTint(i % 4 / 3f) : Tint(i), large ? 1 : .6f, 16 + i % 8, large).Spawn();
-        }
+        // A short directional pixel burst, a broken oval and a white impact core are
+        // authored together rather than overlapping smooth breach/glow sprites.
         new TyphonMuzzleBloom(center, aim, large ? 1 : .6f, large).Spawn();
-        new T_Sniper_Breach_Particle(center, aim, global::ArknightsMod.Content.Items.Weapons.Charged.ChargedOperatorKind.Fartooth, large, false, false, 0)
-            { Color = large ? DarkTint(.35f) : new Color(236, 221, 149) }.Spawn();
     }
     internal static void Flight(Projectile p)
     {
@@ -186,22 +180,108 @@ internal static class TyphonAstralVisuals
 
 public sealed class TyphonMuzzleBloom : Particle
 {
-    private readonly bool dark;
-    public override string TexturePath => "ArknightsMod/Content/Textures/TyphonAstral/BloomCircle";
-    public override BlendState DrawBlendState => dark ? BlendState.AlphaBlend : BlendState.Additive;
-    public TyphonMuzzleBloom(Vector2 center, Vector2 aim, float size, bool dark = false)
-    { Position = center; Velocity = aim * .6f; Rotation = aim.ToRotation(); Scale = size; Lifetime = 18; this.dark = dark; }
-    public override void Draw()
+    private readonly bool heavy;
+    private const int FrameWidth = 96, FrameHeight = 64, FrameCount = 12;
+    internal int PixelSlot = -1;
+    internal float PixelScale => heavy ? 2.6f : 2.2f;
+    internal Rectangle PixelFrame
     {
-        Texture2D art = TyphonAstralVisuals.AlphaMask(Texture);
-        float fade = MathF.Pow(1 - LifetimeRatio, 2), growth = .5f + MathF.Min(1, Time / 3f) * .5f;
-        for (int i = 0; i < 2; i++)
-            Main.spriteBatch.Draw(art, Position - Main.screenPosition, null,
-                (dark ? TyphonAstralVisuals.DarkTint(i * .5f) : TyphonAstralVisuals.Tint(i * 2)) * fade * .65f,
-                Rotation + i * MathHelper.PiOver2, Texture.Size() / 2,
-                new Vector2(94, 48) * (Scale * growth) / Texture.Size(), SpriteEffects.None, 0);
-        Main.spriteBatch.Draw(art, Position - Main.screenPosition, null, (dark ? TyphonAstralVisuals.DarkTint(.7f) : Color.White) * fade * .8f,
-            0, Texture.Size() / 2, new Vector2(25) * (Scale * growth) / Texture.Size(), SpriteEffects.None, 0);
+        get
+        {
+            int frameIndex = Math.Clamp((int)(LifetimeRatio * FrameCount), 0, FrameCount - 1);
+            return new Rectangle(frameIndex % 4 * FrameWidth, frameIndex / 4 * FrameHeight, FrameWidth, FrameHeight);
+        }
+    }
+    public override string TexturePath => "ArknightsMod/Content/Textures/TyphonAstral/PixelRelease";
+    public override BlendState DrawBlendState => BlendState.AlphaBlend;
+    public override SamplerState DrawSamplerState => SamplerState.PointClamp;
+    public TyphonMuzzleBloom(Vector2 center, Vector2 aim, float size, bool dark = false)
+    {
+        Position = center; Velocity = Vector2.Zero; Rotation = aim.ToRotation();
+        Scale = size; Lifetime = 18; heavy = dark;
+    }
+    public override void Draw() => TyphonPixelChannel.Composite(this);
+}
+
+// Independent half-resolution render channel. Rotation is rasterized BEFORE
+// nearest-neighbour enlargement (not a rotated enlarged sprite).
+internal static class TyphonPixelChannel
+{
+    private const int Cell = 160, Columns = 8, Max = 64;
+    private static RenderTarget2D target;
+    private static SpriteBatch batch;
+    private static readonly List<TyphonMuzzleBloom> visible = new(Max);
+    private static Rectangle CellRect(int i) => new(i % Columns * Cell, i / Columns * Cell, Cell, Cell);
+    internal static void Prepare(GameTime time)
+    {
+        if (Main.dedServ || Main.gameMenu) return;
+        visible.Clear();
+        foreach (Particle p in ParticleManager.activeParticles)
+        {
+            if (p is not TyphonMuzzleBloom effect) continue;
+            effect.PixelSlot = -1;
+            if (effect.Time < effect.Lifetime && visible.Count < Max)
+            {
+                effect.PixelSlot = visible.Count;
+                visible.Add(effect);
+            }
+        }
+        if (visible.Count == 0) return;
+        GraphicsDevice g = Main.instance.GraphicsDevice;
+        int rows = (visible.Count + Columns - 1) / Columns;
+        if (target == null || target.IsDisposed || target.Height < rows * Cell)
+        {
+            target?.Dispose();
+            target = new RenderTarget2D(g, Columns * Cell, rows * Cell, false, SurfaceFormat.Color, DepthFormat.None);
+        }
+        batch ??= new SpriteBatch(g);
+        var targets = g.GetRenderTargets();
+        var viewport = g.Viewport;
+        var scissor = g.ScissorRectangle;
+        var blend = g.BlendState;
+        var depth = g.DepthStencilState;
+        var raster = g.RasterizerState;
+        var buffers = g.GetVertexBuffers();
+        var indices = g.Indices;
+        var tex = g.Textures[0];
+        var sampler = g.SamplerStates[0];
+        try
+        {
+            g.Textures[0] = null;
+            g.SetRenderTarget(target);
+            g.Clear(Color.Transparent);
+            batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
+                DepthStencilState.None, RasterizerState.CullNone);
+            foreach (TyphonMuzzleBloom effect in visible)
+            {
+                Rectangle cell = CellRect(effect.PixelSlot);
+                batch.Draw(effect.Texture, cell.Center.ToVector2(), effect.PixelFrame, Color.White,
+                    effect.Rotation, new Vector2(19, 32), effect.PixelScale * .5f, SpriteEffects.None, 0f);
+            }
+            batch.End();
+        }
+        finally
+        {
+            g.Textures[0] = null;
+            if (targets.Length == 0) g.SetRenderTarget(null); else g.SetRenderTargets(targets);
+            g.Viewport = viewport; g.ScissorRectangle = scissor; g.BlendState = blend;
+            g.DepthStencilState = depth; g.RasterizerState = raster;
+            g.SetVertexBuffers(buffers); g.Indices = indices;
+            g.Textures[0] = tex; g.SamplerStates[0] = sampler;
+        }
+    }
+    internal static void Composite(TyphonMuzzleBloom effect)
+    {
+        int slot = effect.PixelSlot;
+        if (target == null || target.IsDisposed || slot < 0 || slot >= visible.Count || !ReferenceEquals(visible[slot], effect)) return;
+        Main.spriteBatch.Draw(target, effect.Position - Main.screenPosition, CellRect(slot), Color.White,
+            0f, new Vector2(Cell * .5f), 2f, SpriteEffects.None, 0f);
+    }
+    internal static void Unload()
+    {
+        visible.Clear();
+        var rt = target; var sb = batch; target = null; batch = null;
+        Main.QueueMainThreadAction(() => { rt?.Dispose(); sb?.Dispose(); });
     }
 }
 
@@ -226,5 +306,10 @@ public sealed class TyphonStarParticle : Particle
 
 public sealed class TyphonAstralSystem : ModSystem
 {
-    public override void Unload() => TyphonAstralVisuals.Unload();
+    public override void Load() { if (!Main.dedServ) Main.OnPreDraw += TyphonPixelChannel.Prepare; }
+    public override void Unload()
+    {
+        if (!Main.dedServ) { Main.OnPreDraw -= TyphonPixelChannel.Prepare; TyphonPixelChannel.Unload(); }
+        TyphonAstralVisuals.Unload();
+    }
 }

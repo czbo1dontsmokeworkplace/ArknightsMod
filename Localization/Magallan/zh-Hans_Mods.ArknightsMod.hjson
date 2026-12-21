@@ -4,7 +4,8 @@ Items: {
 		Tooltip:
 			'''
 			召唤跟随玩家飞行的龙腾无人机
-			根据当前技能切换制冷、激光或导弹模块
+			新召唤的无人机使用当前模块，三种模块可以共存
+			右键点击对应的增益图标可单独收回该类无人机
 			'''
 		CurrentModule: 当前模块：“{0}”
 	}
@@ -52,6 +53,16 @@ Projectiles: {
 }
 
 Buffs: {
+	MagallanLaserBuff: {
+		DisplayName: 龙腾无人机 · 激光
+		Description: 激光无人机正跟随你作战
+	}
+
+	MagallanMissileBuff: {
+		DisplayName: 龙腾无人机 · 导弹
+		Description: 导弹无人机正跟随你作战
+	}
+
 	MagallanDroneBuff: {
 		DisplayName: 龙腾无人机
 		Description: 龙腾无人机正跟随你作战

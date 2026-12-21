@@ -87,7 +87,14 @@ namespace ArknightsMod.Systems.Gameplay.Skill
 			Label = Language.GetOrRegister(_Key + path + _Label);
 			Desc = Language.GetOrRegister(_Key + path + _Desc);
 			path = item + "_" + name;
-			Icon = ModContent.Request<Texture2D>(_IconPath + path, AssetRequestMode.ImmediateLoad);
+			if (item == "ArchettoBow" && index is 1 or 2 && !ModContent.HasAsset(_IconPath + path)) {
+                // Use distinct vanilla placeholders until the two new icon slots have artwork.
+                int id = index == 1 ? Terraria.ID.ItemID.JestersArrow : Terraria.ID.ItemID.HolyArrow;
+                if (!Terraria.Main.dedServ) Terraria.Main.instance.LoadItem(id);
+                Icon = Terraria.GameContent.TextureAssets.Item[id];
+            } else {
+                Icon = ModContent.Request<Texture2D>(_IconPath + path, AssetRequestMode.ImmediateLoad);
+            }
 			SummonIcon = ModContent.HasAsset(path = _SummonPath + path) ?
 				ModContent.Request<Texture2D>(path, AssetRequestMode.ImmediateLoad) : null;
 		}

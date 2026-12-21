@@ -13,7 +13,7 @@ internal static class CrossbowParticleCompositions
         CrossbowKind.Kroos => new(new(244, 167, 68), new(209, 114, 49), new(255, 231, 170)),
         CrossbowKind.KroosAlter => new(new(71, 223, 181), new(104, 174, 238), new(214, 255, 247)),
         CrossbowKind.Melanite => new(new(164, 81, 244), new(98, 64, 224), new(240, 197, 255)),
-        CrossbowKind.Provence => new(new(186, 112, 228), new(255, 173, 75), new(255, 227, 173)),
+        CrossbowKind.Provence => new(new(151, 68, 240), new(198, 123, 255), new(242, 215, 255)),
         CrossbowKind.Schwarz => new(new(155, 82, 213), new(78, 37, 120), new(233, 188, 255)),
         CrossbowKind.GreyThroat => new(new(147, 208, 241), new(91, 145, 211), new(239, 253, 255)),
         CrossbowKind.BluePoison => new(new(68, 227, 153), new(100, 142, 242), new(211, 255, 226)),

@@ -4,7 +4,8 @@ Items: {
 		Tooltip:
 			'''
 			Summons a Long-Teng drone that follows you through the air
-			The selected skill determines its cooling, laser, or missile module
+			New drones use the selected module. All three types can coexist
+			Right-click a buff icon to recall only that type of drone
 			'''
 		CurrentModule: Current module: “{0}”
 	}
@@ -52,6 +53,16 @@ Projectiles: {
 }
 
 Buffs: {
+	MagallanLaserBuff: {
+		DisplayName: Soaring Dragon • Laser
+		Description: Your laser drones fight at your side
+	}
+
+	MagallanMissileBuff: {
+		DisplayName: Soaring Dragon • Missile
+		Description: Your missile drones fight at your side
+	}
+
 	MagallanDroneBuff: {
 		DisplayName: Soaring Dragon Drone
 		Description: Soaring Dragon drones are fighting at your side

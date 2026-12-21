@@ -33,8 +33,12 @@ public sealed class ArcherWake : GlobalProjectile
             Vector2 tip=projectile.Center, start=tip-axis*Math.Min(Vector2.Distance(origin,tip),style==4?54:76);
             Color edge=style==4?new(163,84,79):new(141,18,29);
             Color light=style==4?new(255,183,106):new(255,98,25);
-            OperatorStroke.Prism(start,tip,edge,3,.9f);
-            OperatorStroke.Line(tip,Vector2.Lerp(start,tip,.4f),light,3,.88f);
+            // A dark rim keeps the two tracer palettes distinct on bright skies.
+            Main.EntitySpriteDraw(Terraria.GameContent.TextureAssets.MagicPixel.Value, start - Main.screenPosition,
+                new Rectangle(0,0,1,1), edge * .8f, axis.ToRotation(), new Vector2(0,.5f),
+                new Vector2(Vector2.Distance(start, tip), 4.2f), Microsoft.Xna.Framework.Graphics.SpriteEffects.None);
+            OperatorStroke.Prism(start,tip,edge,3,.85f);
+            OperatorStroke.Line(tip,Vector2.Lerp(start,tip,.4f),light,1.7f,.83f);
             OperatorStroke.Line(tip-axis*10,tip,Color.Orange,7,.45f);
             var off=axis.RotatedBy(MathHelper.PiOver2)*4;
             OperatorStroke.Line(start+off,Vector2.Lerp(start,tip,.54f)+off*1.5f,Color.White,1,.48f);
@@ -88,7 +92,7 @@ public sealed class ArcherWake : GlobalProjectile
 public sealed class EmeraldVolley : ModProjectile
 {
     private Vector2 start;
-    public override string Texture=>"Terraria/Images/Projectile_"+ProjectileID.WoodenArrowFriendly;
+    public override string Texture=>"ArknightsMod/Content/Projectiles/Sniper/BowAmmoPorts/Art/MeteorVolley";
     public override void SetDefaults(){
         Projectile.width=Projectile.height=14;Projectile.friendly=true;
         Projectile.DamageType=DamageClass.Ranged;Projectile.tileCollide=false;

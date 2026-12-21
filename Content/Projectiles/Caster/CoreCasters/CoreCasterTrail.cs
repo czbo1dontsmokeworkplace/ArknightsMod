@@ -21,7 +21,7 @@ internal static class CoreCasterTrail
     private static readonly float[] distances = new float[82];
     private static readonly VertexPositionColorTexture[] mesh = new VertexPositionColorTexture[164];
     internal static float LengthFor(CoreCasterKind kind, int mode) => kind switch {
-        CoreCasterKind.Durin => 170, CoreCasterKind.Steward => 230, CoreCasterKind.Nightmare => 310,
+        CoreCasterKind.Durin => 82, CoreCasterKind.Steward => 106, CoreCasterKind.Nightmare => 310,
         CoreCasterKind.Absinthe => 420, CoreCasterKind.Eyjafjalla => mode == 3 ? 160 : 300, _ => 320
     };
     internal static int Build(Projectile p, CoreCasterKind kind, int mode, float opacity = 1)

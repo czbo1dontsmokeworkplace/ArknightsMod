@@ -66,6 +66,7 @@ public sealed class ScatterPellet : ModProjectile
         -Projectile.velocity.SafeNormalize(Vector2.UnitY), Tier, 4, 3);
     public override bool PreDraw(ref Color lightColor)
     {
+        if (Tier == 1) return false; // ArcherWake draws the red tracer.
         Main.instance.LoadProjectile(ProjectileID.BulletHighVelocity);
         Texture2D bullet = TextureAssets.Projectile[ProjectileID.BulletHighVelocity].Value;
         PhalanxVisuals.Sprite(bullet, Projectile.Center - Main.screenPosition, bullet.Size(),

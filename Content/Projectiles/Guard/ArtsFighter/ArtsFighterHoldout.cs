@@ -61,6 +61,14 @@ public abstract class ArtsFighterHoldout : ModProjectile
         Projectile.scale = MathHelper.Clamp(owner.GetAdjustedItemScale(owner.HeldItem), .5f, 3f);
         bool release = ArtsFighterSwing.Step(ref Projectile.ai[0], ref Projectile.ai[1],
             Math.Max(2f, Projectile.ai[2]), ref bladeRotation, ref bladePower);
+        if (this is global::ArknightsMod.Content.Projectiles.Guard.Mousse.MousseGlovePunch)
+        {
+            float unit = Math.Max(2f, Projectile.ai[2]);
+            float time = Projectile.ai[0];
+            bladeRotation = time > 0
+                ? MathHelper.SmoothStep(-1.57f, 1.28f, MathHelper.Clamp((time - 1) / (unit - 1), 0, 1))
+                : MathHelper.SmoothStep(1.28f, -1.57f, MathHelper.Clamp(1 + time / unit, 0, 1));
+        }
         float angle = toMouse.ToRotation() + bladeRotation * owner.direction;
         owner.itemRotation = angle + (owner.direction < 0 ? MathHelper.Pi : 0f);
         owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, angle - MathHelper.PiOver2);

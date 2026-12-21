@@ -135,7 +135,7 @@ internal static class MousseVisuals
             || Vector2.DistanceSquared(p.Center, Main.LocalPlayer.Center) > 2400f * 2400f)
             return;
 
-        const int dustCount = 30;
+        int dustCount = p.ModProjectile is global::ArknightsMod.Content.Projectiles.Guard.Mousse.MousseLightSlash ? 12 : 30;
         Vector2 aim = p.velocity.SafeNormalize(Vector2.UnitX);
         float weaponScale = p.ai[1] * RangeMultiplier;
         for (int i = 0; i < dustCount; i++)
@@ -152,7 +152,7 @@ internal static class MousseVisuals
                 + radial.RotatedBy(-MathHelper.PiOver2 * angle) * 1.5f) * .03f;
             Vector2 origin = p.Center + (radial - aim * 45f) * weaponScale;
             Dust dust = Dust.NewDustPerfect(origin, ModContent.DustType<T_Squash_Particle>(), velocity);
-            dust.scale = particleScale * weaponScale;
+            dust.scale = particleScale * weaponScale * (dustCount == 12 ? .65f : 1f);
             dust.noGravity = true;
             dust.color = Color.Lerp(tint, Color.White, MathF.Max(0f, swingWeight - .35f));
             dust.fadeIn = .1f + swingWeight * weaponScale;

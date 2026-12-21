@@ -78,6 +78,9 @@ public sealed class VanguardSpearHoldout : ModProjectile
         {
             soundPlayed = true;
             if (!Main.dedServ) SoundEngine.PlaySound(SoundID.Item1 with { Volume = .45f, Pitch = -.1f }, grip);
+            if (!Main.dedServ && Kind is (VanguardSpearKind.Grani or VanguardSpearKind.Vigna))
+                OperatorStroke.Flash(tip, Kind == VanguardSpearKind.Grani ?
+                    new Color(96, 228, 255) : new Color(255, 138, 141), 24);
             if (IsBagpipe && !Main.dedServ)
             {
                 if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner)==null)
@@ -95,6 +98,8 @@ public sealed class VanguardSpearHoldout : ModProjectile
         Vector2 direction = Projectile.velocity.SafeNormalize(Vector2.UnitX * owner.direction);
         float extension = IsBagpipe ? VanguardSpearRules.BagpipeExtension(progress)
             : VanguardSpearRules.ThrustExtension(progress * duration, duration);
+        if (Kind is VanguardSpearKind.Grani or VanguardSpearKind.Vigna)
+            extension = MathHelper.SmoothStep(0, 1, MathHelper.Clamp((extension - .14f) / .73f, 0, 1));
         stretch = extension switch
         {
             < .23f => Player.CompositeArmStretchAmount.None,
@@ -109,6 +114,12 @@ public sealed class VanguardSpearHoldout : ModProjectile
         // Match Vigna/Wild Mane's thrust stroke without resizing Bagpipe's longer sprite.
         float strokeLength = (IsBagpipe ? VanguardSpearRules.Length(VanguardSpearKind.Vigna) * size : artLength);
         VanguardSpearRules.SlideShaft(hand, direction, extension, strokeLength, out artAnchor, out head);
+        if (Kind is VanguardSpearKind.Grani or VanguardSpearKind.Vigna)
+        {
+            float shift = MathHelper.Lerp(-.09f, .045f, extension) * artLength;
+            artAnchor += direction * shift;
+            head += direction * shift;
+        }
         if (IsBagpipe) artAnchor = head - direction * (artLength * .78f);
     }
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
@@ -154,6 +165,14 @@ public sealed class VanguardSpearHoldout : ModProjectile
             // The shader uses world positions, so carry the same visual offset to its endpoints.
             Vector2 gfxOffset = new(0f, Projectile.gfxOffY);
             VanguardSpearVfx.DrawSpear(grip + gfxOffset, tip + gfxOffset, Kind, lightColor, accent);
+            if (Kind is VanguardSpearKind.Grani or VanguardSpearKind.Vigna)
+            {
+                Vector2 axis = (tip - grip).SafeNormalize(Vector2.UnitX);
+                Color tint = Kind == VanguardSpearKind.Grani ? new Color(76, 204, 252) : new Color(255, 113, 125);
+                float progress = MathHelper.Clamp(Projectile.ai[2] / Math.Max(1f, duration), 0, 1);
+                OperatorStroke.Prism(tip + gfxOffset - axis * 38, tip + gfxOffset + axis * 7,
+                    tint, 5, MathF.Sin(progress * MathHelper.Pi) * .87f);
+            }
         }
         return false;
     }

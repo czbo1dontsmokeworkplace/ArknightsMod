@@ -107,7 +107,7 @@ public sealed partial class RosmontisTrial
         {
             int damage = Math.Max(1, (int)(source.Projectile.damage * (kind == VectorKind.Row ? .60f : .66f)));
             int index = Projectile.NewProjectile(source.Projectile.GetSource_FromThis(), at,
-                motion == ShardMotion.Lift ? Vector2.Zero : vector, ModContent.ProjectileType<VectorFragment>(),
+                motion == ShardMotion.Lift ? Vector2.Zero : vector * VectorFragment.FlightScale, ModContent.ProjectileType<VectorFragment>(),
                 damage, 1.5f, Main.myPlayer, NPC.whoAmI, (int)motion, angle);
             if (Main.projectile.IndexInRange(index) && Main.projectile[index].ModProjectile is VectorFragment shard)
                 shard.Init(Serial, at, vector);

@@ -103,7 +103,7 @@ PozemkaCrossbow: {
 	DisplayName: Crossbow [Pozemka]
 	Tooltip:
 		'''
-		Rapidly fires wooden arrows as rose bolts
+		Hold left click to fire one bolt at a time, converting wooden arrows into rose bolts
 		On hit, briefly vanishes and reappears nearby to strike the same enemy once more
 		Right-click deploys the Typewriter for support fire
 		'''
@@ -1510,7 +1510,7 @@ AdnachielCrossbow: {
 
 Lava_Dagger: {
 	DisplayName: Dagger [Lava]
-	Tooltip: Fires an ember that erupts into flames on impact
+	Tooltip: Detonates at the cursor after 0.5 seconds, dealing area damage
 	FlavorText: '''"Their souls are mine to reap."'''
 }
 

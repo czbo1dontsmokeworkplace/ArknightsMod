@@ -22,18 +22,18 @@ internal static class AstraImpactSparkles
             return;
 
         float seed = attackDirection.ToRotation() + Main.rand.NextFloat(-.2f, .2f);
-        // Thirty-two moving rays form the burst; the golden angle avoids rigid spokes.
-        // Speeds and lifetimes keep their travel within roughly 140 world pixels.
-        for (int i = 0; i < 32; i++)
+        // Short golden rays form the burst; the golden angle avoids rigid spokes.
+        // Speeds and lifetimes keep their travel within the nearby impact area.
+        for (int i = 0; i < 15; i++)
         {
             float angle = seed + i * GoldenAngle + Main.rand.NextFloat(-.07f, .07f);
             Vector2 radial = angle.ToRotationVector2();
-            float speed = Main.rand.NextFloat(3.2f, 6.2f);
+            float speed = Main.rand.NextFloat(1.7f, 3.1f);
             int life = Main.rand.Next(12, 20);
             Color tint = i % 6 == 0 ? Color.Lerp(sky, Color.White, .74f)
-                : Color.Lerp(sky, new Color(190, 235, 255), Main.rand.NextFloat(.12f, .45f));
+                : Color.Lerp(sky, new Color(255, 163, 25), Main.rand.NextFloat(.12f, .45f));
             Spawn(point + radial * Main.rand.NextFloat(2f, 4f + targetRadius * .18f),
-                radial * speed, tint, Main.rand.NextFloat(1.25f, 2.05f),
+                radial * speed, tint, Main.rand.NextFloat(.82f, 1.25f),
                 Main.rand.NextFloat(.32f, .62f), life, angle, .68f);
         }
 

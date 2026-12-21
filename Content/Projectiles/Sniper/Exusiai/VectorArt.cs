@@ -102,10 +102,10 @@ public static class VectorArt
             batch.Draw(texture,at,source,color,rotation,origin,scale,SpriteEffects.None,0),center,facing,mode,opacity,pose);
     // Player layers must append to the cache; drawing directly here bypasses the player's layering.
     // Both the live player and GPU review use the exact same material/geometry path.
-    public static void CollectWings(List<DrawData> cache,Vector2 center,int facing,VectorWingPose pose)
+    public static void CollectWings(List<DrawData> cache,Vector2 center,int facing,VectorWingPose pose,bool rays = false)
         => DrawWings((texture,at,source,color,rotation,origin,scale)=>
-            cache.Add(new DrawData(texture,at,source,color,rotation,origin,scale,SpriteEffects.None)),center,facing,3,1,pose);
-    private static void DrawWings(WingDraw draw,Vector2 center,int facing,int mode,float opacity,VectorWingPose pose)
+            cache.Add(new DrawData(texture,at,source,color,rotation,origin,scale,SpriteEffects.None)),center,facing,3,1,pose,rays);
+    private static void DrawWings(WingDraw draw,Vector2 center,int facing,int mode,float opacity,VectorWingPose pose,bool rays = false)
     {
         if(mode<1||opacity<=.001f||pose.Pieces==null||pose.Presence<=.001f)return;
         Color color=Theme(mode);
@@ -120,7 +120,16 @@ public static class VectorArt
                 float width=p.Width*(front?1:.88f);
                 float alpha=p.FadePower*opacity;
                 Color body=Color.Lerp(new Color(255,178,70),new Color(255,235,184),p.Index/6f*.65f);
-                Plume(draw,root,tip,width,body,alpha);
+                if (rays)
+            {
+                Vector2 span = (tip - root) * 1.32f;
+                Vector2 middle = root + span * .5f;
+                Vector2 size = new Vector2(span.Length(), MathF.Max(4f, width * .62f)) / Size(streak);
+                draw(streak,middle,null,Add(color,.84f*alpha),angle*pose.Gravity,Size(streak)*.5f,size);
+                draw(streak,middle,null,Add(body,alpha),angle*pose.Gravity,Size(streak)*.5f,size*new Vector2(.95f,.35f));
+                WingGlow(draw,root+span*.88f,new Vector2(5,5),body,.57f*alpha);
+            }
+            else Plume(draw,root,tip,width,body,alpha);
                 WingGlow(draw,root,new Vector2(14,9),color,alpha*.16f);
                 if(p.MotionGlow>.1f)WingGlow(draw,root,new Vector2(14,18),
                     Color.Lerp(color,Color.White,.65f),alpha*.45f*MathF.Pow(p.MotionGlow,3));

@@ -1,6 +1,7 @@
 using ArknightsMod.Content.Items.Weapons;
 using ArknightsMod.Players;
 using Terraria;
+using Microsoft.Xna.Framework;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -30,7 +31,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Earthspirit
 			Item.rare = ItemRarityID.Green;
 			Item.autoReuse = true;
 			Item.noMelee = true;
-			Item.shoot = ProjectileID.MagicMissile;
+			Item.shoot = ModContent.ProjectileType<EarthspiritBolt>();
 			Item.mana = 7;
 			Item.crit = 4;
 			Item.shootSpeed = 9f;
@@ -64,7 +65,6 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Earthspirit
 				return false;
 			}
 
-			// S2 流沙化：停止攻击
 			if (mp.SkillActive && mp.Skill == 1) return false;
 
 			mp.OffensiveRecovery();
@@ -82,14 +82,11 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Earthspirit
 		public override void HoldItem(Player player) {
 			base.HoldItem(player);
 			var mp = player.GetModPlayer<WeaponPlayer>();
-			// S2 流沙化：每 1.4 秒（84 tick）对附近敌人施加减速
-			if (mp.SkillActive && mp.Skill == 1 && mp.SkillTimer % 84 == 0) {
-				foreach (NPC npc in Main.npc) {
-					if (!npc.active || npc.friendly) continue;
-					if (Terraria.Utils.Distance(npc.Center, player.Center) < 300f)
-						npc.AddBuff(BuffID.Slow, 90);
-				}
-			}
-		}
-	}
+			if (player.whoAmI != Main.myPlayer || !mp.SkillActive || mp.Skill != 1) return;
+            int field = ModContent.ProjectileType<EarthspiritQuicksand>();
+            if (player.ownedProjectileCounts[field] == 0)
+                Projectile.NewProjectile(player.GetSource_ItemUse(Item), player.Center, Vector2.Zero,
+                    field, player.GetWeaponDamage(Item), 0f, player.whoAmI);
+        }
+    }
 }

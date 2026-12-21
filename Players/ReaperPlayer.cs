@@ -15,7 +15,7 @@ public sealed class ReaperPlayer : ModPlayer, IActiveSkillTimeReset
 {
     private int remaining, duration, slot, activeLevel, healCooldown;
     private Item activeItem;
-    private bool keyWasDown, attackCharged;
+    private bool keyWasDown;
     private int healMultiplier = 1;
 
     private bool Holding => !Player.dead && Player.HeldItem.ModItem is ReaperWeapon;
@@ -45,7 +45,6 @@ public sealed class ReaperPlayer : ModPlayer, IActiveSkillTimeReset
 
     internal float BeginAttack()
     {
-        attackCharged = false;
         healMultiplier = 1;
         var shared = Player.GetModPlayer<WeaponPlayer>();
         if (shared.Skill != 0 || shared.StockCount <= 0 || shared.SkillActive)
@@ -68,13 +67,6 @@ public sealed class ReaperPlayer : ModPlayer, IActiveSkillTimeReset
         if (Player.whoAmI != Main.myPlayer || !Holding || damage <= 0 || target.friendly
             || target.lifeMax <= 5 || target.type == NPCID.TargetDummy)
             return;
-
-        if (!attackCharged) {
-            attackCharged = true;
-            var shared = Player.GetModPlayer<WeaponPlayer>();
-            if (shared.CurrentSkill?.ChargeType == SkillChargeType.Attack)
-                shared.OffensiveRecovery();
-        }
 
         Player patient = OperatorMedicalSupport.SelfRecipient(Player);
         if (healCooldown > 0 || patient.statLife >= patient.statLifeMax2 || patient.moonLeech)
@@ -151,7 +143,7 @@ public sealed class ReaperPlayer : ModPlayer, IActiveSkillTimeReset
     {
         EndSkill();
         healCooldown = 0;
-        keyWasDown = attackCharged = false;
+        keyWasDown = false;
         healMultiplier = 1;
     }
 }

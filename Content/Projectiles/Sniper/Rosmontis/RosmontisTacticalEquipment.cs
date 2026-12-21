@@ -92,6 +92,11 @@ public class RosmontisTacticalEquipment : ModProjectile
             }
         }
 
+        if (Projectile.timeLeft % 12 == 0)
+            foreach (NPC npc in Main.ActiveNPCs)
+                if (npc.CanBeChasedBy() && npc.DistanceSQ(Projectile.Center) <= 160f * 160f)
+                    OperatorStunNPC.TryApply(npc, 14);
+
         foreach (Projectile hostile in Main.ActiveProjectiles) {
             if (hostile.whoAmI == Projectile.whoAmI || !hostile.hostile || hostile.damage <= 0) continue;
             // 使用敌对弹幕自己的碰撞形状，兼容细长射线等自定义碰撞。
@@ -118,7 +123,10 @@ public class RosmontisTacticalEquipment : ModProjectile
     }
 
     public override void PostDraw(Color lightColor) {
-        if (Main.dedServ || !IsDeployed || Life >= MaxLife) return;
+        if (Main.dedServ || !IsDeployed) return;
+        OperatorStroke.Ring(Projectile.Center, 160f, new Color(86,182,255), .72f);
+        OperatorStroke.Ring(Projectile.Center, 156f, Color.LightCyan, .34f);
+        if (Life >= MaxLife) return;
         Main.instance.DrawHealthBar(Projectile.Center.X, Projectile.Bottom.Y + 10f,
             Life, MaxLife, 1f, 1f);
     }

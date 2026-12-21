@@ -18,15 +18,23 @@ public sealed class CrossbowCadence
 {
     public double NextShotAt { get; private set; }
     public int ShotsInBurst { get; private set; }
-    public bool Ready(ulong tick) => tick + .00001d >= NextShotAt;
+    public bool Ready(ulong tick)
+    {
+        // A newly entered scenario may restart the update clock while the item survives.
+        if (tick < lastShot) BeginForcedBurst(tick);
+        return tick + .00001d >= NextShotAt;
+    }
+    private ulong lastShot;
     public void BeginForcedBurst(ulong tick)
     {
         ShotsInBurst = 0;
+        lastShot = tick;
         NextShotAt = tick;
     }
 
     public void Fired(ulong tick, CrossbowKind kind, float speed = 1f, float skillInterval = 1f)
     {
+        lastShot = tick;
         if (kind == CrossbowKind.Schwarz)
         {
             ShotsInBurst = 0;
@@ -41,12 +49,12 @@ public sealed class CrossbowCadence
         }
         // +15% fire rate shortens both the firing interval and burst recovery by 1 / 1.15.
         if (kind is CrossbowKind.GreyThroat or CrossbowKind.BluePoison) speed *= 1.15f;
-        // Pozemka keeps the old seven-tick intra-burst interval continuously, including skills.
+        // A single heavy bolt per cycle. Keep the five-shot skill burst at its original cadence.
         if (kind == CrossbowKind.Pozemka)
         {
             ShotsInBurst = 0;
             double next = NextShotAt > tick - 1d ? NextShotAt : tick;
-            NextShotAt = next + Math.Max(1d, 7d * skillInterval / Math.Max(.1f, speed));
+            NextShotAt = next + Math.Max(1d, 18d * skillInterval / Math.Max(.1f, speed));
             return;
         }
         bool last = ++ShotsInBurst == CrossbowBallistics.BurstLength(kind);

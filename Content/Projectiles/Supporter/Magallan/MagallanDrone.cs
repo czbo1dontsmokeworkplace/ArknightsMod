@@ -37,7 +37,7 @@ public sealed class MagallanDrone : ModProjectile
     {
         ProjectileID.Sets.CultistIsResistantTo[Type] = true;
         ProjectileID.Sets.MinionSacrificable[Type] = true;
-        // Right-click recalls drones, so the vanilla minion target selector must not intercept it.
+        // Each module has its own cancelable buff.
         ProjectileID.Sets.DrawScreenCheckFluff[Type] = 420;
     }
 
@@ -64,19 +64,6 @@ public sealed class MagallanDrone : ModProjectile
     public override void SendExtraAI(BinaryWriter writer) => writer.Write((sbyte)Projectile.spriteDirection);
     public override void ReceiveExtraAI(BinaryReader reader) => Projectile.spriteDirection = reader.ReadSByte();
 
-    public void ApplyCommand(int module)
-    {
-        if (Recalling) return;
-        if (Module != module)
-        {
-            Projectile.ai[2] = 0f;
-            // Preserve the fire cooldown across mode changes: switching is not an extra shot.
-        }
-        Projectile.ai[0] = module;
-        Projectile.ai[1] = 1f;
-        Projectile.netUpdate = true;
-    }
-
     public void BeginRecall()
     {
         if (Recalling) return;
@@ -96,7 +83,8 @@ public sealed class MagallanDrone : ModProjectile
             RecallAI(owner);
             return;
         }
-        if (owner.HasBuff<MagallanDroneBuff>()) Projectile.timeLeft = 2;
+        if (owner.HasBuff(MagallanDroneBuff.ForModule(Module))) Projectile.timeLeft = 2;
+        else if (Projectile.owner == Main.myPlayer) { BeginRecall(); return; }
         FollowOwner(owner);
         if (Projectile.ai[2] > 0) Projectile.ai[2]--;
         idleTimer++;

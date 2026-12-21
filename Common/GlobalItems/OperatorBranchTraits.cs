@@ -44,7 +44,9 @@ public sealed class OperatorBranchTraits : GlobalItem
         "AmbrielRifle" or "AndreanaRifle" or "FirewatchRifle" or "FartoothRifle" => "Deadeye",
         "SussurroStaff" => "MedicHalo",
         "MeteorBow" => "Marksman",
-        "RangersBow" or "PlatinumBow" or "ArchettoBow" or "TyphonBow" => "Archer",
+        "RangersBow" or "PlatinumBow" or "ArchettoBow" => "Archer",
+        "TyphonBow" => "HeavyBow",
+        "PozemkaCrossbow" => "HeavyCrossbow",
         "NecrassScepter" => "PrimalCaster",
         "DurinWand" or "StewardStaff" or "HazeMagicBook" or "NightmareStaff" or "AbsintheStaff"
             or "HoolheyakWindArts" or "EyjafjallaStaff" => "CoreCaster",
@@ -56,7 +58,7 @@ public sealed class OperatorBranchTraits : GlobalItem
         "HornGrenadeLauncher" or "FirewhistleLauncher" => "Fortress",
         "MagallanController" => "Summoner",
         "KroosCrossbow" or "KroosAlterCrossbow" or "MelaniteCrossbow" or "ProvenceCrossbow"
-            or "SchwarzBow" or "GreyThroatCrossbow" or "BluePoisonCrossbow" or "PozemkaCrossbow" => "Crossbowman",
+            or "SchwarzBow" or "GreyThroatCrossbow" or "BluePoisonCrossbow" => "Crossbowman",
         _ => null
     }) : null;
 
@@ -65,7 +67,7 @@ public sealed class OperatorBranchTraits : GlobalItem
         "Mystic" or "ChainCaster" or "MechAccord" or "SplashCaster" or "Phalanx"
             or "PrimalCaster" or "BlastCaster" or "CoreCaster" => "Caster",
         "ArtsFighter" or "PrimalGuard" or "Dreadnought" or "Musha" or "Centurion" or "Crusher" or "Reaper" or "Earthshaker" or "Swordmaster" or "Lord" => "Guard",
-        "Artilleryman" or "Deadeye" or "Crossbowman" or "Marksman" or "Archer" or "Spreadshooter" => "Sniper",
+        "Artilleryman" or "Deadeye" or "Crossbowman" or "Marksman" or "Archer" or "HeavyBow" or "HeavyCrossbow" or "Spreadshooter" => "Sniper",
         "Executor" or "Ambusher" => "Specialist",
         "Charger" or "StandardBearer" => "Vanguard",
         "Medic" or "MedicHalo" or "MedicTherapist" or "MedicMultiTarget" or "MedicChain" or "MedicWandering" => "Medic",

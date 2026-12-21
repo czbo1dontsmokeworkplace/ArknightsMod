@@ -748,8 +748,7 @@ EarthspiritWand: {
 		Label: Quicksand
 		Desc:
 			'''
-			[c/f6643b:Stops attacking]
-			Enemy units in attack range are slowed once every [c/3791db:1.4] seconds
+			Replaces normal attacks with a pulse every [c/3791db:1.4] seconds, slowing normal enemies in a 40 × 30 tile area around you and firing a bolt at the nearest enemy
 			'''
 	}
 }
@@ -1387,6 +1386,14 @@ ArchettoBow: {
 	1: {
 		Label: Songstring Volley
 		Desc: 12 seconds: faster twin volleys and +15% damage
+	}
+	2: {
+		Label: Pursuing Arrows
+		Desc: Charge on attack. Strike a target 5 times for 108%–140% damage each. Bounces to new enemies, losing one strike per bounce. Stores 1–3 charges.
+	}
+	3: {
+		Label: Arrowstorm
+		Desc: Charge on attack. Gain 5%–30% attack and fire three shots each at up to two targets for 20 seconds (10 at double speed).
 	}
 }
 

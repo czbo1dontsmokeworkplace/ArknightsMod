@@ -1,6 +1,8 @@
 using System;
 using ArknightsMod.Content.Items.Weapons.Guard.Reaper;
 using ArknightsMod.Players;
+using ArknightsMod.Systems.Gameplay.Skill;
+using ArknightsMod.Content.OperatorSupport;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -118,6 +120,20 @@ public sealed class ReaperSwing : ModProjectile
                 Projectile.NewProjectile(Projectile.GetSource_FromThis(), floor-Vector2.UnitY*160,Vector2.Zero,
                     ModContent.ProjectileType<OperatorAreaPulse>(),Projectile.damage,Projectile.knockBack,Projectile.owner,1);
             }
+            if (Projectile.owner == Main.myPlayer)
+            {
+                // Offensive recovery is per swing, even on a miss. The return cut is not a second use.
+                var skills = Owner.GetModPlayer<WeaponPlayer>();
+                if (!IsReturn && skills.Skill == 0 && skills.CurrentSkill?.ChargeType == SkillChargeType.Attack)
+                    skills.OffensiveRecovery();
+                if (Humus || Move != ScytheMove.Reap)
+                {
+                    int type = Humus ? ModContent.ProjectileType<HumusEdge>() : ModContent.ProjectileType<PlumaEdge>();
+                    Projectile.NewProjectile(Projectile.GetSource_FromThis(), Owner.MountedCenter + Aim * Reach,
+                        Aim * (Humus ? 13f : 11f), type, Projectile.damage, Projectile.knockBack,
+                        Projectile.owner, IsReturn ? -Mirror : Mirror);
+                }
+            }
             ReaperCuts.Swing(Owner, Aim, Reach, IsReturn ? -Mirror : Mirror, Humus, Move);
         }
     }
@@ -164,6 +180,13 @@ public sealed class ReaperSwing : ModProjectile
         Vector2 hand = Hand(Projectile.rotation, false);
         // Keep the keyed arm motion. On a short Terraria avatar the oversize haft otherwise
         // spends the entire wind-up below the feet. Fold back only the low side of the rotation.
+        if (!Transitioning)
+        {
+            int age = Age - (IsReturn ? ReturnCut : Strike);
+            if (age >= -2 && age <= 11)
+                ReaperEdge.Arc(Owner.MountedCenter, Aim.ToRotation(), Reach, Humus,
+                    Math.Min(1f, (age + 3) / 3f) * Math.Min(1f, (12 - age) / 10f), IsReturn ? -Mirror : Mirror);
+        }
         float blade = MathHelper.WrapAngle(Projectile.rotation);
         if (blade < -1.35f) blade = -1.35f + (blade + 1.35f) * .18f;
         if (blade > 1.02f) blade = 1.02f + (blade - 1.02f) * .12f;

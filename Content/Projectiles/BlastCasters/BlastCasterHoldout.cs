@@ -151,12 +151,14 @@ public sealed partial class BlastCasterHoldout : ModProjectile
             if (AphrissaTerrainRay.Hit(owner.MountedCenter, barrel, offset.Length(), out float wall, out _))
                 muzzle = owner.MountedCenter + barrel * Math.Max(0f, wall - 1f);
         }
-        Vector2 velocity = aim.RotatedByRandom(.028f) * BlastCasterRules.FlameSpeed(Kind);
+        Vector2 velocity = aim.RotatedByRandom(Kind == BlastCasterKind.Ifrit ? .061f : .028f) * BlastCasterRules.FlameSpeed(Kind);
         float spacing = BlastCasterRules.Interval(Kind) / Math.Max(.1f, owner.GetWeaponAttackSpeed(weapon.Item)
             * BlastCasterRules.RateMultiplier(Kind, (int)Projectile.ai[1], (int)Projectile.ai[2]));
         Projectile flame = Projectile.NewProjectileDirect(source, muzzle, velocity,
             ModContent.ProjectileType<BlastCasterSprayFlame>(), damage, knockback, owner.whoAmI, (int)Kind, mode, spacing);
         flame.CritChance = owner.GetWeaponCrit(weapon.Item);
+        if (Kind == BlastCasterKind.Ifrit && mode == 2)
+            IfritScorchField.Ignite(flame, muzzle, aim);
     }
     public override bool PreDraw(ref Color lightColor)
     {

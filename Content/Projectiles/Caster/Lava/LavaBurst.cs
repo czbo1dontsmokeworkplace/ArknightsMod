@@ -26,7 +26,11 @@ public sealed class LavaBurst : ModProjectile
     public override bool? CanDamage() => Age <= 2 ? null : false;
     public override void OnSpawn(Terraria.DataStructures.IEntitySource source)
     {
-        HelldiverExplosion.Spawn(Projectile, Projectile.Center, 4);
+        OperatorStroke.Flash(Projectile.Center, Color.Orange, 58f);
+        if (!Main.dedServ)
+            for (int i = 0; i < 24; i++)
+                Dust.NewDustPerfect(Projectile.Center, DustID.Torch, Main.rand.NextVector2Unit() * Main.rand.NextFloat(1f, 6f),
+                    0, default, 1.8f).noGravity = true;
         if (Projectile.owner == Main.myPlayer)
             Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, Vector2.Zero,
                 ModContent.ProjectileType<SpreadAfterfield>(),
@@ -42,12 +46,14 @@ public sealed class LavaBurst : ModProjectile
         => target.AddBuff(BuffID.OnFire, 120);
     public override void AI()
     {
-        if (Age != 0 || Main.dedServ) return;
-        SpreadArtsVfx.Debris(Projectile.Center, SpreadArt.Ember, Projectile.width * .5f);
+        Lighting.AddLight(Projectile.Center, new Vector3(1f, .43f, .08f) * (Projectile.timeLeft / 18f));
     }
 
     public override bool PreDraw(ref Color lightColor)
     {
+        float t = Projectile.timeLeft / 18f;
+        OperatorStroke.Ring(Projectile.Center, 60 * (1 - t * t * t), Color.OrangeRed, t);
+        OperatorStroke.Ring(Projectile.Center, 45 * (1 - t * t), Color.LightYellow, t);
         return false;
     }
 }

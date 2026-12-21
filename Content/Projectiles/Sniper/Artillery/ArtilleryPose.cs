@@ -18,6 +18,8 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Artillery;
 public abstract class ArtilleryPose : ModProjectile
 {
     protected abstract bool Meteorite { get; }
+    protected abstract float LaunchSpeed { get; }
+    protected abstract float Drop { get; }
     private const int Release = 12;
     public override void SetDefaults()
     {
@@ -61,11 +63,11 @@ public abstract class ArtilleryPose : ModProjectile
                 Terraria.ID.SoundID.Item61 with { Volume = .55f, Pitch = -.15f, MaxInstances = 3 }, muzzle);
         }
         if (Projectile.owner != Main.myPlayer) return;
-        float gravity = .54f * owner.gravDir;
-        Vector2 velocity = aim * ArtilleryBallistics.LaunchSpeed;
+        float gravity = Drop * owner.gravDir;
+        Vector2 velocity = aim * LaunchSpeed;
         int shell = Projectile.NewProjectile(Projectile.GetSource_FromThis(), muzzle, velocity,
             Meteorite ? ModContent.ProjectileType<MeteoriteShell>() : ModContent.ProjectileType<CatapultShell>(),
-            Projectile.damage, Projectile.knockBack, Projectile.owner, gravity, Math.Max(8,Vector2.Distance(muzzle,target)/ArtilleryBallistics.LaunchSpeed), Projectile.ai[2]);
+            Projectile.damage, Projectile.knockBack, Projectile.owner, gravity, Math.Max(8,Vector2.Distance(muzzle,target)/LaunchSpeed), Projectile.ai[2]);
         if (Main.projectile.IndexInRange(shell)) Main.projectile[shell].CritChance = owner.GetWeaponCrit(owner.HeldItem);
     }
     public override bool PreDraw(ref Color lightColor)

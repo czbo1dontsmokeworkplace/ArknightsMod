@@ -71,7 +71,9 @@ public sealed class CatapultLauncher : ExpansionWeaponBase
         Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
         if (player.whoAmI != Main.myPlayer) return false;
-        Vector2 target = FiammettaHandCannon.ClampTarget(player, Main.MouseWorld, MaximumRange);
+        Vector2 delta = Main.MouseWorld - player.MountedCenter;
+        Vector2 target = player.MountedCenter + delta.SafeNormalize(Vector2.UnitX * player.direction)
+            * System.Math.Clamp(delta.Length(), 48f, MaximumRange);
         target = Vector2.Clamp(target, new Vector2(16f), new Vector2(Main.maxTilesX * 16f - 16f, Main.maxTilesY * 16f - 16f));
         Vector2 aim = (target - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction);
         WeaponPlayer skills = player.GetModPlayer<WeaponPlayer>();

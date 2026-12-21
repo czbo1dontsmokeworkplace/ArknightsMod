@@ -41,7 +41,7 @@ public sealed class IndigoDroplet : ModProjectile
             Player owner = Main.player[Projectile.owner];
             if (!owner.active || owner.dead) { Projectile.Kill(); return; }
             Projectile.tileCollide = false;
-            Projectile.Center = owner.MountedCenter + new Vector2(-owner.direction * 18f, -28f);
+            Projectile.Center = owner.MountedCenter;
             Projectile.ai[2]--;
             return;
         }
@@ -51,14 +51,14 @@ public sealed class IndigoDroplet : ModProjectile
         NPC target = targetIndex >= 0 && targetIndex < Main.maxNPCs ? Main.npc[targetIndex] : null;
         if (target != null && (!target.CanBeChasedBy() || target.DistanceSQ(Projectile.Center) > 1000f * 1000f
             || !EbenholzCombat.Clear(Projectile.Center, target.Center))) target = null;
-        if (target == null && Projectile.owner == Main.myPlayer && age % 12 == 0)
+        if (Wisp && target == null && Projectile.owner == Main.myPlayer && age % 12 == 0)
         {
             targetIndex = EbenholzCombat.FindTarget(Projectile.Center, 750f, Projectile.Center, MysticChargeRules.IsStored(Projectile));
             Projectile.ai[1] = targetIndex + 1;
             Projectile.netUpdate = true;
             if (targetIndex >= 0) target = Main.npc[targetIndex];
         }
-        if (target != null && age > 8)
+        if (Wisp && target != null && age > 8)
             Projectile.velocity = EbenholzCombat.Home(Projectile.velocity, target.Center - Projectile.Center, age, Projectile.identity, Wisp);
         else if (age < 8)
             Projectile.velocity *= .994f;

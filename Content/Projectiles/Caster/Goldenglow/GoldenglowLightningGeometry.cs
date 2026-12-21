@@ -26,7 +26,7 @@ internal sealed class GoldenglowLightningGeometry
         float length = Vector2.Distance(start, end);
         if (!float.IsFinite(length) || length < 8f || length > 2400f)
             return;
-        Build(seed, 0, start, end, 0.34f, 8f, 0f, 1f);
+        Build(seed, 0, start, end, 0.22f, 8f, 0f, 1f);
     }
 
     private void Build(uint seed, int depth, Vector2 start, Vector2 target, float rotationStrength,

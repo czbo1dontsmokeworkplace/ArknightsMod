@@ -47,7 +47,13 @@ public abstract class CrossbowWeaponBase : UpgradeWeaponBase
     // Creating a holdout does not fire or spend an arrow. Each actual shot calls PickAmmo once.
     public override bool CanConsumeAmmo(Item ammo, Player player) => consumingShot;
     public override bool AltFunctionUse(Player player) => true;
-    public override bool NeedsAmmo(Player player) => !(Kind == CrossbowKind.Pozemka && player.altFunctionUse == 2);
+    internal bool ContractBolt(Player player) => Kind == CrossbowKind.Provence &&
+        global::ArknightsMod.Content.Contracts.ContractRun.Active &&
+        global::ArknightsMod.Content.Contracts.ContractRun.Owner == player.whoAmI;
+
+    internal bool CanLoad(Player player) => ContractBolt(player) || player.HasAmmo(Item);
+
+    public override bool NeedsAmmo(Player player) => !ContractBolt(player) && !(Kind == CrossbowKind.Pozemka && player.altFunctionUse == 2);
 
     public override void HoldItem(Player player)
     {
@@ -97,7 +103,7 @@ public abstract class CrossbowWeaponBase : UpgradeWeaponBase
 
     private void SpawnHoldout(Player player, IEntitySource source)
     {
-        if (player.dead || player.noItems || player.CCed || !player.HasAmmo(Item)) { ForcedShots = 0; return; }
+        if (player.dead || player.noItems || player.CCed || !CanLoad(player)) { ForcedShots = 0; return; }
         Vector2 aim = (Main.MouseWorld - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction);
         int index = Projectile.NewProjectile(source, player.MountedCenter, aim,
             ModContent.ProjectileType<CrossbowHoldout>(), 0, 0f, player.whoAmI, (int)Kind, Item.type);
@@ -127,7 +133,7 @@ public abstract class CrossbowWeaponBase : UpgradeWeaponBase
 
     internal bool Fire(Player player, Vector2 muzzle, Vector2 direction)
     {
-        if (player.whoAmI != Main.myPlayer || !player.HasAmmo(Item)) return false;
+        if (player.whoAmI != Main.myPlayer || !CanLoad(player)) return false;
         var skills = player.GetModPlayer<WeaponPlayer>();
         int type, damage, ammo;
         float speed, knockback;
@@ -143,7 +149,16 @@ public abstract class CrossbowWeaponBase : UpgradeWeaponBase
             consumingShot = false;
             if (previousAmmo != null) player.inventory[54] = previousAmmo;
         }
-        if (!picked) return false;
+        if (!picked)
+        {
+            if (!ContractBolt(player)) return false;
+            // Scenario inventories can be empty. Only this contract owner gets a standard bolt.
+            type = ProjectileID.WoodenArrowFriendly;
+            ammo = ItemID.None;
+            damage = player.GetWeaponDamage(Item);
+            speed = Item.shootSpeed;
+            knockback = player.GetWeaponKnockback(Item);
+        }
         if (skills.Skill == 0 && Kind != CrossbowKind.KroosAlter && !skills.SkillActive
             && ForcedShots == 0 && skills.StockCount > 0)
         {
@@ -168,7 +183,7 @@ public abstract class CrossbowWeaponBase : UpgradeWeaponBase
         multiplier *= CrossbowBranchSkills.DamageMultiplier(Kind, skill);
 
         // 黑及新增分支统一转换；已有克洛丝/寒芒克洛丝/鸿雪保留木箭转换规则。
-        bool converted = !OperatorAmmoLoadout.UseSelectedArrow(player, ammo) &&
+        bool converted = ContractBolt(player) || !OperatorAmmoLoadout.UseSelectedArrow(player, ammo) &&
             (fixedPattern || type == ProjectileID.WoodenArrowFriendly);
         if (converted) type = ModContent.ProjectileType<CrossbowBolt>();
         var shot = Projectile.NewProjectileDirect(player.GetSource_ItemUse_WithPotentialAmmo(Item, ammo),
@@ -184,6 +199,7 @@ public abstract class CrossbowWeaponBase : UpgradeWeaponBase
         float interval = 1f;
         if (Kind == CrossbowKind.KroosAlter && skill != 0)
             interval = skill == 2 && SkillShots >= 32 ? .25f : .5f;
+        if (Kind == CrossbowKind.Pozemka && ForcedShots > 0) interval = 7f / 18f;
         if (Kind == CrossbowKind.Pozemka && skill == 3) interval = 2f / 3f;
         if (Kind == CrossbowKind.GreyThroat && skill == 2) interval = .65f;
         float attackSpeed = player.GetTotalAttackSpeed(DamageClass.Ranged);

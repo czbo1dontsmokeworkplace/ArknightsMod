@@ -7,14 +7,14 @@ namespace ArknightsMod.Content.Projectiles.Scatterguns;
 internal static class ScatterVisuals
 {
     internal static Color ColorFor(int tier) => tier switch
-    { 0 => new Color(255, 186, 83), 1 => new Color(194, 215, 247), _ => new Color(62, 217, 255) };
+    { 0 => new Color(255, 186, 83), 1 => new Color(220, 74, 36), _ => new Color(62, 217, 255) };
     internal const float ExecutorSmokeScale = .4f;
     internal static void ExecutorMuzzle(Vector2 center, Vector2 direction)
     {
         if (Main.dedServ) return;
         // BrassBeastHeavySmoke's +/-45 degree Torch/Smoke plume, reduced to 40% linear scale.
         // Emit once per shot, without copying its huge damaging projectile or per-update emissions.
-        for (int i = 0; i < 64; i++)
+        for (int i = 0; i < 24; i++)
         {
             Vector2 velocity = direction.RotatedByRandom(MathHelper.PiOver4)
                 * Main.rand.NextFloat(10f, 40f) * ExecutorSmokeScale;
@@ -35,7 +35,7 @@ internal static class ScatterVisuals
             Vector2 velocity = (-direction).RotatedByRandom(.9f) * Main.rand.NextFloat(.4f, 2.8f)
                 + Main.rand.NextVector2Circular(1.6f, 1.6f);
             Dust dust = Dust.NewDustPerfect(projectile.Center + Main.rand.NextVector2Circular(4, 4),
-                type, velocity, 120, kind == 2 ? new Color(180, 205, 225) : default, Main.rand.NextFloat(.45f, .9f));
+                type, velocity, 120, kind == 2 ? new Color(247, 121, 54) : default, Main.rand.NextFloat(.45f, .9f));
             dust.noGravity = true;
         }
     }

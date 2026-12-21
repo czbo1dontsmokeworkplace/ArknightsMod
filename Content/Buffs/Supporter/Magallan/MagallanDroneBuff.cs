@@ -7,19 +7,18 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Buffs.Supporter.Magallan;
 
-public sealed class MagallanDroneBuff : ModBuff
-{
-    public override string Texture => "ArknightsMod/Content/Buffs/Supporter/Magallan/MagallanDroneBuff_1";
+public sealed class MagallanLaserBuff : MagallanDroneBuff { protected override int Module => 1; }
+public sealed class MagallanMissileBuff : MagallanDroneBuff { protected override int Module => 2; }
 
-    public override bool PreDraw(SpriteBatch spriteBatch, int buffIndex, ref BuffDrawParams drawParams)
-    {
-        // The last commanded module persists when the controller is put away.
-        int module = Main.LocalPlayer.GetModPlayer<MagallanPlayer>().Module;
-        drawParams.Texture = ModContent.Request<Texture2D>(
-            $"ArknightsMod/Content/Buffs/Supporter/Magallan/MagallanDroneBuff_{module + 1}").Value;
-        drawParams.SourceRectangle = drawParams.Texture.Bounds;
-        return true;
-    }
+public class MagallanDroneBuff : ModBuff
+{
+    protected virtual int Module => 0;
+    public override string Texture => $"ArknightsMod/Content/Buffs/Supporter/Magallan/MagallanDroneBuff_{Module + 1}";
+    internal static int ForModule(int module) => module switch {
+        1 => ModContent.BuffType<MagallanLaserBuff>(),
+        2 => ModContent.BuffType<MagallanMissileBuff>(),
+        _ => ModContent.BuffType<MagallanDroneBuff>()
+    };
 
     public override void SetStaticDefaults()
     {
@@ -29,12 +28,14 @@ public sealed class MagallanDroneBuff : ModBuff
 
     public override void Update(Player player, ref int buffIndex)
     {
-        if (player.ownedProjectileCounts[ModContent.ProjectileType<MagallanDrone>()] > 0)
-            player.buffTime[buffIndex] = 2;
-        else
+        foreach (Projectile p in Main.ActiveProjectiles)
         {
-            player.DelBuff(buffIndex);
-            buffIndex--;
+            if (p.owner == player.whoAmI && p.ModProjectile is MagallanDrone d && !d.Recalling && d.Module == Module)
+            {
+                player.buffTime[buffIndex] = 2;
+                return;
+            }
         }
+        player.DelBuff(buffIndex--);
     }
 }

@@ -12,7 +12,7 @@ public class MousseGlovePunch : ArtsFighterHoldout
     public override string Texture => "ArknightsMod/Content/Projectiles/Guard/Mousse/MousseGlovePunch";
     protected override int WeaponType => ModContent.ItemType<MousseGlove>();
     protected override int SlashType => ModContent.ProjectileType<MousseLightSlash>();
-    protected override Color BladeColor => MousseVisuals.Pale;
+    protected override Color BladeColor => Color.White;
     protected override float PrepareStrike()
     {
         WeaponPlayer skills = Owner.GetModPlayer<WeaponPlayer>();

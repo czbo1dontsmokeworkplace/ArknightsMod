@@ -33,7 +33,7 @@ public sealed partial class RosmontisTrial : ModNPC, IOperatorActor, IEditableBo
     private bool Air => Action == Move.Leap && Time >= Lift && Time <= Impact;
     private const int Lift = 27, Apex = 61, Drop = 72, Impact = 92;
     private const int Height = 42 * 5;
-    public override string Texture => "ArknightsMod/Common/UI/SkillIcons/RosmontisSwordShield_3";
+    public override string Texture => "ArknightsMod/Content/NPCs/Enemy/VectorTraining/RosmontisTrialHead";
     string IEditableBossProgress.Icon => Texture;
     bool IEditableBossProgress.Downed { get => VectorAssessment.Downed; set => VectorAssessment.Downed = value; }
 
@@ -212,8 +212,12 @@ public sealed partial class RosmontisTrial : ModNPC, IOperatorActor, IEditableBo
         if (Time < Drop)
         {
             float t = Math.Clamp((Time - Lift) / (float)(Apex - Lift), 0, 1);
-            NPC.Bottom = new Vector2(MathHelper.Lerp(origin.X, landing.X, Smooth(t)),
-                MathHelper.Lerp(origin.Y, peak, t * (2 - t)));
+            // Quadratic Bézier: push off almost vertically, arc toward the marked
+            // landing point, and ease into the apex before the existing slam.
+            float u = 1f - (1f - t) * (1f - t);
+            Vector2 apex = new(landing.X, peak);
+            Vector2 control = new(MathHelper.Lerp(origin.X, landing.X, .18f), peak);
+            NPC.Bottom = Vector2.Lerp(Vector2.Lerp(origin, control, u), Vector2.Lerp(control, apex, u), u);
         }
         else
         {

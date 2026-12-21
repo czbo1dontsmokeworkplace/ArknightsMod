@@ -97,6 +97,7 @@ public class RosmontisProjectileBase : ModProjectile
 			case State.Ready:
 				Projectile.rotation = launchVelocity.ToRotation() - MathHelper.PiOver2;
 				if (timer >= ReadyTime) {
+					releasedWave = false;
 					state = State.Attack;
 					timer = 0;
 					Projectile.velocity = launchVelocity;
@@ -165,7 +166,12 @@ public class RosmontisProjectileBase : ModProjectile
 		SpawnImpact(contact);
 	}
 
-	private void SpawnImpact(Vector2 contact) {
+	private bool releasedWave;
+
+    private void SpawnImpact(Vector2 contact) {
+        // One aftershock per sword. An enemy intercepted in flight takes priority over the ground.
+        if (releasedWave) return;
+        releasedWave = true;
 		if (IsOwner)
 			Projectile.NewProjectile(Projectile.GetSource_FromAI(), contact, Vector2.Zero,
 				ModContent.ProjectileType<RosmontisProjectileExplosionInGround>(), Projectile.damage,
@@ -196,6 +202,7 @@ public class RosmontisProjectileBase : ModProjectile
 
 	public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
 		if (Attack != RosmontisAttack.MarkSword) {
+			SpawnImpact(target.Center);
 			RosmontisModPlayer.TriggerMarkedBurst(Projectile, target, Attack);
 			return;
 		}

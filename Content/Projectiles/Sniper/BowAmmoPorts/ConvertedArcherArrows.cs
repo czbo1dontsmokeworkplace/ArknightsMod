@@ -73,10 +73,10 @@ public abstract class ConvertedArcherArrow : ModProjectile
 
 public sealed class MeteorSootArrow : ConvertedArcherArrow
 {
-    public override string Texture=>ConvertedArrowArt.Root+"SootArrow";
+    public override string Texture=>ConvertedArrowArt.Root+"MeteorShaft";
     public override void AI()
     {
-        UpdateHeading();
+        Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
         if (!Main.dedServ) Lighting.AddLight(Projectile.Center,.03f,.15f,.075f);
     }
     public override void OnHitNPC(NPC target,NPC.HitInfo hit,int damageDone)
@@ -90,21 +90,13 @@ public sealed class ArchettoGeodeArrow : ConvertedArcherArrow
 {
     private bool impacted;
     public override string Texture=>ConvertedArrowArt.Root+"GeodeArrow";
+    // The yellow-orange ArcherWake handles the entire shaft, including its tapered tip.
+    public override bool PreDraw(ref Color lightColor) => false;
     public override void AI()
     {
         UpdateHeading();
         if(Main.dedServ)return;
-        Lighting.AddLight(Projectile.Center,ConvertedArrowArt.Geode.ToVector3()*.55f);
-        if(Projectile.localAI[0]==0f)
-            for(int n=0;n<6;n++)
-                ConvertedArrowArt.Mote(Projectile.Center,Projectile.velocity.RotatedByRandom(.4f)*Main.rand.NextFloat(.3f,1.6f),
-                    ConvertedArrowArt.Geode,Main.rand.NextFloat(1.6f,2.5f),DustID.GoldFlame);
-        if(Projectile.numUpdates%3==0)
-        {
-            float size=1.2f+MathHelper.Clamp(Projectile.localAI[0]*.005f,0f,2f);
-            GeodeSparks.Emit(Projectile.Center,Projectile.velocity,size);
-        }
-        Projectile.localAI[0]++;
+        Lighting.AddLight(Projectile.Center, .5f, .23f, .035f);
     }
     private void Impact(Vector2 velocity)
     {

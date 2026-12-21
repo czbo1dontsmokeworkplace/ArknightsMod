@@ -104,7 +104,7 @@ PozemkaCrossbow: {
 	DisplayName: 弩 [鸿雪]
 	Tooltip:
 		'''
-		将木箭转化为蔷薇箭，持续快速射击
+		按住左键逐发射击，将木箭转化为蔷薇箭
 		命中后短暂消失，换位追加一次攻击
 		右键部署打字机协同攻击
 		'''
@@ -1585,7 +1585,7 @@ AdnachielCrossbow: {
 
 Lava_Dagger: {
 	DisplayName: 匕首 [炎熔]
-	Tooltip: 发射火种，命中后爆发火焰
+	Tooltip: 在光标处引爆火焰，延迟0.5秒造成范围伤害
 	FlavorText: “那些家伙的灵魂，注定要被我收割”
 }
 

@@ -90,15 +90,11 @@ public class Lava_Dagger : UpgradeWeaponBase
         StaffCast.Begin(player, source);
         if (player.whoAmI == Main.myPlayer)
         {
-            Vector2 direction = velocity.SafeNormalize(Vector2.UnitX * player.direction);
-            Vector2 muzzle = player.MountedCenter + direction * 36f;
-            int index = Projectile.NewProjectile(source, muzzle, direction * Item.shootSpeed,
-                type, damage, knockback, player.whoAmI);
+            Vector2 center = Vector2.Clamp(Main.MouseWorld, new Vector2(16),
+                new Vector2(Main.maxTilesX * 16 - 16, Main.maxTilesY * 16 - 16));
+            int index = Projectile.NewProjectile(source, center, Vector2.Zero, type, damage, knockback, player.whoAmI);
             if (Main.projectile.IndexInRange(index))
                 Main.projectile[index].CritChance = player.GetWeaponCrit(Item);
-            if (!Main.dedServ)
-                global::ArknightsMod.Common.VisualEffects.SpreadArtsVfx.Release(
-                    muzzle, direction, global::ArknightsMod.Common.VisualEffects.SpreadArt.Ember);
         }
         return false;
     }
