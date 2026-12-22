@@ -195,7 +195,8 @@ internal sealed class OperatorWeaponRuntime : IDisposable
         if (fighter != null) return true;
         for (int slot = Main.maxPlayers - 1; slot >= 0; slot--)
         {
-            if (slot == Main.myPlayer || BySlot.ContainsKey(slot) || Main.player[slot].active) continue;
+            if (slot == Main.myPlayer || BySlot.ContainsKey(slot) || Main.player[slot].active ||
+                MoreAIPlayer.API.CompanionApi.IsReservedSlot(slot)) continue;
             bool occupied = false;
             foreach (Projectile projectile in Main.ActiveProjectiles)
                 if (projectile.owner == slot) { occupied = true; break; }
@@ -206,6 +207,7 @@ internal sealed class OperatorWeaponRuntime : IDisposable
                 name = Terraria.Localization.Language.GetTextValue(profile.NameKey),
                 team = owner.team, releaseUseItem = true, heldProj = -1,
             };
+            MoreAIPlayer.API.CompanionApi.MarkExternalActor(candidate);
             candidate.inventory[0] = new Item(profile.WeaponType);
             controls.Initialize();
             actorOwner = owner.whoAmI;

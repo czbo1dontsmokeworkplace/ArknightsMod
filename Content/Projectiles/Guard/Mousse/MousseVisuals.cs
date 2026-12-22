@@ -162,7 +162,8 @@ internal static class MousseVisuals
     internal static void EmitHit(Vector2 center, Vector2 aim, Color tint, int hitCount, bool stars)
     {
         if (Main.dedServ || Vector2.DistanceSquared(center, Main.LocalPlayer.Center) > 2400f * 2400f) return;
-        for (int i = 0; i < 14 - hitCount * 2; i++)
+        OperatorCutTrace.Emit(center, aim.ToRotation() + ((hitCount & 1) == 0 ? -.56f : .56f), tint, .78f);
+        for (int i = 0; i < 6 - hitCount; i++)
         {
             float angle = Main.rand.NextFloat(-.3f, .3f);
             Dust dust = Dust.NewDustPerfect(center, ModContent.DustType<T_Squash_Particle>(),

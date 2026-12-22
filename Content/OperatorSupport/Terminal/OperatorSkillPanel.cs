@@ -122,7 +122,7 @@ public sealed class OperatorSkillPanel : ModSystem
     {
         internal const int Width = 378;
         internal int FireOrderTop => 59;
-        internal int SkillsTop => Medic ? 187 : 118;
+        internal int SkillsTop => Medic ? 219 : 118;
         internal int AfterSkills => SkillsTop + (Skills == 0 ? 0 : Skills > 4 ? 152 : 77);
         internal int TacticsTop => AfterSkills;
         internal int TacticRows => (TacticCount + 2) / 3;
@@ -315,30 +315,41 @@ public sealed class OperatorSkillPanel : ModSystem
         var policy = OperatorMedicSettings.Get(player, profile.Id);
         Label(Text("MedicPriority"), layout.Box(15, layout.FireOrderTop, ConfigLayout.Width - 30, 17),
             .76f * layout.Scale, White, false);
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 5; i++)
         {
-            bool lowest = i == 0, town = i == 2, isToggle = i >= 2;
-            bool selected = isToggle ? (town ? policy.HealTown : policy.HealEnemies) : policy.LowestLife == lowest;
+            bool isToggle = i >= 2;
+            var (key, selected) = i switch
+            {
+                0 => ("MedicLowest", policy.LowestLife),
+                1 => ("MedicSelf", !policy.LowestLife),
+                2 => ("MedicTown", policy.HealTown),
+                3 => ("MedicEnemy", policy.HealEnemies),
+                _ => ("MedicCompanions", policy.HealCompanions)
+            };
             Rectangle button = isToggle ? layout.Box(13, 114 + (i - 2) * 32, ConfigLayout.Width - 30, 28)
                 : layout.FireOrderChoice(i);
             bool hovered = button.Contains(mouse);
             DrawButton(button, selected, hovered);
             if (isToggle)
             {
-                Label(Text(town ? "MedicTown" : "MedicEnemy"),
+                Label(Text(key),
                     layout.Box(23, 120 + (i - 2) * 32, ConfigLayout.Width - 115, 17), .72f * layout.Scale, White, false);
                 Label(Text(selected ? "MedicEnabled" : "MedicDisabled"),
                     layout.Box(ConfigLayout.Width - 80, 120 + (i - 2) * 32, 53, 17), .72f * layout.Scale, selected ? LightBlue : White);
             }
-            else Label(Text(lowest ? "MedicLowest" : "MedicSelf"), Padding(button, 4, 5, 19, layout.Scale),
+            else Label(Text(key), Padding(button, 4, 5, 19, layout.Scale),
                 .72f * layout.Scale, selected ? LightBlue : White);
             if (!hovered) continue;
-            Main.instance.MouseText(Text(isToggle ? (town ? "MedicTownHover" : "MedicEnemyHover") :
-                (lowest ? "MedicLowestHover" : "MedicSelfHover")));
+            Main.instance.MouseText(Text(key + "Hover"));
             if (!left || !isToggle && selected) continue;
             Main.mouseLeftRelease = false;
-            var next = !isToggle ? policy with { LowestLife = lowest }
-                : town ? policy with { HealTown = !selected } : policy with { HealEnemies = !selected };
+            var next = i switch
+            {
+                2 => policy with { HealTown = !selected },
+                3 => policy with { HealEnemies = !selected },
+                4 => policy with { HealCompanions = !selected },
+                _ => policy with { LowestLife = i == 0 }
+            };
             OperatorMedicSettings.Set(player, profile.Id, next);
             SoundEngine.PlaySound(SoundID.MenuTick);
         }

@@ -14,8 +14,6 @@ namespace ArknightsMod.Content.Items.Weapons.Endfield.Perlica;
 public sealed class WildWanderer : ModItem
 {
     internal const string TextKey = "Mods.ArknightsMod.WildWanderer.";
-    internal const int BaseDamage = 13;
-    internal static int ProgressDamage => (NPC.downedPlantBoss ? 34 : 0) + (NPC.downedMoonlord ? 59 : 0);
 
     public override void Unload() => WandererVisuals.Unload();
 
@@ -23,7 +21,7 @@ public sealed class WildWanderer : ModItem
     {
         Item.width = 40;
         Item.height = 44;
-        Item.damage = BaseDamage;
+        Item.damage = 16;
         Item.DamageType = DamageClass.Magic;
         Item.mana = 4;
         Item.useStyle = ItemUseStyleID.Shoot;
@@ -52,8 +50,6 @@ public sealed class WildWanderer : ModItem
     {
         if (player.altFunctionUse == 2) mult = 0f;
     }
-
-    public override void ModifyWeaponDamage(Player player, ref StatModifier damage) => damage.Base += ProgressDamage;
 
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
         Vector2 velocity, int type, int damage, float knockback)
@@ -98,17 +94,9 @@ public sealed class WildWanderer : ModItem
         {
             OverrideColor = WandererVisuals.Gold
         });
-        tooltips.Add(new TooltipLine(Mod, "Growth", Language.GetTextValue(TextKey + "Growth",
-            NPC.downedPlantBoss ? "✓" : "○", NPC.downedMoonlord ? "✓" : "○")));
     }
 
-    public override void AddRecipes() => CreateRecipe()
-        .AddIngredient(ItemID.Topaz, 4)
-        .AddIngredient(ItemID.FallenStar, 2)
-        .AddIngredient(ItemID.Glass, 6)
-        .AddRecipeGroup(RecipeGroupID.IronBar, 4)
-        .AddTile(TileID.Anvils)
-        .Register();
+    public override void AddRecipes() => EndfieldRecipes.Register(this);
 }
 
 public sealed class WildWandererPlayer : ModPlayer

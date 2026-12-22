@@ -36,7 +36,8 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
     private bool secondaryHeld;
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Sniper/Exusiai/ExusiaiVector";
     private Vector2 Aim => Projectile.velocity.SafeNormalize(Vector2.UnitX);
-    private Vector2 Muzzle => Projectile.Center + Aim * 25;
+    private static readonly FirearmMount Mount = new(23, 22, 45, 9);
+    private Vector2 Muzzle => Mount.Tip(Projectile.Center, Projectile.rotation, FirearmMount.Flip(Main.player[Projectile.owner]));
     public override void SetDefaults()
     {
         Projectile.width = Projectile.height = 12; Projectile.tileCollide = false;
@@ -75,6 +76,10 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
                 && gun.PickRound(owner, mode, out int type, out float speed, out int damage, out float knockback, out int ammo))
             {
                 Vector2 axis = Aim, normal = axis.RotatedBy(MathHelper.PiOver2);
+                owner.ChangeDir(axis.X < 0 ? -1 : 1);
+                Projectile.rotation = axis.ToRotation();
+                Projectile.Center = FirearmMount.Hand(owner, Projectile.rotation);
+                Vector2 shotOrigin = FirearmMount.Safe(owner, Muzzle);
                 int forgePhase = owner.GetModPlayer<ForgeRhythm>().RegisterRound(Main.GameUpdateCount,
                     owner.HeldItem.TryGetGlobalItem(out ForgeImprint imprint) && imprint.RedForge);
                 damage = ForgeRhythm.Apply(damage, forgePhase);
@@ -85,7 +90,7 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
                 int lanes = VectorBalance.Lanes(mode);
                 for (int i = 0; i < lanes; i++)
                 {
-                    Vector2 desired = owner.MountedCenter + axis * 51 + normal * VectorBalance.LaneOffset(mode, i);
+                    Vector2 desired = shotOrigin + normal * VectorBalance.LaneOffset(mode, i);
                     Vector2 spawn = owner.MountedCenter + Collision.TileCollision(owner.MountedCenter - new Vector2(3),
                         desired - owner.MountedCenter, 6, 6, true, true);
                     float angle = VectorBalance.LaneAngle(mode, i, i == 0 ? 0 : Main.rand.NextFloat(-1, 1));
@@ -133,12 +138,14 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
         }
         owner.ChangeDir(Aim.X < 0 ? -1 : 1);
         Projectile.rotation = Aim.ToRotation();
-        Projectile.Center = owner.MountedCenter + Aim * (26 - recoil);
+        float tilt = reload ? MathF.Sin((1 - (local ? gun.Magazine.ReloadTicks : remoteReload) / 72f) * MathHelper.Pi) * -.45f * owner.direction : 0;
+        float arm = Projectile.rotation * owner.gravDir - MathHelper.PiOver2 + tilt;
+        var stretch = recoil is > 1.2f and < 2.5f ? Player.CompositeArmStretchAmount.ThreeQuarters : Player.CompositeArmStretchAmount.Full;
+        Projectile.Center = owner.GetFrontHandPosition(stretch, arm) + Vector2.UnitY * owner.gfxOffY;
         owner.heldProj = Projectile.whoAmI;
         owner.itemRotation = (Aim * owner.direction).ToRotation();
-        float tilt = reload ? MathF.Sin((1 - (local ? gun.Magazine.ReloadTicks : remoteReload) / 72f) * MathHelper.Pi) * -.45f * owner.direction : 0;
-        owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, Projectile.rotation - MathHelper.PiOver2 + tilt);
-        owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.ThreeQuarters, Projectile.rotation - MathHelper.PiOver2 + tilt + .3f * owner.direction);
+        owner.SetCompositeArmFront(true, stretch, arm);
+        owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.ThreeQuarters, arm + .3f * owner.direction);
         Projectile.timeLeft = 2;
     }
     public override bool PreDraw(ref Color lightColor)
@@ -148,8 +155,8 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
         Texture2D texture = TextureAssets.Projectile[Type].Value;
         bool reload = Projectile.owner == Main.myPlayer && owner.HeldItem.ModItem is ExusiaiVector gun ? gun.Magazine.Reloading : remoteReload > 0;
         float rotation = Projectile.rotation + (reload ? -.25f * owner.direction : 0);
-        Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition, null, lightColor, rotation, texture.Size() / 2,
-            1f, owner.direction < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None);
+        Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition, null, lightColor, rotation, Mount.Origin(texture, FirearmMount.Flip(owner)),
+            1f, FirearmMount.Flip(owner) ? SpriteEffects.FlipVertically : SpriteEffects.None);
         if (!reload) VectorArt.Muzzle(Main.spriteBatch, Muzzle - Main.screenPosition, Projectile.rotation, flash, mode);
         return false;
     }

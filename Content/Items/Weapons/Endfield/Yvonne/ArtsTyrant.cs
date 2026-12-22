@@ -23,7 +23,7 @@ public sealed class ArtsTyrant : ModItem
     {
         Item.width = 48;
         Item.height = 26;
-        Item.damage = 11;
+        Item.damage = 36;
         Item.DamageType = DamageClass.Ranged;
         Item.knockBack = 1.75f;
         Item.useStyle = ItemUseStyleID.Shoot;
@@ -34,21 +34,11 @@ public sealed class ArtsTyrant : ModItem
         Item.noMelee = true;
         Item.noUseGraphic = true;
         Item.autoReuse = true;
-        Item.rare = ItemRarityID.Green;
-        Item.value = Item.sellPrice(silver: 45);
+        Item.rare = ItemRarityID.Yellow;
+        Item.value = Item.sellPrice(gold: 7);
     }
 
-    public override void AddRecipes() => CreateRecipe()
-        .AddRecipeGroup(RecipeGroupID.IronBar, 8)
-        .AddIngredient(ItemID.IceBlock, 12)
-        .AddIngredient(ItemID.Glass, 4)
-        .AddTile(TileID.Anvils)
-        .Register();
-
-    public override void ModifyWeaponDamage(Player player, ref StatModifier damage)
-    {
-        damage.Base += (NPC.downedPlantBoss ? 36 : 0) + (NPC.downedMoonlord ? 58 : 0);
-    }
+    public override void AddRecipes() => EndfieldRecipes.Register(this);
 
     public override bool AltFunctionUse(Player player) => true;
     public override bool CanUseItem(Player player) => false;
@@ -98,6 +88,7 @@ public sealed class ArtsTyrantHoldout : ModProjectile, IEndfieldFx
     private struct Pistol
     {
         public Vector2 Grip, Muzzle;
+        public Player.CompositeArmStretchAmount Stretch;
         public float Rotation;
         public int Age, Stamp;
         public ArtsShot Kind => (ArtsShot)(Stamp & 15);
@@ -109,9 +100,14 @@ public sealed class ArtsTyrantHoldout : ModProjectile, IEndfieldFx
     private Player Owner => Main.player[Projectile.owner];
     private float Facing => Owner.direction * Owner.gravDir;
     private Vector2 Axis => Projectile.velocity.SafeNormalize(Vector2.UnitX);
-    private Vector2 RestGrip(Vector2 axis, bool rear, bool lowered) => Owner.MountedCenter
-        + (rear ? Offset(axis, 5, -7) : Offset(axis, 11, 4))
-        + Vector2.UnitY * (lowered ? 5 * Owner.gravDir : 0);
+    private float Arm(float rotation, bool rear, bool lowered) =>
+        rotation * Owner.gravDir + ((rear ? -.44f : .22f) + (lowered ? .25f : 0)) * Facing - MathHelper.PiOver2;
+    private Vector2 RestGrip(float rotation, bool rear, bool lowered, Player.CompositeArmStretchAmount stretch)
+    {
+        float arm = Arm(rotation, rear, lowered);
+        return (rear ? Owner.GetBackHandPosition(stretch, arm) : Owner.GetFrontHandPosition(stretch, arm))
+            + Vector2.UnitY * Owner.gfxOffY;
+    }
     private Vector2 Offset(Vector2 axis, float forward, float up) =>
         axis * forward + new Vector2(-axis.Y, axis.X) * (up * Facing);
 
@@ -194,10 +190,8 @@ public sealed class ArtsTyrantHoldout : ModProjectile, IEndfieldFx
         Projectile.rotation = front.Rotation;
         owner.heldProj = Projectile.whoAmI;
         owner.itemRotation = (axis * owner.direction).ToRotation();
-        owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full,
-            front.Rotation + .22f * Facing - MathHelper.PiOver2 * owner.gravDir);
-        owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full,
-            back.Rotation - .44f * Facing - MathHelper.PiOver2 * owner.gravDir);
+        owner.SetCompositeArmFront(true, front.Stretch, Arm(front.Rotation, false, State(512)));
+        owner.SetCompositeArmBack(true, back.Stretch, Arm(back.Rotation, true, State(512)));
         Projectile.timeLeft = 4;
     }
 
@@ -205,7 +199,7 @@ public sealed class ArtsTyrantHoldout : ModProjectile, IEndfieldFx
     {
         Vector2 axis = Axis;
         Vector2 origin = Owner.MountedCenter;
-        Vector2 wanted = RestGrip(axis, BackNext, lowered) + Offset(axis, 38, -12);
+        Vector2 wanted = RestGrip(axis.ToRotation(), BackNext, lowered, Player.CompositeArmStretchAmount.Full) + Offset(axis, 38, -12);
         muzzle = origin + Collision.TileCollision(origin - new Vector2(3), wanted - origin, 6, 6, true, true);
         // Both barrels fire parallel to the player's aim, even with the cursor inside the grip.
         direction = axis;
@@ -223,8 +217,10 @@ public sealed class ArtsTyrantHoldout : ModProjectile, IEndfieldFx
         if (rear == BackNext && winding > 0) lift = .92f * MathF.Sin(Math.Min(1, winding / 23f) * MathHelper.Pi);
         else if (spinning is > 0 and < 6) lift = 1.25f * (1 - spinning / 6f);
         else if (rear == BackNext && priming > 0) lift = .16f * MathF.Sin(priming * .15f);
-        pistol.Grip = RestGrip(axis, rear, State(512)) - axis * recoil;
+        pistol.Stretch = recoil > 6 ? Player.CompositeArmStretchAmount.Quarter :
+            recoil > 1.6f ? Player.CompositeArmStretchAmount.ThreeQuarters : Player.CompositeArmStretchAmount.Full;
         pistol.Rotation = axis.ToRotation() - lift * Facing;
+        pistol.Grip = RestGrip(pistol.Rotation, rear, State(512), pistol.Stretch);
         pistol.Muzzle = pistol.Grip + Offset(pistol.Rotation.ToRotationVector2(), 38, -12);
         if (pistol.Stamp != 0 && pistol.Age < 6 && !Main.dedServ)
             Lighting.AddLight(pistol.Muzzle, new Vector3(.55f, .27f, .55f) * (pistol.Age == 0 ? 1 : kick));

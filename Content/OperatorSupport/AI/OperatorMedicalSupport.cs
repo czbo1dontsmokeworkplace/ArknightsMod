@@ -3,6 +3,7 @@ using ArknightsMod.Content.Items.Weapons.Medic;
 using ArknightsMod.Content.Items.Weapons.Medic.ReedFlameShadow;
 using ArknightsMod.Content.Projectiles.Medic.ReedFlameShadow;
 using Microsoft.Xna.Framework;
+using MoreAIPlayer.API;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -79,9 +80,16 @@ internal static class OperatorMedicalSupport
     private static bool PvpOpponent(Player owner, Player patient) =>
         owner.hostile && patient.hostile && !SameSide(owner, patient);
 
-    internal static bool IsPatient(Player owner, Player patient, OperatorMedicPolicy policy) =>
-        Alive(owner) && Alive(patient) && !OperatorWeaponRuntime.IsSurrogate(patient)
-        && (SameSide(owner, patient) || policy.HealEnemies && PvpOpponent(owner, patient));
+    internal static bool IsPatient(Player owner, Player patient, OperatorMedicPolicy policy)
+    {
+        if (!Alive(owner) || !Alive(patient) || OperatorWeaponRuntime.IsSurrogate(patient)) return false;
+        if (ReferenceEquals(owner, patient)) return true;
+        // Single-player teammates are synthetic. A coincident team colour or PvP setting
+        // must not make a hunter, hostile phantom or unselected companion eligible.
+        if (Main.netMode == NetmodeID.SinglePlayer)
+            return policy.HealCompanions && CompanionApi.IsFriendlyCompanion(owner, patient);
+        return SameSide(owner, patient) || policy.HealEnemies && PvpOpponent(owner, patient);
+    }
 
     internal static bool IsTownPatient(NPC npc) =>
         npc is { active: true, townNPC: true, friendly: true, life: > 0 } && npc.life < npc.lifeMax;
@@ -113,7 +121,7 @@ internal static class OperatorMedicalSupport
         }
         bool Candidate(Player p) => IsPatient(owner, p, policy) && CanRecover(p) && Reachable(p);
         bool inSolo = Main.netMode == NetmodeID.SinglePlayer;
-        bool selfFirst = inSolo || !policy.LowestLife;
+        bool selfFirst = !policy.LowestLife || inSolo && !policy.HealCompanions;
         if (selfFirst && Candidate(owner)) return owner;
 
         Entity best = null;
@@ -130,10 +138,10 @@ internal static class OperatorMedicalSupport
             bestDistance = distance;
         }
 
-        if (!inSolo)
+        if (!inSolo || policy.HealCompanions)
             foreach (Player p in Main.ActivePlayers)
                 if (Candidate(p))
-                    Consider(p, SameSide(owner, p) ? 0 : 2, p.statLife / (float)p.statLifeMax2);
+                    Consider(p, inSolo || SameSide(owner, p) ? 0 : 2, p.statLife / (float)p.statLifeMax2);
         if (policy.HealTown)
             foreach (NPC npc in Main.ActiveNPCs)
                 if (IsTownPatient(npc) && Reachable(npc))

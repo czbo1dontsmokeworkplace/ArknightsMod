@@ -16,6 +16,10 @@ public sealed class EndfieldGauge : WeaponHeadBar
     {
         switch (player.HeldItem.ModItem)
         {
+            case Operators.OperatorWeapon weapon:
+                return player.GetModPlayer<Operators.OperatorPlayer>().State(weapon.Kind).Meter;
+            case AzureThunder.AzureThunder:
+                return player.GetModPlayer<AzureThunder.ThunderPlayer>().Meter;
             case Arsenal.FieldBlade blade:
                 return player.GetModPlayer<Arsenal.BladePlayer>().State(blade.Frost).Meter;
             case Tangtang.BrigandsCalling:
@@ -44,10 +48,12 @@ public sealed class EndfieldGauge : WeaponHeadBar
 
         Color tint = Player.HeldItem.ModItem switch
         {
+            Operators.OperatorWeapon weapon => weapon.Accent,
             Yvonne.ArtsTyrant => new Color(105, 230, 254),
             Perlica.WildWanderer => new Color(252, 221, 107),
             Arsenal.ForgeScathe => new Color(255, 99, 43),
             Arsenal.Khravengger => new Color(142, 195, 255),
+            AzureThunder.AzureThunder => new Color(90, 255, 202),
             Tangtang.BrigandsCalling => new Color(33, 231, 188),
             _ => new Color(255, 161, 215)
         };

@@ -42,14 +42,14 @@ public sealed class HeavensDeluge : IsharmlaArsenalItem
     public override bool CanUseItem(Player player) => player.altFunctionUse != 2
         || player.GetModPlayer<IsharmlaArsenalPlayer>().Cooldown == 0;
 
-    public override Vector2? HoldoutOffset() => new Vector2(-9, -2);
+    public override Vector2? HoldoutOffset() => new Vector2(-22, -11);
 
     internal static bool ConvertsAmmo(int ammo) => ammo is ItemID.MusketBall or ItemID.SilverBullet or ItemID.TungstenBullet;
 
     public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type,
         ref int damage, ref float knockback)
     {
-        Vector2 muzzle = position + velocity.SafeNormalize(Vector2.UnitX * player.direction) * 32f;
+        Vector2 muzzle = FirearmMount.Safe(player, position + velocity.SafeNormalize(Vector2.UnitX * player.direction) * 68f);
         if (Collision.CanHitLine(position, 1, 1, muzzle, 1, 1))
             position = muzzle;
     }

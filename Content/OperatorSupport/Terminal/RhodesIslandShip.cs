@@ -31,7 +31,12 @@ public sealed class RhodesIslandShip : VaultScenario
 
     internal static bool Travel(bool returning, bool landship)
     {
-        if (returning) return ScenarioDirector.ReturnHome().Accepted;
+        if (returning)
+        {
+            bool leaving = ScenarioDirector.ReturnHome().Accepted;
+            if (leaving) RhodesVoice.Stop();
+            return leaving;
+        }
         if (!landship) return ScenarioDirector.Travel<RhodesIslandShip>(ScenarioAnchors.Entry).Accepted;
         return RhodesIslandLandship.HasBlueprint &&
             ScenarioDirector.Travel<RhodesIslandLandship>(ScenarioAnchors.Entry).Accepted;

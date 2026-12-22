@@ -87,16 +87,11 @@ internal static class BlastCasterRules
     // Shared by held sprite and actual muzzle. Placeholder art is a horizontal gun.
     internal const string GunTexture = "ArknightsMod/Content/Items/Weapons/Sniper/Fiammetta/FiammettaHandCannon";
     internal static float GunWidth(BlastCasterKind kind) => 58f + (int)kind * 10f;
-    internal static Vector2 Grip => new(.29f, .58f);
-    // IfritFlamethrower.Load mirrors the 108x24 sprite. Its six-pixel bore
-    // occupies rows 0..5 at the right edge in the resulting draw space.
-    private static Vector2 Barrel(BlastCasterKind kind) => kind == BlastCasterKind.Ifrit
-        ? new Vector2(1f, 3f / 24f) : new Vector2(.98f, .45f);
-    internal static Vector2 MuzzleOffset(Vector2 textureSize, BlastCasterKind kind, float angle, int facing)
+    // Ifrit's sprite is mirrored on load. The emitter coordinates are post-mirror.
+    internal static FirearmMount Mount(BlastCasterKind kind) => kind switch
     {
-        Vector2 local = (Barrel(kind) - Grip) * textureSize * (GunWidth(kind) / textureSize.X);
-        local.Y *= facing;
-        float c = MathF.Cos(angle), s = MathF.Sin(angle);
-        return new Vector2(local.X * c - local.Y * s, local.X * s + local.Y * c);
-    }
+        BlastCasterKind.Ifrit => new(24, 13, 108, 3, GunWidth(kind) / 108),
+        BlastCasterKind.Corroserum => new(59, 32, 114, 17, GunWidth(kind) / 114),
+        _ => new(16, 19, 72, 10, GunWidth(kind) / 72)
+    };
 }

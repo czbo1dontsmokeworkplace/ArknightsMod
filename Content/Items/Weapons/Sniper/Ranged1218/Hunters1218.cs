@@ -353,7 +353,7 @@ public sealed class HunterVolley1218:ModProjectile
         p.ChangeDir(aim.X < 0 ? -1 : 1);
         Projectile.rotation=aim.ToRotation();
         int gap=Hunter1218.Gap(Route,Mode);int lead=Route==4?Mode==5?7:8:Route==3&&Mode==1?7:3;
-        Projectile.Center=p.MountedCenter+aim*RangedFx1218.Barrel(Route);
+        Projectile.Center=RangedFx1218.Bore(p,aim,Route);
         if(age>=lead&&(age-lead)%gap==0&&(age-lead)/gap<Count)
         {
             RangedFx1218.Sound(Fire(Route,Mode),Projectile.Center,.67f);

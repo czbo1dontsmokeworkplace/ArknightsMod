@@ -1,3 +1,11 @@
+RhodesVoiceConfig: {
+	DisplayName: 罗德岛 · 干员语音
+	EnableOperatorVoice: {
+		Label: 播放干员日语台词
+		Tooltip: 在罗德岛本舰与干员互动时播放日语语音。关闭后仍显示中文字幕。
+	}
+}
+
 EvolutionCinematicConfig: {
 	DisplayName: 进化的本质：演出
 

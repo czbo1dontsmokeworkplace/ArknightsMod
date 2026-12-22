@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ReLogic.Content;
+using ReLogic.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
@@ -17,16 +18,19 @@ using Terraria.UI;
 namespace ArknightsMod.Content.OperatorSupport;
 
 /// <summary>The original landship's optional dashboard; it never gates travel or the ordinary deck.</summary>
-public sealed class RhodesHomePanel : ModSystem
+public sealed partial class RhodesHomePanel : ModSystem
 {
     private const string Key = "Mods.ArknightsMod.RhodesHomeUI.";
     private const string WheelLock = "ArknightsMod/RhodesHome";
     private const int W = 754, H = 506, Rows = 8;
-    private static readonly Color Ink = new(243, 246, 246);
-    private static readonly Color Muted = new(172, 190, 198);
-    private static readonly Color Accent = new(119, 224, 220);
-    private static readonly Color Gold = new(244, 200, 138);
-    private static readonly Color Edge = new(54, 80, 92);
+    private static readonly Color White = new(249, 248, 245);
+    private static readonly Color Dim = new(221, 222, 220);
+    private static readonly Color Ink = new(27, 28, 30);
+    private static readonly Color Muted = new(70, 71, 73);
+    private static readonly Color Edge = new(59, 59, 59);
+    private static readonly Color Paper = new(237, 237, 235);
+    private static readonly Color Silver = new(210, 210, 209);
+    private static readonly Color Rule = new(165, 165, 165);
     private static bool opened, registry, searchFocus;
     private static string search = "";
     private static int tab, selected, page;
@@ -46,6 +50,8 @@ public sealed class RhodesHomePanel : ModSystem
         opened = true;
         tab = operatorId.HasValue ? 1 : 0;
         selected = operatorId ?? -1;
+        EndConversation();
+        calendarDay = calendarBed = 0;
         registry = false;
         searchFocus = false;
         search = "";
@@ -54,9 +60,9 @@ public sealed class RhodesHomePanel : ModSystem
         gate.Open(Main.mouseLeft, Main.mouseRight);
     }
 
-    private static void Close() { opened = false; searchFocus = false; }
-    public override void OnWorldUnload() { Close(); notice = null; tracked = null; }
-    public override void Unload() { Close(); notice = null; tracked = null; }
+    private static void Close() { EndConversation(); opened = false; searchFocus = false; }
+    public override void OnWorldUnload() { Close(); RhodesVoice.Reset(); notice = null; tracked = null; }
+    public override void Unload() { Close(); RhodesVoice.Reset(); notice = null; tracked = null; }
 
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
@@ -71,6 +77,7 @@ public sealed class RhodesHomePanel : ModSystem
 
     public override void UpdateUI(GameTime gameTime)
     {
+        RhodesVoice.Update();
         if (opened && (!CanDraw || (Main.keyState.IsKeyDown(Keys.Escape) && Main.oldKeyState.IsKeyUp(Keys.Escape))))
             Close();
         if (!CanDraw) return;
@@ -102,8 +109,10 @@ public sealed class RhodesHomePanel : ModSystem
             var back = Main.instance?.GraphicsDevice?.PresentationParameters;
             float sw = (back?.BackBufferWidth ?? Main.screenWidth) / Math.Max(.01f, Main.UIScale);
             float sh = (back?.BackBufferHeight ?? Main.screenHeight) / Math.Max(.01f, Main.UIScale);
-            float sc = Math.Min(1f, Math.Min(Math.Max(1, sw - 24) / W, Math.Max(1, sh - 32) / H));
-            var rect = new Rectangle((int)(sw - W * sc) / 2, (int)(sh - H * sc) / 2, (int)(W * sc), (int)(H * sc));
+            int height = talking == 0 ? H : 244;
+            float sc = Math.Min(1f, Math.Min(Math.Max(1, sw - 24) / W, Math.Max(1, sh - 32) / height));
+            var rect = new Rectangle((int)(sw - W * sc) / 2, talking == 0 ?
+                (int)(sh - height * sc) / 2 : (int)(sh - height * sc - 16), (int)(W * sc), (int)(height * sc));
             return new Layout(rect, sc, (int)sw, (int)sh);
         }
 
@@ -130,13 +139,17 @@ public sealed class RhodesHomePanel : ModSystem
             return true;
         }
 
-        internal bool Button(Rectangle r, string label, bool on = true, bool current = false)
+        internal bool Button(Rectangle r, string label, bool on = true, bool current = false, bool action = false)
         {
             bool over = on && r.Contains(Pointer);
-            Fill(r, over ? new Color(48, 83, 94) :
-                current ? new Color(31, 67, 75) : new Color(31, 45, 56));
-            Border(r, current || over ? Accent : Edge);
-            Center(r, label, L.Scale * .77f, on ? Ink : Muted * .55f);
+            if (action && on)
+                OperatorTerminalPanel.DrawAction(r, over ? Color.White : new Color(223, 223, 223));
+            else
+            {
+                Fill(r, !on ? new Color(191, 191, 191) : current ? Edge : over ? Color.White : Paper);
+                Border(r, on ? Ink : Rule);
+            }
+            Center(r, label, L.Scale * .77f, !on ? new Color(102, 102, 102) : current || action ? White : Ink);
             return on && Take(r);
         }
 
@@ -172,6 +185,7 @@ public sealed class RhodesHomePanel : ModSystem
         bool aboard = RhodesIslandShip.AboardLandship;
         if (!opened && !aboard) return true;
         var layout = Layout.Create();
+        if (aboard) DrawSpeech(layout);
         var f = new Frame(layout);
         if (!opened)
         {
@@ -180,7 +194,7 @@ public sealed class RhodesHomePanel : ModSystem
             if (r.Contains(f.Pointer)) LockPointer();
             var first = new Rectangle(r.X, r.Y, r.Width * 3 / 5, r.Height);
             var second = new Rectangle(first.Right + 5, r.Y, r.Width - first.Width - 5, r.Height);
-            if (f.Button(first, Text("Hud"))) Open();
+            if (f.Button(first, Text("Hud"), current: true)) Open();
             if (f.Button(second, Text("Leave"), RhodesIslandShip.BlockReason(Main.LocalPlayer) == null)) Leave();
             if (tracked is int id)
             {
@@ -190,32 +204,36 @@ public sealed class RhodesHomePanel : ModSystem
                     tracked = null;
             }
             else if (notice != null && OperatorPanelClock.Now < noticeUntil)
-                FitText(new Vector2(r.X, r.Y - 20), notice, .70f, r.Width, Gold);
+                FitText(new Vector2(r.X, r.Y - 20), notice, .70f, r.Width, White);
             return true;
         }
 
         if (layout.Bounds.Contains(f.Pointer)) LockPointer();
         var home = Main.LocalPlayer.GetModPlayer<RhodesHomePlayer>();
-        Fill(new Rectangle(layout.Bounds.X + 3, layout.Bounds.Y + 5, layout.Bounds.Width, layout.Bounds.Height), Color.Black * .6f);
-        Fill(layout.Bounds, new Color(19, 28, 37));
-        Border(layout.Bounds, Edge);
-        Fill(layout.Box(0, 0, W, 3), Accent);
-        Fill(layout.Box(1, 4, W - 2, 73), new Color(25, 42, 52));
-        f.Label(22, 14, 390, Text("Title"), 1.15f, Ink);
-        f.Label(23, 45, 440, Text(aboard ? "StatusAboard" : "StatusShore"), .70f, Accent);
-        if (aboard && f.Button(layout.Box(W - 187, 22, 127, 32), Text("Leave"), RhodesIslandShip.BlockReason(Main.LocalPlayer) == null))
+        if (talking != 0) return Conversation(f, home);
+        var close = layout.Box(W - 38, 10, 30, 30);
+        OperatorTerminalPanel.DrawFrame(layout.Bounds, layout.Box(W - 30, 17, 16, 18), close.Contains(f.Pointer));
+        f.Label(22, 14, 390, Text("Title"), 1.04f, White);
+        f.Label(22, 42, 440, Text(aboard ? "StatusAboard" : "StatusShore"), .76f, White);
+        Fill(layout.Box(20, 66, W - 40, 1), new Color(37, 37, 37, 152));
+        if (aboard && f.Button(layout.Box(W - 160, 22, 108, 32), Text("Leave"),
+                RhodesIslandShip.BlockReason(Main.LocalPlayer) == null, action: true))
         {
             Leave();
             return true;
         }
-        if (f.Button(layout.Box(W - 47, 22, 28, 32), "×"))
+        if (f.Take(close))
         {
             Close();
             return true;
         }
 
-        for (int i = 0; i < 4; i++)
-            if (f.Button(layout.Box(20 + i * 180, 86, 174, 34), Text("Tab" + i), true, tab == i))
+        for (int i = 0; i < 5; i++)
+        {
+            var button = layout.Box(20 + i * 144, 73, 138, 31);
+            OperatorTerminalPanel.DrawTabSurface(button, tab == i, button.Contains(f.Pointer));
+            Center(button, Text("Tab" + i), layout.Scale * .78f, White);
+            if (f.Take(button))
             {
                 tab = i;
                 searchFocus = false;
@@ -223,17 +241,22 @@ public sealed class RhodesHomePanel : ModSystem
                 if (i == 1) page = 0;
             }
 
+        }
+
+        var sheet = layout.Box(14, 112, W - 28, 342);
+        Fill(sheet, Silver);
+        Border(sheet, Edge);
         switch (tab)
         {
             case 0: Overview(f, home, aboard); break;
             case 1: Roster(f, home, aboard); break;
             case 2: Support(f, home, aboard); break;
             case 3: Duties(f, home, aboard); break;
+            case 4: Calendar(f, home); break;
         }
 
-        Fill(layout.Box(20, 457, W - 40, 1), Edge);
         f.Label(22, 472, W - 44, notice != null && OperatorPanelClock.Now < noticeUntil
-            ? notice : Text("Footer", home.VisitCount, home.Registered.Count), .73f, Muted);
+            ? notice : Text("Footer", home.VisitCount, home.Registered.Count), .73f, White);
         if (layout.Bounds.Contains(f.Pointer) && f.Click) f.Take(layout.Bounds);
         return true;
     }
@@ -241,8 +264,7 @@ public sealed class RhodesHomePanel : ModSystem
     private static void Overview(Frame f, RhodesHomePlayer home, bool aboard)
     {
         var l = f.L;
-        Fill(l.Box(20, 135, W - 40, 110), new Color(27, 45, 55));
-        Border(l.Box(20, 135, W - 40, 110), Edge);
+        Fill(l.Box(24, 123, W - 48, 119), Paper);
         f.Label(38, 148, W - 76, Text(aboard ? "Welcome" : "Shore"), 1.05f, Ink);
         f.Paragraph(38, 184, W - 76, Text(aboard ? "WelcomeBody" : "ShoreBody"), Muted, 2);
         var crew = home.Crew;
@@ -254,15 +276,15 @@ public sealed class RhodesHomePanel : ModSystem
         for (int i = 0; i < 3; i++)
         {
             int x = 20 + i * 240;
-            Fill(l.Box(x, 258, 234, 81), new Color(31, 46, 57));
-            Border(l.Box(x, 258, 234, 81), Edge);
+            if (i > 0) Fill(l.Box(x - 3, 261, 1, 72), Rule);
             f.Label(x + 14, 271, 203, names[i], .75f, Muted);
-            f.Label(x + 14, 298, 203, counts[i].ToString(), 1.17f, Accent);
+            f.Label(x + 14, 298, 203, counts[i].ToString(), 1.17f, Ink);
         }
-        f.Label(22, 350, W - 44, Text("Rotation", home.Day, home.NextRotationIn), .78f, Gold);
-        f.Label(22, 377, 510, Text(home.DutyStage < 3 ? "MedbayLocked" : !aboard
+        Fill(l.Box(25, 341, W - 50, 1), Rule);
+        f.Label(29, 350, W - 58, Text("Rotation", home.Day + 1, home.NextRotationIn), .78f, Ink);
+        f.Label(29, 377, 510, Text(home.DutyStage < 3 ? "MedbayLocked" : !aboard
             ? "MedbayAway" : home.CanRest ? "MedbayReady" : "MedbayUsed"), .70f, Muted);
-        if (f.Button(l.Box(548, 373, 186, 25), Text("MedbayAction"), aboard && home.CanRest))
+        if (f.Button(l.Box(548, 373, 186, 25), Text("MedbayAction"), aboard && home.CanRest, action: true))
             SetNotice(home.TryRest() ? "Rested" : "RestUnavailable");
         if (f.Button(l.Box(20, 406, 230, 32), Text("Tab1"))) { tab = 1; page = 0; }
         if (f.Button(l.Box(262, 406, 230, 32), Text("Tab2"))) tab = 2;
@@ -288,8 +310,8 @@ public sealed class RhodesHomePanel : ModSystem
                 if (next != search) { search = next; page = 0; }
                 if (Main.inputTextEnter) searchFocus = false;
             }
-            Fill(field, new Color(19, 33, 43));
-            Border(field, searchFocus ? Accent : Edge);
+            Fill(field, Color.White);
+            Border(field, searchFocus ? Ink : Rule);
             f.Label(27, 174, 255, search.Length == 0 && !searchFocus ? Text("Search") : search + (searchFocus ? "|" : ""), .72f, Muted);
             f.Take(field);
         }
@@ -307,12 +329,11 @@ public sealed class RhodesHomePanel : ModSystem
             var r = l.Box(20, y, 269, 28);
             RhodesCrewEntry entry = crew.FirstOrDefault(e => e.Id == id);
             bool here = crew.Any(e => e.Id == id);
-            Fill(r, id == selected ? new Color(32, 67, 73) :
-                r.Contains(f.Pointer) ? new Color(38, 55, 66) : new Color(28, 43, 54));
-            if (id == selected) Border(r, Accent);
+            bool active = id == selected;
+            Fill(r, active ? Edge : r.Contains(f.Pointer) ? Color.White : Paper);
             Portrait(id, l.Box(26, y + 3, 22, 22));
-            f.Label(56, y + 4, 154, RhodesHomePlayer.Name(id), .72f, Ink);
-            f.Label(215, y + 5, 67, Text(here ? entry.Role.ToString() : "OffDuty"), .62f, here ? Accent : Muted);
+            f.Label(56, y + 6, 154, RhodesHomePlayer.Name(id), .78f, active ? White : Ink);
+            f.Label(215, y + 7, 67, Text(here ? entry.Role.ToString() : "OffDuty"), .68f, active ? Dim : Muted);
             if (f.Take(r)) { selected = id; notice = null; }
         }
         if (f.Button(l.Box(20, 419, 50, 25), "<", page > 0)) page--;
@@ -324,19 +345,27 @@ public sealed class RhodesHomePanel : ModSystem
         bool met = home.HasMet(selected);
         bool pinned = home.IsPinned(selected);
         var panel = l.Box(302, 133, 432, 311);
-        Fill(panel, new Color(27, 44, 55));
-        Border(panel, Edge);
+        Fill(panel, Paper);
         if (ids.Length == 0) { f.Label(318, 152, 397, Text("NoResults"), .82f, Muted); return; }
-        Portrait(selected, l.Box(317, 150, 64, 64));
+        OperatorTerminalPanel.DrawSlot(l.Box(313, 145, 72, 72), Color.White);
+        Portrait(selected, l.Box(317, 149, 64, 64));
         f.Label(393, 151, 328, RhodesHomePlayer.Name(selected), 1.03f, Ink);
         f.Label(394, 180, 322, onDuty ? Text("Station", Text("Zone" + duty.Zone), Text(duty.Role.ToString()))
-            : Text("OffDuty"), .72f, Gold);
-        f.Label(394, 202, 322, Text(met ? "Known" : "Unknown"), .67f, met ? Accent : Muted);
-        f.Paragraph(318, 232, 398, met ? home.Dialogue(selected) : Text(onDuty ? "MeetHint" : "InviteHint"), Muted, 4);
-        f.Paragraph(318, 322, 398, home.IsRegistered(selected) ? home.SupportText(selected) : Text("Unregistered"), Accent, 2);
+            : Text("OffDuty"), .72f, Ink);
+        f.Label(394, 202, 322, Text(met ? "Known" : "Unknown"), .67f, Muted);
+        Fill(l.Box(318, 221, 398, 1), Rule);
+        f.Paragraph(318, 226, 398, met ? home.Dialogue(selected) : Text(onDuty ? "MeetHint" : "InviteHint"), Muted, 3);
+        if (onDuty)
+        {
+            var offer = home.Quote(selected);
+            string product = Text("Trade", Lang.GetItemNameValue(offer.item), offer.count, offer.silver);
+            if (f.Button(l.Box(318, 288, 398, 27), product, met && aboard && home.CanMeet(selected), action: true))
+                SetNotice(home.Trade(selected));
+        }
+        f.Paragraph(318, 322, 398, home.IsRegistered(selected) ? home.SupportText(selected) : Text("Unregistered"), Ink, 2);
         if (aboard && onDuty)
         {
-            f.Label(318, 362, 192, Location(selected), .68f, Gold);
+            f.Label(318, 362, 192, Location(selected), .68f, Muted);
             if (f.Button(l.Box(519, 354, 199, 30), Text(tracked == selected ? "StopTracking" : "Track"), true, tracked == selected))
             {
                 if (tracked == selected) tracked = null;
@@ -344,7 +373,7 @@ public sealed class RhodesHomePanel : ModSystem
             }
         }
         if (f.Button(l.Box(318, 397, 190, 32), Text("Talk"), aboard && onDuty && home.CanMeet(selected)))
-            SetNotice(home.Meet(selected) ? "Greeted" : "ActionUnavailable");
+            Converse(selected);
         if (f.Button(l.Box(519, 397, 199, 32), Text(pinned ? "Unpin" : "Pin"),
             home.IsRegistered(selected) && (!onDuty || duty.Role != RhodesCrewRole.Staff), pinned))
             SetNotice(home.TryTogglePin(selected) ? (pinned ? "Unpinned" : "PinnedNotice") : "PinUnavailable");
@@ -359,19 +388,18 @@ public sealed class RhodesHomePanel : ModSystem
         for (int i = 0; i < 2; i++)
         {
             int x = 20 + i * 360;
-            Fill(l.Box(x, 213, 354, 70), new Color(30, 50, 60));
-            Border(l.Box(x, 213, 354, 70), Edge);
+            Fill(l.Box(x, 213, 354, 70), Paper);
             if (i >= active.Length) { f.Label(x + 14, 229, 327, Text("Vacant", i + 1), .81f, Muted); continue; }
             int id = active[i];
             Portrait(id, l.Box(x + 12, 226, 43, 43));
-            f.Label(x + 64, 226, 203, RhodesHomePlayer.Name(id), .84f, Accent);
+            f.Label(x + 64, 226, 203, RhodesHomePlayer.Name(id), .84f, Ink);
             f.Label(x + 64, 250, 271, home.SupportText(id), .65f, Muted);
             if (f.Button(l.Box(x + 269, 221, 73, 24), Text("Remove"), aboard))
                 SetNotice(home.TryToggleSupport(id) ? "Removed" : "ActionUnavailable");
         }
         var available = home.Crew.Select(e => e.Id).Where(id => home.IsRegistered(id) && home.HasMet(id) && !home.IsSupport(id)).Distinct().ToArray();
-        f.Label(22, 297, W - 44, Text("Available"), .75f, Gold);
-        for (int i = 0; i < available.Length && i < Rows; i++)
+        f.Label(22, 297, W - 44, Text("Available"), .75f, Ink);
+        for (int i = 0; i < available.Length && i < 12; i++)
         {
             int id = available[i], x = 20 + i % 4 * 180, y = 325 + i / 4 * 42;
             if (f.Button(l.Box(x, y, 174, 34), RhodesHomePlayer.Name(id), home.CanAssignSupport(id)))
@@ -391,15 +419,19 @@ public sealed class RhodesHomePanel : ModSystem
         {
             bool done = i < stage, current = i == stage;
             int x = stageX[i];
-            Fill(l.Box(x, 211, 234, 70), current ? new Color(32, 64, 72) : new Color(29, 43, 55));
-            Border(l.Box(x, 211, 234, 70), current ? Accent : Edge);
-            f.Label(x + 13, 221, 209, Text("Duty" + i), .79f, Ink);
-            f.Label(x + 13, 249, 209, Text(done ? "Done" : current ? "Current" : "Later"), .68f, done ? Accent : Muted);
+            Fill(l.Box(x, 211, 234, 70), current ? Edge : Paper);
+            f.Label(x + 13, 221, 209, Text("Duty" + i), .79f, current ? White : Ink);
+            f.Label(x + 13, 249, 209, Text(done ? "Done" : current ? "Current" : "Later"), .68f, current ? Dim : Muted);
         }
-        Fill(l.Box(20, 294, 714, 93), new Color(28, 47, 58));
-        Border(l.Box(20, 294, 714, 93), Edge);
-        f.Paragraph(34, 306, 682, home.DutyText, Ink, 3);
-        if (f.Button(l.Box(20, 404, 270, 34), Text(stage >= 3 ? "DutyComplete" : "ReportDuty"), aboard && stage < 3))
+        Fill(l.Box(20, 294, 714, 93), Paper);
+        f.Paragraph(34, 306, 682, home.DutyText, Ink, 2);
+        f.Label(34, 362, 540, home.ErrandNote, .77f, Ink);
+        if (home.ErrandTarget is int target && f.Button(l.Box(580, 352, 136, 32), Text("Track"), aboard))
+        {
+            tracked = target;
+            Close();
+        }
+        if (f.Button(l.Box(20, 404, 270, 34), Text(stage >= 3 ? "DutyComplete" : "ReportDuty"), aboard && stage < 3, action: true))
             SetNotice(home.TryAdvanceDuty() ? "DutySaved" : "DutyNotReady");
         if (f.Button(l.Box(463, 404, 271, 34), Text("Tab1"))) { tab = 1; registry = false; page = 0; }
     }
@@ -425,17 +457,16 @@ public sealed class RhodesHomePanel : ModSystem
 
     private static void Portrait(int id, Rectangle r)
     {
-        if (id != -1 && OperatorCatalog.DrawPortrait(Main.spriteBatch, id, r, Color.White)) return;
+        Texture2D t;
         if (id == -1 && ModContent.RequestIfExists<Texture2D>(
             "ArknightsMod/Content/Items/Armor/Caster/Amiya/AmiyaHead", out var art, AssetRequestMode.ImmediateLoad))
+            t = art.Value;
+        else if (!OperatorCatalog.TryGet(id, out var profile) || !OperatorCatalog.TryLoadPortrait(profile, out t))
         {
-            var t = art.Value;
-            Fill(r, new Color(25, 37, 49));
-            Main.spriteBatch.Draw(t, OperatorCatalog.FitPortrait(t.Width, t.Height, r), Color.White);
+            Center(r, "•", .72f, Ink);
             return;
         }
-        Fill(r, new Color(25, 37, 49));
-        Center(r, "•", .72f, Accent);
+        Main.spriteBatch.Draw(t, OperatorCatalog.FitPortrait(t.Width, t.Height, r), Color.White);
     }
 
     private static void Fill(Rectangle r, Color c) => Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, r, c);
@@ -451,13 +482,19 @@ public sealed class RhodesHomePanel : ModSystem
     private static void FitText(Vector2 at, string text, float scale, float width, Color color)
     {
         scale = Math.Min(scale, width / Math.Max(1, FontAssets.MouseText.Value.MeasureString(text).X));
-        Utils.DrawBorderString(Main.spriteBatch, text, at, color, Math.Max(.08f, scale));
+        scale = Math.Max(.08f, scale);
+        if (color == White || color == Dim)
+            Utils.DrawBorderString(Main.spriteBatch, text, at, color, scale);
+        else
+            Main.spriteBatch.DrawString(FontAssets.MouseText.Value, text, at, color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
     }
 
     private static void Center(Rectangle r, string text, float scale, Color color)
     {
-        scale = Math.Min(scale, (r.Width - 8f) / Math.Max(1, FontAssets.MouseText.Value.MeasureString(text).X));
-        Utils.DrawBorderString(Main.spriteBatch, text, r.Center.ToVector2(), color, Math.Max(.08f, scale), .5f, .5f);
+        float width = FontAssets.MouseText.Value.MeasureString(text).X;
+        scale = Math.Min(scale, (r.Width - 8f) / Math.Max(1, width));
+        var at = new Vector2(MathF.Round(r.Center.X - width * scale / 2), MathF.Round(r.Center.Y - 10 * scale));
+        FitText(at, text, scale, r.Width - 8f, color);
     }
 
     private static void WrapText(Vector2 at, string text, float scale, float width, Color color, int maxLines)

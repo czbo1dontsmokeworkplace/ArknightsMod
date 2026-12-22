@@ -10,8 +10,10 @@ OperatorSkillPanel: {
 	MedicPriority: 治疗方针
 	MedicLowest: 优先最低生命值
 	MedicSelf: 优先自己
-	MedicLowestHover: 优先治疗自己和同阵营玩家中生命比例最低的人。单人时两种方针一样。
-	MedicSelfHover: 先治疗召唤者，再治疗同阵营玩家。
+	MedicLowestHover: 在可治疗的玩家和幻影伙伴中，优先治疗生命比例最低的目标。
+	MedicSelfHover: 优先治疗召唤者，再照顾其他可治疗的队友。
+	MedicCompanions: 治疗幻影伙伴
+	MedicCompanionsHover: 单人模式下允许这名干员治疗你已出战的友方幻影伙伴。默认关闭。
 	MedicTown: 允许治疗城镇 NPC
 	MedicEnemy: 允许治疗敌对玩家
 	MedicEnabled: 开启

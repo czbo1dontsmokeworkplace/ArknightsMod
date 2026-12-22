@@ -20,21 +20,21 @@ public sealed class BrigandsCalling : ModItem
     {
         Item.width = 56;
         Item.height = 28;
-        Item.damage = 13;
+        Item.damage = 11;
         Item.knockBack = 2.7f;
         Item.DamageType = DamageClass.Ranged;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.useTime = Item.useAnimation = 16;
         Item.autoReuse = true;
         Item.noMelee = true;
-        Item.rare = ItemRarityID.Green;
-        Item.value = Item.sellPrice(silver: 72);
+        Item.rare = ItemRarityID.Orange;
+        Item.value = Item.sellPrice(gold: 1);
         Item.useAmmo = AmmoID.Bullet;
         Item.shoot = ModContent.ProjectileType<BrigandRound>();
         Item.shootSpeed = 16f;
     }
 
-    public override Vector2? HoldoutOffset() => new Vector2(-10, -3);
+    public override Vector2? HoldoutOffset() => new Vector2(-6, -6);
     public override bool AltFunctionUse(Player player) => true;
 
     public override bool CanUseItem(Player player)
@@ -44,9 +44,6 @@ public sealed class BrigandsCalling : ModItem
         return player.altFunctionUse != 2 || (player.GetModPlayer<BrigandPlayer>().SkillCooldown == 0
             && EndfieldCombat.SP(player) >= 100 && !global::ArknightsMod.Players.NecrosisPlayer.BlocksSkill(player));
     }
-
-    public override void ModifyWeaponDamage(Player player, ref StatModifier damage) =>
-        damage.Base += (NPC.downedPlantBoss ? 35 : 0) + (NPC.downedMoonlord ? 58 : 0);
 
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
         Vector2 velocity, int type, int damage, float knockback)
@@ -89,16 +86,9 @@ public sealed class BrigandsCalling : ModItem
         tooltips.Add(new TooltipLine(Mod, "Ultimate", string.IsNullOrWhiteSpace(key)
             ? Language.GetTextValue(TextKey + "Mouse")
             : Language.GetTextValue(TextKey + "Ultimate", key)) { OverrideColor = BrigandVisuals.Jade });
-        tooltips.Add(new TooltipLine(Mod, "Growth", Language.GetTextValue(TextKey + "Growth",
-            NPC.downedPlantBoss ? "✓" : "○", NPC.downedMoonlord ? "✓" : "○")));
     }
 
-    public override void AddRecipes() => CreateRecipe()
-        .AddRecipeGroup(RecipeGroupID.IronBar, 8)
-        .AddIngredient(ItemID.Sapphire, 4)
-        .AddIngredient(ItemID.Coral, 3)
-        .AddTile(TileID.Anvils)
-        .Register();
+    public override void AddRecipes() => EndfieldRecipes.Register(this);
 }
 
 public sealed class BrigandPlayer : ModPlayer

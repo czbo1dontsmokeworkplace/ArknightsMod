@@ -31,7 +31,6 @@ internal static class WeaponPanels
     internal static readonly Dictionary<string, WeaponPanel> Values = new()
     {
         // 首个首领前
-        ["ArtsTyrant"] = new(3),  // 艺术暴君 [伊冯]
         ["BeagleWeapon"] = new(27, 34),  // 剑盾 [米格鲁]
         ["BeehunterSprintFists1218"] = new(10, 12, 13),  // 猎蜂竞速拳套
         ["ChongyueFistSeal1218"] = new(7, 8, 9, Pierce: 12),  // 重岳宗师拳印
@@ -46,10 +45,8 @@ internal static class WeaponPanels
         ["PlumePike"] = new(26, 31),  // 戈 [翎羽]
         ["QuartzGreatsword"] = new(17, 20, 22),  // 重剑 [石英]
         ["RangersBow"] = new(11, 16),  // 弓 [巡林者]
-        ["StarryBeach"] = new(11),  // 沧溟星梦
         ["StewardStaff"] = new(17, 22),  // 法杖 [史都华德]
         ["VanillaAxe"] = new(31, 36),  // 巨斧 [香草]
-        ["WildWanderer"] = new(15),  // 迷失荒野
         ["YatoKatana"] = new(25, 30),  // 武士刀 [夜刀]
         ["_12FWand"] = new(103, 129),  // 法杖 [12F]
         // 邪恶首领后

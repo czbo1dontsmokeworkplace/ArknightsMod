@@ -1,0 +1,44 @@
+Items: {
+	AegisRam: {
+		DisplayName: 反冲臂铠
+		Tooltip:
+			'''
+			左键打出伸缩重拳，右键短暂格挡，冷却1.5秒
+			格挡减免一次60%的伤害，3秒内下一拳造成三倍伤害
+			'''
+	}
+
+	SwarmHalo: {
+		DisplayName: 蜂群光环
+		Tooltip: 按住左键循环蓄力，每次充满释放16枚追踪导弹，无需弹药
+	}
+
+	PulsePack: {
+		DisplayName: 重震背负装置
+		Tooltip: 按住左键从背部释放七重震荡波，依次扫过周围敌人
+	}
+
+	PlateRelay: {
+		DisplayName: 战术装备·列阵
+		Tooltip:
+			'''
+			召唤悬浮在身后的战术装备，自动升空下砸
+			每台占用一个仆从栏位，右键指定优先攻击目标
+			'''
+	}
+}
+
+Projectiles: {
+	RamThrust.DisplayName: 反冲重拳
+	SwarmController.DisplayName: 蜂群光环
+	SwarmMissile.DisplayName: 齐袭导弹
+	SeismicPulse.DisplayName: 重震波
+	TacticalPlate.DisplayName: 战术装备
+}
+
+Buffs: {
+	PlateFormation: {
+		DisplayName: 战术装备·列阵
+		Description: 战术装备正在跟随你
+	}
+}

@@ -14,15 +14,13 @@ namespace ArknightsMod.Content.Items.Weapons.Endfield.Ardelia;
 public sealed class StarryBeach : ModItem
 {
     internal const string TextKey = "Mods.ArknightsMod.StarryBeach.";
-    internal const int BaseDamage = 12;
-    internal static int ProgressDamage => (NPC.downedPlantBoss ? 33 : 0) + (NPC.downedMoonlord ? 57 : 0);
 
     public override void Unload() => StarryBeachVisuals.Unload();
 
     public override void SetDefaults()
     {
         Item.width = Item.height = 42;
-        Item.damage = BaseDamage;
+        Item.damage = 46;
         Item.DamageType = DamageClass.Magic;
         Item.mana = 4;
         Item.useStyle = ItemUseStyleID.Shoot;
@@ -30,8 +28,8 @@ public sealed class StarryBeach : ModItem
         Item.autoReuse = true;
         Item.noUseGraphic = Item.noMelee = true;
         Item.knockBack = 2.5f;
-        Item.rare = ItemRarityID.Green;
-        Item.value = Item.sellPrice(silver: 60);
+        Item.rare = ItemRarityID.LightRed;
+        Item.value = Item.sellPrice(gold: 3);
         Item.shoot = ModContent.ProjectileType<StarryBeachShot>();
         Item.shootSpeed = 15f;
     }
@@ -51,8 +49,6 @@ public sealed class StarryBeach : ModItem
     {
         if (player.altFunctionUse == 2) mult = 0;
     }
-
-    public override void ModifyWeaponDamage(Player player, ref StatModifier damage) => damage.Base += ProgressDamage;
 
     internal static Vector2 AimAtCursor(Player player, out NPC target)
     {
@@ -130,16 +126,9 @@ public sealed class StarryBeach : ModItem
         if (string.IsNullOrWhiteSpace(key)) key = Language.GetTextValue(TextKey + "Unbound");
         tooltips.Add(new TooltipLine(Mod, "PartyKey", Language.GetTextValue(TextKey + "PartyKey", key))
             { OverrideColor = StarryBeachVisuals.Pearl });
-        tooltips.Add(new TooltipLine(Mod, "Progress", Language.GetTextValue(TextKey + "Progress",
-            NPC.downedPlantBoss ? "✓" : "○", NPC.downedMoonlord ? "✓" : "○")));
     }
 
-    public override void AddRecipes() => CreateRecipe()
-        .AddIngredient(ItemID.Amethyst, 5)
-        .AddIngredient(ItemID.Seashell, 3)
-        .AddRecipeGroup(RecipeGroupID.IronBar, 4)
-        .AddTile(TileID.Anvils)
-        .Register();
+    public override void AddRecipes() => EndfieldRecipes.Register(this);
 }
 
 public sealed class StarryBeachPlayer : ModPlayer

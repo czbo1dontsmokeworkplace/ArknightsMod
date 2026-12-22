@@ -161,8 +161,9 @@ public sealed class GoldenglowLightningStrike : ModProjectile
         if (Mode==2 && progress>.26f) return false;
         float phase=Math.Clamp(progress*2.3f,0,1);
         Color circuit=Color.Lerp(Color.White,new Color(123,93,255),phase);
-        ribbon.Draw(Projectile.Center,Mode == 2 ? .72f : Mode >= 3 ? 1.03f : 1.15f,
-            circuit,progress,Mode==2?.26f:.77f);
+        // Scale only the staff's original ribbons. Beacons also use the visual-only mode (4).
+        float width = Mode >= 3 ? 1.03f : (Strong ? 22f : 12f) * 0.8f;
+        ribbon.Draw(Projectile.Center, width, circuit, progress, Mode == 2 ? .26f : .77f);
         if (Mode < 4)
             GoldenglowLightningRenderer.DrawFlare(End, new Color(33,222,255), Strong ? .46f : Mode == 3 ? .21f : .38f,
                 MathHelper.Clamp(1f - progress * 1.5f, 0f, 1f));

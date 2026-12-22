@@ -69,7 +69,7 @@ namespace ArknightsMod.Content.Projectiles.Medic.Closure
 			// 特效仍会跟着玩家移动，不会停留在地图上的某个绝对坐标不动。
 			Player owner = Main.player[Projectile.owner];
 			if (owner.active && !owner.dead) {
-				Projectile.Center = owner.itemLocation + _frozenDir * 48f;
+				Projectile.Center = Items.Weapons.Medic.Closure.ClosureScanGun.Emitter(owner, _frozenDir);
 			}
 
 			_globalRingAngle += RingSpeed;

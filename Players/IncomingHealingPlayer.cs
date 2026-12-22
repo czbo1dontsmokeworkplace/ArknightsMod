@@ -51,9 +51,11 @@ public sealed class IncomingHealingPlayer : ModPlayer
     // Network grants already contain the recipient bonus. Apply them exactly once.
     public void HealFinal(int amount)
     {
+        int before = Player.statLife;
         BypassDepth++;
         try { Player.Heal(amount); }
         finally { BypassDepth--; }
+        if (Player.statLife > before) MoreAIPlayer.API.CompanionApi.CommitExternalHeal(Player);
     }
 
     public void HealSilent(int amount)

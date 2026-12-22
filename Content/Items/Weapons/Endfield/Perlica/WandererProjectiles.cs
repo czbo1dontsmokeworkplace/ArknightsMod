@@ -267,7 +267,7 @@ public sealed class WandererStrike : WandererAttack
             if (target != null && WandererProtocolNPC.Ionized(target)) flags |= AlreadyIonized;
             Vector2 point = target?.Center ?? aim;
             // A boss takes all three visible hits, sharing one single-target damage budget.
-            int strength = boss ? (lane == 0 ? 60 : 59) : 178;
+            int strength = boss ? (lane == 0 ? 47 : 46) : 178;
             cast |= Cast<WandererStrike>(source, player, point, target, damage, strength, knockback * 1.25f, flags);
         }
         return cast;

@@ -102,11 +102,16 @@ public sealed partial class OperatorTerminalPanel
             bool current = page == (TerminalPage)i;
             if (SinglePage && !current) continue;
             var rect = Tab(layout, i);
-            Fill(rect, current ? new Color(46, 80, 104) :
-                rect.Contains(hover) ? new Color(55, 66, 80) : new Color(34, 43, 54));
-            if (current) Border(rect, new Color(125, 198, 227));
+            DrawTabSurface(rect, current, rect.Contains(hover));
             DrawCenter(rect, Text("Hub.Tab" + i), layout.Scale * .76f, Ink);
         }
+    }
+
+    internal static void DrawTabSurface(Rectangle rect, bool current, bool hover)
+    {
+        Fill(rect, current ? new Color(46, 80, 104) :
+            hover ? new Color(55, 66, 80) : new Color(34, 43, 54));
+        if (current) Border(rect, new Color(125, 198, 227));
     }
 
     private static void DrawCenter(Rectangle rect, string text, float scale, Color color)
@@ -129,10 +134,8 @@ public sealed partial class OperatorTerminalPanel
 
     private static bool DrawAuxiliary(Layout layout, Player player, Point pointer, bool left, bool right)
     {
-        Main.spriteBatch.Draw(panelArt.Value, layout.Bounds, Color.White);
+        DrawFrame(layout.Bounds, layout.Box(layout.Width - 30, 17, 16, 18), true);
         Label(layout, TerminalTitle, 22, 14, 1.04f, Ink, layout.Width - 74);
-        var cross = layout.Box(layout.Width - 30, 17, 16, 18);
-        Main.spriteBatch.Draw(closeArt.Value, cross, Color.White);
         if (left && layout.CloseButton.Contains(pointer))
         {
             Consume();

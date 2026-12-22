@@ -85,6 +85,18 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.Closure
 			Skill3IdleSfx = new SoundStyle("ArknightsMod/Sounds/ClosureSkill3Idle") { Volume = 0.55f, MaxInstances = 2 };
 		}
 
+		public override Vector2? HoldoutOffset() => new Vector2(-6f, -2f);
+
+		// 32 x 30 scanner. Track the emitter with the same origin and recoil as the item layer.
+		internal static Vector2 Emitter(Player player, Vector2 aim) {
+			if (Main.dedServ || player.HeldItem.ModItem is not ClosureScanGun)
+				return player.MountedCenter + aim * 30f;
+			Vector2 offset = Main.DrawPlayerItemPos(player.gravDir, player.HeldItem.type);
+			Vector2 emitter = new Vector2((31f + offset.X) * player.direction, -8f * player.gravDir);
+			return player.itemLocation + Vector2.UnitY * (offset.Y + player.gfxOffY)
+				+ emitter.RotatedBy(player.itemRotation) * player.GetAdjustedItemScale(player.HeldItem);
+		}
+
 		public override void SetDefaults() {
 			Item.damage = EliteDamage[0];
 			Item.DamageType = DamageClass.Ranged;
@@ -338,7 +350,7 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.Closure
 			SoundEngine.PlaySound(ShotSfx, position);
 			_recoilTimer = RecoilTicks;
 			// 枪口闪光：白→双色渐变的椭圆，面朝发射方向，弹幕从其中飞出。
-			// 沿发射方向额外前移一段距离，避免被玩家角色/武器贴图挡住看不见。
+			// 闪光随枪身后坐，能量镖仍沿玩家的瞄准方向前进。
 			// 每发都重新生成一个新的（先销毁上一发还没消失的），不再跨发持续存在。
 			if (player.whoAmI == Main.myPlayer) {
 				if (_flashProjIndex >= 0 && _flashProjIndex < Main.maxProjectiles) {
@@ -348,7 +360,8 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.Closure
 						old.Kill();
 					}
 				}
-				Vector2 flashPos = position + velocity.SafeNormalize(Vector2.UnitX) * 48f;
+				Vector2 flashPos = Emitter(player, velocity.SafeNormalize(Vector2.UnitX * player.direction));
+				position = FirearmMount.Safe(player, flashPos);
 				_flashProjIndex = Projectile.NewProjectile(source, flashPos, velocity,
 					ModContent.ProjectileType<Projectiles.Medic.Closure.ClosureMuzzleFlashProjectile>(),
 					0, 0f, player.whoAmI);

@@ -46,6 +46,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         public Rectangle SkillButton(int i) => Box(20 + i % Columns * 92, 204 + i / Columns * 122, 82, 20);
         public Rectangle TitleBar => Box(11, 5, Width - 53, page == TerminalPage.Contract ? 38 : 60);
         public Rectangle AttackModeButton(bool direct) => Box(Width - (direct ? 110 : 200), 42, 88, 22);
+        public Rectangle PhantomRosterButton => Box(Width - 158, 12, 112, 25);
         public Rectangle CloseButton => Box(Width - 38, 10, 30, 30);
         public Rectangle EjectButton => Box(Width - 127, Height - 45, 108, 32);
     }
@@ -203,6 +204,23 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         slotArt = ModContent.Request<Texture2D>(UpgradeArt + "WeaponSlot");
         closeArt = ModContent.Request<Texture2D>(UpgradeArt + "CloseButton");
         actionArt = ModContent.Request<Texture2D>(UpgradeArt + "UpgradeButton");
+    }
+
+    // The ship log shares the terminal's Battle Record artwork and asset lifetime.
+    internal static void DrawFrame(Rectangle bounds, Rectangle cross, bool closeHover)
+    {
+        Main.spriteBatch.Draw(panelArt.Value, bounds, Color.White);
+        Main.spriteBatch.Draw(closeArt.Value, cross, closeHover ? Color.White : new Color(225, 225, 223));
+    }
+
+    internal static void DrawSlot(Rectangle box, Color tint) =>
+        Main.spriteBatch.Draw(slotArt.Value, box, tint);
+
+    internal static void DrawAction(Rectangle box, Color tint)
+    {
+        var art = actionArt.Value;
+        // Omit the baked weapon-upgrade chevrons.
+        Main.spriteBatch.Draw(art, box, new Rectangle(30, 0, art.Width - 30, art.Height), tint);
     }
 
     public override void OnWorldUnload() => Close();
@@ -369,6 +387,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
             return true; // The press/drag/release belongs to the title, not an item underneath.
         }
         if (!down || !pressed || !layout.TitleBar.Contains(pointer) || layout.CloseButton.Contains(pointer)
+            || page == TerminalPage.Squad && !EditingAdvanced && layout.PhantomRosterButton.Contains(pointer)
             || layout.AttackModeButton(false).Contains(pointer) || layout.AttackModeButton(true).Contains(pointer))
             return false;
         dragging = true;
@@ -384,7 +403,6 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         Player player = Main.LocalPlayer;
         int inventorySlot = Find(player, dispatcher);
         var layout = GetLayout();
-        var sb = Main.spriteBatch;
         Point hover = Pointer();
         bool pointer = layout.Bounds.Contains(hover);
         inputGate.Observe(Main.mouseLeft, Main.mouseRight);
@@ -417,6 +435,16 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         bool canHoverMode = !dragging && !handledDrag && !OperatorSkillPanel.OwnsPointer();
         bool commandHover = canHoverMode && layout.AttackModeButton(false).Contains(hover);
         bool directHover = canHoverMode && layout.AttackModeButton(true).Contains(hover);
+        bool rosterHover = canHoverMode && layout.PhantomRosterButton.Contains(hover);
+        if (rosterHover && left)
+        {
+            Consume();
+            if (Main.mouseItem.IsAir && MoreAIPlayer.API.CompanionApi.OpenRoster(player))
+            {
+                Close();
+                return true;
+            }
+        }
         var squadOrder = player.GetModPlayer<OperatorAttackOrderPlayer>();
         if (closeHover && left)
         {
@@ -453,10 +481,11 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         }
 
         // Share actual Battle Record weapon-upgrade artwork and its silver/graphite/blue hierarchy.
-        sb.Draw(panelArt.Value, layout.Bounds, Color.White);
-        Label(layout, TerminalTitle, 22, 14, 1.04f, Ink, layout.Width - 74);
-        var cross = layout.Box(layout.Width - 30, 17, 16, 18);
-        sb.Draw(closeArt.Value, cross, closeHover ? Color.White : new Color(225, 225, 223));
+        DrawFrame(layout.Bounds, layout.Box(layout.Width - 30, 17, 16, 18), closeHover);
+        Label(layout, TerminalTitle, 22, 14, 1.04f, Ink, layout.Width - 190);
+        DrawAction(layout.PhantomRosterButton, rosterHover ? Color.White : new Color(211, 221, 232));
+        Label(layout, Text("PhantomRoster"), layout.Width - 154, 16, .74f, Ink, 104, center: true);
+        if (rosterHover) Main.instance.MouseText(Text(Main.mouseItem.IsAir ? "PhantomRosterHint" : "PhantomCursor"));
         Fill(layout.Box(20, 66, layout.Width - 40, 1), new Color(37, 37, 37, 152));
 
         int capacity = OperatorDispatcher.Capacity;
@@ -480,7 +509,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
             bool readySlot = staged && !locked && OperatorCatalog.IsStageUnlocked(profile);
             Color frameTint = locked ? new Color(149, 149, 151) : hoveredSlot == i ? Color.White : new Color(222, 222, 224);
             var slot = layout.Box(sx, sy, 82, 73);
-            sb.Draw(slotArt.Value, slot, frameTint);
+            DrawSlot(slot, frameTint);
             if (hoveredSlot == i)
                 Border(slot, locked ? new Color(255, 216, 151) : new Color(246, 246, 244));
             SmallNumber(layout, i, sx, sy);
@@ -504,9 +533,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
                 bool hasSkill = OperatorSkillSettings.AvailableMask(profile.Id) != 0;
                 int choice = OperatorSkillSettings.Preference(player, profile.Id);
                 var skill = layout.SkillButton(i);
-                Texture2D skillArt = actionArt.Value;
-                sb.Draw(skillArt, skill, new Rectangle(30, 0, skillArt.Width - 30, skillArt.Height),
-                    skillHover == i ? Color.White : new Color(206, 213, 223));
+                DrawAction(skill, skillHover == i ? Color.White : new Color(206, 213, 223));
                 string shortMode = choice == 0 ? OperatorSkillPanel.Text("AutoShort") :
                     OperatorSkillPanel.Text("FixedShort", choice);
                 string caption = hasSkill ? OperatorSkillPanel.Text("SkillButton", shortMode) :
@@ -521,10 +548,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         }
 
         bool canEject = occupied > 0;
-        var action = actionArt.Value;
-        // Use the existing button surface, excluding the baked weapon-upgrade chevrons.
-        sb.Draw(action, layout.EjectButton, new Rectangle(30, 0, action.Width - 30, action.Height),
-            canEject ? ejectHover ? Color.White : new Color(223, 223, 223) : new Color(125, 125, 125));
+        DrawAction(layout.EjectButton, canEject ? ejectHover ? Color.White : new Color(223, 223, 223) : new Color(125, 125, 125));
         Label(layout, Text("Eject"), layout.Width - 123, layout.Height - 39, .76f, canEject ? Ink : Dim, 100, center: true);
 
         bool hasNotice = notice != null && OperatorPanelClock.Now < noticeExpires;
@@ -552,9 +576,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
     private static void DrawAttackMode(Layout layout, bool direct, bool selected, bool hovered)
     {
         var button = layout.AttackModeButton(direct);
-        var art = actionArt.Value;
-        Main.spriteBatch.Draw(art, button, new Rectangle(30, 0, art.Width - 30, art.Height),
-            selected ? new Color(214, 235, 255) : hovered ? new Color(203, 210, 221) : new Color(136, 146, 159));
+        DrawAction(button, selected ? new Color(214, 235, 255) : hovered ? new Color(203, 210, 221) : new Color(136, 146, 159));
         if (selected) Border(button, Amber);
         Label(layout, Text(direct ? "DirectAttack" : "CommandAttack"), layout.Width - (direct ? 106 : 196),
             43, .73f, selected ? Ink : Dim, 80, center: true);

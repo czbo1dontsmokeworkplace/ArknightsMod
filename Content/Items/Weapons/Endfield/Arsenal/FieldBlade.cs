@@ -19,7 +19,7 @@ public abstract class FieldBlade : ModItem
     {
         Item.width = 54;
         Item.height = Frost ? 24 : 18;
-        Item.damage = Frost ? 29 : 21;
+        Item.damage = Frost ? 145 : 30;
         Item.DamageType = DamageClass.Melee;
         Item.knockBack = Frost ? 5 : 3;
         Item.useStyle = ItemUseStyleID.Shoot;
@@ -27,18 +27,11 @@ public abstract class FieldBlade : ModItem
         Item.shootSpeed = 1;
         Item.shoot = ModContent.ProjectileType<FieldSlash>();
         Item.autoReuse = Item.noMelee = Item.noUseGraphic = true;
-        Item.value = Item.sellPrice(silver: 68);
-        Item.rare = ItemRarityID.Green;
+        Item.value = Item.sellPrice(gold: Frost ? 5 : 2);
+        Item.rare = Frost ? ItemRarityID.Lime : ItemRarityID.Orange;
     }
 
-    public override void ModifyWeaponDamage(Player player, ref StatModifier damage) =>
-        damage.Base += (NPC.downedPlantBoss ? Frost ? 66 : 48 : 0) + (NPC.downedMoonlord ? Frost ? 122 : 89 : 0);
-
-    public override void AddRecipes() => CreateRecipe()
-        .AddRecipeGroup(RecipeGroupID.IronBar, 10)
-        .AddIngredient(Frost ? ItemID.Sapphire : ItemID.Ruby, 3)
-        .AddIngredient(Frost ? ItemID.IceBlock : ItemID.Obsidian, 12)
-        .AddTile(TileID.Anvils).Register();
+    public override void AddRecipes() => EndfieldRecipes.Register(this);
 
     public override bool AltFunctionUse(Player player) => true;
 

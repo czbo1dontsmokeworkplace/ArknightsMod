@@ -57,7 +57,6 @@ internal static class RangedFx1218
         Main.EntitySpriteDraw(tx,at-Main.screenPosition,null,color,angle,tx.Size()*.5f,dim/tx.Size(),SpriteEffects.None);
     }
     // Grip and muzzle share a single pivot so recoil cannot detach the sprite from the firing hand.
-    internal static float Barrel(int route)=>route switch{0=>48,1=>50,2=>57,3=>46,_=>48};
     private static Player.CompositeArmStretchAmount Extension(float recoil) =>
         recoil>3 ? Player.CompositeArmStretchAmount.ThreeQuarters : Player.CompositeArmStretchAmount.Full;
     internal static void Brace(Player owner,float angle,float recoil)
@@ -65,25 +64,29 @@ internal static class RangedFx1218
         owner.SetCompositeArmFront(true,Extension(recoil),angle*owner.gravDir-MathHelper.PiOver2);
     }
     internal static Vector2 Grip(Player owner,float angle,float recoil) =>
-        owner.GetFrontHandPosition(Extension(recoil),angle*owner.gravDir-MathHelper.PiOver2);
-    internal static Vector2 RosaBore(Player owner,Vector2 dir)
+        FirearmMount.Hand(owner,angle,Extension(recoil));
+    private static FirearmMount Mount(int route) => route switch
     {
-        Vector2 down=new Vector2(-dir.Y,dir.X)*(dir.X<0?-1:1)*owner.gravDir;
-        return Grip(owner,dir.ToRotation(),0)+dir*(Barrel(1)-15)-down*7.5f;
-    }
+        0 => new(18, 29, 54, 18, 48f / 55),
+        1 => new(13, 22, 65, 10, 54f / 65),
+        2 => new(17, 22, 64, 9, 61f / 64),
+        3 => new(14, 15, 54, 13, 45f / 55),
+        _ => new(26, 22, 65, 8, 49f / 66)
+    };
+    internal static Vector2 Bore(Player owner, Vector2 dir, int route) =>
+        Mount(route).Tip(Grip(owner, dir.ToRotation(), 0), dir.ToRotation(), (dir.X < 0 ? -1 : 1) * owner.gravDir < 0);
+    internal static Vector2 RosaBore(Player owner,Vector2 dir) => Bore(owner,dir,1);
     internal static void Held(Player owner,int route,Vector2 aim,float lift,float recoil,float tension=0)
     {
         var tex=WeaponTextures[route]??=ModContent.Request<Texture2D>(Art+"Weapon"+route,ReLogic.Content.AssetRequestMode.ImmediateLoad).Value;
         float sign=aim.X<0?-1:1, angle=aim.ToRotation()-sign*owner.gravDir*lift;
         bool flip=sign*owner.gravDir<0;
-        Vector2 grip=route switch {0=>new(.30f,.53f),1=>new(.33f,.48f),2=>new(.29f,.47f),3=>new(.28f,.52f),_=>new(.31f,.48f)};
-        if(flip)grip.Y=1-grip.Y;
-        float len=(Barrel(route)-14f)/(1-grip.X);
+        var mount=Mount(route);
         Vector2 pivot=Grip(owner,angle,recoil);
         Vector2 forward=angle.ToRotationVector2();
         Vector2 side=new(-forward.Y,forward.X);
         if(route is 0 or 3) BowLimbs(pivot,forward,side,route==0,tension);
-        Main.EntitySpriteDraw(tex,pivot-Main.screenPosition,null,Color.White,angle,tex.Size()*grip,len/tex.Width,
+        Main.EntitySpriteDraw(tex,pivot-Main.screenPosition,null,Color.White,angle,mount.Origin(tex,flip),mount.Scale,
             flip?SpriteEffects.FlipVertically:SpriteEffects.None);
         if(route==1) Reel(pivot+forward*8+side*(flip?-3:3),angle+tension*3f);
     }

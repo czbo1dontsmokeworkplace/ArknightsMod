@@ -17,7 +17,7 @@ internal sealed class RhodesHomeCrew : ModSystem
     // Coordinates relative to the existing 391×108 blueprint, measured from its original export.
     private static readonly Point[] ZoneFloors = [new(200, 30), new(260, 48), new(361, 66), new(291, 102)];
     private static readonly Point EntryFloor = new(195, 102);
-    private const int CrewLimit = 8;
+    private const int CrewLimit = 5 + RhodesHomePlayer.Beds;
     private const int VisitorSeparation = 80;
     private const int ScanInterval = 30;
     private uint untilScan;
@@ -78,23 +78,25 @@ internal sealed class RhodesHomeCrew : ModSystem
             npc.active = false;
         }
 
+        Span<int> occupancy = stackalloc int[ZoneFloors.Length];
+        occupancy.Clear();
         // Keep occupants in place when the roster has not changed; reserved positions avoid overlap.
         foreach (RhodesCrewEntry entry in roster)
         {
             if ((uint)entry.Slot >= CrewLimit) continue;
+            int order = occupancy[entry.Zone]++;
             int index = slots[entry.Slot];
             var old = index < 0 ? null : Main.npc[index].ModNPC as RhodesHomeResident;
             if (old != null && old.Zone == entry.Zone && IsStandPoint(old.NPC.Bottom))
                 continue;
-            if (!TryPlace(entry.Slot, entry.Zone, index, out Vector2 feet))
+            if (!TryPlace(order, entry.Zone, index, out Vector2 feet))
             {
                 if (old != null && !IsStandPoint(old.NPC.Bottom)) old.NPC.active = false;
                 continue;
             }
             if (old != null)
             {
-                old.Zone = entry.Zone;
-                old.NPC.Bottom = feet;
+                old.Configure(entry, feet);
                 continue;
             }
 
@@ -115,7 +117,7 @@ internal sealed class RhodesHomeCrew : ModSystem
         for (int pass = 0; pass < 2; pass++)
         {
             Point sample = pass == 0 ? center : EntryFloor;
-            int x = originX + sample.X + Shift(row) * (pass == 0 ? 3 : 5);
+            int x = originX + sample.X + Shift(row) * 6;
             int y = originY + sample.Y;
             int range = pass == 0 ? 12 : 30;
             for (int offset = 0; offset <= range * 2; offset++)
@@ -125,6 +127,7 @@ internal sealed class RhodesHomeCrew : ModSystem
                 {
                     int dy = Shift(j);
                     Vector2 candidate = new((x + dx + .5f) * 16f, (y + dy) * 16f);
+                    if (pass == 0 && !InsideRoom(zone, candidate)) continue;
                     if (!IsStandPoint(candidate) || IsOccupied(candidate, ignoreNpc)) continue;
                     feet = candidate;
                     return true;
@@ -137,7 +140,14 @@ internal sealed class RhodesHomeCrew : ModSystem
 
     private static int Shift(int index) => index == 0 ? 0 : (index + 1) / 2 * ((index & 1) == 0 ? -1 : 1);
 
-    private static bool IsStandPoint(Vector2 feet)
+    // The invisible strip between painted rooms has solid floor as well.
+    internal static bool InsideRoom(int zone, Vector2 feet)
+    {
+        float middle = (Main.maxTilesX / 2 - 391 / 2 + ZoneFloors[zone].X + .5f) * 16f;
+        return Math.Abs(feet.X - middle) <= (zone == 3 ? 13 : 11) * 16f;
+    }
+
+    internal static bool IsStandPoint(Vector2 feet)
     {
         int x = (int)(feet.X / 16f), y = (int)(feet.Y / 16f);
         if (!WorldGen.InWorld(x, y, 5)) return false;
@@ -175,6 +185,8 @@ internal sealed class RhodesHomeResident : ModNPC
     private Player model;
     private int nativeTextureType;
     private ulong lastVisualTick = ulong.MaxValue;
+    private Vector2 anchor;
+    private int walking, pause, direction, stepFrame;
 
     public override string Texture => "ArknightsMod/Content/NPCs/Friendly/Closure";
 
@@ -209,7 +221,10 @@ internal sealed class RhodesHomeResident : ModNPC
         OperatorId = entry.Id;
         Row = entry.Slot;
         Zone = entry.Zone;
-        NPC.Bottom = feet;
+        anchor = NPC.Bottom = feet;
+        walking = 0;
+        pause = 30 + Row * 17;
+        direction = Row % 2 == 0 ? 1 : -1;
         NPC.GivenName = RhodesHomePlayer.Name(OperatorId);
         Configured = true;
     }
@@ -222,6 +237,19 @@ internal sealed class RhodesHomeResident : ModNPC
         LegsItemName = "AmiyaLegs"
     };
 
+    private int greeting;
+    internal static void React(int id)
+    {
+        foreach (NPC npc in Main.ActiveNPCs)
+            if (npc.ModNPC is RhodesHomeResident resident && resident.OperatorId == id)
+            {
+                resident.greeting = 48;
+                resident.pause = 75;
+                resident.walking = 0;
+                return;
+            }
+    }
+
     public override void AI()
     {
         if (!Configured || !RhodesIslandShip.AboardLandship || ScenarioDirector.IsTraveling)
@@ -232,14 +260,18 @@ internal sealed class RhodesHomeResident : ModNPC
 
         NPC.velocity = Vector2.Zero;
         Player viewer = Main.LocalPlayer;
-        if (viewer.active && Vector2.DistanceSquared(viewer.Center, NPC.Center) < 180f * 180f)
+        if (viewer.active && Vector2.DistanceSquared(viewer.Center, NPC.Center) < 112f * 112f)
         {
             float difference = viewer.Center.X - NPC.Center.X;
             if (MathF.Abs(difference) > 9f)
                 NPC.direction = NPC.spriteDirection = difference > 0f ? 1 : -1;
+            pause = 40;
+            walking = 0;
         }
+        else Roam();
         if (Main.dedServ || lastVisualTick == Main.GameUpdateCount) return;
         lastVisualTick = Main.GameUpdateCount;
+        if (greeting > 0) greeting--;
         if (model == null && nativeTextureType == 0)
         {
             if (OperatorId == 62)
@@ -264,9 +296,46 @@ internal sealed class RhodesHomeResident : ModNPC
         {
             model.Bottom = NPC.Bottom;
             model.direction = NPC.direction;
-            model.velocity = Vector2.Zero;
+            model.velocity = NPC.velocity;
+            model.SetCompositeArmFront(greeting > 0, Player.CompositeArmStretchAmount.Full,
+                -NPC.direction * (2.15f + .38f * MathF.Sin(greeting * .32f)));
             model.PlayerFrame();
         }
+    }
+
+    private void Roam()
+    {
+        if (pause > 0) { pause--; return; }
+        if (walking == 0)
+        {
+            walking = Main.rand.Next(54, 151);
+            if (MathF.Abs(NPC.Bottom.X - anchor.X) > 38)
+                direction = Math.Sign(anchor.X - NPC.Bottom.X);
+            else if (Main.rand.NextBool()) direction *= -1;
+        }
+        float dx = direction * .68f;
+        Vector2 next = NPC.Bottom + new Vector2(dx, 0);
+        bool blocked = (RhodesHomeCrew.InsideRoom(Zone, anchor) && !RhodesHomeCrew.InsideRoom(Zone, next)) ||
+            MathF.Abs(next.X - anchor.X) > (Zone == 3 ? 132 : 90) ||
+            !RhodesHomeCrew.IsStandPoint(next) || !RhodesHomeCrew.IsStandPoint(next + new Vector2(direction * 7, 0));
+        if (!blocked)
+            foreach (NPC neighbor in Main.ActiveNPCs)
+            {
+                if (neighbor.whoAmI == NPC.whoAmI || neighbor.ModNPC is not RhodesHomeResident) continue;
+                Vector2 delta = neighbor.Bottom - next;
+                if (MathF.Abs(delta.Y) < 42 && delta.X * direction is > 0 and < 38)
+                { blocked = true; break; }
+            }
+        if (blocked || --walking <= 0)
+        {
+            walking = 0;
+            pause = Main.rand.Next(55, 142);
+            direction *= -1;
+            return;
+        }
+        NPC.velocity.X = dx;
+        NPC.direction = NPC.spriteDirection = direction;
+        stepFrame++;
     }
 
     public override bool CanChat() => Configured && RhodesIslandShip.AboardLandship && !ScenarioDirector.IsTraveling;
@@ -287,7 +356,7 @@ internal sealed class RhodesHomeResident : ModNPC
         if (Main.mouseRight && Main.mouseRightRelease && viewer.GetModPlayer<RhodesHomePlayer>().Meet(OperatorId))
         {
             Main.mouseRightRelease = false;
-            RhodesHomePanel.Open(OperatorId);
+            RhodesHomePanel.Converse(OperatorId);
         }
         return false;
     }
@@ -298,14 +367,16 @@ internal sealed class RhodesHomeResident : ModNPC
         if (model != null)
         {
             model.Bottom = NPC.Bottom;
-            Main.PlayerRenderer.DrawPlayer(Main.Camera, model, model.position, 0f, Vector2.Zero, 1f, 1f);
+            Main.PlayerRenderer.DrawPlayer(Main.Camera, model, model.position, 0f, Vector2.Zero);
             return false;
         }
         if (nativeTextureType == 0) return false;
         Main.instance.LoadNPC(nativeTextureType);
         Texture2D texture = TextureAssets.Npc[nativeTextureType].Value;
-        var frame = texture.Frame(1, Main.npcFrameCount[nativeTextureType]);
-        spriteBatch.Draw(texture, NPC.Bottom - screenPos + new Vector2(0f, 2f), frame, drawColor, 0f,
+        int frames = Main.npcFrameCount[nativeTextureType];
+        int row = NPC.velocity.X != 0 && frames >= 15 ? 2 + stepFrame / 8 % 12 : 0;
+        var frame = texture.Frame(1, frames, 0, row);
+        spriteBatch.Draw(texture, NPC.Bottom - screenPos + new Vector2(0f, 2f + 3f * MathF.Sin(greeting * MathF.PI / 48f)), frame, drawColor, 0f,
             new Vector2(frame.Width * .5f, frame.Height), 1f,
             NPC.spriteDirection > 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
         return false;

@@ -22,9 +22,10 @@ internal static class AstraImpactSparkles
             return;
 
         float seed = attackDirection.ToRotation() + Main.rand.NextFloat(-.2f, .2f);
+        Dusts.OperatorCutTrace.Emit(point, seed - .35f, sky);
         // Short golden rays form the burst; the golden angle avoids rigid spokes.
         // Speeds and lifetimes keep their travel within the nearby impact area.
-        for (int i = 0; i < 15; i++)
+        for (int i = 0; i < 6; i++)
         {
             float angle = seed + i * GoldenAngle + Main.rand.NextFloat(-.07f, .07f);
             Vector2 radial = angle.ToRotationVector2();

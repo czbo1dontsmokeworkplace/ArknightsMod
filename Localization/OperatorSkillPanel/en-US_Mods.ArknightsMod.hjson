@@ -10,8 +10,10 @@ OperatorSkillPanel: {
 	MedicPriority: Healing priority
 	MedicLowest: Lowest health
 	MedicSelf: Owner first
-	MedicLowestHover: Treat the owner or teammate with the lowest health percentage. Both options act the same in solo play.
-	MedicSelfHover: Treat the summoner first, then teammates.
+	MedicLowestHover: Prioritize the eligible player or Phantom with the lowest health percentage.
+	MedicSelfHover: Treat the summoner first, then other eligible allies.
+	MedicCompanions: Heal Phantoms
+	MedicCompanionsHover: Let this Medic treat your active friendly Phantoms in single player. Off by default.
 	MedicTown: Allow healing town NPCs
 	MedicEnemy: Allow healing enemy players
 	MedicEnabled: On

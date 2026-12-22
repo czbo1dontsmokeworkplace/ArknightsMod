@@ -32,7 +32,19 @@ public sealed class ChargedOperatorHoldout : ModProjectile
         * MathF.Pow(1 - Math.Clamp((Projectile.ai[2] - 4) / Math.Max(1, RecoilDuration - 4), 0, 1), 2);
     private Vector2 GunAim => Projectile.velocity.SafeNormalize(Vector2.UnitX).RotatedBy(-Projectile.direction
         * Main.player[Projectile.owner].gravDir * (heavy ? .23f : .10f) * Recoil);
-    private Vector2 GunCenter => Projectile.Center + GunAim * (14 - (heavy ? 10 : 5) * Recoil);
+    private FirearmMount Rifle => RifleFor(Kind);
+    internal static FirearmMount RifleFor(ChargedOperatorKind kind) => kind switch
+    {
+        ChargedOperatorKind.Ambriel => new(21, 22, 78, 12, 72f / 78),
+        ChargedOperatorKind.Firewatch => new(20, 22, 64, 12, 72f / 64),
+        ChargedOperatorKind.Fartooth => new(12, 15, 38, 9, 72f / 42),
+        _ => new(20, 19, 58, 9, 72f / 60)
+    };
+    private Player.CompositeArmStretchAmount Extension => Recoil > .68f && heavy
+        ? Player.CompositeArmStretchAmount.Quarter : Recoil > .26f
+            ? Player.CompositeArmStretchAmount.ThreeQuarters : Player.CompositeArmStretchAmount.Full;
+    private Vector2 RifleHand(Player p) => FirearmMount.Hand(p, GunAim.ToRotation(), Extension);
+    private Vector2 RifleTip(Player p) => Rifle.Tip(RifleHand(p), GunAim.ToRotation(), FirearmMount.Flip(p));
     private Item boundItem;
     internal float Completion => ChargedOperatorRules.Completion(Projectile.ai[1], ChargedOperatorRules.ChargeTicks(Kind));
     internal bool IsSniperCharging(Item item) => !Melee && !AutomaticShot && Projectile.ai[2] == 0
@@ -139,13 +151,13 @@ public sealed class ChargedOperatorHoldout : ModProjectile
     {
         // Match the same recoil age used by PreDraw, including the frame the shot is released.
         owner.itemRotation = (GunAim * owner.direction).ToRotation();
-        owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, GunAim.ToRotation() * owner.gravDir - MathHelper.PiOver2);
+        owner.SetCompositeArmFront(true, Extension, GunAim.ToRotation() * owner.gravDir - MathHelper.PiOver2);
         owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.ThreeQuarters, GunAim.ToRotation() * owner.gravDir - MathHelper.PiOver2 + .15f * owner.direction);
     }
     private Vector2 Muzzle(Player player)
     {
         Vector2 offset = Melee ? BladeAngle.ToRotationVector2() * (Projectile.ai[2] == 0 ? 82 : Reach)
-            : GunCenter + GunAim * 36 - player.MountedCenter;
+            : RifleTip(player) - player.MountedCenter;
         return player.MountedCenter + Collision.TileCollision(player.MountedCenter - new Vector2(3), offset, 6, 6, true, true);
     }
     private void ScopeCue(Player owner, bool cancelled)
@@ -338,9 +350,10 @@ public sealed class ChargedOperatorHoldout : ModProjectile
         }
         else
         {
-            Main.EntitySpriteDraw(texture, GunCenter - Main.screenPosition, null, lightColor,
-                GunAim.ToRotation(), texture.Size() / 2, 72f / texture.Width,
-                Projectile.direction < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None);
+            bool flip = FirearmMount.Flip(owner);
+            Main.EntitySpriteDraw(texture, RifleHand(owner) - Main.screenPosition, null, lightColor,
+                GunAim.ToRotation(), Rifle.Origin(texture, flip), Rifle.Scale,
+                flip ? SpriteEffects.FlipVertically : SpriteEffects.None);
             if (Projectile.ai[2] == 0 && !AutomaticShot)
             {
                 ChargedSniperVisuals.DrawSight(Muzzle(owner), aim, Kind, ChargedOperatorPlayer.ActiveSkill(owner), Completion);

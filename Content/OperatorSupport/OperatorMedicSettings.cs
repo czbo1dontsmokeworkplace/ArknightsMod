@@ -5,7 +5,7 @@ using Terraria.ModLoader.IO;
 
 namespace ArknightsMod.Content.OperatorSupport;
 
-internal readonly record struct OperatorMedicPolicy(bool LowestLife, bool HealTown, bool HealEnemies)
+internal readonly record struct OperatorMedicPolicy(bool LowestLife, bool HealTown, bool HealEnemies, bool HealCompanions = false)
 {
     internal static readonly OperatorMedicPolicy Default = new(true, true, false);
 }
@@ -32,7 +32,8 @@ public sealed class OperatorMedicSettings : ModPlayer
         var data = new List<TagCompound>(policies.Count);
         foreach (var (id, policy) in policies)
             data.Add(new TagCompound { ["id"] = id, ["self"] = !policy.LowestLife,
-                ["noTown"] = !policy.HealTown, ["enemies"] = policy.HealEnemies });
+                ["noTown"] = !policy.HealTown, ["enemies"] = policy.HealEnemies,
+                ["companions"] = policy.HealCompanions });
         tag["operatorMedicPolicies"] = data;
     }
 
@@ -42,7 +43,8 @@ public sealed class OperatorMedicSettings : ModPlayer
         foreach (var entry in tag.GetList<TagCompound>("operatorMedicPolicies"))
         {
             int id = entry.GetInt("id");
-            if (id > 0) policies[id] = new(!entry.GetBool("self"), !entry.GetBool("noTown"), entry.GetBool("enemies"));
+            if (id > 0) policies[id] = new(!entry.GetBool("self"), !entry.GetBool("noTown"),
+                entry.GetBool("enemies"), entry.GetBool("companions"));
         }
     }
 }

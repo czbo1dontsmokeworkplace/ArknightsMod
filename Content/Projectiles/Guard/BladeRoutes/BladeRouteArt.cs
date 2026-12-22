@@ -144,7 +144,8 @@ internal static class BladeRouteArt
     internal static void Impact(Vector2 at, int kind)
     {
         if (Main.dedServ) return;
-        for (int i = 0; i < 8; i++)
+        Dusts.OperatorCutTrace.Emit(at, Main.rand.NextFloat(-.9f, .9f), BladeRouteRules.Theme(kind));
+        for (int i = 0; i < 3; i++)
         {
             Dust dust = Dust.NewDustPerfect(at, DustID.FireworksRGB, Main.rand.NextVector2CircularEdge(5, 5) * Main.rand.NextFloat(.4f, 1.2f), 80, BladeRouteRules.Theme(kind), .9f);
             dust.noGravity = true;

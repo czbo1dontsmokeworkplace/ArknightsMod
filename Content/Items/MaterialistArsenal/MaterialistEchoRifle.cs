@@ -28,7 +28,7 @@ public sealed class MaterialistEchoRifle : ModItem
         Item.rare = ItemRarityID.Lime; Item.value = Item.sellPrice(gold: 8);
         Item.UseSound = SoundID.Item11;
     }
-    public override Vector2? HoldoutOffset() => new Vector2(-9f, 1f);
+    public override Vector2? HoldoutOffset() => new Vector2(-22f, -8f);
 }
 
 /// <summary>Tag only the actual ammunition fired by the rifle. Children of ammo never inherit it.</summary>

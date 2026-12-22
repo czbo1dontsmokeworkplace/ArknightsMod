@@ -52,7 +52,8 @@ public sealed class EndfieldCombat : ModPlayer
     }
 
     internal static bool Equipped(Player p) => p.HeldItem.ModItem is Yvonne.ArtsTyrant or Perlica.WildWanderer
-        or Ardelia.StarryBeach or Arsenal.FieldBlade or Tangtang.BrigandsCalling;
+        or Ardelia.StarryBeach or Arsenal.FieldBlade or Tangtang.BrigandsCalling or AzureThunder.AzureThunder
+        or Operators.OperatorWeapon;
     internal static bool DefenseBroken(NPC npc) => npc.ichor || npc.HasBuff(BuffID.Ichor) ||
         npc.HasBuff(BuffID.BrokenArmor) || npc.HasBuff(BuffID.BetsysCurse) || npc.HasBuff(BuffID.WitheredArmor);
 

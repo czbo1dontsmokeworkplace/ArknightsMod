@@ -219,6 +219,9 @@ public sealed class LordThornsSwing : ModProjectile
     }
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
+        if (Projectile.numHits < 4)
+            Dusts.OperatorCutTrace.Emit(target.Center, Projectile.rotation + (thrust ? .08f : -.54f),
+                BladeRouteRules.Theme(Kind), thrust ? .84f : 1f);
         if (Kind == 6) BladeRouteCombat.FrostleafHit(Main.player[Projectile.owner], target, frostleafAttack);
         if (Kind == 7)
         {

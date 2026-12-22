@@ -14,6 +14,7 @@ public sealed class CatastropheSalvo : BossArsenalWeapon
 {
     internal const int Cycle = 59;
     public override int Kind => 1;
+    public override Vector2? HoldoutOffset() => new(-23, -7);
     public override bool? CanChooseAmmo(Item ammo, Player player) => RocketPropellant.Accepts(ammo);
     public override bool AltFunctionUse(Player player) => true;
     public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;

@@ -71,6 +71,10 @@ public sealed class RhodesIslandLandship : VaultScenario
             });
             var wallIds = ReadPalette(reader, name => ModContent.TryFind<ModWall>(name, out var modWall)
                 ? (ushort)modWall.Type : throw new InvalidDataException($"Unknown Rhodes Island landship wall: {name}"));
+            // This 3.1.0 export has 270 cells of the original missing-wall placeholder
+            // without a palette record. Raw 347 is not a vanilla wall, and has no
+            // TileIO lookup entry in a newly generated scenario.
+            wallIds.TryAdd(347, (ushort)ModContent.WallType<BridgeStructureWall>());
             for (int x = 0; x < BlueprintWidth; x++)
                 if (reader.ReadBoolean()) throw new InvalidDataException("Unexpected null-column rules in landship export.");
 

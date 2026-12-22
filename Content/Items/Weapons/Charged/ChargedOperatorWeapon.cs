@@ -1,6 +1,7 @@
 using System;
 using ArknightsMod.Content.OperatorSupport;
 using ArknightsMod.Content.Projectiles.Charged;
+using ArknightsMod.Content.Projectiles;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -145,11 +146,13 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
             {
                 int skill = ChargedOperatorPlayer.ActiveSkill(player);
                 Vector2 aim = velocity.SafeNormalize(Vector2.UnitX * player.direction);
-                Vector2 muzzle = player.MountedCenter + Collision.TileCollision(player.MountedCenter - new Vector2(3), aim * 50, 6, 6, true, true);
+                var mount = ChargedOperatorHoldout.RifleFor(Kind) with { Scale = player.GetAdjustedItemScale(Item) };
+                var tip = mount.Tip(FirearmMount.Hand(player, aim.ToRotation()), aim.ToRotation(), (aim.X < 0 ? -1 : 1) * player.gravDir < 0);
+                Vector2 muzzle = FirearmMount.Safe(player, tip);
                 int index = Projectile.NewProjectile(source, muzzle, aim * 22, ModContent.ProjectileType<ChargedOperatorShot>(),
                     Math.Max(1, (int)(damage * ChargedOperatorPlayer.DamageMultiplier(Kind, skill))), knockback, player.whoAmI, (int)Kind, 0, skill);
                 if (Main.projectile.IndexInRange(index)) Main.projectile[index].CritChance = player.GetWeaponCrit(Item);
-                ChargedSniperVisuals.MuzzleBurst(muzzle, aim, Kind, false);
+                ChargedSniperVisuals.MuzzleBurst(tip, aim, Kind, false);
             }
             return false;
         }
@@ -166,7 +169,7 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
         }
         return false;
     }
-    public override Vector2? HoldoutOffset() => Melee ? null : new Vector2(-10, 8);
+    public override Vector2? HoldoutOffset() => Melee ? null : new Vector2(-ChargedOperatorHoldout.RifleFor(Kind).X, 0);
     // UseStyle can run before the composite arm has been set on the first firing frame.
     // Calculate the same angle from input and animation for both hooks.
     private float RifleRotation(Player player)
@@ -201,14 +204,14 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
     {
         if (Melee || Item.noUseGraphic) return;
         float rotation = RifleRotation(player);
-        Vector2 position = player.MountedCenter + rotation.ToRotationVector2() * 35;
-        // Same center-anchor construction as Nitro's CleanHoldStyle, using this item's real dimensions.
+        // Vanilla Shoot mirrors X around HoldoutOffset and anchors Y at half height.
         player.itemRotation = rotation + (player.direction < 0 ? MathHelper.Pi : 0);
-        Vector2 origin = new Vector2(-5 * player.direction, 6 * player.gravDir);
-        Vector2 size = heldItemFrame.Size();
-        player.itemLocation = position - size / 2
-            + player.itemRotation.ToRotationVector2() * (-size.X / 2 - 10) * player.direction
-            - origin.RotatedBy(player.itemRotation) + new Vector2(size.X / 2, 0);
+        var mount = ChargedOperatorHoldout.RifleFor(Kind);
+        float half = heldItemFrame.Height / 2;
+        var hand = player.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full,
+            rotation * player.gravDir - MathHelper.PiOver2);
+        player.itemLocation = hand - Vector2.UnitY * half - Vector2.UnitY.RotatedBy(player.itemRotation)
+            * ((mount.Y - half) * player.gravDir * player.GetAdjustedItemScale(Item));
     }
     internal bool ReleaseAmmo(Player player, out int damage, out float knockback, out int ammo)
     {

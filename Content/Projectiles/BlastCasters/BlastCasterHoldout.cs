@@ -31,10 +31,9 @@ public sealed partial class BlastCasterHoldout : ModProjectile
     }
     public override bool? CanDamage() => false;
     public override bool ShouldUpdatePosition() => false;
-    internal static Vector2 GripPosition(Player owner, Vector2 aim) => owner.RotatedRelativePoint(owner.MountedCenter) + aim * 8f;
+    internal static Vector2 GripPosition(Player owner, Vector2 aim) => FirearmMount.Hand(owner, aim.ToRotation());
     internal static Vector2 Muzzle(Player owner, Vector2 aim, BlastCasterKind kind)
-        => GripPosition(owner, aim) + BlastCasterRules.MuzzleOffset(kind == BlastCasterKind.Ifrit ? new Vector2(108, 24) : new Vector2(72, 24), kind,
-            aim.ToRotation(), aim.X >= 0 ? 1 : -1);
+        => BlastCasterRules.Mount(kind).Tip(GripPosition(owner, aim), aim.ToRotation(), (aim.X < 0 ? -1 : 1) * owner.gravDir < 0);
     public override void AI()
     {
         Player owner = Main.player[Projectile.owner];
@@ -81,7 +80,7 @@ public sealed partial class BlastCasterHoldout : ModProjectile
         owner.heldProj = Projectile.whoAmI;
         if (!Quasar || Projectile.ai[2] >= 0) owner.itemTime = owner.itemAnimation = 2;
         owner.itemRotation = (aim * owner.direction).ToRotation();
-        owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, Projectile.rotation - MathHelper.PiOver2);
+        owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, Projectile.rotation * owner.gravDir - MathHelper.PiOver2);
         Vector2 muzzle = Muzzle(owner, aim, Kind);
         if (Quasar) { UpdateQuasar(owner, weapon, muzzle, aim, local); return; }
         if (local)
@@ -165,11 +164,9 @@ public sealed partial class BlastCasterHoldout : ModProjectile
         if (Main.player[Projectile.owner].HeldItem.ModItem is not BlastCasterWeapon weapon || weapon.Kind != Kind)
             return false;
         Texture2D texture = TextureAssets.Item[weapon.Type].Value;
-        int facing = Projectile.direction;
-        // Follow the rendered grip, including charge vibration and the exact flip at vertical aim.
-        Vector2 DrawMuzzle(Vector2 aim) => Kind == BlastCasterKind.Ifrit
-            ? Projectile.Center + BlastCasterRules.MuzzleOffset(texture.Size(), Kind, Projectile.rotation, facing)
-            : Muzzle(Main.player[Projectile.owner], aim, Kind);
+        var mount = BlastCasterRules.Mount(Kind);
+        bool flip = Projectile.direction * Main.player[Projectile.owner].gravDir < 0;
+        Vector2 DrawMuzzle(Vector2 aim) => mount.Tip(Projectile.Center, Projectile.rotation, flip);
         if (!Quasar && Kind != BlastCasterKind.Aphrissa)
         {
             Player user=Main.player[Projectile.owner];
@@ -193,14 +190,13 @@ public sealed partial class BlastCasterHoldout : ModProjectile
         if (!Quasar)
             BlastCasterSprayFlame.DrawNozzleJet(DrawMuzzle(Projectile.velocity.SafeNormalize(Vector2.UnitX)),
                 Projectile.rotation.ToRotationVector2(), Kind, sprayTicks);
-        Vector2 origin = BlastCasterRules.Grip * texture.Size();
-        if (facing < 0) origin.Y = texture.Height - origin.Y;
+        Vector2 origin = mount.Origin(texture, flip);
         Main.spriteBatch.End();
         Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.LinearClamp,
             DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
         Main.spriteBatch.Draw(texture, Projectile.Center - Main.screenPosition, null, lightColor,
             Projectile.rotation, origin, BlastCasterRules.GunWidth(Kind) / texture.Width,
-            facing < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None, 0);
+            flip ? SpriteEffects.FlipVertically : SpriteEffects.None, 0);
         BlastCasterVisuals.RestoreBatch();
         if (Quasar && Projectile.ai[2] > 0)
             DrawQuasar(DrawMuzzle(Projectile.velocity) - Main.screenPosition);

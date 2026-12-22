@@ -45,5 +45,10 @@
     <Reference Include="InnoVault">
       <HintPath>..\ModAssemblies\InnoVault.dll</HintPath>
     </Reference>
+    <ProjectReference Include="..\MoreAIPlayer\MoreAIPlayer.csproj" Condition="Exists('..\MoreAIPlayer\MoreAIPlayer.csproj')" Private="false" />
+    <Reference Include="MoreAIPlayer" Condition="!Exists('..\MoreAIPlayer\MoreAIPlayer.csproj')">
+      <HintPath>..\ModAssemblies\MoreAIPlayer.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 </Project>

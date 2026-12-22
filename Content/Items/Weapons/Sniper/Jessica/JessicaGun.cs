@@ -77,6 +77,8 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Jessica
      .AddIngredient<global::ArknightsMod.Content.Items.Material.Ester>(2).AddIngredient(ItemID.FlintlockPistol)
 			.AddIngredient(ItemID.ObsidianShield).AddTile(TileID.Anvils).Register();
 
+		public override Vector2? HoldoutOffset() => new Vector2(-5, -5);
+
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source,
 				Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
 			var mp = player.GetModPlayer<WeaponPlayer>();

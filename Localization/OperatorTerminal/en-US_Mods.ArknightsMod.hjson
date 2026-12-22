@@ -100,6 +100,12 @@ OperatorTerminal: {
 	}
 
 	AttackModeApplyAll: Click to apply to the entire squad.
+	PhantomHint: Hold Shift to view Arknights Mod compatibility
+	PhantomTeams: In single player, Operators and Phantoms can fight together using separate squad and minion slots.
+	PhantomRoster: Phantoms
+	PhantomRosterHint: Open Phantoms from the Rhodes Island squad page. Your staff and hotkeys still work.
+	PhantomHealing: Enable Heal Phantoms in a Medic's healing settings to let that Medic treat your companions.
+	PhantomCursor: Put down the item on your cursor first.
 	CommandAttack: Command fire
 	DirectAttack: Fire at will
 	CommandAttackHover: Operators follow you and fire only once you start attacking.

@@ -100,6 +100,12 @@ OperatorTerminal: {
 	}
 
 	AttackModeApplyAll: 点击后统一设置全队。
+	PhantomHint: 按住 Shift 查看泰拉方舟模组兼容内容
+	PhantomTeams: 单人模式下，干员和幻影伙伴可同时出战，编队栏与召唤栏各自独立。
+	PhantomRoster: 幻影名册
+	PhantomRosterHint: 点击罗德岛编队页的「幻影名册」可管理伙伴，原有法杖和快捷键仍可使用。
+	PhantomHealing: 在医疗干员的「治疗方针」中开启「治疗幻影伙伴」，即可让该干员照顾你的伙伴。
+	PhantomCursor: 请先放下鼠标上的物品。
 	CommandAttack: 指令攻击
 	DirectAttack: 直接攻击
 	CommandAttackHover: 跟随玩家，仅在玩家开始攻击时开火。

@@ -1,0 +1,45 @@
+Items: {
+	AegisRam: {
+		DisplayName: Recoil Gauntlet
+		Tooltip:
+			'''
+			Punch with an extending piston or right-click to guard briefly every 1.5 seconds
+			Block 60% of one hit to triple your next punch within 3 seconds
+			'''
+	}
+
+	SwarmHalo: {
+		DisplayName: Swarm Halo
+		Tooltip: Hold to charge and repeatedly launch 16 homing missiles without ammo
+	}
+
+	PulsePack: {
+		DisplayName: Seismic Harness
+		Tooltip: Hold to emit seven successive shockwaves from your back
+	}
+
+	PlateRelay: {
+		DisplayName: Tactical Array
+		Tooltip:
+			'''
+			Summons a tactical plate that hovers behind you and slams down on enemies
+			Each plate occupies one minion slot
+			Right-click to focus a target
+			'''
+	}
+}
+
+Projectiles: {
+	RamThrust.DisplayName: Kinetic Punch
+	SwarmController.DisplayName: Swarm Halo
+	SwarmMissile.DisplayName: Swarm Missile
+	SeismicPulse.DisplayName: Seismic Wave
+	TacticalPlate.DisplayName: Tactical Plate
+}
+
+Buffs: {
+	PlateFormation: {
+		DisplayName: Tactical Array
+		Description: Tactical plates follow you
+	}
+}

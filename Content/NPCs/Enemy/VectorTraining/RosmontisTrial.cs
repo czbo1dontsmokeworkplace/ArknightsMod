@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using ArknightsMod.Content.Items.Developer.BossProgress;
+using ArknightsMod.Content.Items.BossArsenal.Vector;
 using ArknightsMod.Content.Items.Material;
 using ArknightsMod.Content.OperatorSupport;
 using Microsoft.Xna.Framework;
@@ -64,6 +65,7 @@ public sealed partial class RosmontisTrial : ModNPC, IOperatorActor, IEditableBo
     {
         loot.Add(ItemDropRule.Common(ModContent.ItemType<IntegratedDevice>(), 1, 3, 5));
         loot.Add(ItemDropRule.Common(ItemID.ChlorophyteBar, 1, 8, 12));
+        loot.Add(ItemDropRule.OneFromOptions(1, VectorLoot.Weapons()));
     }
     public override void BossLoot(ref int potionType) => potionType = ItemID.GreaterHealingPotion;
     public override void SendExtraAI(BinaryWriter w)

@@ -1,0 +1,29 @@
+VerdantMark: {
+	DisplayName: Nature Infliction
+	Description: Infused with Nature
+}
+
+PrismLock: {
+	DisplayName: Originium Seal
+	Description: Vulnerable to Grand Vision
+}
+
+WindBreak: {
+	DisplayName: Wind Scar
+	Description: Exposed to a crossing slash
+}
+
+LowGravity: {
+	DisplayName: Gravity Field
+	Description: Slowed and vulnerable to magic
+}
+
+AirLift: {
+	DisplayName: Lifted
+	Description: Suspended in the air
+}
+
+BrambleSnare: {
+	DisplayName: Bramble Snare
+	Description: Slowed and vulnerable to enhanced arrow bursts
+}

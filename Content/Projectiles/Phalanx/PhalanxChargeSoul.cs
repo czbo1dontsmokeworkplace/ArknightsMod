@@ -91,5 +91,13 @@ public sealed class PhalanxChargeSoul : ModProjectile
         Projectile.Opacity = Math.Min(1, motionTime / 5) * Math.Min(1, Projectile.timeLeft / 36f);
         if (motionTime >= 108) Projectile.Kill();
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        // A radial cap stays circular even as the orbit slows to a stop.
+        float alpha = Projectile.Opacity;
+        float size = Projectile.scale * MathHelper.Lerp(.65f, 1f, Math.Min(1f, previousOffset.Length() / 20));
+        ShpcEnergyVisuals.Bloom(Projectile.Center, new Vector2(36 * size), Tint * (.73f * alpha));
+        ShpcEnergyVisuals.Bloom(Projectile.Center, new Vector2(19 * size), Color.White * alpha);
+        return false;
+    }
 }

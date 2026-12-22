@@ -55,4 +55,10 @@ Projectiles: {
 	ArcanaWindup.DisplayName: Arcana Windup
 	BellChime.DisplayName: Bell Chime
 	HunterStance1218.DisplayName: Hunter Stance1218
+	ArchettoSalvo.DisplayName: Archetto Salvo
+	EarthspiritBolt.DisplayName: Earthspirit Bolt
+	EarthspiritQuicksand.DisplayName: Earthspirit Quicksand
+	IfritScorchField.DisplayName: Ifrit Scorch Field
+	HumusEdge.DisplayName: Humus Edge
+	PlumaEdge.DisplayName: Pluma Edge
 }

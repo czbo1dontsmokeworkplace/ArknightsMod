@@ -14,7 +14,7 @@ internal enum RhodesCrewRole { Staff, Pinned, Visitor }
 internal sealed record RhodesCrewEntry(int Id, int Slot, int Zone, RhodesCrewRole Role);
 
 /// <summary>Personal journal, resident invitations and voyage effects. This never moves or consumes a weapon.</summary>
-public sealed class RhodesHomePlayer : ModPlayer
+public sealed partial class RhodesHomePlayer : ModPlayer
 {
     internal const int Amiya = -1, Kaltsit = 61, Closure = 62, Bagpipe = 12;
     private const int PinLimit = 2, SupportLimit = 2, DutyLast = 3, MaxDay = 1000000;
@@ -28,11 +28,20 @@ public sealed class RhodesHomePlayer : ModPlayer
     private IReadOnlyList<int> registered = Array.Empty<int>();
     private bool dirty = true, registeredDirty = true, wasAboard, sawMainTime, previousDaytime;
     private Guid clockWorld;
+    private bool heardVoice;
+    internal long VoiceHintUntil { get; private set; }
+
+    internal void NotifyFirstVoice()
+    {
+        if (heardVoice) return;
+        heardVoice = true;
+        VoiceHintUntil = OperatorPanelClock.Now + 7500;
+    }
+
     private int restDay = -1, scanDelay, quietWait, threatScan;
     private bool nearbyThreat;
 
     internal int Day { get; private set; }
-    internal int NextRotationIn => 1;
     internal int VisitCount { get; private set; }
     internal int DutyStage { get; private set; }
     internal string DutyText => Text("Duty" + DutyStage);
@@ -46,7 +55,7 @@ public sealed class RhodesHomePlayer : ModPlayer
     private static bool IsStaff(int id) => Array.IndexOf(Staff, id) >= 0;
     private static bool Valid(int id) => id == Amiya || OperatorCatalog.TryGet(id, out _);
     internal static string Text(string key) => Language.GetTextValue("Mods.ArknightsMod.RhodesHome." + key);
-    internal static string Name(int id) => id == Amiya ? Text("Amiya")
+    internal new static string Name(int id) => id == Amiya ? Text("Amiya")
         : OperatorCatalog.TryGet(id, out var p) ? Language.GetTextValue(p.NameKey) : Text("Unknown");
 
     internal IReadOnlyList<int> Registered
@@ -67,23 +76,19 @@ public sealed class RhodesHomePlayer : ModPlayer
         get
         {
             if (!dirty) return crew;
-            var entries = new List<RhodesCrewEntry>(8);
+            var entries = new List<RhodesCrewEntry>(5 + Beds);
             var identities = new HashSet<int>();
             void Add(int id, int slot, int zone, RhodesCrewRole role)
             {
-                if (Valid(id) && identities.Add(OperatorCatalog.Identity(id)))
+                if (id != 0 && Valid(id) && identities.Add(OperatorCatalog.Identity(id)))
                     entries.Add(new(id, slot, zone, role));
             }
             for (int i = 0; i < Staff.Length; i++) Add(Staff[i], i, i, RhodesCrewRole.Staff);
-            for (int i = 0; i < pins.Count; i++) Add(pins[i], 3 + i, 3, RhodesCrewRole.Pinned);
+            for (int i = 0; i < pins.Count; i++) Add(pins[i], 3 + i, CurrentRoom(3 + i), RhodesCrewRole.Pinned);
 
-            // Rotate three slots as a block. Sorting and stable IDs keep the day's schedule
-            // stable through a return trip, save load or language change.
-            int[] pool = StarterGuests.Concat(owned.OrderBy(id => id)).Where(Valid).DistinctBy(OperatorCatalog.Identity)
-                .Where(id => !identities.Contains(OperatorCatalog.Identity(id))).ToArray();
-            int first = pool.Length == 0 ? 0 : (int)((long)Day * 3 % pool.Length);
-            for (int i = 0; i < Math.Min(3, pool.Length); i++)
-                Add(pool[(first + i) % pool.Length], 5 + i, 3, RhodesCrewRole.Visitor);
+            RefreshBookings();
+            for (int i = 0; i < Beds; i++)
+                Add(bookings[i], 5 + i, CurrentRoom(5 + i), RhodesCrewRole.Visitor);
             crew = entries.ToArray();
             dirty = false;
             return crew;
@@ -96,13 +101,20 @@ public sealed class RhodesHomePlayer : ModPlayer
     internal bool TryTogglePin(int id)
     {
         if (!CanChange() || !IsRegistered(id) || IsStaff(id)) return false;
-        if (pins.Remove(id)) { dirty = true; return true; }
+        if (pins.Remove(id))
+        {
+            if (stage is 1 or 2 && sender == id) stage = sender = recipient = 0;
+            dirty = true;
+            return true;
+        }
+        if (!Outfitted(id)) return false;
         int identity = OperatorCatalog.Identity(id);
         if (Staff.Any(s => OperatorCatalog.Identity(s) == identity)) return false;
         int old = pins.FindIndex(other => OperatorCatalog.Identity(other) == identity);
         if (old >= 0) pins[old] = id;
         else if (pins.Count < PinLimit) pins.Add(id);
         else return false;
+        if (stage is 1 or 2 && OperatorCatalog.Identity(sender) == identity) sender = id;
         dirty = true;
         return true;
     }
@@ -219,12 +231,21 @@ public sealed class RhodesHomePlayer : ModPlayer
         if (aboard && !wasAboard) VisitCount = Math.Min(MaxDay, VisitCount + 1);
         wasAboard = aboard;
         bool homeworld = (!ScenarioDirector.InSession || ScenarioDirector.IsHome) && !ScenarioDirector.IsTraveling;
+        if (homeworld)
+            outside = Main.bloodMoon && !Main.dayTime ? 3 : Main.raining ? 2 : Math.Abs(Main.windSpeedCurrent) > .4f ? 1 : 0;
+        if (aboard && shift != Watch)
+        {
+            shift = Watch;
+            dirty = true;
+        }
+        if (!aboard) shift = -1;
         if (homeworld && Main.ActiveWorldFileData is { } world)
         {
             if (sawMainTime && clockWorld == world.UniqueId && !previousDaytime && Main.dayTime)
             {
                 Day = Math.Min(MaxDay, Day + 1);
                 dirty = true;
+                ResetDaily();
             }
             previousDaytime = Main.dayTime;
             clockWorld = world.UniqueId;
@@ -293,6 +314,12 @@ public sealed class RhodesHomePlayer : ModPlayer
 
     public override void SaveData(TagCompound tag)
     {
+        if (dirty) _ = Crew;
+        tag["berths"] = Beds;
+        tag["bookings"] = bookings.ToList();
+        SaveVisits(tag);
+        if (heardVoice) tag["rhodesVoiceHeard"] = true;
+        tag["rosterCursor"] = cursor;
         tag["day"] = Day;
         tag["visits"] = VisitCount;
         tag["duty"] = DutyStage;
@@ -314,8 +341,12 @@ public sealed class RhodesHomePlayer : ModPlayer
         met.Clear();
         foreach (int id in tag.GetList<int>("met").Where(Valid)) met.Add(OperatorCatalog.Identity(id));
         pins.Clear();
-        pins.AddRange(tag.GetList<int>("pinned").Where(id => !IsStaff(id) && IsRegistered(id))
+        pins.AddRange(tag.GetList<int>("pinned").Where(id => !IsStaff(id) && IsRegistered(id) && Outfitted(id))
             .DistinctBy(OperatorCatalog.Identity).Take(PinLimit));
+        LoadBookings(tag);
+        LoadVisits(tag);
+        heardVoice = tag.GetBool("rhodesVoiceHeard");
+        VoiceHintUntil = 0;
         support.Clear();
         support.AddRange(tag.GetList<int>("voyage").Where(id => IsRegistered(id) && HasMet(id))
             .DistinctBy(Perk).Take(SupportLimit));

@@ -25,7 +25,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 		private const int OneShotLifetime = 45;
 		private const int FireInterval = FiammettaHandCannon.AttackIntervalTicks;
 		private const int RecoilLifetime = 18;
-		private const float MuzzleReach = 52f;
+		private static readonly FirearmMount Mount = new(16, 19, 72, 10);
 		private const int RaiseTicks = 12;
 		private bool fired;
 
@@ -164,7 +164,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 				Projectile.netUpdate = true;
 		}
 
-		private Vector2 MuzzlePosition(Vector2 direction) => Projectile.Center + direction * MuzzleReach;
+		private Vector2 MuzzlePosition(Vector2 direction) => Mount.Tip(Projectile.Center + Vector2.UnitY * Owner.gfxOffY, direction.ToRotation(), Projectile.spriteDirection < 0);
 
 		private void Fire(Vector2 holdDirection, Vector2 targetDirection)
 		{
@@ -221,7 +221,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 		{
 			Texture2D texture = ModContent.Request<Texture2D>(Texture).Value;
 			Vector2 drawPosition = Projectile.Center + Vector2.UnitY * Owner.gfxOffY - Main.screenPosition;
-			Vector2 origin = new(texture.Width * 0.24f, texture.Height * 0.5f);
+			Vector2 origin = Mount.Origin(texture, Projectile.spriteDirection < 0);
 			SpriteEffects effects = Projectile.spriteDirection < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
 			float flash = RecoilAge <= 0 ? 0f : 1f - MathHelper.Clamp(RecoilAge / (float)RecoilLifetime, 0f, 1f);
 
@@ -234,7 +234,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 					Projectile.rotation, origin, Projectile.scale, effects, 0f);
 			}
 
-			Vector2 muzzle = drawPosition + Projectile.velocity * MuzzleReach;
+			Vector2 muzzle = Mount.Tip(drawPosition, Projectile.rotation, Projectile.spriteDirection < 0);
 			Texture2D glow = TextureAssets.Extra[ExtrasID.ThePerfectGlow].Value;
 			Main.spriteBatch.Draw(glow, muzzle, null, new Color(255, 78, 28) * (0.35f + flash * 0.65f),
 				0f, glow.Size() * 0.5f, new Vector2(0.17f + flash * 0.25f, 0.08f + flash * 0.12f),

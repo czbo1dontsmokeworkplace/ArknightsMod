@@ -1,0 +1,29 @@
+VerdantMark: {
+	DisplayName: 自然附着
+	Description: 蕴含自然之力
+}
+
+PrismLock: {
+	DisplayName: 源石封印
+	Description: 受到宏愿的额外伤害
+}
+
+WindBreak: {
+	DisplayName: 风痕
+	Description: 可触发见天河
+}
+
+LowGravity: {
+	DisplayName: 重力场
+	Description: 移动减缓，承受额外魔法伤害
+}
+
+AirLift: {
+	DisplayName: 浮空
+	Description: 被抛向空中
+}
+
+BrambleSnare: {
+	DisplayName: 野棘缠身
+	Description: 减速并受到额外的强化箭爆发伤害
+}

@@ -55,7 +55,7 @@ public abstract class Scattergun : ExpansionWeaponBase
         if (player.whoAmI != Main.myPlayer) return false;
         int mode = player.GetModPlayer<ScattergunPlayer>().Mode;
         Vector2 aim = (Main.MouseWorld - player.MountedCenter).SafeNormalize(new Vector2(player.direction, 0));
-        Vector2 muzzle = player.MountedCenter + aim * 42;
+        Vector2 muzzle = FirearmMount.Safe(player, ScattergunHoldout.Tip(player, aim, Tier));
         if (!Collision.CanHitLine(player.MountedCenter, 1, 1, muzzle, 1, 1)) muzzle = player.MountedCenter;
         int count = new[] { 5, 8, 7 }[Tier];
         float fullRunSpeed = Math.Max(player.maxRunSpeed, player.accRunSpeed);

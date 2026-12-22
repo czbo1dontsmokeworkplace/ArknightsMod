@@ -50,12 +50,12 @@ public abstract class ArtilleryPose : ModProjectile
         const Player.CompositeArmStretchAmount stretch = Player.CompositeArmStretchAmount.Full;
         owner.SetCompositeArmFront(true, stretch, arm);
         owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.ThreeQuarters, arm - .31f * basis.Face);
-        Projectile.Center = owner.GetFrontHandPosition(stretch, arm);
+        Projectile.Center = owner.GetFrontHandPosition(stretch, arm) + Vector2.UnitY * owner.gfxOffY;
         float tilt = age < Release ? motion.Z : Math.Max(motion.Z, -MathHelper.PiOver2 - basis.Pitch + .035f);
         Projectile.rotation = basis.Axis(tilt).ToRotation();
         Projectile.spriteDirection = basis.Face * basis.GravitySign;
         if (age != Release) return;
-        Vector2 muzzle = Projectile.Center + aim * (Meteorite ? 24f : 20f);
+        Vector2 muzzle = Mount.Tip(Projectile.Center, Projectile.rotation, Projectile.spriteDirection < 0);
         if (!Main.dedServ)
         {
             ArtilleryMuzzleVisuals.Emit(muzzle, aim, Meteorite ? 1 : 0);
@@ -65,18 +65,20 @@ public abstract class ArtilleryPose : ModProjectile
         if (Projectile.owner != Main.myPlayer) return;
         float gravity = Drop * owner.gravDir;
         Vector2 velocity = aim * LaunchSpeed;
-        int shell = Projectile.NewProjectile(Projectile.GetSource_FromThis(), muzzle, velocity,
+        int shell = Projectile.NewProjectile(Projectile.GetSource_FromThis(), FirearmMount.Safe(owner, muzzle), velocity,
             Meteorite ? ModContent.ProjectileType<MeteoriteShell>() : ModContent.ProjectileType<CatapultShell>(),
             Projectile.damage, Projectile.knockBack, Projectile.owner, gravity, Math.Max(8,Vector2.Distance(muzzle,target)/LaunchSpeed), Projectile.ai[2]);
         if (Main.projectile.IndexInRange(shell)) Main.projectile[shell].CritChance = owner.GetWeaponCrit(owner.HeldItem);
     }
+    private FirearmMount Mount => Meteorite ? new(22, 33, 93, 19, 54f / 94) : new(11, 19, 36, 11, 48f / 36);
+
     public override bool PreDraw(ref Color lightColor)
     {
         Texture2D texture = TextureAssets.Projectile[Type].Value;
-        SpriteEffects flip = Meteorite ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
+        SpriteEffects flip = SpriteEffects.None;
         if (Projectile.spriteDirection < 0) flip |= SpriteEffects.FlipVertically;
         Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition, null, lightColor,
-            Projectile.rotation, texture.Size() * .5f, (Meteorite ? 54f : 48f) / texture.Width, flip);
+            Projectile.rotation, Mount.Origin(texture, Projectile.spriteDirection < 0), Mount.Scale, flip);
         return false;
     }
 }

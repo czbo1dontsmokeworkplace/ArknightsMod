@@ -153,7 +153,7 @@ public sealed class SiegeDraw1218:ModProjectile
         int t=(int)Projectile.ai[2]-1;
         if(Main.npc.IndexInRange(t)&&Main.npc[t].active&&RangedFx1218.Epoch(Main.npc[t])==targetEpoch
             &&Collision.CanHitLine(p.MountedCenter,1,1,Main.npc[t].Center,1,1))heading=(Main.npc[t].Center-p.MountedCenter).SafeNormalize(heading);
-        Projectile.rotation=heading.ToRotation();Projectile.Center=p.MountedCenter+heading*RangedFx1218.Barrel(Route);
+        Projectile.rotation=heading.ToRotation();Projectile.Center=RangedFx1218.Bore(p,heading,Route);
         p.ChangeDir(heading.X>=0?1:-1);p.itemRotation=(heading*p.direction).ToRotation();
         p.SetCompositeArmBack(true,Player.CompositeArmStretchAmount.ThreeQuarters,Projectile.rotation*p.gravDir-MathHelper.PiOver2+.14f*p.direction);
         int release=Route==0?(Mode==2?54:46):Mode>=3?7:16; // compressed Terraria cycles preserve each Spine event's phase.
@@ -162,7 +162,6 @@ public sealed class SiegeDraw1218:ModProjectile
         if(Route==1&&Mode<3&&Age==release+12)RangedFx1218.Sound("p_atk_bound_n_cast",Projectile.Center,.46f);
         if(Age==release)
         {
-            if(Route==1)Projectile.Center=RangedFx1218.RosaBore(p,heading);
             if(Route==0&&Mode==2)RangedFx1218.Sound("p_atk_bigbow_s",Projectile.Center);
             if(Route==1)RangedFx1218.Sound(Mode>=2?"p_atk_bound_h":"p_atk_bound_n",Projectile.Center);
             if(Projectile.owner==Main.myPlayer)

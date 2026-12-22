@@ -36,23 +36,23 @@ internal static class CrossbowPose
         new(0.118325f, 0.502748f, -0.239527f),
     ];
 
-    // The grip is a fraction of each local item sprite, independent of its inventory scale.
-    private readonly record struct Grip(float X, float Y, float Width);
-    private static Grip For(Item item) => item.ModItem switch
+    // Source pixels, including the alternate Kroos holdout and both vanilla bows.
+    private static FirearmMount For(Item item) => item.ModItem switch
     {
-        AdnachielCrossbow => new(.49f, .60f, 55),
-        MeteoriteCannon => new(.49f, .52f, 60),
+        AdnachielCrossbow => new(20, 19, 51, 11, 55f / 52),
+        MeteoriteCannon => new(22, 33, 93, 19, 60f / 94),
         CrossbowWeaponBase weapon => weapon.Kind switch
         {
-            CrossbowKind.Kroos => new(.43f, .43f, 47),
-            CrossbowKind.KroosAlter => new(.53f, .54f, 60),
-            CrossbowKind.Schwarz => new(.45f, .51f, 61),
-            CrossbowKind.Pozemka => new(.41f, .50f, 61),
-            CrossbowKind.Provence => new(.44f, .43f, 54),
-            CrossbowKind.Melanite => new(.50f, .45f, 61),
-            _ => new(.50f, .55f, 60)
+            CrossbowKind.Kroos => new(8, 18, 38, 10, 47f / 40),
+            CrossbowKind.KroosAlter => new(21, 19, 59, 14),
+            CrossbowKind.Schwarz => new(22, 29, 70, 20, 61f / 72),
+            CrossbowKind.Pozemka => new(19, 33, 79, 25, 61f / 80),
+            CrossbowKind.Provence => new(13, 23, 43, 13, 54f / 44),
+            CrossbowKind.Melanite => new(24, 21, 69, 10, 61f / 70),
+            CrossbowKind.GreyThroat => new(13, 16, 52, 12, 60f / 56),
+            _ => new(14, 15, 54, 12, 60f / 54)
         },
-        _ => new(.50f, .55f, 54)
+        _ => new(18, 16, 54, 10)
     };
 
     private static Vector3 Sample(int age)
@@ -83,10 +83,10 @@ internal static class CrossbowPose
 
     internal static Vector2 Barrel(Player player, Vector2 aim, int age)
     {
-        Grip grip = For(player.HeldItem);
+        FirearmMount grip = For(player.HeldItem);
         Vector3 pose = Sample(age);
         Vector2 forward = aim.RotatedBy(pose.Z * (aim.X < 0 ? -1 : 1) * player.gravDir);
-        return Hand(player, aim, pose.X) + forward * (grip.Width * (1f - grip.X));
+        return grip.Tip(Hand(player, aim, pose.X), forward.ToRotation(), (aim.X < 0 ? -1 : 1) * player.gravDir < 0);
     }
 
     internal static Vector2 Muzzle(Player player, Vector2 aim)
@@ -107,13 +107,13 @@ internal static class CrossbowPose
     internal static void Draw(Player player, Vector2 aim, int age, Texture2D texture, Color lightColor)
     {
         Vector3 pose = Sample(age);
-        Grip grip = For(player.HeldItem);
+        FirearmMount grip = For(player.HeldItem);
         int face = aim.X < 0 ? -1 : 1;
         float rotation = aim.ToRotation() + pose.Z * face * player.gravDir;
         bool flip = face * player.gravDir < 0;
-        Vector2 pivot = new(texture.Width * grip.X, texture.Height * (flip ? 1f - grip.Y : grip.Y));
+        Vector2 pivot = grip.Origin(texture, flip);
         Main.EntitySpriteDraw(texture, Hand(player, aim, pose.X) - Main.screenPosition, null, lightColor,
-            rotation, pivot, grip.Width / texture.Width, flip ? SpriteEffects.FlipVertically : SpriteEffects.None);
+            rotation, pivot, grip.Scale, flip ? SpriteEffects.FlipVertically : SpriteEffects.None);
     }
 }
 

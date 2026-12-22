@@ -31,7 +31,8 @@ namespace ArknightsMod.Content.Items.Armor.Sniper.Rosmontis
 				Player player = drawInfo.drawPlayer;
 				// 时装和套装都要认。判断走 IsPartVisible（看穿的是哪个物品），
 				// 不比对 player.body 槽位 ID——原因见 IsPartVisible 的注释。
-				return NeoArmorReforgeSetLoader.IsPartVisible<RosmontisBody>(player, EquipType.Body) && !player.dead;
+				return !player.dead && (player.HeldItem.ModItem is BossArsenal.Vector.PulsePack ||
+					NeoArmorReforgeSetLoader.IsPartVisible<RosmontisBody>(player, EquipType.Body));
 			}
 
 			protected override void Draw(ref PlayerDrawSet drawInfo) {
