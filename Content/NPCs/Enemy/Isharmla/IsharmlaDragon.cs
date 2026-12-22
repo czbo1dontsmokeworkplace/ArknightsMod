@@ -59,7 +59,6 @@ public sealed partial class IsharmlaDragon : ModNPC
         NPC.aiStyle = -1; NPC.knockBackResist = 0; NPC.npcSlots = 10; NPC.value = 0;
         NPC.HitSound = SoundID.NPCHit4; NPC.DeathSound = SoundID.NPCDeath14;
         NPC.BossBar = ModContent.GetInstance<IsharmlaBossBar>();
-        if (!Main.dedServ) Music = MusicID.Boss5;
     }
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment) =>
         NPC.lifeMax = IsharmlaDurability.ScaleDragonLife(NPC.lifeMax, balance, bossAdjustment);

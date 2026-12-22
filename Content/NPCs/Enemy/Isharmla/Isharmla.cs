@@ -17,6 +17,7 @@ public sealed partial class Isharmla : ModNPC
 {
     public const string Root = "ArknightsMod/Content/NPCs/Enemy/Isharmla/Assets/";
     private static int nextEncounter;
+    private int stage1Music, stage2Music;
     public int Encounter, DragonIndex = -1;
     public Vector2 Anchor, Portal, Aim;
     public int Transition, Cast, Serial, MissingPlayers;
@@ -54,7 +55,12 @@ public sealed partial class Isharmla : ModNPC
         NPC.aiStyle = -1; NPC.knockBackResist = 0; NPC.npcSlots = 12; NPC.value = Item.buyPrice(gold: 45);
         NPC.HitSound = SoundID.NPCHit5; NPC.DeathSound = SoundID.NPCDeath7;
         NPC.BossBar = ModContent.GetInstance<IsharmlaBossBar>();
-        if (!Main.dedServ) Music = MusicID.Boss5;
+        if (!Main.dedServ)
+        {
+            stage1Music = MusicLoader.GetMusicSlot(Mod, "Sounds/Music/IsharmlaStage1");
+            stage2Music = MusicLoader.GetMusicSlot(Mod, "Sounds/Music/IsharmlaStage2");
+            Music = stage1Music;
+        }
     }
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment) =>
         NPC.lifeMax = (int)(NPC.lifeMax * .7f * balance * bossAdjustment);
@@ -113,6 +119,12 @@ public sealed partial class Isharmla : ModNPC
     public override void AI()
     {
         RunEncounterAI();
+        if (!Main.dedServ && NPC.active)
+        {
+            // 首次激光网结束后切歌，两只 Boss 共用本体同步过来的阶段。
+            Music = Stage is TideStage.LastTide or TideStage.LastNet or TideStage.Finale ? stage2Music : stage1Music;
+            if (Dragon is { } dragon) dragon.Music = Music;
+        }
         if (!Main.dedServ && Initialized && NPC.active && !CovenantNetActive && Stage != TideStage.Finale && MissingPlayers == 0)
             nativeWake.Follow(NPC.Center, NPC.velocity, NPC.whoAmI, 32, false);
     }
