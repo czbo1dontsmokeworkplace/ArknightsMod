@@ -4435,3 +4435,18 @@ ArtsTyrant: {
 		终结：就绪后按住左键点右键，或按 [{SkillKey}]，开启「冷冻射手」。
 		'''
 }
+
+PixelLightBlock: {
+	DisplayName: 隐形光源方块
+	Tooltip:
+		'''
+		无碰撞的发光方块，只有手持本物品时可见
+		滚轮：调整亮度（0~20）
+		右键：打开或关闭详细设置
+		再点一下已放置的光源：回收（工具无法拆除）
+		'''
+	PanelTitle: 光源设置
+	Brightness: 亮度
+	ApplyConnected: 应用到相连的全部光源
+	Hint: 左键回收 · 滚轮调亮度 · 右键设置
+}

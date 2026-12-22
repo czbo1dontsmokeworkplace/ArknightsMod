@@ -4088,3 +4088,18 @@ ArtsTyrant: {
 		Ultimate: when ready, hold left click and tap right click or press [{SkillKey}] for Cryoblasting Pistolier.
 		'''
 }
+
+PixelLightBlock: {
+	DisplayName: Invisible Light Block
+	Tooltip:
+		'''
+		A non-solid light source, visible only while holding this item
+		Scroll: adjust brightness (0-20)
+		Right click: open or close the settings panel
+		Click a placed light again to pick it up (tools cannot break it)
+		'''
+	PanelTitle: Light Settings
+	Brightness: Brightness
+	ApplyConnected: Apply to all connected lights
+	Hint: Click: pick up · Scroll: brightness · Right click: settings
+}
