@@ -1,5 +1,6 @@
 RhodesVoiceConfig: {
 	DisplayName: Rhodes Island · Operator voices
+
 	EnableOperatorVoice: {
 		Label: Play Japanese operator voices
 		Tooltip: Play Japanese voices during direct interactions on the landship. Chinese subtitles remain visible when disabled.

@@ -3,7 +3,6 @@ using ArknightsMod.Content.Items.Weapons.Medic;
 using ArknightsMod.Content.Items.Weapons.Medic.ReedFlameShadow;
 using ArknightsMod.Content.Projectiles.Medic.ReedFlameShadow;
 using Microsoft.Xna.Framework;
-using MoreAIPlayer.API;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -87,7 +86,7 @@ internal static class OperatorMedicalSupport
         // Single-player teammates are synthetic. A coincident team colour or PvP setting
         // must not make a hunter, hostile phantom or unselected companion eligible.
         if (Main.netMode == NetmodeID.SinglePlayer)
-            return policy.HealCompanions && CompanionApi.IsFriendlyCompanion(owner, patient);
+            return policy.HealCompanions && PhantomLink.IsFriendlyCompanion(owner, patient);
         return SameSide(owner, patient) || policy.HealEnemies && PvpOpponent(owner, patient);
     }
 
@@ -121,7 +120,8 @@ internal static class OperatorMedicalSupport
         }
         bool Candidate(Player p) => IsPatient(owner, p, policy) && CanRecover(p) && Reachable(p);
         bool inSolo = Main.netMode == NetmodeID.SinglePlayer;
-        bool selfFirst = !policy.LowestLife || inSolo && !policy.HealCompanions;
+        bool includeCompanions = PhantomLink.Enabled && policy.HealCompanions;
+        bool selfFirst = !policy.LowestLife || inSolo && !includeCompanions;
         if (selfFirst && Candidate(owner)) return owner;
 
         Entity best = null;
@@ -138,7 +138,7 @@ internal static class OperatorMedicalSupport
             bestDistance = distance;
         }
 
-        if (!inSolo || policy.HealCompanions)
+        if (!inSolo || includeCompanions)
             foreach (Player p in Main.ActivePlayers)
                 if (Candidate(p))
                     Consider(p, inSolo || SameSide(owner, p) ? 0 : 2, p.statLife / (float)p.statLifeMax2);

@@ -16,100 +16,141 @@ public sealed class SwarmHalo : VectorWeapon
 {
     public override void SetDefaults()
     {
-        Configure<SwarmController>(DamageClass.Ranged, 49, 15, .5f);
+        Configure<SwarmController>(DamageClass.Ranged, 49, 38, 1.5f);
+        Item.width = 24;
+        Item.height = 38;
         Item.ArmorPenetration = 40;
-        Item.channel = true;
-        Item.autoReuse = false;
+        Item.useStyle = ItemUseStyleID.Swing;
+        Item.UseSound = SoundID.Item1 with { Pitch = .18f, Volume = .62f };
+        Item.shootSpeed = 13.5f;
     }
-    public override bool CanUseItem(Player player) => player.ownedProjectileCounts[Item.shoot] == 0;
+
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
         Vector2 velocity, int type, int damage, float knockback)
     {
-        Projectile.NewProjectile(source, player.Center, Aim(player), type, damage, knockback, player.whoAmI);
+        Vector2 start = player.MountedCenter;
+        Vector2 delta = Main.MouseWorld - start;
+        float range = Math.Min(delta.Length(), 672);
+        int ticks = Math.Max(5, (int)MathF.Ceiling(range / Item.shootSpeed));
+        // Gravity is applied before each step. Set the fuse for the cursor even if it is in midair.
+        Vector2 launch = Aim(player) * (range / ticks)
+            - Vector2.UnitY * (SwarmController.Gravity(ticks) * (ticks + 1) * .5f);
+        Projectile.NewProjectile(source, start, launch, type, damage, knockback, player.whoAmI,
+            ticks, 0, -SwarmController.Windup);
         return false;
     }
 }
 
 public sealed class SwarmController : VectorAttack
 {
-    private const int Charge = 69, Burst = 21, Pairs = 8;
-    private ref float Clock => ref Projectile.ai[0];
-    private static readonly Color Mint = new(115,255,167);
-    public override void SetDefaults() => Prepare(DamageClass.Ranged, 4, 150);
-    public override bool ShouldUpdatePosition() => false;
-    public override bool? CanDamage() => false;
+    internal const int Windup = 6;
+    internal static float Gravity(float ticks) => .78f * Math.Min(1, 26f / ticks);
+    private const int Count = 16, Radius = 83;
+    private static readonly Color Mint = new(74, 255, 184);
+    private float Flight => Projectile.ai[0];
+    private ref float Burst => ref Projectile.ai[1];
+    private ref float Age => ref Projectile.ai[2];
 
-    public override void AI()
+    public override void SetDefaults() => Prepare(DamageClass.Ranged, 18, 84);
+    public override bool ShouldUpdatePosition() => Age > 0;
+    public override bool? CanDamage() => Age > 0 && Burst <= 3 ? null : false;
+    public override bool? Colliding(Rectangle box, Rectangle target) => Burst > 0
+        ? Touches(target, Projectile.Center, Radius)
+        : box.Intersects(target) || Crosses(target, Projectile.Center - Projectile.velocity, Projectile.Center, 15);
+
+    public override bool OnTileCollide(Vector2 oldVelocity)
     {
-        if (!Owner.active || Owner.dead || Owner.CCed || Owner.noItems ||
-            Owner.HeldItem.type != ModContent.ItemType<SwarmHalo>() ||
-            Local && !Owner.channel && Clock < Charge)
-        { Projectile.Kill(); return; }
-        Projectile.Center = Owner.MountedCenter;
-        Projectile.timeLeft = 60;
-        Owner.itemTime = Owner.itemAnimation = 2;
-        if (Local && Clock < Charge)
+        Detonate();
+        return false;
+    }
+
+    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) => Detonate();
+
+    private void Detonate()
+    {
+        if (Burst > 0) return;
+        // The grenade and its blast share one immunity list, including the direct hit.
+        Burst = 1;
+        Projectile.velocity = Vector2.Zero;
+        Projectile.tileCollide = false;
+        if (!Local) return;
+        Projectile.netUpdate = true;
+        float phase = Main.rand.NextFloat(MathHelper.TwoPi);
+        int type = ModContent.ProjectileType<SwarmMissile>();
+        for (int i = 0; i < Count; ++i)
         {
-            Vector2 aim = (Main.MouseWorld - Owner.MountedCenter).SafeNormalize(Projectile.velocity);
-            if (Clock == Charge - 1 || Clock % 5 == 0 && Vector2.Dot(Projectile.velocity, aim) < .998f)
-            { Projectile.velocity = aim; Projectile.netUpdate = true; }
-        }
-        Owner.ChangeDir(Projectile.velocity.X < 0 ? -1 : 1);
-        Clock++;
-        if (Clock == 1) SoundEngine.PlaySound(SoundID.Item15 with {Pitch=.36f,Volume=.42f}, Projectile.Center);
-        int elapsed = (int)Clock - Charge;
-        if (elapsed >= 0 && elapsed % 3 == 0)
-        {
-            int pair = elapsed / 3;
-            if (pair % 2 == 0) SoundEngine.PlaySound(SoundID.Item91 with {Volume=.52f,Pitch=.26f - pair * .04f}, Projectile.Center);
-            if (Local) LaunchPair(pair);
-        }
-        if (elapsed >= Burst)
-        {
-            Clock = 0;
-            if (Local) Projectile.netUpdate = true;
+            float angle = phase + i * MathHelper.TwoPi / Count + Main.rand.NextFloat(-.07f, .07f);
+            Vector2 dir = angle.ToRotationVector2();
+            Vector2 from = Projectile.Center + dir * 10;
+            int target = SwarmMissile.Choose(from, dir, Owner);
+            // Sixteen submunitions now fire every throw instead of once every 90 ticks.
+            Projectile.NewProjectile(Projectile.GetSource_FromThis(), from, dir * (i % 2 == 0 ? 7.6f : 5.8f),
+                type, Math.Max(1, (int)(Projectile.damage * .39f)), Projectile.knockBack * .24f,
+                Projectile.owner, target + 1, i % 2 == 0 ? 1 : -1);
         }
     }
 
-    private void LaunchPair(int pair)
+    public override void AI()
     {
-        // Eight mirrored pairs open across 240 degrees in 21 ticks.
-        for (int side = -1; side <= 1; side += 2)
+        if (++Age <= 0)
         {
-            float angle = side * MathHelper.ToRadians(120 - pair * 16);
-            Vector2 dir = Projectile.velocity.RotatedBy(angle);
-            Vector2 from = Projectile.Center + dir * 21;
-            int target = SwarmMissile.Choose(from, dir, Owner);
-            Projectile.NewProjectile(Projectile.GetSource_FromAI(), from, dir * 6.8f,
-                ModContent.ProjectileType<SwarmMissile>(), Projectile.damage, Projectile.knockBack, Projectile.owner,
-                target + 1, pair * side, 0);
+            if (!Owner.active || Owner.dead || Owner.CCed || Owner.HeldItem.ModItem is not SwarmHalo)
+            { Projectile.Kill(); return; }
+            float t = 1 + Age/Windup;
+            float angle = Owner.direction * (-2.24f + 1.74f*t*t) - MathHelper.PiOver2;
+            Owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, angle);
+            Projectile.Center = Owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, angle);
+            Projectile.rotation = angle + MathHelper.Pi;
+            return;
         }
+        if (Age == 1) Projectile.Center = Owner.MountedCenter;
+        if (Burst == 0 && Age > Flight) Detonate();
+        if (Burst == 0)
+        {
+            Projectile.tileCollide = true;
+            Projectile.velocity.Y += Gravity(Flight);
+            Projectile.rotation += .23f * (Projectile.velocity.X < 0 ? -1 : 1);
+            if (!Main.dedServ && Flight - Age < 10)
+                Lighting.AddLight(Projectile.Center, .07f, .45f, .28f);
+            return;
+        }
+        Projectile.tileCollide = false;
+        Projectile.velocity = Vector2.Zero;
+        if (!Main.dedServ && Projectile.localAI[0] == 0)
+        {
+            Projectile.localAI[0] = 1;
+            SoundEngine.PlaySound(SoundID.Item14 with { Volume = .57f, Pitch = .23f }, Projectile.Center);
+            SoundEngine.PlaySound(SoundID.Item91 with { Volume = .46f, Pitch = .25f }, Projectile.Center);
+            OperatorStroke.Flash(Projectile.Center, Mint, 38);
+        }
+        if (++Burst > 17) Projectile.Kill();
     }
 
     public override bool PreDraw(ref Color lightColor)
     {
-        Vector2 center = Projectile.Center;
-        float progress = Clock < Charge ? Clock / Charge : 1 - (Clock - Charge) / Burst;
-        float yaw = Projectile.velocity.ToRotation();
-        for (int j = -1; j <= 1; j += 2)
+        Vector2 c = Projectile.Center;
+        if (Burst <= 0)
         {
-            Vector2 axis = (yaw + j * (1.45f + .38f * progress)).ToRotationVector2();
-            OperatorStroke.Prism(center + axis * 23, center + axis * (29 + progress * 11), Mint, 3, progress);
+            var tex = TextureAssets.Item[ModContent.ItemType<SwarmHalo>()].Value;
+            for (int i = 0; Age > 0 && i < 3; i++)
+            {
+                Vector2 tail = c - Projectile.velocity * (.58f * i);
+                OperatorStroke.Line(tail, tail - Projectile.velocity * .49f, Mint, 4-i, .65f-i*.19f);
+            }
+            Main.EntitySpriteDraw(tex, c-Main.screenPosition, null, Color.Lerp(lightColor, Color.White, .75f),
+                Projectile.rotation, tex.Size()*.5f, .73f, SpriteEffects.None);
+            return false;
         }
-        if (!Local) return false;
-        Vector2 c = Owner.Top + new Vector2(0,12);
-        for (int i = 0; i < 32; i++)
+
+        float fade = 1 - Burst/18f;
+        float r = Radius * (1 - fade*fade*fade);
+        OperatorStroke.Ring(c, r, Mint, fade);
+        OperatorStroke.Ring(c, r*.7f, White, fade*.71f, .56f);
+        for (int i = 0; i < 12; ++i)
         {
-            float a = -MathHelper.PiOver2 - 1.03f + i * 2.06f / 32;
-            Vector2 from = c + a.ToRotationVector2() * 44;
-            Vector2 to = c + (a + .065f).ToRotationVector2() * 44;
-            Vector2 delta = to - from;
-            Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, from - Main.screenPosition, new Rectangle(0,0,1,1),
-                new Color(10,23,31,235), delta.ToRotation(),new Vector2(0,.5f),new Vector2(delta.Length()+1,7),SpriteEffects.None);
-            float fill = Math.Clamp(progress * 32 - i, 0, 1);
-            OperatorStroke.Line(from, to, new Color(60,100,112), 3,.54f);
-            OperatorStroke.Line(from, from+delta*fill,Clock < Charge ? Color.Lerp(Ice,Mint,progress) : Amber,
-                i % 4 == 0 ? 5 : 3, .96f);
+            Vector2 d = (i*MathHelper.Pi/6 + Projectile.rotation).ToRotationVector2();
+            OperatorStroke.Prism(c+d*r*.42f, c+d*r*(i%2==0 ? 1.19f : .84f),
+                i%3==0 ? Amber : Mint, 6*fade, fade*fade);
         }
         return false;
     }
@@ -118,7 +159,7 @@ public sealed class SwarmController : VectorAttack
 public sealed class SwarmMissile : VectorAttack
 {
     private static readonly Color[] Trails = [new(103,246,126), new(82,242,213), new(195,245,91)];
-    private Color Tint => Trails[Projectile.identity % 3];
+    private Color Tint => Trails[(Projectile.identity & int.MaxValue) % 3];
     private ref float Age => ref Projectile.ai[2];
     public override void SetStaticDefaults()
     {
@@ -127,10 +168,9 @@ public sealed class SwarmMissile : VectorAttack
     }
     public override void SetDefaults()
     {
-        Prepare(DamageClass.Ranged, 12, 234);
+        Prepare(DamageClass.Ranged, 12, 160);
         Projectile.extraUpdates = 1;
         Projectile.penetrate = 1;
-
     }
 
     internal static int Choose(Vector2 from, Vector2 dir, Player owner)
@@ -147,6 +187,8 @@ public sealed class SwarmMissile : VectorAttack
         return target;
     }
 
+    // First fan out of the casing, then arm and curve back towards the target.
+    public override bool? CanDamage() => Age < 12 ? false : null;
     public override bool? Colliding(Rectangle projHitbox, Rectangle target) =>
         Crosses(target, Projectile.Center - Projectile.velocity, Projectile.Center, 13);
     public override void AI()
@@ -161,18 +203,23 @@ public sealed class SwarmMissile : VectorAttack
             if (next != Projectile.ai[0]) { Projectile.ai[0] = next; Projectile.netUpdate = true; }
         }
         float speed = 7 - Math.Min(1,Age / 16) * 2.8f;
-        if (Age > 12 && n != null)
+        if (Age <= 12)
+        {
+            speed *= Projectile.ai[1] > 0 ? 1.14f : .86f;
+            dir = dir.RotatedBy(.026f * Projectile.ai[1]);
+        }
+        else if (n != null)
         {
             Vector2 delta = n.Center - Projectile.Center;
             float distance = delta.Length();
             Vector2 goal = delta + n.velocity * Math.Min(8, distance / 25);
-            float turn = .055f + Math.Clamp((Age - 12) / 33,0,1) * .13f;
+            float turn = .16f + Math.Clamp((Age - 12) / 30,0,1) * .12f;
             float angle = dir.ToRotation().AngleTowards(goal.ToRotation(), distance < 47 ? .72f : turn);
             dir = angle.ToRotationVector2();
             float align = Math.Max(0,Vector2.Dot(dir,goal.SafeNormalize(dir)));
             speed = 4 + align * Math.Min(11,(Age - 12) * .23f);
         }
-        else if (Age > 12) speed = Math.Min(11, speed + (Age - 12) * .09f);
+        else speed = Math.Min(11, speed + (Age - 12) * .09f);
         Projectile.velocity = dir * speed;
         if (!Main.dedServ && Projectile.numUpdates == 0) Lighting.AddLight(Projectile.Center,Tint.ToVector3() * .24f);
     }

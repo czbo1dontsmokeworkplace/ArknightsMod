@@ -55,7 +55,7 @@ public sealed class IncomingHealingPlayer : ModPlayer
         BypassDepth++;
         try { Player.Heal(amount); }
         finally { BypassDepth--; }
-        if (Player.statLife > before) MoreAIPlayer.API.CompanionApi.CommitExternalHeal(Player);
+        if (Player.statLife > before) global::ArknightsMod.Content.OperatorSupport.PhantomLink.CommitExternalHeal(Player);
     }
 
     public void HealSilent(int amount)

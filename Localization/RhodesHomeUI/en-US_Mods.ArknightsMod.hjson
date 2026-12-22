@@ -1,13 +1,13 @@
 RhodesHomeUI: {
 	Tab4: Guest calendar
 	Occupants: Aboard today  {0}    Residents  {1}    Visitors  {2}
-	Through: "Next rotation   Day {0}"
+	Through: Next rotation   Day {0}
 	Today: Today · {0}
 	Day: Day {0}
 	StayRange: "{0}    Arrives day {1}    Stays through day {2}    Departs at dawn on day {3}"
 	NextGuests: Arriving on day {0}    {1}
 	LongStay: Residents    {0}
-	CalendarHelp: "Select a name for dates. A bar marks arrivals. Shifts change at home-world dawn. Right-click nearby crew to talk."
+	CalendarHelp: Select a name for dates. A bar marks arrivals. Shifts change at home-world dawn. Right-click nearby crew to talk.
 	Trade: Buy {0} × {1} for {2} silver
 	Purchased: Purchase complete.
 	NoCoins: Not enough coins.
@@ -91,85 +91,85 @@ RhodesHomeUI: {
 	Track: Track location
 	StopTracking: Stop tracking
 	Tracker: "{0} · {1}  ×"
-	Watch0: "Morning"
-	Watch1: "Afternoon"
-	Watch2: "Evening"
-	Watch3: "Night"
-	Weather0: "Clear"
-	Weather1: "Windy"
-	Weather2: "Rain"
-	Weather3: "Blood moon"
-	Scene: "Day {0}   /   {1}   /   Outside · {2}   /   {3}"
-	Climate0: "Clear skies. How about a walk on deck after the shift?"
-	Climate1: "The wind is picking up. Latch the hatch behind you."
-	Climate2: "The deck is slick with rain. Take the inside passage."
-	Climate3: "Stay aboard with us until the blood moon passes."
-	SmallTalk0: "I just marked our course on the chart."
-	SmallTalk1: "I can put away these bandages. Take a moment to rest."
-	SmallTalk2: "Found that rattle. The toolbox latch was loose."
-	SmallTalk3: "Saved you a seat over there and a cup of hot tea."
-	Closer: "Trust +1"
-	Trust: "Trust {0} / 10"
-	Favored: "Trust {0} / 10   20% off"
-	NoAssignment: "One errand available. Finish before the next home-world dawn."
-	Request0: "The patrol roster is missing a shift. Can you check with {0} and report back?"
-	Request1: "The first-aid list is missing a quantity. Ask {0} how many dressings we need."
-	Request2: "Intercom three is all static. Take the repair ticket to {0} and bring back a reply."
-	Reply0: "I reassigned that shift to the bridge. The roster is fixed."
-	Reply1: "Two packs. I signed the form. Remind them to check the dates."
-	Reply2: "Loose connector! I replaced it. Audio checks out."
-	Carry: "Errand   ·   Deliver a message from {0} to {1} in person."
-	ReturnTo: "Return to {0} with the reply."
-	Settled: "Completed an errand for {0}. Come back tomorrow."
-	Thanks: "Thanks, Doctor. Take these. Received {0} × {1}. Trust +2."
+	Watch0: Morning
+	Watch1: Afternoon
+	Watch2: Evening
+	Watch3: Night
+	Weather0: Clear
+	Weather1: Windy
+	Weather2: Rain
+	Weather3: Blood moon
+	Scene: Day {0}   /   {1}   /   Outside · {2}   /   {3}
+	Climate0: Clear skies. How about a walk on deck after the shift?
+	Climate1: The wind is picking up. Latch the hatch behind you.
+	Climate2: The deck is slick with rain. Take the inside passage.
+	Climate3: Stay aboard with us until the blood moon passes.
+	SmallTalk0: I just marked our course on the chart.
+	SmallTalk1: I can put away these bandages. Take a moment to rest.
+	SmallTalk2: Found that rattle. The toolbox latch was loose.
+	SmallTalk3: Saved you a seat over there and a cup of hot tea.
+	Closer: Trust +1
+	Trust: Trust {0} / 10
+	Favored: Trust {0} / 10   20% off
+	NoAssignment: One errand available. Finish before the next home-world dawn.
+	Request0: The patrol roster is missing a shift. Can you check with {0} and report back?
+	Request1: The first-aid list is missing a quantity. Ask {0} how many dressings we need.
+	Request2: Intercom three is all static. Take the repair ticket to {0} and bring back a reply.
+	Reply0: I reassigned that shift to the bridge. The roster is fixed.
+	Reply1: Two packs. I signed the form. Remind them to check the dates.
+	Reply2: Loose connector! I replaced it. Audio checks out.
+	Carry: Errand   ·   Deliver a message from {0} to {1} in person.
+	ReturnTo: Return to {0} with the reply.
+	Settled: Completed an errand for {0}. Come back tomorrow.
+	Thanks: Thanks, Doctor. Take these. Received {0} × {1}. Trust +2.
 	CatchUp: Talk
-	HandOver: "Hand over"
-	AskWork: "Ask for work"
-	Accept: "Accept"
-	Confirm: "Accept for directions or check in to decline for now."
-	Shop: "Roster & trade"
-	LocalAI: "Local AI chat"
-	Thinking: "Waiting for a local reply… You can change the subject at any time."
-	LocalOffline: "Local reply unavailable."
-	AskWatch: "How is your shift?"
-	AskRoute: "Can I go on deck?"
-	WatchReply0: "A smooth handover. Breakfast can wait until the newcomers know their way."
-	WatchReply1: "Just changed shifts. Tell the late team the kitchen saved them lunch."
-	WatchReply2: "Evening roll call is done. Leave the hall light on for the patrol."
-	WatchReply3: "Last round done. Everyone is asleep. Keep your voice down."
-	Lead: "Amiya leads Rhodes Island and looks after the Doctor."
-	Doctor: "Kal’tsit leads the medical team. Precise and reserved."
-	Tech: "Closure looks after engineering and supplies. A lively tinkerer."
-	Guest1: "Fang captains Reserve A1. Diligent, caring, an early runner."
-	Guest2: "Kroos is A1’s sleepy but observant sniper."
-	Guest3: "Beagle is a diligent A1 defender who protects friends."
-	Guest4: "Melantha is a quiet, polite swordswoman leading A4."
-	Guest5: "Cardigan is an energetic defender who loves skiing."
-	Guest6: "Texas is a quiet Penguin Logistics courier."
-	Guest7: "Orchid leads A6 and used to be a fashion editor."
-	Guest8: "Matoimaru enjoys flower arranging and football."
-	Guest9: "Kroos the Keen Glint is an experienced, observant sniper."
-	Guest10: "Vulcan is a concise weaponsmith who cares for her tools."
-	Guest11: "Exusiai loves apple pie and parties. Penguin Logistics courier."
-	Guest12: "Bagpipe is a friendly Victorian who loves farming."
-	Guest14: "Haze is a playful caster who loves freedom."
-	Guest15: "Indigo is a gentle former lighthouse keeper."
-	Guest16: "Lava is A1’s gruff but caring caster."
-	Guest19: "Steward is A4’s considerate caster."
-	Guest21: "Astesia is a gracious stargazer and swordswoman."
-	Guest25: "Lappland is a teasing Siracusan dual swordswoman."
-	VoiceLines: "Lines"
-	VoiceBack: "Back"
-	Voice42: "Greeting"
-	Voice33: "Assigned"
-	Voice34: "Tap"
-	Voice10: "Idle"
-	Voice2: "Talk 1"
-	Voice3: "Talk 2"
-	Voice4: "Talk 3"
-	Voice36: "Trust tap"
-	Voice7: "Trust 1"
-	Voice8: "Trust 2"
-	Voice9: "Trust 3"
+	HandOver: Hand over
+	AskWork: Ask for work
+	Accept: Accept
+	Confirm: Accept for directions or check in to decline for now.
+	Shop: Roster & trade
+	LocalAI: Local AI chat
+	Thinking: Waiting for a local reply… You can change the subject at any time.
+	LocalOffline: Local reply unavailable.
+	AskWatch: How is your shift?
+	AskRoute: Can I go on deck?
+	WatchReply0: A smooth handover. Breakfast can wait until the newcomers know their way.
+	WatchReply1: Just changed shifts. Tell the late team the kitchen saved them lunch.
+	WatchReply2: Evening roll call is done. Leave the hall light on for the patrol.
+	WatchReply3: Last round done. Everyone is asleep. Keep your voice down.
+	Lead: Amiya leads Rhodes Island and looks after the Doctor.
+	Doctor: Kal’tsit leads the medical team. Precise and reserved.
+	Tech: Closure looks after engineering and supplies. A lively tinkerer.
+	Guest1: Fang captains Reserve A1. Diligent, caring, an early runner.
+	Guest2: Kroos is A1’s sleepy but observant sniper.
+	Guest3: Beagle is a diligent A1 defender who protects friends.
+	Guest4: Melantha is a quiet, polite swordswoman leading A4.
+	Guest5: Cardigan is an energetic defender who loves skiing.
+	Guest6: Texas is a quiet Penguin Logistics courier.
+	Guest7: Orchid leads A6 and used to be a fashion editor.
+	Guest8: Matoimaru enjoys flower arranging and football.
+	Guest9: Kroos the Keen Glint is an experienced, observant sniper.
+	Guest10: Vulcan is a concise weaponsmith who cares for her tools.
+	Guest11: Exusiai loves apple pie and parties. Penguin Logistics courier.
+	Guest12: Bagpipe is a friendly Victorian who loves farming.
+	Guest14: Haze is a playful caster who loves freedom.
+	Guest15: Indigo is a gentle former lighthouse keeper.
+	Guest16: Lava is A1’s gruff but caring caster.
+	Guest19: Steward is A4’s considerate caster.
+	Guest21: Astesia is a gracious stargazer and swordswoman.
+	Guest25: Lappland is a teasing Siracusan dual swordswoman.
+	VoiceLines: Lines
+	VoiceBack: Back
+	Voice42: Greeting
+	Voice33: Assigned
+	Voice34: Tap
+	Voice10: Idle
+	Voice2: Talk 1
+	Voice3: Talk 2
+	Voice4: Talk 3
+	Voice36: Trust tap
+	Voice7: Trust 1
+	Voice8: Trust 2
+	Voice9: Trust 3
 	VoiceLocked: " · Trust {0}"
 }

@@ -122,7 +122,7 @@ public sealed class OperatorSkillPanel : ModSystem
     {
         internal const int Width = 378;
         internal int FireOrderTop => 59;
-        internal int SkillsTop => Medic ? 219 : 118;
+        internal int SkillsTop => Medic ? 187 + (PhantomLink.Enabled ? 32 : 0) : 118;
         internal int AfterSkills => SkillsTop + (Skills == 0 ? 0 : Skills > 4 ? 152 : 77);
         internal int TacticsTop => AfterSkills;
         internal int TacticRows => (TacticCount + 2) / 3;
@@ -315,7 +315,8 @@ public sealed class OperatorSkillPanel : ModSystem
         var policy = OperatorMedicSettings.Get(player, profile.Id);
         Label(Text("MedicPriority"), layout.Box(15, layout.FireOrderTop, ConfigLayout.Width - 30, 17),
             .76f * layout.Scale, White, false);
-        for (int i = 0; i < 5; i++)
+        int choices = PhantomLink.Enabled ? 5 : 4;
+        for (int i = 0; i < choices; i++)
         {
             bool isToggle = i >= 2;
             var (key, selected) = i switch

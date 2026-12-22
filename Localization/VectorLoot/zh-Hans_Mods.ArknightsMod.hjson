@@ -3,19 +3,28 @@ Items: {
 		DisplayName: 反冲臂铠
 		Tooltip:
 			'''
-			左键打出伸缩重拳，右键短暂格挡，冷却1.5秒
-			格挡减免一次60%的伤害，3秒内下一拳造成三倍伤害
+			左键投出臂铠，命中后短暂停驻，向前轰出第二段冲击再回收
+			右键短暂格挡，冷却1.5秒，成功时减免该次伤害的60%
+			格挡成功后3秒内，下一次投掷及其冲击造成三倍伤害
 			'''
 	}
 
 	SwarmHalo: {
 		DisplayName: 蜂群光环
-		Tooltip: 按住左键循环蓄力，每次充满释放16枚追踪导弹，无需弹药
+		Tooltip:
+			'''
+			按住左键连续抛投蜂群手榴弹，无需弹药
+			命中敌人、碰到地形或抵达瞄准点时爆炸，释放16枚追踪导弹
+			'''
 	}
 
 	PulsePack: {
 		DisplayName: 重震背负装置
-		Tooltip: 按住左键从背部释放七重震荡波，依次扫过周围敌人
+		Tooltip:
+			'''
+			按住左键循环蓄力，每1.5秒从背部连续释放七重震荡波
+			最后一重造成双倍伤害与强力击退，蓄满时才消耗魔力
+			'''
 	}
 
 	PlateRelay: {
@@ -30,7 +39,8 @@ Items: {
 
 Projectiles: {
 	RamThrust.DisplayName: 反冲重拳
-	SwarmController.DisplayName: 蜂群光环
+	SwarmController.DisplayName: 蜂群手榴弹
+	PulseChamber.DisplayName: 重震蓄能核心
 	SwarmMissile.DisplayName: 齐袭导弹
 	SeismicPulse.DisplayName: 重震波
 	TacticalPlate.DisplayName: 战术装备

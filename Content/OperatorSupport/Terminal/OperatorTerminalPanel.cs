@@ -387,7 +387,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
             return true; // The press/drag/release belongs to the title, not an item underneath.
         }
         if (!down || !pressed || !layout.TitleBar.Contains(pointer) || layout.CloseButton.Contains(pointer)
-            || page == TerminalPage.Squad && !EditingAdvanced && layout.PhantomRosterButton.Contains(pointer)
+            || PhantomLink.Enabled && page == TerminalPage.Squad && !EditingAdvanced && layout.PhantomRosterButton.Contains(pointer)
             || layout.AttackModeButton(false).Contains(pointer) || layout.AttackModeButton(true).Contains(pointer))
             return false;
         dragging = true;
@@ -435,11 +435,11 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         bool canHoverMode = !dragging && !handledDrag && !OperatorSkillPanel.OwnsPointer();
         bool commandHover = canHoverMode && layout.AttackModeButton(false).Contains(hover);
         bool directHover = canHoverMode && layout.AttackModeButton(true).Contains(hover);
-        bool rosterHover = canHoverMode && layout.PhantomRosterButton.Contains(hover);
+        bool rosterHover = PhantomLink.Enabled && canHoverMode && layout.PhantomRosterButton.Contains(hover);
         if (rosterHover && left)
         {
             Consume();
-            if (Main.mouseItem.IsAir && MoreAIPlayer.API.CompanionApi.OpenRoster(player))
+            if (Main.mouseItem.IsAir && PhantomLink.OpenRoster(player))
             {
                 Close();
                 return true;
@@ -482,10 +482,13 @@ public sealed partial class OperatorTerminalPanel : ModSystem
 
         // Share actual Battle Record weapon-upgrade artwork and its silver/graphite/blue hierarchy.
         DrawFrame(layout.Bounds, layout.Box(layout.Width - 30, 17, 16, 18), closeHover);
-        Label(layout, TerminalTitle, 22, 14, 1.04f, Ink, layout.Width - 190);
-        DrawAction(layout.PhantomRosterButton, rosterHover ? Color.White : new Color(211, 221, 232));
-        Label(layout, Text("PhantomRoster"), layout.Width - 154, 16, .74f, Ink, 104, center: true);
-        if (rosterHover) Main.instance.MouseText(Text(Main.mouseItem.IsAir ? "PhantomRosterHint" : "PhantomCursor"));
+        Label(layout, TerminalTitle, 22, 14, 1.04f, Ink, layout.Width - (PhantomLink.Enabled ? 190 : 74));
+        if (PhantomLink.Enabled)
+        {
+            DrawAction(layout.PhantomRosterButton, rosterHover ? Color.White : new Color(211, 221, 232));
+            Label(layout, Text("PhantomRoster"), layout.Width - 154, 16, .74f, Ink, 104, center: true);
+            if (rosterHover) Main.instance.MouseText(Text(Main.mouseItem.IsAir ? "PhantomRosterHint" : "PhantomCursor"));
+        }
         Fill(layout.Box(20, 66, layout.Width - 40, 1), new Color(37, 37, 37, 152));
 
         int capacity = OperatorDispatcher.Capacity;

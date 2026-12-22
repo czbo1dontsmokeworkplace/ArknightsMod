@@ -3,19 +3,28 @@ Items: {
 		DisplayName: Recoil Gauntlet
 		Tooltip:
 			'''
-			Punch with an extending piston or right-click to guard briefly every 1.5 seconds
-			Block 60% of one hit to triple your next punch within 3 seconds
+			Throw your gauntlet to pin it to a foe and drive a second impact forward before it returns
+			Right-click to block 60% of one hit, with a 1.5 second cooldown
+			A successful block triples the damage of your next throw and its impact within 3 seconds
 			'''
 	}
 
 	SwarmHalo: {
 		DisplayName: Swarm Halo
-		Tooltip: Hold to charge and repeatedly launch 16 homing missiles without ammo
+		Tooltip:
+			'''
+			Hold to throw a stream of swarm grenades without consuming ammo
+			Each bursts into 16 homing missiles on contact or on reaching the aimed location
+			'''
 	}
 
 	PulsePack: {
 		DisplayName: Seismic Harness
-		Tooltip: Hold to emit seven successive shockwaves from your back
+		Tooltip:
+			'''
+			Hold to charge repeatedly, releasing seven shockwaves from your back every 1.5 seconds
+			The final wave deals double damage with heavy knockback. Mana is spent only at full charge
+			'''
 	}
 
 	PlateRelay: {
@@ -31,7 +40,8 @@ Items: {
 
 Projectiles: {
 	RamThrust.DisplayName: Kinetic Punch
-	SwarmController.DisplayName: Swarm Halo
+	SwarmController.DisplayName: Swarm Grenade
+	PulseChamber.DisplayName: Seismic Core
 	SwarmMissile.DisplayName: Swarm Missile
 	SeismicPulse.DisplayName: Seismic Wave
 	TacticalPlate.DisplayName: Tactical Plate

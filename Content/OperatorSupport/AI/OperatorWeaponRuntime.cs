@@ -193,10 +193,14 @@ internal sealed class OperatorWeaponRuntime : IDisposable
     private bool Attach(Projectile actor, Player owner, OperatorProfile profile)
     {
         if (fighter != null) return true;
-        for (int slot = Main.maxPlayers - 1; slot >= 0; slot--)
+        // Unlinked companion builds allocate from the high end and cannot see
+        // dormant operator actors. Keep the two pools apart when both mods run.
+        bool lowFirst = !PhantomLink.Enabled && ModLoader.HasMod("MoreAIPlayer");
+        for (int index = 0; index < Main.maxPlayers; index++)
         {
+            int slot = lowFirst ? index : Main.maxPlayers - 1 - index;
             if (slot == Main.myPlayer || BySlot.ContainsKey(slot) || Main.player[slot].active ||
-                MoreAIPlayer.API.CompanionApi.IsReservedSlot(slot)) continue;
+                PhantomLink.IsReservedSlot(slot)) continue;
             bool occupied = false;
             foreach (Projectile projectile in Main.ActiveProjectiles)
                 if (projectile.owner == slot) { occupied = true; break; }
@@ -207,7 +211,7 @@ internal sealed class OperatorWeaponRuntime : IDisposable
                 name = Terraria.Localization.Language.GetTextValue(profile.NameKey),
                 team = owner.team, releaseUseItem = true, heldProj = -1,
             };
-            MoreAIPlayer.API.CompanionApi.MarkExternalActor(candidate);
+            PhantomLink.MarkExternalActor(candidate);
             candidate.inventory[0] = new Item(profile.WeaponType);
             controls.Initialize();
             actorOwner = owner.whoAmI;
