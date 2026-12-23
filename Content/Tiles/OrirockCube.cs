@@ -34,7 +34,7 @@ namespace ArknightsMod.Content.Tiles
 			DustType = DustID.Bone;
 			HitSound = SoundID.Tink;
 			// MineResist = 4f;
-			MinPick = 65;
+			MinPick = 30;
 		}
 	}
 
