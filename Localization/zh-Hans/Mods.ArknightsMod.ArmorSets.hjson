@@ -280,7 +280,7 @@ Manticore: {
 }
 
 Rope: {
-	HeadName: 暗索的头盔
+	HeadName: 暗锁的头盔
 	HelmetEffect: "[c/beebff:头盔效果]：被击中时有15%概率闪避攻击"
 	SetEffect: "[c/beebff:套装效果]：5秒内未触发闪避且未受到伤害时，下次受击必定闪避"
 	SetBonus: 受击15%闪避；5秒无闪避且无受伤则下次必闪避

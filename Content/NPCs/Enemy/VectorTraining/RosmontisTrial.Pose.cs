@@ -33,7 +33,7 @@ public sealed partial class RosmontisTrial
         rig ??= new AdvancedRig("Rosmontis");
         var (name, frame) = Pose();
         var clip = rig.Find(name);
-        float size = Height / AdvancedOperatorDispatcher.Data(AdvancedOperatorDispatcher.Rosmontis).Height;
+        float size = RigHeight / AdvancedOperatorDispatcher.Data(AdvancedOperatorDispatcher.Rosmontis).Height;
         var scale = new Vector2(Facing * size, size);
         lean = Action == Move.Leap && Time < Lift ? Smooth(Time / (float)Lift) * .085f : 0;
         if (Action != Move.Advance)

@@ -3,10 +3,12 @@ using Microsoft.Xna.Framework;
 
 namespace ArknightsMod.Content.Items.Weapons.Vanguard.StandardBearers;
 
-public enum StandardBearerKind { Myrtle, Elysium, Jacint, Saileach }
+public enum StandardBearerKind { Myrtle, Elysium, Jacint, Saileach, Wanqing }
 
 public static class StandardBearerRules
 {
+    // Keep network kind IDs stable. Both mid-game branches share a progression tier.
+    public static int Tier(StandardBearerKind kind) => kind == StandardBearerKind.Wanqing ? 2 : (int)kind;
     public const float AttackSpeed = 2.5f;
     public const float AttackDuration = 54f / AttackSpeed;
     // Item timers use whole game frames; pose and events use the same accelerated clock.
@@ -19,6 +21,7 @@ public static class StandardBearerRules
     {
         StandardBearerKind.Myrtle => (new Vector2(8, 63), new Vector2(4, 1)),
         StandardBearerKind.Elysium => (new Vector2(16, 67), new Vector2(14, 1)),
+        StandardBearerKind.Wanqing => (new Vector2(43, 61), new Vector2(1, 1)),
         StandardBearerKind.Jacint => (new Vector2(40, 76), new Vector2(34, 1)),
         StandardBearerKind.Saileach => (new Vector2(8, 68), new Vector2(5, 1)),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
@@ -32,7 +35,7 @@ public static class StandardBearerRules
     public static int CostTotal(StandardBearerKind kind, int skill) => (kind, skill) switch {
         (StandardBearerKind.Myrtle, 0) => 14,
         (StandardBearerKind.Myrtle, 1) => 16,
-        (StandardBearerKind.Elysium, 1) => 20,
+        (StandardBearerKind.Elysium or StandardBearerKind.Wanqing, 1) => 20,
         (StandardBearerKind.Jacint, 1) => 27,
         (StandardBearerKind.Saileach, 1) => 20,
         (StandardBearerKind.Saileach, 2) => 10,
@@ -56,6 +59,7 @@ public static class StandardBearerRules
     public static Color Tint(StandardBearerKind kind) => kind switch {
         StandardBearerKind.Myrtle => new(145, 235, 135),
         StandardBearerKind.Elysium => new(125, 205, 255),
+        StandardBearerKind.Wanqing => new(255, 126, 112),
         StandardBearerKind.Jacint => new(240, 160, 195),
         _ => new(255, 218, 120)
     };

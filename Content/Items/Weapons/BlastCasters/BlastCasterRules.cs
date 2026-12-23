@@ -5,47 +5,24 @@ namespace ArknightsMod.Content.Items.Weapons.BlastCasters;
 
 public enum BlastCasterKind { Corroserum, Ifrit, Aphrissa }
 
-// Tick-based rates. Optical velocity is PER SUBUPDATE, never pixels per game tick.
 internal static class BlastCasterRules
 {
-    internal const int OpticalUpdates = 16;
-    internal const float OpticalStep = 12f;
-    internal const int OpticalHistory = 24;
-    // PhasedGodRay's 20px contact/body scale, enlarged by the requested 1.5.
-    internal const float FluxScale = 1.5f;
-    internal const float FluxContactRadius = 10f * FluxScale;
-    internal const float FluxAfterglow = 7f;
     internal const float RelayPlacementRange = 560f;
     internal const float RelayTetherRange = 720f;
     internal const int RelayLife = 1200;
     internal static int Interval(BlastCasterKind kind) => kind switch
     { BlastCasterKind.Corroserum => 4, BlastCasterKind.Ifrit => 3, _ => 2 };
-    internal static float Range(int mode) => mode == 1 ? 1680f : 1248f;
-    // Left click: Homeward Journey style flames first; after one second of continuous
-    // spraying the laser joins in and brightens from nothing to full over one second.
-    internal const int FlameLeadTicks = 60;
-    internal const int LaserRampTicks = 60;
     // The jet decelerates for half a second. Center travel = 30 * speed - 93 px.
     internal const int FlameLife = 30;
     internal const float FlameDrag = .2f;
     internal static float FlameSpeed(BlastCasterKind kind) => kind switch
     { BlastCasterKind.Corroserum => 14f, BlastCasterKind.Ifrit => 19f, _ => 24f };
-    // 蚀清: neither flame nor laser passes solid blocks. 伊芙利特 and 谬因 pass blocks.
-    // 伊芙利特's 灼地 (mode 3) keeps its own documented rule: flames stop at blocks and stick to them.
+    // Stay inside the reach of the flame center. The muzzle offset and expanding
+    // hitbox leave a margin against moving targets for deployed operators.
+    internal static int FlameReach(BlastCasterKind kind)
+        => (int)MathF.Round(FlameLife * FlameSpeed(kind) - FlameDrag * FlameLife * (FlameLife + 1) / 2);
     internal static bool FlamePassesWalls(BlastCasterKind kind, int mode)
         => kind != BlastCasterKind.Corroserum && !(kind == BlastCasterKind.Ifrit && mode == 3);
-    internal static bool LaserPassesWalls(BlastCasterKind kind)
-        => kind != BlastCasterKind.Corroserum;
-    internal static float LaserBrightness(int sprayTicks)
-        => Math.Clamp((sprayTicks - FlameLeadTicks) / (float)LaserRampTicks, 0f, 1f);
-    internal static float FlightRange(BlastCasterKind kind, int mode)
-        => kind == BlastCasterKind.Aphrissa ? Range(mode) : kind == BlastCasterKind.Ifrit ? 752f : 547f;
-    internal static int Updates(BlastCasterKind kind) => OpticalUpdates;
-    internal static float Step(BlastCasterKind kind) => OpticalStep;
-    internal static float FlightTicks(BlastCasterKind kind,int mode,bool redirected=false)
-        => (FlightRange(kind,mode)+(redirected?320:0))/(OpticalStep*OpticalUpdates);
-    internal static float ShotStep(BlastCasterKind kind, int mode)
-        => OpticalStep;
     internal static float ShotSize(BlastCasterKind kind, int mode)
         => SizeMultiplier(kind) * (kind == BlastCasterKind.Ifrit && mode == 2 ? 1.5f
             : kind == BlastCasterKind.Aphrissa && mode == 2 ? 1.4f : 1f);

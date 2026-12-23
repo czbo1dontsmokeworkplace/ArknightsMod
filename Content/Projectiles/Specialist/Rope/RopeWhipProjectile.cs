@@ -9,7 +9,7 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Projectiles.Specialist.Rope
 {
-	// 暗索的钩爪：链鞭类普通攻击弹幕。
+	// 暗锁的钩爪：链鞭类普通攻击弹幕。
 	// 仿杜宾的鞭子(DobermannWhipProjectile)，但末端为钩爪、连接为链条，
 	// 且命中敌人会把敌人拉向玩家（钩爪武器特性）。
 	public class RopeWhipProjectile : ModProjectile

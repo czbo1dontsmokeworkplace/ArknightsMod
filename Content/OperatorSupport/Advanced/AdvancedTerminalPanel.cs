@@ -63,16 +63,13 @@ public sealed partial class OperatorTerminalPanel
             break;
         }
 
-        var edge = new Color(87, 115, 135);
-        var cyan = new Color(100, 231, 238);
-        Fill(layout.Bounds, new Color(14, 24, 36, 248));
-        Border(layout.Bounds, edge);
-        Fill(layout.Box(0, 0, 6, 66), cyan);
+        var edge = RhodesUI.Line;
+        var cyan = RhodesUI.Cyan;
+        DrawFrame(layout.Bounds, layout.CloseButton, layout.CloseButton.Contains(mouse));
         Label(layout, Text("AdvancedTitle"), 22, 10, 1.04f, Ink, 320);
         Label(layout, Text("AdvancedCount", terminal.Count, MaxActive), 22, 40, .78f, cyan, 265);
         for (int i = 0; i < MaxActive; i++)
             Fill(layout.Box(273 + i*25, 50, 21, 5), i < terminal.Count ? cyan : edge);
-        Main.spriteBatch.Draw(closeArt.Value, layout.Box(layout.Width - 30, 17, 16, 18), Color.White);
         DrawAttackMode(layout, false, !orders.HasOverrides && !orders.DirectAttack, command);
         DrawAttackMode(layout, true, !orders.HasOverrides && orders.DirectAttack, direct);
         DrawTabs(layout, mouse);
@@ -85,7 +82,7 @@ public sealed partial class OperatorTerminalPanel
             var accent = AdvancedEffects.Tint(id);
             bool selected = terminal.Enabled(i), over = hover == i;
             var card = layout.Slot(i);
-            Fill(card, Color.Lerp(new Color(25, 36, 51), accent, selected ? .24f : over ? .16f : .055f));
+            Fill(card, Color.Lerp(RhodesUI.Indigo, accent, selected ? .24f : over ? .16f : .055f));
             Border(card, selected ? cyan : over ? Ink : new Color(46, 62, 79));
             Card(id, layout.Box(x + 3, y + 1, 76, 70), selected || over ? Color.White : Color.White * .82f);
             Fill(layout.Box(x+1,y+70,80,2), selected ? accent : edge);
@@ -99,7 +96,7 @@ public sealed partial class OperatorTerminalPanel
             string name = Language.GetTextValue(op.NameKey);
             Label(layout, name, x+1, y+73, .72f, selected ? cyan : Ink, 80, true);
             bool button = input && layout.SkillButton(i).Contains(mouse);
-            Fill(layout.SkillButton(i), button ? edge : new Color(36, 56, 76));
+            Fill(layout.SkillButton(i), button ? edge : RhodesUI.Face);
             int choice = OperatorSkillSettings.Preference(player, id);
             string option = choice == 0 ? OperatorSkillPanel.Text("AutoShort") : OperatorSkillPanel.Text("FixedShort", choice);
             string label = OperatorSkillSettings.AvailableMask(id) == 0 ? OperatorSkillPanel.Text("SettingsShort")
@@ -110,7 +107,7 @@ public sealed partial class OperatorTerminalPanel
         }
         bool warned = notice != null && OperatorPanelClock.Now < noticeExpires;
         Label(layout, warned ? notice : Text("AdvancedControls"), 20, layout.Height-35, .74f, warned ? Amber : Dim, layout.Width-160);
-        Fill(layout.EjectButton, clear ? edge : new Color(39, 63, 81));
+        Fill(layout.EjectButton, clear ? edge : RhodesUI.Face);
         Label(layout, Text("StandbyAll"), layout.Width-123, layout.Height-39, .77f, Ink, 100, true);
         if (command || direct) Main.instance.MouseText(Text(direct ? "SentryDirect" : "SentryCommand") + " " + Text("AttackModeApplyAll"));
         return true;

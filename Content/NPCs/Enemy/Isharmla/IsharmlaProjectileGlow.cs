@@ -19,7 +19,7 @@ public sealed partial class IsharmlaVisuals
     {
         if (strength <= .02f) return;
         Line(start, end, ShotInk * (.93f * strength), width + 4f);
-        Line(start, end, Color.Lerp(tint, ShotIce, .76f) * (.96f * strength), width);
+        Line(start, end, WarningColor(Color.Lerp(tint, ShotIce, .76f), .96f * strength), width);
     }
 
     internal static void DrawShotRim(Texture2D source, Rectangle frame, Vector2 at, Vector2 origin,

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using ArknightsMod.Content.Items.Weapons.Caster;
 using ArknightsMod.Content.Items.Weapons.Medic;
+using ArknightsMod.Content.Projectiles.Caster.Passenger;
 using ArknightsMod.Systems.Gameplay.Skill;
 using Microsoft.Xna.Framework;
 
@@ -49,8 +51,8 @@ public static class ManagedSkillVisualCatalog
         Add("IndigoStaff",0x779FEA,SkillBodyMotif.Orbit);
         Add("HarmonieStaff",0x7BD4D2,SkillBodyMotif.Mist);
         Add("EbenholzStaff",0xCDB9FF,SkillBodyMotif.Crystal);
-        Add("PuddingStaff",0xC0ADFF,SkillBodyMotif.Spark);
-        Add("LeiziStaff",0xB7D8FF,SkillBodyMotif.Spark);
+        entries.Add("PuddingStaff", new(ChainArt.Tint(ChainKind.Pudding, 1), SkillBodyMotif.Spark));
+        entries.Add("LeiziStaff", new(ChainArt.Tint(ChainKind.Leizi, 1), SkillBodyMotif.Spark));
         Add("PassengerConductor",0xF9CF80,SkillBodyMotif.Spark);
         Add("ClickStaff",0xF4CA70,SkillBodyMotif.Orbit);
         Add("RockrockStaff",0x7CE7C0,SkillBodyMotif.Spark);
@@ -142,6 +144,7 @@ public static class ManagedSkillVisualCatalog
         // Covered by the existing specialized phasing/player-body emitter, not doubled.
         Add("MyrtleStandard",0x91EB87,SkillBodyMotif.Mist);
         Add("ElysiumStandard",0x7DCDFF,SkillBodyMotif.Mist);
+        Add("WanqingStandard",0xFF7E70,SkillBodyMotif.Mist);
         Add("JacintStandard",0xF0A0C3,SkillBodyMotif.Mist);
         Add("SaileachStandard",0xFFDA78,SkillBodyMotif.Mist);
         return entries;
@@ -161,6 +164,9 @@ public static class ManagedSkillVisualCatalog
     public static SkillBodyProfile Profile(string name, int skill)
     {
         var profile = Profiles[name];
+        // Skill slots here are zero-based. Leizi's second skill turns the entire discharge red.
+        if (name == "LeiziStaff" && skill == 1)
+            return profile with { Color = ChainArt.Tint(ChainKind.Leizi, 2) };
         // Skill tiers keep the authored hue; higher slots add a small brighter core.
         return profile with { Color = Color.Lerp(profile.Color, new Color(240, 238, 218), Math.Clamp(skill, 0, 2) * .07f) };
     }

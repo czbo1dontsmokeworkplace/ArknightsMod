@@ -111,7 +111,7 @@ public sealed partial class IsharmlaHazard
             // Discussed rail style is kept for body dashes. Storm warnings are a soft
             // charged volume, so a pending strike doesn't look like two rigid pipes.
             IsharmlaVisuals.DrawField(mid, new Vector2(Length, Width * 1.62f), Direction.ToRotation(),
-                tint * (.40f + warning * .53f), "TempestCharge");
+                tint * (.40f + warning * .53f), "TempestCharge", IsharmlaVisuals.WarningBrightness);
             Vector2 source = Kind == TideShot.StormBolt ? at + Direction * Math.Min(Length * .14f, 95) : at;
             IsharmlaVisuals.Orb(source, new Vector2(Math.Min(75, Width * .62f + 16), 17 + warning * 11),
                 tint * (.20f + warning * .46f));

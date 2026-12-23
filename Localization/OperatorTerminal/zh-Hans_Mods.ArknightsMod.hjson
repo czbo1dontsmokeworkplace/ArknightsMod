@@ -78,6 +78,7 @@ OperatorTerminal: {
 		Tab1: 材料仓
 		Tab2: 罗德岛舰
 		Tab3: 危机合约
+		Manifest: 在舰干员  {0} 人    ·    第 {1} 天
 		ShipAboard: 你当前位于「{0}」。
 		ShipIntro: 请选择目的地。两处的建造进度独立保存。
 		ShipLandship: 罗德岛舰
@@ -92,6 +93,13 @@ OperatorTerminal: {
 		ShipHomeOnly: 请返回主世界后再登舰。
 		ShipUnavailable: 当前位置无法前往罗德岛舰。
 		Search: 搜索材料
+		Collection: 已收集 {0} / {1}
+		Filter0: 全部材料
+		Filter1: 有库存
+		Filter2: 未收集
+		InStock: 当前库存 {0} 种   ·   移到图标上查看材料
+		Used: 已收集，库存为 0
+		Missing: 尚未收集
 		AutoOn: 自动入库：开
 		AutoOff: 自动入库：关
 		Deposit: 存入鼠标上的材料

@@ -199,9 +199,9 @@ public static class OperatorCatalog
         AddUncostumed<BlazeGreatsword>(67, "Blaze", 1, 92, OperatorAttack.Blade);
         AddUncostumed<SpecterBoneSaw>(68, "Specter", 1, 75, OperatorAttack.Blade);
         AddUncostumed<GavialChainsaw>(69, "GavialAlter", 2, 94, OperatorAttack.Blade);
-        AddUncostumed<CorroserumFlamethrower>(70, "Corroserum", 1, 520, OperatorAttack.Bolt, male: true);
-        AddUncostumed<IfritFlamethrower>(71, "Ifrit", 2, 726, OperatorAttack.Bolt);
-        AddUncostumed<AphrissaProjector>(72, "Aphrissa", 2, 1222, OperatorAttack.Bolt);
+        AddUncostumed<CorroserumFlamethrower>(70, "Corroserum", 1, BlastCasterRules.FlameReach(BlastCasterKind.Corroserum), OperatorAttack.Bolt, male: true);
+        AddUncostumed<IfritFlamethrower>(71, "Ifrit", 2, BlastCasterRules.FlameReach(BlastCasterKind.Ifrit), OperatorAttack.Bolt);
+        AddUncostumed<AphrissaProjector>(72, "Aphrissa", 2, BlastCasterRules.FlameReach(BlastCasterKind.Aphrissa), OperatorAttack.Bolt);
         Add<FartoothRifle>(73, "Fartooth", 2, false, 900, OperatorAttack.Bolt, "Sniper/Fartooth/FartoothDefault");
         Add<MlynarWanderersSword>(74, "Mlynar", 2, false, 144, OperatorAttack.Blade, "Guard/Mlynar/MlynarDefault", male: true);
         Add<global::ArknightsMod.Content.Weapons1219.DorothyResonator>(75, "Dorothy", 2, false, 425,

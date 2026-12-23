@@ -1,6 +1,5 @@
-﻿using ArknightsMod.Content.Items.Weapons.Caster;
+using ArknightsMod.Content.Items.Weapons.Caster;
 using ArknightsMod.Content.Items.Weapons.Caster.Click;
-using ArknightsMod.Players;
 using Terraria;
 using Terraria.ID;
 
@@ -9,23 +8,8 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Rockrock;
 public sealed class RockrockStaff : MechAccordStaffBase
 {
     protected override int[] EliteDamage => [50, 52, 54];
-    internal override bool IsRockrock => true;
-    internal override float SearchRadius => 225f * 1.5f;
+    internal override UnitKind Kind => UnitKind.Rockrock;
     internal override float Reach => 1200f;
-    internal override int PulseInterval => 17;
-    public override string Texture => "ArknightsMod/Content/Items/Weapons/Caster/Rockrock/RockrockStaff";
-
-    internal override float AttackSpeedBonus(WeaponPlayer skills) => skills.SkillActive
-        ? skills.Skill == 0 ? 1.3f + .035f * SkillRank(skills) : 1.3f + .04f * SkillRank(skills)
-        : 1f;
-
-    internal override float DroneCap(WeaponPlayer skills) => skills.SkillActive && skills.Skill == 1 &&
-        skills.CurrentSkill != null && skills.SkillTimer >= skills.CurrentSkill.CurrentLevelData.ActiveTime * 30f ?
-        1.5f + .055f * SkillRank(skills) : 1.1f;
-
-    internal override float DroneDamageBonus(WeaponPlayer skills) => skills.SkillActive && skills.Skill == 1 &&
-        skills.CurrentSkill != null && skills.SkillTimer >= skills.CurrentSkill.CurrentLevelData.ActiveTime * 30f ?
-        1.2f + .04f * SkillRank(skills) : 1f;
 
     public override void SetDefaults()
     {

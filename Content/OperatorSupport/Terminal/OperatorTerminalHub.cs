@@ -60,6 +60,7 @@ public sealed partial class OperatorTerminalPanel
     {
         if (guestContract ? target != TerminalPage.Contract : editing?.Supports(target) != true) return;
         page = target;
+        if (target == TerminalPage.Materials) focusStock = true;
         searchFocus = false;
         OperatorSkillPanel.CloseTerminalPanel();
         if (target == TerminalPage.Contract) ContractPanel.ResetDraft(Main.LocalPlayer);
@@ -78,7 +79,7 @@ public sealed partial class OperatorTerminalPanel
     private static Rectangle Tab(Layout layout, int i)
     {
         int width = (layout.Width - 32) / (SinglePage ? 1 : 4);
-        return layout.Box(18 + (SinglePage ? 0 : i * width), page == TerminalPage.Contract ? 44 : 73, width - 4, 27);
+        return layout.Box(18 + (SinglePage ? 0 : i * width), page is TerminalPage.Contract or TerminalPage.Materials ? 46 : 73, width - 4, 27);
     }
 
     private static bool HandleTabs(Layout layout, Point hover, bool left)
@@ -109,22 +110,20 @@ public sealed partial class OperatorTerminalPanel
 
     internal static void DrawTabSurface(Rectangle rect, bool current, bool hover)
     {
-        Fill(rect, current ? new Color(46, 80, 104) :
-            hover ? new Color(55, 66, 80) : new Color(34, 43, 54));
-        if (current) Border(rect, new Color(125, 198, 227));
+        RhodesUI.Button(rect, hover, current);
     }
 
     private static void DrawCenter(Rectangle rect, string text, float scale, Color color)
     {
         scale = Math.Min(scale, (rect.Width - 6f) / Math.Max(1f, FontAssets.MouseText.Value.MeasureString(text).X));
-        Utils.DrawBorderString(Main.spriteBatch, text, rect.Center.ToVector2(), color, Math.Max(.1f, scale), .5f, .5f);
+        Utils.DrawBorderString(Main.spriteBatch, text, rect.Center.ToVector2() + new Vector2(0, MathF.Round(6 * scale)),
+            color, Math.Max(.1f, scale), .5f, .5f);
     }
 
     private static bool HubButton(Rectangle rect, Point hover, bool click, string label, float scale, bool enabled = true)
     {
         bool over = rect.Contains(hover);
-        Fill(rect, over && enabled ? new Color(55, 86, 109) : new Color(38, 52, 69));
-        Border(rect, over && enabled ? new Color(128, 195, 221) : new Color(75, 95, 115));
+        RhodesUI.Button(rect, over, enabled: enabled);
         DrawCenter(rect, label, scale * .78f, enabled ? Ink : Color.Gray);
         if (!enabled || !over || !click) return false;
         Consume();
@@ -134,8 +133,8 @@ public sealed partial class OperatorTerminalPanel
 
     private static bool DrawAuxiliary(Layout layout, Player player, Point pointer, bool left, bool right)
     {
-        DrawFrame(layout.Bounds, layout.Box(layout.Width - 30, 17, 16, 18), true);
-        Label(layout, TerminalTitle, 22, 14, 1.04f, Ink, layout.Width - 74);
+        DrawFrame(layout.Bounds, layout.CloseButton, layout.CloseButton.Contains(pointer));
+        Label(layout, TerminalTitle, 22, 14, 1.04f, Ink, layout.Width - (page == TerminalPage.Materials ? 265 : 74));
         if (left && layout.CloseButton.Contains(pointer))
         {
             Consume();
@@ -143,7 +142,7 @@ public sealed partial class OperatorTerminalPanel
             return true;
         }
 
-        DrawTabs(layout, pointer);
+        if (!SinglePage || page != TerminalPage.Materials) DrawTabs(layout, pointer);
         if (page == TerminalPage.Contract)
         {
             if (ContractPanel.DrawEmbedded(layout.Box(15, 73, 760, 500), layout.Scale, pointer, left, right))
@@ -157,8 +156,15 @@ public sealed partial class OperatorTerminalPanel
             bool landship = RhodesIslandShip.AboardLandship;
             if (aboard)
             {
+                RhodesUI.Surface(layout.Box(15, 109, layout.Width - 30, 155), RhodesUI.Well, RhodesUI.Line);
                 string destination = Text(RhodesIslandShip.AboardLandship ? "Hub.ShipLandship" : "Hub.ShipDeck");
-                Label(layout, Text("Hub.ShipAboard", destination), 22, 125, .88f, Ink, layout.Width - 44);
+                Label(layout, Text("Hub.ShipAboard", destination), 27, 122, .88f, RhodesUI.Cyan, layout.Width - 54);
+                if (landship)
+                {
+                    var home = player.GetModPlayer<RhodesHomePlayer>();
+                    Label(layout, Text("Hub.Manifest", home.Crew.Count, home.Day + 1),
+                        27, 302, .78f, RhodesUI.Soft, layout.Width - 54);
+                }
                 if (landship && HubButton(layout.Box(22, 154, layout.Width - 44, 38), pointer, left,
                     RhodesHomePlayer.Text("OpenJournal"), layout.Scale))
                 {
@@ -203,69 +209,4 @@ public sealed partial class OperatorTerminalPanel
         return true;
     }
 
-    private static void DrawMaterials(Layout layout, Player player, Point pointer, bool left, bool right)
-    {
-        var stock = player.GetModPlayer<RhodesMaterialWarehouse>();
-        int w = layout.Width;
-        var searchBox = layout.Box(20, 110, w - 192, 30);
-        Fill(searchBox, new Color(26, 37, 50));
-        Border(searchBox, searchFocus ? new Color(128, 195, 221) : new Color(75, 95, 115));
-        if (left) searchFocus = searchBox.Contains(pointer);
-        if (searchFocus)
-        {
-            // Reuse vanilla text handling, including native IME composition.
-            PlayerInput.WritingText = true;
-            Main.instance.HandleIME();
-            string updated = Main.GetInputText(search);
-            if (updated.Length > 64) updated = updated[..64];
-            if (updated != search) { search = updated; materialPage = 0; }
-            if (Main.inputTextEnter) searchFocus = false;
-        }
-        DrawCenter(searchBox, search.Length == 0 ? Text("Hub.Search") : search, layout.Scale * .74f, Ink);
-        if (HubButton(layout.Box(w - 160, 110, 140, 30), pointer, left,
-            Text(stock.AutoDeposit ? "Hub.AutoOn" : "Hub.AutoOff"), layout.Scale))
-            stock.AutoDeposit = !stock.AutoDeposit;
-
-        if (HubButton(layout.Box(20, 147, w - 40, 28), pointer, left, Text("Hub.Deposit"), layout.Scale,
-            RhodesMaterialWarehouse.Accepts(Main.mouseItem) && !Main.mouseItem.favorited) && stock.Deposit(Main.mouseItem))
-        {
-            Main.mouseItem.TurnToAir();
-            player.inventory[58] = Main.mouseItem;
-            Sync(player, PlayerItemSlotID.InventoryMouseItem);
-            Recipe.FindRecipes();
-        }
-
-        int rows = Math.Max(2, (layout.Height - 224) / 27);
-        var items = stock.Items.Where(i => i.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase))
-            .OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(i => i.type).ToArray();
-        int last = Math.Max(0, (items.Length - 1) / rows);
-        materialPage = Math.Clamp(materialPage, 0, last);
-        for (int row = 0; row < rows && materialPage * rows + row < items.Length; row++)
-        {
-            Item item = items[materialPage * rows + row];
-            var rect = layout.Box(20, 181 + 27 * row, w - 40, 25);
-            bool over = rect.Contains(pointer);
-            Fill(rect, over ? new Color(55, 78, 99) : new Color(30, 46, 61));
-            Main.instance.LoadItem(item.type);
-            var sprite = TextureAssets.Item[item.type].Value;
-            Main.spriteBatch.Draw(sprite, new Vector2(rect.X + 15 * layout.Scale, rect.Center.Y),
-                null, Color.White, 0f, sprite.Size() * .5f, 19 * layout.Scale / Math.Max(sprite.Width, sprite.Height),
-                Microsoft.Xna.Framework.Graphics.SpriteEffects.None, 0f);
-            Label(layout, item.Name + "  ×" + item.stack, 51, 181 + 27 * row, .70f, Ink, w - 88);
-            if (over && (left || right))
-            {
-                Consume();
-                if (stock.Withdraw(item, right)) Recipe.FindRecipes();
-                else Warn("PackFull");
-            }
-        }
-        if (items.Length == 0) Label(layout, Text("Hub.Empty"), 23, 185, .74f, Dim, w - 46);
-        if (HubButton(layout.Box(20, layout.Height - 37, 40, 25), pointer, left, "<", layout.Scale, materialPage > 0))
-            materialPage--;
-        if (HubButton(layout.Box(w - 60, layout.Height - 37, 40, 25), pointer, left, ">", layout.Scale, materialPage < last))
-            materialPage++;
-        DrawCenter(layout.Box(65, layout.Height - 37, w - 130, 25),
-            notice != null && OperatorPanelClock.Now < noticeExpires ? notice : Text("Hub.Withdraw", materialPage + 1, last + 1),
-            layout.Scale * .65f, Dim);
-    }
 }

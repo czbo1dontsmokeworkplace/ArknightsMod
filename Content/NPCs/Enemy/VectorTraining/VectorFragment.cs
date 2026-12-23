@@ -200,6 +200,7 @@ public sealed class VectorFragment : ModProjectile
         Color dark = new Color(39, 27, 32) * fade;
         Color ember = new Color(255, 142, 49) * fade;
         Color hot = new Color(255, 242, 185) * fade;
+        Texture2D mote = VectorOrdnance.Mote;
         Vector2 last = at;
         for (int i = 0; i < Projectile.oldPos.Length && i < Age; i++)
         {
@@ -207,9 +208,13 @@ public sealed class VectorFragment : ModProjectile
             Vector2 prev = Projectile.oldPos[i] + Projectile.Size * .5f - Main.screenPosition;
             if (Vector2.DistanceSquared(last, prev) > 32 * 32) break;
             float k = 1 - i / (float)Projectile.oldPos.Length;
-            VectorOrdnance.Line(sb, last, prev, 9 * k, dark * (.76f * k));
-            VectorOrdnance.Line(sb, last, prev, 5 * k, ember * k);
-            VectorOrdnance.Line(sb, last, prev, 2 * k, hot * k);
+            Vector2 step = last - prev;
+            float drift = MathF.Sin((Age - i) * 2.37f + Projectile.identity) * (1 - k);
+            Vector2 dust = prev + new Vector2(-step.Y, step.X) * drift;
+            sb.Draw(mote, dust, null, new Color(247, 122, 39, 0) * (fade * k * k),
+                step.ToRotation(), mote.Size() * .5f, new Vector2(32, 20) * k / mote.Size(), SpriteEffects.None, 0);
+            sb.Draw(mote, dust, null, new Color(255, 229, 151, 0) * (fade * k),
+                0, mote.Size() * .5f, (5 + 6 * k) / mote.Width, SpriteEffects.None, 0);
             last = prev;
         }
         if (Suspended && aim != Vector2.Zero)

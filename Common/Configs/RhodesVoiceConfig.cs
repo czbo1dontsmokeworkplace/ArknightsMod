@@ -9,4 +9,7 @@ public sealed class RhodesVoiceConfig : ModConfig
 
     [DefaultValue(true)]
     public bool EnableOperatorVoice { get; set; } = true;
+
+    [DefaultValue(true)]
+    public bool EnableDeepSeekChat { get; set; } = true;
 }

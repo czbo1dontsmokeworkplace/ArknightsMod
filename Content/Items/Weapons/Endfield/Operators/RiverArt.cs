@@ -10,6 +10,7 @@ public sealed partial class RiverCut
 {
     private static readonly Color River = new(34, 223, 212), Blue = new(26, 135, 192),
         Sun = new(255, 209, 84), Ink = new(12, 43, 55);
+    private Vector2 ChainEnd => Point + Axis * 95 - Vector2.UnitY * 45;
 
     private Vector2 Blade(int side, int i, float u, float r)
     {
@@ -56,7 +57,7 @@ public sealed partial class RiverCut
 
         if (Action == Move.Chain)
         {
-            Vector2 end = Point + Axis * 95 - Vector2.UnitY * 45;
+            Vector2 end = ChainEnd;
             float q = EaseOut(Age/10f), fade = Sat((Frames-Age)/15f);
             for (int i=0;i<6;i++)
             {
@@ -112,11 +113,17 @@ public sealed partial class RiverCut
         }
         else if(Action==Move.Chain)
         {
-            Vector2 end=Point+Axis*95-Vector2.UnitY*45;
-            for(int i=0;i<4;i++)
+            // Sword() already compensates for the diagonal blade in the item texture.
+            // The handle follows the same chord as the hit, even after the tip stops.
+            Vector2 travel = ChainEnd - Origin;
+            Vector2 direction = travel.SafeNormalize(Axis);
+            float length = Math.Min(88, travel.Length() * .64f);
+            for (int i=3; i>=0; i--)
             {
-                float t=EaseOut(Age/10f-i*.10f);
-                Sword(Vector2.Lerp(Origin,end,t),Axis.RotatedBy(-Face*(.35f+t))*88,Sat((Frames-Age)/18f)*.5f,true);
+                float frame = Age - i*1.2f;
+                if (frame < 0 || i > 0 && frame >= 10) continue;
+                Vector2 hilt = Origin + (travel - direction*length) * EaseOut(frame/10f);
+                Sword(hilt, direction*length, Sat((Frames-Age)/10f)*(i==0 ? .86f : .21f/i), true);
             }
         }
         else

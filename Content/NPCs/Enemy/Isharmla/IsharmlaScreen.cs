@@ -12,6 +12,8 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 public sealed class IsharmlaScreen : ModSystem
 {
     private const string Key = "ArknightsMod:IsharmlaOceanPressure";
+    private const int DarkenTicks = 24, RestoreTicks = 72;
+    private int netBlend;
     private float blackout;
     private Vector2 focus;
     private float seaLevel;
@@ -49,7 +51,10 @@ public sealed class IsharmlaScreen : ModSystem
         bool present = !Main.gameMenu && Main.LocalPlayer.active && !Main.LocalPlayer.dead &&
             boss is { Initialized: true, Stage: not TideStage.Finale };
         bool net = present && boss.CovenantNetActive;
-        blackout = MathHelper.Lerp(blackout, net ? 1f : 0f, net ? .21f : .09f);
+        // Both layers sample the same smooth fade. Reversing mid-transition keeps
+        // the current exposure instead of restarting from black or full daylight.
+        netBlend = Math.Clamp(netBlend + (net ? RestoreTicks / DarkenTicks : -1), 0, RestoreTicks);
+        blackout = IsharmlaRules.Smooth(netBlend / (float)RestoreTicks);
         float target = 0f, desiredPulse = 0f;
         if (present)
         {
@@ -69,8 +74,11 @@ public sealed class IsharmlaScreen : ModSystem
         float surface = Vector2.Transform(new Vector2(0, seaLevel - Main.screenPosition.Y), zoom).Y / resolution.Y;
         if (abyssSky != null)
         {
-            bool dragonAct = present && target > .025f;
-            abyssSky.Target = dragonAct ? Math.Clamp(target / .10f, 0f, 1f) : 0f;
+            // LastNet leads into Finale where target is zero. Retain the sea
+            // under the departing filter until the normal sky has faded in.
+            float sea = present && target > .025f ? Math.Clamp(target / .10f, 0f, 1f) : 0f;
+            abyssSky.Target = Math.Max(sea, blackout);
+            bool dragonAct = sea > 0f || blackout > .001f;
             float energy = present && (boss.CovenantNetActive || boss.Stage == TideStage.LastTide) ? .84f : desiredPulse * .54f;
             abyssSky.SetArena(surface, energy, blackout);
             if (dragonAct != skyActive)
@@ -82,13 +90,12 @@ public sealed class IsharmlaScreen : ModSystem
         }
 
         // The sea is a background layer. Only the two laser sequences darken the arena.
-        if (blackout < .001f)
+        filter.GetShader().UseOpacity(blackout);
+        if (blackout <= 0f)
         {
-            blackout = 0f;
             if (filter.IsActive()) filter.Deactivate();
             return;
         }
-        filter.GetShader().UseOpacity(blackout);
         if (present && !filter.IsActive()) Filters.Scene.Activate(Key, focus);
     }
 
@@ -104,6 +111,7 @@ public sealed class IsharmlaScreen : ModSystem
 
     private void Reset()
     {
+        netBlend = 0;
         blackout = seaLevel = 0;
         focus = Vector2.Zero;
         if (skyActive) SkyManager.Instance.Deactivate(IsharmlaAbyssSky.Key);

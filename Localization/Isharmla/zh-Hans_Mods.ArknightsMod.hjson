@@ -120,6 +120,7 @@ Buffs: {
 }
 
 IsharmlaText: {
+	UnlimitedFlight: 允许无限飞行
 	Bestiary: 歌声仍从海面传来。你终于明白，海水之下的庞然躯体也在随之呼吸。
 	SpawnInfo: 击败拜月教邪教徒后，在海洋使用「归溟之唤」。
 	Stage1: 第一乐章 · 无风之歌

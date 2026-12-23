@@ -10,6 +10,7 @@ namespace ArknightsMod.Content.Projectiles;
 
 public sealed class ArcherWake : GlobalProjectile
 {
+    internal const byte ExecutorTracer = 5;
     public override bool InstancePerEntity=>true;
     private byte style;
     internal bool IsEmerald => style==1;
@@ -25,15 +26,14 @@ public sealed class ArcherWake : GlobalProjectile
         style=reader.ReadByte();origin=new(reader.ReadSingle(),reader.ReadSingle());
     }
     public override void PostDraw(Projectile projectile,Color lightColor){
-        if(style>=4)
+        if(style==ExecutorTracer)
         {
             var v=projectile.velocity;
             if(v.LengthSquared()<1)return;
             var axis=v.SafeNormalize(Vector2.UnitX);
-            Vector2 tip=projectile.Center, start=tip-axis*Math.Min(Vector2.Distance(origin,tip),style==4?54:76);
-            Color edge=style==4?new(163,84,79):new(141,18,29);
-            Color light=style==4?new(255,183,106):new(255,98,25);
-            // A dark rim keeps the two tracer palettes distinct on bright skies.
+            Vector2 tip=projectile.Center, start=tip-axis*Math.Min(Vector2.Distance(origin,tip),76);
+            Color edge=new(141,18,29);
+            Color light=new(255,98,25);
             Main.EntitySpriteDraw(Terraria.GameContent.TextureAssets.MagicPixel.Value, start - Main.screenPosition,
                 new Rectangle(0,0,1,1), edge * .8f, axis.ToRotation(), new Vector2(0,.5f),
                 new Vector2(Vector2.Distance(start, tip), 4.2f), Microsoft.Xna.Framework.Graphics.SpriteEffects.None);

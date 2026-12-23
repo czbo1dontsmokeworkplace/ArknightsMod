@@ -120,6 +120,7 @@ Buffs: {
 }
 
 IsharmlaText: {
+	UnlimitedFlight: Unlimited flight enabled
 	Bestiary: The song still rises from the sea. At last you realize that the immense body beneath the waves breathes in time with it.
 	SpawnInfo: After defeating the Lunatic Cultist, use the Call of the Tides at the Ocean.
 	Stage1: I · SONG WITHOUT WIND

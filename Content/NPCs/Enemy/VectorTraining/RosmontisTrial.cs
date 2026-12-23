@@ -33,7 +33,11 @@ public sealed partial class RosmontisTrial : ModNPC, IOperatorActor, IEditableBo
     private bool Authority => Main.netMode != NetmodeID.MultiplayerClient;
     private bool Air => Action == Move.Leap && Time >= Lift && Time <= Impact;
     private const int Lift = 27, Apex = 61, Drop = 72, Impact = 92;
-    private const int Height = 42 * 5;
+    // The rig and the equipment-inclusive hitbox share NPC.Bottom, not a scale.
+    private const int RigHeight = 42 * 5;
+    internal const int HitboxWidth = 276;
+    private const int HitboxHeight = 256;
+    // 迷迭香 Boss 预留素材，暂未使用。Reserved/RosmontisFrames.png 为上下两帧（每帧 52x42），Reserved/RosmontisPreview.gif 为动图预览。
     public override string Texture => "ArknightsMod/Content/NPCs/Enemy/VectorTraining/RosmontisTrialHead";
     string IEditableBossProgress.Icon => Texture;
     bool IEditableBossProgress.Downed { get => VectorAssessment.Downed; set => VectorAssessment.Downed = value; }
@@ -43,8 +47,8 @@ public sealed partial class RosmontisTrial : ModNPC, IOperatorActor, IEditableBo
     public override void SetStaticDefaults() => NPCID.Sets.MPAllowedEnemies[Type] = true;
     public override void SetDefaults()
     {
-        NPC.width = 112;
-        NPC.height = Height;
+        NPC.width = HitboxWidth;
+        NPC.height = HitboxHeight;
         NPC.lifeMax = 60000;
         NPC.defense = 50;
         NPC.damage = 110;

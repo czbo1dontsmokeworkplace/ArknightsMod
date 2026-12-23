@@ -1,17 +1,63 @@
 using System;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.DataStructures;
+using Terraria.GameContent;
+using Terraria.ModLoader;
 using static ArknightsMod.Content.Items.Weapons.Endfield.EndfieldFx;
 using static ArknightsMod.Content.Items.Weapons.Endfield.Operators.OperatorArt;
 
 namespace ArknightsMod.Content.Items.Weapons.Endfield.Operators;
+
+// One pair per wielder, independent of the number of overlapping spells.
+public sealed class GravityUnits : PlayerDrawLayer
+{
+    public override Position GetDefaultPosition() => new AfterParent(PlayerDrawLayers.HeldItem);
+
+    private static float Phase(Player p) => Main.GlobalTimeWrappedHourly * 2.62f + p.whoAmI * .67f;
+    private static float Cast(Player p) => p.itemAnimationMax <= 0 ? 0 :
+        MathF.Sin(Pi * Sat(p.itemAnimation / (float)p.itemAnimationMax));
+
+    internal static Vector2 Offset(Player p, int side)
+    {
+        float phase = Phase(p), cast = Cast(p);
+        // Lift both units at the crossing so the lower one clears the wielder's head.
+        float wave = MathF.Sin(phase);
+        float lift = 38 * wave * wave;
+        float x = MathF.Cos(phase) * (45 + cast * 10);
+        float y = wave * 23 - 8 * MathF.Cos(phase);
+        return new Vector2(x * side + p.direction * 11 * cast,
+            (-32 - lift + side*y - 6*cast + 3*MathF.Sin(phase*2)) * p.gravDir);
+    }
+
+    protected override void Draw(ref PlayerDrawSet drawInfo)
+    {
+        Player p = drawInfo.drawPlayer;
+        if (p.dead || p.invis || drawInfo.shadow != 0 || p.HeldItem.ModItem is not DeliveryGuaranteed) return;
+        Texture2D unit = TextureAssets.Item[p.HeldItem.type].Value;
+        float phase = Phase(p);
+        Vector2 center = p.MountedCenter + drawInfo.Position - p.position - Main.screenPosition;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector2 offset = Offset(p,side);
+            float depth = side*MathF.Sin(phase);
+            float lean = (.24f*side*MathF.Cos(phase) + .15f*Cast(p))*p.direction*p.gravDir;
+            SpriteEffects flip = p.direction < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+            if (p.gravDir < 0) flip |= SpriteEffects.FlipVertically;
+            Color tint = Color.Lerp(drawInfo.colorArmorBody, Color.White, .72f + depth*.16f);
+            drawInfo.DrawDataCache.Add(new DrawData(unit, center + offset, null, tint, lean, unit.Size()*.5f,
+                .79f + .08f*depth, flip, 0));
+        }
+    }
+}
 
 public sealed partial class GravityLens
 {
     private static readonly Color Rose = new(255, 63, 114), Violet = new(151, 81, 246),
         Milk = new(255, 220, 188), Eclipse = new(32, 13, 50);
 
-    private Vector2 Unit => Hand + Axis * 42 - Vector2.UnitY * (21 + 4 * MathF.Sin(Age * .23f));
+    private Vector2 Unit(int side) => Hand + GravityUnits.Offset(Owner,side);
     private float Lean => -.29f + .21f * Signed(101);
     private float Phase => Tau * Sample(102);
     private Vector2 Pull(float phase, float t, float r) =>
@@ -38,6 +84,17 @@ public sealed partial class GravityLens
     partial void DrawGravity()
     {
         float time=Age-Contact, exit=Sat((Life-Age)/17f);
+        if (Action != Move.Normal && Age < 18)
+        {
+            float t = EaseOut(Age/12f), fade = Sat((18-Age)/8f);
+            for (int i=-1;i<=1;i+=2)
+            {
+                Vector2 unit = Unit(i);
+                Vector2 dest = Point + Perp(Axis)*i*(1-t)*72;
+                Streak(unit,Vector2.Lerp(unit,dest,t),i<0?Rose:Violet,9,fade);
+                Flash(unit,new Vector2(56),Milk,fade);
+            }
+        }
         switch (Action)
         {
             case Move.Normal:
@@ -47,13 +104,15 @@ public sealed partial class GravityLens
                     Span<Vector2> path = stackalloc Vector2[22];
                     for(int i=-1;i<=1;i+=2)
                     {
+                        Vector2 unit = Unit(i);
+                        Flash(unit,new Vector2(42),i<0?Rose:Violet,Sat(1-time*.5f));
                         float reach=(34+Step*12)*(1+.25f*Signed(42+i));
                         float bend=Signed(74+i)*.2f;
                         for (int j=0;j<22;j++)
                         {
                             float u=(1-j/21f)*t;
                             float arc=MathF.Sin(u*Pi)*i*reach*(1+bend*(2*u-1));
-                            path[j]=Vector2.Lerp(Unit,Point,u)+Perp(Axis)*arc;
+                            path[j]=Vector2.Lerp(unit,Point,u)+Perp(Axis)*arc;
                         }
                         Silk(path,(Heavy?19:12)*(1+.11f*Signed(55+i)),i<0?Rose:Violet,.93f,Phase+i*.45f);
                         Flash(path[0],new(37),Milk);
@@ -122,11 +181,6 @@ public sealed partial class GravityLens
     public override bool PreDraw(ref Color lightColor)
     {
         float exit=Sat((Life-Age)/13f);
-        if (Action==Move.Normal || Action==Move.Skill && Age<26)
-        {
-            float fade=Sat((Contact+6-Age)/6f)*(Action==Move.Skill?Sat((26-Age)/9f):1);
-            ItemIcon<DeliveryGuaranteed>(Unit,55,Age*.084f*Face,fade,new(.5f));
-        }
         if(Action==Move.Skill && Age<Contact)
         {
             float strength=EaseOut(Age/14f)*EaseOut((Contact-Age)/6f);

@@ -1,7 +1,7 @@
 NPCs: {
 	Rope: {
-		DisplayName: 暗索
-		Bestiary: 暗索习惯走别人看不见的路。给她一面墙和一只钩爪，她就能找出第二个出口。
+		DisplayName: 暗锁
+		Bestiary: 暗锁习惯走别人看不见的路。给她一面墙和一只钩爪，她就能找出第二个出口。
 		Chat: 钩住了就快松手。等绳子拉到头，你就只能挂在墙上看了。
 		ShopButton: 钩爪商店
 		Polterghast: 击败噬魂幽花
@@ -23,21 +23,12 @@ NPCs: {
 
 Items: {
 	RopeGrapplingManual: {
-		DisplayName: 暗索的技巧书
+		DisplayName: 暗锁的技巧书
 		Tooltip:
 			'''
 			在背包中标记为收藏以启用
 			钩爪速度提升，并允许自动脱钩
-			遇到平台时可以快速下降
-			'''
-	}
-
-	RopePlatformManual: {
-		DisplayName: 暗索的平台使用技巧书
-		Tooltip:
-			'''
-			放在背包中并标记为收藏时生效
-			按下方向键可立刻穿过平台
+			按住向下键可立即穿过平台
 			'''
 	}
 }

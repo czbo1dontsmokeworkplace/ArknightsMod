@@ -24,13 +24,13 @@ public sealed partial class RhodesHomePanel : ModSystem
     private const string WheelLock = "ArknightsMod/RhodesHome";
     private const int W = 754, H = 506, Rows = 8;
     private static readonly Color White = new(249, 248, 245);
-    private static readonly Color Dim = new(221, 222, 220);
-    private static readonly Color Ink = new(27, 28, 30);
-    private static readonly Color Muted = new(70, 71, 73);
-    private static readonly Color Edge = new(59, 59, 59);
-    private static readonly Color Paper = new(237, 237, 235);
-    private static readonly Color Silver = new(210, 210, 209);
-    private static readonly Color Rule = new(165, 165, 165);
+    private static readonly Color Dim = RhodesUI.Soft;
+    private static readonly Color Ink = White;
+    private static readonly Color Muted = RhodesUI.Soft;
+    private static readonly Color Edge = RhodesUI.Active;
+    private static readonly Color Paper = RhodesUI.Face;
+    private static readonly Color Silver = RhodesUI.Well;
+    private static readonly Color Rule = RhodesUI.Line;
     private static bool opened, registry, searchFocus;
     private static string search = "";
     private static int tab, selected, page;
@@ -142,14 +142,8 @@ public sealed partial class RhodesHomePanel : ModSystem
         internal bool Button(Rectangle r, string label, bool on = true, bool current = false, bool action = false)
         {
             bool over = on && r.Contains(Pointer);
-            if (action && on)
-                OperatorTerminalPanel.DrawAction(r, over ? Color.White : new Color(223, 223, 223));
-            else
-            {
-                Fill(r, !on ? new Color(191, 191, 191) : current ? Edge : over ? Color.White : Paper);
-                Border(r, on ? Ink : Rule);
-            }
-            Center(r, label, L.Scale * .77f, !on ? new Color(102, 102, 102) : current || action ? White : Ink);
+            RhodesUI.Button(r, over, current, on);
+            Center(r, label, L.Scale * .77f, !on ? Color.Gray : current || action ? RhodesUI.Cyan : Ink);
             return on && Take(r);
         }
 
@@ -212,11 +206,11 @@ public sealed partial class RhodesHomePanel : ModSystem
         var home = Main.LocalPlayer.GetModPlayer<RhodesHomePlayer>();
         if (talking != 0) return Conversation(f, home);
         var close = layout.Box(W - 38, 10, 30, 30);
-        OperatorTerminalPanel.DrawFrame(layout.Bounds, layout.Box(W - 30, 17, 16, 18), close.Contains(f.Pointer));
+        OperatorTerminalPanel.DrawFrame(layout.Bounds, close, close.Contains(f.Pointer));
         f.Label(22, 14, 390, Text("Title"), 1.04f, White);
-        f.Label(22, 42, 440, Text(aboard ? "StatusAboard" : "StatusShore"), .76f, White);
-        Fill(layout.Box(20, 66, W - 40, 1), new Color(37, 37, 37, 152));
-        if (aboard && f.Button(layout.Box(W - 160, 22, 108, 32), Text("Leave"),
+        f.Label(22, 44, 440, Text(aboard ? "StatusAboard" : "StatusShore"), .76f, White);
+        Fill(layout.Box(20, 66, W - 40, 1), Rule);
+        if (aboard && f.Button(layout.Box(W - 160, 11, 108, 28), Text("Leave"),
                 RhodesIslandShip.BlockReason(Main.LocalPlayer) == null, action: true))
         {
             Leave();
@@ -244,8 +238,7 @@ public sealed partial class RhodesHomePanel : ModSystem
         }
 
         var sheet = layout.Box(14, 112, W - 28, 342);
-        Fill(sheet, Silver);
-        Border(sheet, Edge);
+        RhodesUI.Surface(sheet, Silver, Rule);
         switch (tab)
         {
             case 0: Overview(f, home, aboard); break;
@@ -278,7 +271,7 @@ public sealed partial class RhodesHomePanel : ModSystem
             int x = 20 + i * 240;
             if (i > 0) Fill(l.Box(x - 3, 261, 1, 72), Rule);
             f.Label(x + 14, 271, 203, names[i], .75f, Muted);
-            f.Label(x + 14, 298, 203, counts[i].ToString(), 1.17f, Ink);
+            f.Label(x + 14, 298, 203, counts[i].ToString(), 1.17f, RhodesUI.Cyan);
         }
         Fill(l.Box(25, 341, W - 50, 1), Rule);
         f.Label(29, 350, W - 58, Text("Rotation", home.Day + 1, home.NextRotationIn), .78f, Ink);
@@ -310,7 +303,7 @@ public sealed partial class RhodesHomePanel : ModSystem
                 if (next != search) { search = next; page = 0; }
                 if (Main.inputTextEnter) searchFocus = false;
             }
-            Fill(field, Color.White);
+            Fill(field, RhodesUI.Well);
             Border(field, searchFocus ? Ink : Rule);
             f.Label(27, 174, 255, search.Length == 0 && !searchFocus ? Text("Search") : search + (searchFocus ? "|" : ""), .72f, Muted);
             f.Take(field);
@@ -330,7 +323,7 @@ public sealed partial class RhodesHomePanel : ModSystem
             RhodesCrewEntry entry = crew.FirstOrDefault(e => e.Id == id);
             bool here = crew.Any(e => e.Id == id);
             bool active = id == selected;
-            Fill(r, active ? Edge : r.Contains(f.Pointer) ? Color.White : Paper);
+            Fill(r, active ? Edge : r.Contains(f.Pointer) ? RhodesUI.Hover : Paper);
             Portrait(id, l.Box(26, y + 3, 22, 22));
             f.Label(56, y + 6, 154, RhodesHomePlayer.Name(id), .78f, active ? White : Ink);
             f.Label(215, y + 7, 67, Text(here ? entry.Role.ToString() : "OffDuty"), .68f, active ? Dim : Muted);
@@ -347,7 +340,7 @@ public sealed partial class RhodesHomePanel : ModSystem
         var panel = l.Box(302, 133, 432, 311);
         Fill(panel, Paper);
         if (ids.Length == 0) { f.Label(318, 152, 397, Text("NoResults"), .82f, Muted); return; }
-        OperatorTerminalPanel.DrawSlot(l.Box(313, 145, 72, 72), Color.White);
+        RhodesUI.Slot(l.Box(313, 145, 72, 72), true, false);
         Portrait(selected, l.Box(317, 149, 64, 64));
         f.Label(393, 151, 328, RhodesHomePlayer.Name(selected), 1.03f, Ink);
         f.Label(394, 180, 322, onDuty ? Text("Station", Text("Zone" + duty.Zone), Text(duty.Role.ToString()))
@@ -483,7 +476,7 @@ public sealed partial class RhodesHomePanel : ModSystem
     {
         scale = Math.Min(scale, width / Math.Max(1, FontAssets.MouseText.Value.MeasureString(text).X));
         scale = Math.Max(.08f, scale);
-        if (color == White || color == Dim)
+        if (color == White || color == Dim || color == RhodesUI.Cyan)
             Utils.DrawBorderString(Main.spriteBatch, text, at, color, scale);
         else
             Main.spriteBatch.DrawString(FontAssets.MouseText.Value, text, at, color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);

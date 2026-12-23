@@ -7,7 +7,7 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Items.Armor.Specialist.Rope
 {
-	// 暗索（Rope）的套装效果玩家。主题：钩索师的灵动身法——
+	// 暗锁（Rope）的套装效果玩家。主题：钩索师的灵动身法——
 	// 头盔：被击中时有 15% 概率闪避（类似原版神圣套装）。
 	// 套装：5 秒内既未触发头盔闪避也未受到伤害时，蓄能完毕，下次受击必定闪避（一次性）。
 	internal class RopeSetPlayer : ArknightsArmorPlayer, global::ArknightsMod.Players.IProbabilityDodgeSource, global::ArknightsMod.Players.IGuaranteedAvoidanceSource
@@ -38,12 +38,12 @@ namespace ArknightsMod.Content.Items.Armor.Specialist.Rope
 
 		}
 
-        public string DodgeName => "暗索头盔";
+        public string DodgeName => "暗锁头盔";
         public double DodgeChance => RopeHelmetActive ? DodgeChanceValue : 0;
         private bool GuaranteedReady => RopeSetActive
             && Main.GameUpdateCount - lastDodgeOrHurtTick >= (ulong)DodgeWindow;
         public global::ArknightsMod.Players.GuaranteedAvoidanceState? GuaranteedAvoidance => !RopeSetActive ? null
-            : new("暗索套装·蓄能", GuaranteedReady, GuaranteedReady ? "下次战斗伤害必定规避"
+            : new("暗锁套装·蓄能", GuaranteedReady, GuaranteedReady ? "下次战斗伤害必定规避"
                 : $"蓄能剩余 {Math.Max(0, DodgeWindow - (long)(Main.GameUpdateCount - lastDodgeOrHurtTick)) / 60d:0.0} 秒");
         public override bool ConsumableDodge(Player.HurtInfo info)
         {

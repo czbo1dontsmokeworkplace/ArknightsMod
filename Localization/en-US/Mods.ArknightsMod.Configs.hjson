@@ -1,5 +1,10 @@
 RhodesVoiceConfig: {
-	DisplayName: Rhodes Island · Operator voices
+	DisplayName: Rhodes Island · Operator voices and chat
+
+	EnableDeepSeekChat: {
+		Label: Show DeepSeek chat
+		Tooltip: Right-click an operator on the landship in single player and choose AI chat to enter your own DeepSeek API key. Hiding this option leaves offline dialogue available.
+	}
 
 	EnableOperatorVoice: {
 		Label: Play Japanese operator voices

@@ -1,330 +1,165 @@
 using System;
-using System.Collections.Generic;
-using System.IO;
 using ArknightsMod.Content.Buffs;
-using ArknightsMod.Content.Items.Weapons.Caster.Passenger;
+using ArknightsMod.Content.Items.Weapons.Caster;
+using ArknightsMod.Systems.Gameplay.Damage;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Projectiles.Caster.Passenger;
 
-/// <summary>实体闪电撞敌后的传导，以及三技能天降雷暴；按确定顺序在敌人间跳跃。</summary>
-public class PassengerChainDischarge : ModProjectile
+// One projectile per link. Only a confirmed hit can select a successor. Replicas receive
+// the emitter and destination of each link, never a speculative route through moving NPCs.
+public sealed class PassengerChainDischarge : ModProjectile
 {
-    private readonly HashSet<int> hitEnemies = new();
-    private readonly HashSet<int> hitHops = new();
-    private readonly int[] targets = new int[5];
-    private readonly int[] targetTypes = new int[5];
-    private readonly Vector2[] endpoints = new Vector2[5];
-    private int count;
-    private bool ready;
-    private bool impactTriggered;
-    private int Age => (int)Projectile.localAI[0];
-    private int TargetLimit => Math.Clamp(Math.Abs((int)Projectile.ai[2]), 1, 5);
-    private bool IsStorm => Projectile.ai[2] < 0f;
-    internal virtual LightningPalette Palette => LightningPalette.Passenger;
-    protected virtual float VisualSize => 1f;
-    protected virtual bool AllowRepeatTargets => false;
-    private float Intensity => MathHelper.Clamp(Projectile.ai[0], 1f, 1.5f) * VisualSize;
-    private float Range => IsStorm ? 1280f : TargetLimit == 5 ? PassengerConductor.FocusRange : PassengerConductor.NormalRange;
-    // velocity 只存固定雷暴中心相对于起点的偏移，不参与移动。
-    private Vector2 StormCenter => Projectile.Center + Projectile.velocity;
-    public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.None;
-    public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 1400;
+    private sealed class Route
+    {
+        internal readonly int[] Visited = new int[5];
+        internal int Limit, Power, Elite;
+        internal Vector2 StormCenter;
+    }
 
+    private Route route;
+    private int targetType;
+    private const int Life = 28;
+    private int Age => Life - Projectile.timeLeft;
+    private int Flags => (int)Projectile.ai[2];
+    private int Victim => Flags & 255;
+    private ChainKind Kind => (ChainKind)((Flags >> 8) & 3);
+    private int Mode => (Flags >> 10) & 3;
+    private int Hop => (Flags >> 12) & 7;
+    private int Travel => Hop == 0 ? Mode == 3 ? 2 : 6 : 4;
+    private Vector2 StartPoint => new(Projectile.ai[0], Projectile.ai[1]);
+
+    public override string Texture => "Terraria/Images/Projectile_0";
+    public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 1200;
     public override void SetDefaults()
     {
         Projectile.width = Projectile.height = 8;
+        Projectile.timeLeft = Life;
         Projectile.DamageType = DamageClass.Magic;
         Projectile.friendly = true;
-        Projectile.penetrate = -1;
         Projectile.tileCollide = false;
         Projectile.ignoreWater = true;
-        Projectile.timeLeft = 38;
-        Projectile.netImportant = true;
+        Projectile.penetrate = -1;
         Projectile.usesLocalNPCImmunity = true;
         Projectile.localNPCHitCooldown = -1;
     }
 
-    internal void InitializeRoute(Player owner, Vector2 aim, NPC firstHit = null)
+    internal static void Start(Projectile parent, ChainCasterStaff staff, int mode, Vector2 origin, NPC target, int damage)
     {
-        HashSet<int> selected = new();
-        Vector2 previous = Projectile.Center;
-        impactTriggered = firstHit != null && !IsStorm;
-        if (impactTriggered)
+        int limit = (staff.Kind, mode) switch
         {
-            targets[0] = firstHit.whoAmI;
-            targetTypes[0] = firstHit.type;
-            endpoints[0] = firstHit.Center;
-            selected.Add(PassengerTargeting.EnemyIdentity(firstHit));
-            previous = firstHit.Center;
-            count = 1;
-        }
-        for (int hop = count; hop < TargetLimit; hop++)
-        {
-            NPC best = null;
-            float nearest = hop == 0 ? 240f * 240f : PassengerConductor.JumpRange * PassengerConductor.JumpRange;
-            Vector2 reference = hop == 0 ? aim : previous;
-            for (int pass = 0; pass < (AllowRepeatTargets && hop > 1 ? 2 : 1) && best == null; pass++)
-            {
-                foreach (NPC npc in Main.ActiveNPCs)
-                {
-                    int identity = PassengerTargeting.EnemyIdentity(npc);
-                    if (!npc.CanBeChasedBy(Projectile)
-                        || (pass == 0 ? selected.Contains(identity)
-                            : identity == PassengerTargeting.EnemyIdentity(Main.npc[targets[count - 1]]))
-                        || !impactTriggered && npc.Distance(owner.MountedCenter) > Range
-                        || !impactTriggered && !PassengerTargeting.ClearPath(hop == 0 && IsStorm ? StormCenter : previous, npc.Center)
-                        || IsStorm && (npc.Distance(StormCenter) > PassengerThunderstorm.Radius
-                            || !PassengerTargeting.ClearPath(StormCenter, npc.Center)))
-                        continue;
-                    float distance = Vector2.DistanceSquared(reference, npc.Center);
-                    if (distance >= nearest)
-                        continue;
-                    nearest = distance;
-                    best = npc;
-                }
-            }
-            if (best == null)
-                break;
-            targets[count] = best.whoAmI;
-            targetTypes[count] = best.type;
-            endpoints[count++] = best.Center;
-            selected.Add(PassengerTargeting.EnemyIdentity(best));
-            previous = best.Center;
-        }
-        // 空挥只做装饰放电，不在鼠标位置生成隐形范围伤害。
-        if (count == 0)
-        {
-            targets[0] = -1;
-            endpoints[0] = aim;
-            if (!IsStorm)
-            {
-                Vector2 delta = aim - Projectile.Center;
-                Vector2 end = Projectile.Center;
-                int steps = Math.Max(1, (int)MathF.Ceiling(delta.Length() / 16f));
-                for (int i = 1; i <= steps; i++)
-                {
-                    Vector2 next = Projectile.Center + delta * (i / (float)steps);
-                    if (!PassengerTargeting.ClearPath(end, next))
-                        break;
-                    end = next;
-                }
-                endpoints[0] = end;
-            }
-            count = 1;
-        }
-        ready = true;
-        Projectile.netUpdate = true;
+            (ChainKind.Pudding, 2) or (ChainKind.Passenger, 1 or 3) => 4,
+            (ChainKind.Passenger, 2) => 5,
+            _ => staff.EliteStage >= 2 ? 4 : 3
+        };
+        var path = new Route { Limit = limit, Power = damage, Elite = staff.EliteStage, StormCenter = parent.Center };
+        Link(parent, path, staff.Kind, mode, origin, target, 0);
     }
 
-    // 路径由持有者选择一次并同步；其他客户端不读取自己的鼠标或另选一组目标。
-    public override void SendExtraAI(BinaryWriter writer)
+    private static void Link(Projectile parent, Route path, ChainKind kind, int mode, Vector2 origin, NPC target, int hop)
     {
-        writer.Write(ready);
-        writer.Write(impactTriggered);
-        writer.Write((byte)count);
-        writer.Write((byte)Math.Clamp(Age, 0, 255));
-        for (int i = 0; i < count; i++)
-        {
-            writer.Write((short)targets[i]);
-            writer.Write(targetTypes[i]);
-            writer.Write(endpoints[i].X);
-            writer.Write(endpoints[i].Y);
-        }
-    }
-
-    public override void ReceiveExtraAI(BinaryReader reader)
-    {
-        ready = reader.ReadBoolean();
-        impactTriggered = reader.ReadBoolean();
-        int incomingCount = reader.ReadByte();
-        Projectile.localAI[0] = reader.ReadByte();
-        count = Math.Min(incomingCount, targets.Length);
-        for (int i = 0; i < incomingCount; i++)
-        {
-            int target = reader.ReadInt16();
-            int type = reader.ReadInt32();
-            Vector2 point = new(reader.ReadSingle(), reader.ReadSingle());
-            if (i >= count)
-                continue;
-            targets[i] = target;
-            targetTypes[i] = type;
-            endpoints[i] = point;
-            if (!float.IsFinite(point.X) || !float.IsFinite(point.Y))
-                ready = false;
-        }
-    }
-
-    private Vector2 SegmentStart(int hop) => hop > 0 ? endpoints[hop - 1]
-        : IsStorm ? endpoints[0] - Vector2.UnitY * 720f : Projectile.Center;
-
-    private int ActiveHop(NPC target)
-    {
-        if (!AllowRepeatTargets)
-            return Array.IndexOf(targets, target.whoAmI, 0, count);
-        for (int hop = 0; hop < count; hop++)
-        {
-            int localAge = Age - hop * 3;
-            if (targets[hop] == target.whoAmI && localAge is >= 3 and <= 5 && !hitHops.Contains(hop))
-                return hop;
-        }
-        return -1;
+        int flags = target.whoAmI | (int)kind << 8 | mode << 10 | hop << 12;
+        float falloff = kind == ChainKind.Leizi && mode == 2 ? 1f : MathF.Pow(.85f, hop);
+        int id = Projectile.NewProjectile(parent.GetSource_FromThis(), target.Center, Vector2.Zero,
+            ModContent.ProjectileType<PassengerChainDischarge>(), Math.Max(1, (int)MathF.Round(path.Power * falloff)),
+            parent.knockBack, parent.owner, origin.X, origin.Y, flags);
+        if (!Main.projectile.IndexInRange(id)) return;
+        var p = Main.projectile[id];
+        p.CritChance = parent.CritChance;
+        p.ArmorPenetration = parent.ArmorPenetration;
+        p.GetGlobalProjectile<ArtsProjectileMarker>().IsArtsDamage = true;
+        var link = (PassengerChainDischarge)p.ModProjectile;
+        link.route = path;
+        link.targetType = target.type;
+        path.Visited[hop] = PassengerTargeting.EnemyIdentity(target);
     }
 
     public override bool ShouldUpdatePosition() => false;
-    public override bool? CanDamage() => ready && Age >= 3 && Age <= 5 + (count - 1) * 3 ? null : false;
     public override bool CanHitPvp(Player target) => false;
-    public override bool? CanCutTiles() => false;
-
-    public override bool? CanHitNPC(NPC target)
-    {
-        int hop = ActiveHop(target);
-        if (!ready || hop < 0 || impactTriggered && hop == 0
-            || target.type != targetTypes[hop] || !target.CanBeChasedBy(Projectile)
-            || (!AllowRepeatTargets && hitEnemies.Contains(PassengerTargeting.EnemyIdentity(target))))
-            return false;
-        int localAge = Age - hop * 3;
-        Vector2 source = hop == 0 && IsStorm ? StormCenter : SegmentStart(hop);
-        if (localAge < 3 || localAge > 5
-            || !impactTriggered && target.Distance(Main.player[Projectile.owner].MountedCenter) > Range
-            || !impactTriggered && !PassengerTargeting.ClearPath(source, target.Center)
-            || IsStorm && target.Distance(StormCenter) > PassengerThunderstorm.Radius)
-            return false;
-        // 每个节点只结算已锁定的敌人，不让装饰分叉与重叠光效重复造成伤害。
-        return null;
-    }
-
-    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) => true;
+    public override bool? CanDamage() => Age == Travel && route != null ? null : false;
+    public override bool? CanHitNPC(NPC target) => target.whoAmI == Victim && target.type == targetType &&
+        target.CanBeChasedBy(Projectile) ? null : false;
 
     public override void AI()
     {
-        if (!ready)
-            return;
-        if (AllowRepeatTargets)
-            Projectile.localNPCHitCooldown = 1;
-        Player owner = Main.player[Projectile.owner];
-        if (!owner.active || owner.dead)
-        {
-            Projectile.Kill();
-            return;
-        }
-        Projectile.localAI[0]++;
-        for (int hop = 0; hop < count; hop++)
-        {
-            int localAge = Age - hop * 3;
-            if (localAge < 1 || localAge > 5)
-                continue;
-            Vector2 start = SegmentStart(hop);
-            Vector2 end = endpoints[hop];
-            int seed = Projectile.identity * 397 ^ Projectile.owner ^ hop * 7919;
-            float nodeIntensity = Intensity * (hop == 0 ? 1f : 0.82f);
-            bool targetNode = targets[hop] >= 0 || IsStorm;
-            // Collision-triggered chains flash across the complete span on the damage tick.
-            // Keep the existing route, hop cadence, immunity and damage falloff.
-            if (impactTriggered && !IsStorm)
-            {
-                if (localAge == 1 && targetNode)
-                    PassengerLightningVisuals.PrepareImpact(end, nodeIntensity, seed, Palette);
-                if (localAge == 3)
-                {
-                    if (hop > 0)
-                        ChainArtsVfx.Discharge(start, end, Intensity, Palette);
-                    if (targetNode)
-                        ImpactHopVisuals(end, nodeIntensity, seed, hop == 0, true);
-                }
-                if (!Main.dedServ)
-                    Lighting.AddLight(end, Palette.Light * (nodeIntensity * .82f));
-                continue;
-            }
-            if (localAge == 1)
-                BeginHopVisuals(start, end, Intensity * (hop == 0 ? 1f : 1.1f),
-                    nodeIntensity, seed, hop, targetNode);
-            if (localAge <= 3)
-            {
-                float previous = MathHelper.SmoothStep(0f, 1f, (localAge - 1f) / 3f);
-                float progress = MathHelper.SmoothStep(0f, 1f, localAge / 3f);
-                AdvanceHopVisuals(Vector2.Lerp(start, end, previous),
-                    Vector2.Lerp(start, end, progress), Intensity * (hop == 0 ? 1f : 1.1f),
-                    localAge * 22 + hop * 13);
-            }
-            if (localAge == 3 && targetNode)
-                ImpactHopVisuals(end, nodeIntensity, seed, hop == 0, impactTriggered);
-            if (!Main.dedServ)
-                Lighting.AddLight(end, Palette.Light * (nodeIntensity * 0.82f));
-        }
-    }
-
-    protected virtual void BeginHopVisuals(Vector2 start, Vector2 end, float scale,
-        float nodeIntensity, int seed, int hop, bool targetNode)
-    {
-        ChainArtsVfx.Hop(start, end, scale, nodeIntensity, seed, 3, Palette, targetNode);
-        if (targetNode)
-            PassengerLightningVisuals.PrepareImpact(end, nodeIntensity, seed, Palette);
-        if (hop > 0 && targetNode)
-            PassengerLightningVisuals.JumpAccent(start, end, nodeIntensity, seed, Palette);
-    }
-
-    protected virtual void AdvanceHopVisuals(Vector2 start, Vector2 end, float scale, int phase)
-        => PassengerLightningVisuals.EmitSpan(start, end, scale, phase, Palette);
-
-    protected virtual void ImpactHopVisuals(Vector2 end, float intensity, int seed,
-        bool firstHop, bool collided)
-    {
-        ChainArtsVfx.Impact(end, intensity, 3, Palette);
-        PassengerLightningVisuals.Burst(end, intensity * 0.65f, seed, Palette);
-        PassengerLightningVisuals.Impact(end, intensity, seed, firstHop, Palette);
-        if (collided)
-            PassengerLightningVisuals.ElectricImpactDust(end, intensity, firstHop, Palette);
+        if (Age > Travel) return;
+        if (!Main.npc.IndexInRange(Victim)) { Projectile.Kill(); return; }
+        NPC n = Main.npc[Victim];
+        if (route != null && (!n.CanBeChasedBy(Projectile) || n.type != targetType))
+        { Projectile.Kill(); return; }
+        if (n.active) Projectile.Center = n.Center;
+        if (Main.dedServ) return;
+        if (Age == 0 && Hop == 0)
+            SoundEngine.PlaySound(SoundID.Item93 with { Volume = .36f,
+                Pitch = Mode == 3 ? -.46f : Kind == ChainKind.Pudding ? .4f : -.06f, MaxInstances = 4 }, Projectile.Center);
+        if (Age == Travel) Lighting.AddLight(Projectile.Center, ChainArt.Tint(Kind, Mode).ToVector3() * .64f);
     }
 
     public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
     {
-        int hop = ActiveHop(target);
-        modifiers.SourceDamage *= MathF.Pow(0.85f, Math.Max(0, hop));
+        if (route == null || route.Elite < 1) return;
+        float talent = route.Elite >= 2 ? 1.2f : 1.1f;
+        if (Kind == ChainKind.Leizi)
+        {
+            // Terraria has no deployment grid. Contact with a living player counts as being blocked.
+            foreach (Player player in Main.ActivePlayers)
+                if (!player.dead && player.Hitbox.Intersects(target.Hitbox)) return;
+            modifiers.SourceDamage *= talent;
+        }
+        if (Kind == ChainKind.Passenger)
+        {
+            NPC root = Main.npc[PassengerTargeting.EnemyIdentity(target)];
+            if (root.GetGlobalNPC<PassengerInduction>().Enhanced(root, Projectile.owner))
+                modifiers.SourceDamage *= talent;
+        }
     }
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
-        if (AllowRepeatTargets)
+        if (Projectile.owner != Main.myPlayer || route == null) return;
+        if (!target.boss && target.realLife < 0)
+            target.AddBuff(ModContent.BuffType<PassengerCurrentSlow>(), Kind == ChainKind.Passenger && Mode == 1 ? 90 : 30);
+        if (Hop + 1 >= route.Limit) return;
+        bool repeat = Kind == ChainKind.Pudding && Mode == 2;
+        NPC next = null;
+        float best = 240 * 240;
+        foreach (var n in Main.ActiveNPCs)
         {
-            int hop = ActiveHop(target);
-            if (hop >= 0)
-                hitHops.Add(hop);
+            if (!n.CanBeChasedBy(Projectile)) continue;
+            int root = PassengerTargeting.EnemyIdentity(n);
+            if (root == route.Visited[Hop] || !repeat && Array.IndexOf(route.Visited, root, 0, Hop + 1) >= 0) continue;
+            if (Mode == 3 && n.Distance(route.StormCenter) > PassengerThunderstorm.Radius) continue;
+            float d = Vector2.DistanceSquared(n.Center, target.Center);
+            if (d >= best || !PassengerTargeting.ClearPath(target.Center, n.Center)) continue;
+            next = n;
+            best = d;
         }
-        else
-            hitEnemies.Add(PassengerTargeting.EnemyIdentity(target));
-        if (!target.boss && target.knockBackResist > 0f && target.realLife < 0)
-            target.AddBuff(ModContent.BuffType<PassengerCurrentSlow>(), (int)Projectile.ai[1]);
+        if (next != null) Link(Projectile, route, Kind, Mode, Projectile.Center, next, Hop + 1);
     }
 
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        ChainArt.Draw(Kind, Mode, Hop, StartPoint, Projectile.Center, Age, Travel, Projectile.identity);
+        return false;
+    }
 }
 
-/// <summary>没有敌人时的短放电以及雷暴装饰电弧。永不产生伤害。</summary>
-public sealed class PassengerArcVisual : ModProjectile
+public sealed class PassengerInduction : GlobalNPC
 {
-    public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.None;
-    public override void SetDefaults()
+    public override bool InstancePerEntity => true;
+    private System.Collections.Generic.Dictionary<int, ulong> until;
+    public override void SetDefaults(NPC entity) => until = null;
+    internal bool Enhanced(NPC target, int player)
     {
-        Projectile.width = Projectile.height = 2;
-        Projectile.friendly = false;
-        Projectile.tileCollide = false;
-        Projectile.ignoreWater = true;
-        Projectile.timeLeft = 24;
-        Projectile.penetrate = -1;
-    }
-    public override bool ShouldUpdatePosition() => false;
-    public override bool? CanDamage() => false;
-    public override bool PreDraw(ref Color lightColor) => false;
-    public override void AI()
-    {
-        if (Projectile.localAI[0]++ != 0)
-            return;
-        Vector2 end = Projectile.Center + Projectile.velocity;
-        PassengerLightningVisuals.Fracture(Projectile.Center, end, Projectile.ai[0], Projectile.identity * 397, 3f, 22);
-        PassengerLightningVisuals.EmitSpan(Projectile.Center, end, Projectile.ai[0], Projectile.identity * 13);
+        if (target.life >= target.lifeMax * .8f)
+        {
+            until ??= new();
+            until[player] = Main.GameUpdateCount + 180;
+        }
+        return until != null && until.TryGetValue(player, out ulong end) && end > Main.GameUpdateCount;
     }
 }

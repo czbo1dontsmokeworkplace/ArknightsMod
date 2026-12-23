@@ -64,15 +64,16 @@ public sealed class StandardBearerPlayer : ModPlayer
     public override void PostUpdateEquips()
     {
         if (Player.dead) return;
-        int tier = -1; bool healingStandard = false;
+        int tier = -1; bool healingStandard = false, tailwind = false;
         foreach (Player source in Main.ActivePlayers)
         {
             if (source.CCed || source.noItems || !Allied(source, Player)
                 || source.HeldItem.ModItem is not StandardBearerWeapon weapon
                 || source.Distance(Player.Center) > StandardBearerRules.AuraRange) continue;
-            tier = Math.Max(tier, (int)weapon.Kind);
-            if (IsPhased(source) && source.GetModPlayer<StandardBearerPlayer>().Active.Skill == 1
-                && weapon.Kind is StandardBearerKind.Jacint or StandardBearerKind.Saileach) healingStandard = true;
+            tier = Math.Max(tier, weapon.Tier);
+            if (!IsPhased(source) || source.GetModPlayer<StandardBearerPlayer>().Active.Skill != 1) continue;
+            if (weapon.Kind is StandardBearerKind.Jacint or StandardBearerKind.Saileach) healingStandard = true;
+            if (weapon.Kind == StandardBearerKind.Wanqing && source.direction == Player.direction) tailwind = true;
         }
         if (tier >= 0)
         {
@@ -80,6 +81,7 @@ public sealed class StandardBearerPlayer : ModPlayer
             Player.statDefense += 2 + tier * 2;
             Player.lifeRegen += 2;
             Player.GetDamage(DamageClass.Summon) += .03f + tier * .02f;
+            if (tailwind) Player.GetAttackSpeed(DamageClass.Generic) += .25f;
             if (healingStandard) Player.endurance += .06f;
         }
         if (IsPhased(Player)) { Player.thorns = 0; Player.starCloakItem = null; }

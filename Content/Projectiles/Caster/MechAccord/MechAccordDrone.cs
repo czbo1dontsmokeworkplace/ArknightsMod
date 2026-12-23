@@ -1,122 +1,123 @@
 using System;
 using ArknightsMod.Content.Items.Weapons.Caster;
-using ArknightsMod.Content.Projectiles.Caster.Goldenglow;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Projectiles.Caster.MechAccord;
 
-public sealed class MechAccordDrone : ModProjectile
+public class MechAccordDrone : ModProjectile
 {
-    // Explicit placeholder: both operators borrow Goldenglow's existing drone sprite.
-    public override string Texture => "ArknightsMod/Content/Items/Weapons/Caster/Goldenglow/GoldenglowBeacon";
-    private Item sourceItem;
-    private float cooldown = 16f;
-    private int consecutiveHits;
-    private int lockedIndex;
-    internal bool HasLockedTarget => lockedIndex > 0 && lockedIndex <= Main.maxNPCs
-        && Main.npc[lockedIndex - 1].CanBeChasedBy();
-
-    internal static void RegisterHit(int owner, int npcIndex)
-    {
-        foreach (Projectile projectile in Main.ActiveProjectiles)
-            if (projectile.owner == owner && projectile.ModProjectile is MechAccordDrone drone &&
-                drone.lockedIndex == npcIndex + 1)
-                drone.consecutiveHits = Math.Min(14, drone.consecutiveHits + 1);
-    }
-
-    public override void SetStaticDefaults()
-    {
-        ProjectileID.Sets.TrailCacheLength[Type] = 18;
-        ProjectileID.Sets.TrailingMode[Type] = 2;
-    }
-
+    // ai[0] parent identity, ai[1] 0 docked / -1 returning / NPC index + 1, ai[2] formation slot.
+    private MechAccordHeldStaff parent;
+    private int streak, failures, lockedType, flash, retry;
+    private float cooldown;
+    private bool released;
+    private int Slot => (int)Projectile.ai[2];
+    private int Lock => (int)Projectile.ai[1] - 1;
+    public bool HasLockedTarget => Lock >= 0 && Lock < Main.maxNPCs && Main.npc[Lock].active;
+    public override string Texture => "Terraria/Images/Projectile_0";
     public override void SetDefaults()
     {
-        Projectile.width = 14;
-        Projectile.height = 24;
-        Projectile.penetrate = -1;
+        Projectile.width = Projectile.height = 26;
         Projectile.tileCollide = false;
-        Projectile.ignoreWater = true;
-        Projectile.timeLeft = 120;
-        Projectile.netImportant = true;
+        Projectile.ignoreWater = Projectile.netImportant = true;
+        Projectile.penetrate = -1;
+        Projectile.timeLeft = 30;
     }
     public override bool? CanDamage() => false;
+    public override bool ShouldUpdatePosition() => false;
+
+    private void SetTarget(NPC n, bool returning = false)
+    {
+        int next = n != null ? n.whoAmI + 1 : returning ? -1 : 0;
+        if (next == Projectile.ai[1] && (n == null || n.type == lockedType)) return;
+        streak = 0;
+        lockedType = n?.type ?? -1;
+        Projectile.ai[1] = next;
+        Projectile.netUpdate = true;
+    }
+
     public override void AI()
     {
         Player player = Main.player[Projectile.owner];
-        bool owned = Projectile.owner == Main.myPlayer;
-        if (!player.active || player.dead || player.noItems || player.CCed ||
-            player.HeldItem.ModItem is not MechAccordStaffBase staff || !staff.IsRockrock ||
-            (owned && sourceItem != null && sourceItem != player.HeldItem))
+        bool owner = player.whoAmI == Main.myPlayer;
+        if (parent == null)
+        {
+            foreach (var p in Main.ActiveProjectiles)
+                if (p.owner == player.whoAmI && p.identity == (int)Projectile.ai[0] &&
+                    p.ModProjectile is MechAccordHeldStaff staff) { parent = staff; break; }
+            if (parent == null) return;
+        }
+        if (!parent.Projectile.active || parent.Projectile.ModProjectile != parent ||
+            player.HeldItem.ModItem is not MechAccordStaffBase weapon || weapon.Kind != parent.Kind)
         { Projectile.Kill(); return; }
-        sourceItem ??= player.HeldItem;
-        Projectile.timeLeft = 120;
-        if (!owned)
+        Projectile.timeLeft = 30;
+        if (flash > 0) flash--;
+        if (cooldown > 0) cooldown--;
+        bool retiring = Slot >= parent.UnitCount;
+        float time = Main.GameUpdateCount * .055f + Slot * 2.1f;
+        Vector2 home = player.MountedCenter + new Vector2((-28 + Slot * 24) * player.direction,
+            (-37 - (Slot == 1 ? 14 : 0) + MathF.Sin(time) * 3) * player.gravDir);
+        NPC n = HasLockedTarget ? Main.npc[Lock] : null;
+        if (owner)
         {
-            Lighting.AddLight(Projectile.Center, staff.IsRockrock ? new Vector3(.6f, .18f, .04f) : new Vector3(.08f, .4f, .48f));
-            return;
-        }
-        MechAccordHeldStaff held = null;
-        foreach (Projectile projectile in Main.ActiveProjectiles)
-            if (projectile.owner == player.whoAmI && projectile.ModProjectile is MechAccordHeldStaff candidate)
-            { held = candidate; break; }
-        if (held == null) { Projectile.Kill(); return; }
-        NPC target = held.LockedTarget;
-        int targetIndex = target?.whoAmI + 1 ?? 0;
-        if (targetIndex != lockedIndex) { lockedIndex = targetIndex; consecutiveHits = 0; Projectile.netUpdate = true; }
-        Vector2 destination;
-        float speed;
-        if (target == null)
-        {
-            destination = player.Center + new Vector2(34f * player.direction, -57f);
-            speed = 22f;
-        }
-        else
-        {
-            float radius = Math.Max(target.width, target.height) * .5f + 48f;
-            float angle = (float)Main.GameUpdateCount * .017f + (staff.IsRockrock ? MathHelper.Pi : 0f);
-            destination = target.Center + angle.ToRotationVector2() * radius;
-            speed = Projectile.Distance(target.Center) > radius + 90f ? 34f : 6f;
-        }
-        Vector2 delta = destination - Projectile.Center;
-        Projectile.velocity = delta.SafeNormalize(Vector2.Zero) * Math.Min(speed, delta.Length() * .25f);
-        Projectile.rotation = Projectile.velocity.X * .012f;
-        if (Main.GameUpdateCount % 6 == 0) Projectile.netUpdate = true;
-        if (target != null && Projectile.Distance(target.Center) < Math.Max(target.width, target.height) + 120f)
-        {
-            cooldown--;
-            if (cooldown <= 0)
+            if (released != parent.Released)
             {
-                WeaponPlayer skills = player.GetModPlayer<WeaponPlayer>();
-                float cap = staff.DroneCap(skills);
-                float multiplier = Math.Min(cap, .2f + consecutiveHits * .15f) * staff.DroneDamageBonus(skills);
-                int damage = Math.Max(1, (int)(player.GetWeaponDamage(player.HeldItem) * multiplier));
-                bool stun = !staff.IsRockrock && skills.SkillActive && skills.Skill == 1;
-                RockrockRailPulse.Spawn(Projectile.GetSource_FromThis(), Projectile.Center, target,
-                    player.whoAmI, damage);
-                cooldown = Math.Max(5f, (held.Bursting?7:staff.PulseInterval) /
-                    (MathHelper.Clamp(player.GetWeaponAttackSpeed(player.HeldItem), .5f, 2f) * staff.AttackSpeedBonus(skills)));
-                if (!Main.dedServ && staff.IsRockrock && staff.DroneDamageBonus(skills) > 1f)
-                    MechAccordVisuals.Overload(Projectile.Center);
+                SetTarget(null, released && Lock >= 0);
+                released = parent.Released;
+                cooldown = 0;
+                failures = retry = 0;
             }
+            if (Lock >= 0 && (n == null || n.type != lockedType || !n.CanBeChasedBy()))
+                SetTarget(null, released);
+            if (Lock == -2 && Projectile.Distance(home) < 9) SetTarget(null);
+            if (Lock != -2)
+            {
+                if (retiring) { Projectile.Kill(); return; }
+                if (!released) SetTarget(parent.Target);
+                else if (Lock == -1 && retry-- <= 0)
+                {
+                    SetTarget(parent.Acquire(player, weapon, true));
+                    retry = 5;
+                }
+            }
+            n = HasLockedTarget ? Main.npc[Lock] : null;
         }
-        Lighting.AddLight(Projectile.Center, staff.IsRockrock ? new Vector3(.6f, .18f, .04f) : new Vector3(.08f, .4f, .48f));
+        bool chasing = parent.Released && n != null;
+        // Place the units around the enemy, never at its center. The approach and return are visible.
+        float side = n != null && n.Center.X < player.Center.X ? -1 : 1;
+        Vector2 goal = chasing ? n.Center + new Vector2((Slot switch { 0 => -53, 1 => 43, _ => -6 }) * side,
+            -31 - Math.Min(n.height * .35f, 50) - (Slot == 2 ? 45 : 0) + MathF.Sin(time) * 6) : home;
+        Vector2 delta = goal - Projectile.Center;
+        float speed = Math.Max(24, delta.Length() / 24);
+        Projectile.velocity = delta.SafeNormalize(Vector2.Zero) * Math.Min(delta.Length() * .3f, speed);
+        Projectile.Center += Projectile.velocity;
+        Projectile.spriteDirection = n == null ? player.direction : n.Center.X >= Projectile.Center.X ? 1 : -1;
+        Projectile.rotation = n == null ? MathF.Sin(time) * .12f : (n.Center - Projectile.Center).ToRotation();
+        if (!owner || n == null || retiring) return;
+        if (released ? cooldown > 0 || delta.LengthSquared() > 55 * 55 : !parent.Fire) return;
+
+        cooldown = parent.Period;
+        flash = 10;
+        var skills = player.GetModPlayer<WeaponPlayer>();
+        float cap = MechAccordStaffBase.DroneCap(parent.Mode, MechAccordStaffBase.Rank(skills));
+        float power = Math.Min(cap, .2f + .15f * streak++);
+        bool explode = released && weapon.Kind == UnitKind.Goldenglow && weapon.EliteStage >= 1 &&
+            (++failures >= 40 || Main.rand.NextFloat() < failures * .015f);
+        if (explode) power = weapon.EliteStage >= 2 ? 3f : 2f;
+        MechAccordShot.Launch(player, weapon, Projectile.Center, n, parent.Mode, power, true, explode);
+        if (explode)
+        {
+            failures = 0;
+            SetTarget(null, true);
+        }
     }
 
     public override bool PreDraw(ref Color lightColor)
     {
-        Texture2D texture = ModContent.Request<Texture2D>(Texture).Value;
-        bool rockrock = Projectile.ai[0] > 0;
-        Color tint = rockrock ? new Color(255, 190, 145) : new Color(160, 245, 255);
-        Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition, null,
-            Color.Lerp(lightColor, tint, .52f), Projectile.rotation, texture.Size() * .5f,
-            Projectile.scale, SpriteEffects.None);
-        MechAccordVfx.DrawLens(Projectile.Center, rockrock, 16f, (float)Main.GameUpdateCount);
+        if (parent != null) AccordArt.Unit(parent, Projectile, flash / 10f);
         return false;
     }
 }

@@ -337,13 +337,10 @@ SpecterFrenzyAura.DisplayName: 肉斩骨断
 // ShiningBarrierProjectile.DisplayName: Shining Barrier Projectile
 // ShiningBladeProjectile.DisplayName: Shining Blade Projectile
 // ShiningSanctuaryProjectile.DisplayName: Shining Sanctuary Projectile
-PassengerChainDischarge.DisplayName: 异客的闪电链
-PassengerFlyingDischarge.DisplayName: 异客的直射闪电
+PassengerChainDischarge.DisplayName: 链式放电
 PassengerArcVisual.DisplayName: 电弧余辉
 PassengerThunderstorm.DisplayName: 辉煌裂片
 // ShiningHealingWispProjectile.DisplayName: Shining Healing Wisp Projectile
-LeiziFlyingDischarge.DisplayName: 惊蛰的直射闪电
-LeiziChainDischarge.DisplayName: 初雷传导
 UtageKatanaSwing.DisplayName: 宴的紫刃
 UtageSkillFlash.DisplayName: 宴的拔刀辉光
 RedDaggerHoldout.DisplayName: 红的匕首
@@ -445,3 +442,5 @@ ArtsIceBolt.DisplayName: 冰冰弹·β型
 ArtsBlast.DisplayName: 冻结脉冲
 ArtsFreezer.DisplayName: 速冻仔·υ37
 ArtsFinish.DisplayName: 冷冻射手
+MostimaDetonation.DisplayName: 时钟爆破
+ChainCasterCast.DisplayName: 链术法杖

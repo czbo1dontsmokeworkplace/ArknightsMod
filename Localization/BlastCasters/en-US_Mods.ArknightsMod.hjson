@@ -4,7 +4,7 @@ Items: {
 		Tooltip:
 			'''
 			Left click to spray toxic flames that inflict Hellfire and Cursed Inferno
-			Fully charge and release right click to fire an explosive orb
+			Hold right-click for 2.1s and release when the ring expands to fire an explosive orb
 			'''
 	}
 
@@ -13,7 +13,7 @@ Items: {
 		Tooltip:
 			'''
 			Left click to spray flames through blocks and inflict Hellfire
-			Fully charge and release right click to fire an explosive orb
+			Hold right-click for 2.1s and release when the ring expands to fire an explosive orb
 			'''
 	}
 
@@ -21,8 +21,8 @@ Items: {
 		DisplayName: Refraction Projector [Aphrissa]
 		Tooltip:
 			'''
-			Left click to spray flames through blocks. Lasers refract on terrain
-			Fully charge and release right click to fire an explosive orb
+			Left click to spray flames through blocks
+			Hold right-click for 2.1s and release when the ring expands to fire an explosive orb
 			'''
 	}
 }
@@ -32,15 +32,13 @@ BlastCasterText: {
 	Placeholder: Weapon art and skill icons use temporary sprites
 }
 
-BranchTraits.BlastCaster: Blast Caster: Flames pierce enemies. Sustained fire adds a laser
+BranchTraits.BlastCaster: Blast Caster: Flames pierce enemies. Charge right-click to fire an explosive orb
 
 Projectiles: {
 	BlastCasterQuasar.DisplayName: Compressed Energy Orb
 	BlastCasterBurst.DisplayName: Compressed Energy Burst
 	BlastCasterHoldout.DisplayName: Blast Projector
 	BlastCasterHeat.DisplayName: Ifrit's Embers
-	BlastCasterFluxPacket.DisplayName: Blast Lightflame
-	AphrissaBeamPacket.DisplayName: Aphrissa's Refracted Beam
 	AphrissaRelay.DisplayName: Aphrissa's Relay
 	EarthshakerHeldHammer.DisplayName: Earthshaker Held Hammer
 	EarthshakerImpact.DisplayName: Earthshaker Impact
@@ -96,7 +94,7 @@ Skills: {
 	AphrissaProjector: {
 		1: {
 			Label: Continuous Mapping
-			Desc: Manual. Increases flame damage by 30% to 70% and laser range from 1248 to 1680 pixels.
+			Desc: Manual. Increases flame damage by 30% to 70%.
 		}
 
 		2: {

@@ -32,9 +32,15 @@ public sealed class BrigandsCalling : ModItem
         Item.useAmmo = AmmoID.Bullet;
         Item.shoot = ModContent.ProjectileType<BrigandRound>();
         Item.shootSpeed = 16f;
+        Item.noUseGraphic = true;
     }
 
-    public override Vector2? HoldoutOffset() => new Vector2(-6, -6);
+    public override void HoldItem(Player player)
+    {
+        if (player.whoAmI == Main.myPlayer && !player.dead)
+            player.GetModPlayer<BrigandPlayer>().EnsurePistols(Item);
+    }
+
     public override bool AltFunctionUse(Player player) => true;
 
     public override bool CanUseItem(Player player)
@@ -76,6 +82,7 @@ public sealed class BrigandsCalling : ModItem
             BrigandVortex.Release(Main.projectile[id]);
         }
         else state.Advance();
+        state.Recoil(Item, direction, beat);
         return false;
     }
 
@@ -93,6 +100,38 @@ public sealed class BrigandsCalling : ModItem
 
 public sealed class BrigandPlayer : ModPlayer
 {
+    private int front = -1, rear = -1;
+    private bool rearNext;
+
+    internal void EnsurePistols(Item item)
+    {
+        front = Ensure(front, 0, item);
+        rear = Ensure(rear, 1, item);
+    }
+
+    private int Ensure(int slot, int side, Item item)
+    {
+        if (Main.projectile.IndexInRange(slot) && Main.projectile[slot] is { active: true } p &&
+            p.owner == Player.whoAmI && p.ModProjectile is BrigandPistol && p.ai[0] == side) return slot;
+        return Projectile.NewProjectile(Player.GetSource_ItemUse(item), Player.MountedCenter,
+            Vector2.UnitX * Player.direction, ModContent.ProjectileType<BrigandPistol>(), 0, 0, Player.whoAmI, side);
+    }
+
+    internal void Recoil(Item item, Vector2 axis, int beat)
+    {
+        EnsurePistols(item);
+        int slot = rearNext ? rear : front;
+        if (Main.projectile.IndexInRange(slot))
+        {
+            Projectile p = Main.projectile[slot];
+            p.velocity = axis;
+            p.ai[1] = (int)p.ai[1] % 255 + 1;
+            p.ai[2] = beat;
+            p.netUpdate = true;
+        }
+        rearNext = !rearNext;
+    }
+
     internal const int MaxCharge = 100;
     private const int FloodInterval = 720;
     internal readonly EndfieldComboWindow Combo = new();
@@ -124,6 +163,7 @@ public sealed class BrigandPlayer : ModPlayer
         if (beatGrace > 0 && --beatGrace == 0) Beat = 0;
         if (Player.HeldItem.ModItem is not BrigandsCalling)
         {
+            rearNext = false;
             Combo.InterruptBuild();
             Beat = beatGrace = 0;
             return;

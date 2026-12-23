@@ -1,5 +1,10 @@
 RhodesVoiceConfig: {
-	DisplayName: 罗德岛 · 干员语音
+	DisplayName: 罗德岛 · 干员语音与闲聊
+
+	EnableDeepSeekChat: {
+		Label: 显示 DeepSeek 闲聊入口
+		Tooltip: 在单人模式的罗德岛本舰右键干员，点击「AI 闲聊」填写自己的 DeepSeek API 密钥。关闭此项会隐藏入口，普通对话不受影响。
+	}
 
 	EnableOperatorVoice: {
 		Label: 播放干员日语台词

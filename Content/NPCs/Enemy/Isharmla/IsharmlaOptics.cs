@@ -75,7 +75,7 @@ public sealed partial class IsharmlaVisuals
         else DrawField(h.Projectile.Center, new Vector2(h.Width * 3, h.Width * 3), Clock * .15f, color * (.6f * fade), "Halo", progress);
         if (!active)
         {
-            Line(h.Projectile.Center, end, color * (.30f + progress * .3f), 2 + progress * 2);
+            Line(h.Projectile.Center, end, WarningColor(color, .30f + progress * .3f), 2 + progress * 2);
             Line(h.Projectile.Center, end, color * .065f, h.Width);
             if (h.Kind == TideShot.Breath)
             {

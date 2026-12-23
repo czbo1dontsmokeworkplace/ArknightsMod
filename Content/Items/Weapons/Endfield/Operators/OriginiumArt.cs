@@ -37,6 +37,14 @@ public sealed partial class OriginiumSequence
     }
     private float Delay => Action == Move.Skill ? Math.Max(4,Frames/3) : 24;
 
+    // Fast extrusion, a short recoil at full height, then a separate accelerating collapse.
+    private static float Erupt(float age, float rise)
+    {
+        float t = Sat(age / rise);
+        float left = 1 - t;
+        return (1 - left*left*left*left) * (1 + .14f * MathF.Sin(t*Pi));
+    }
+
     partial void DrawPrism()
     {
         if (Action == Move.Normal)
@@ -71,16 +79,16 @@ public sealed partial class OriginiumSequence
             return;
         }
         bool ult = Action == Move.Ultimate;
-        float time=Age-Delay, fadeOut=Sat((Frames-Age)/13f);
+        float time=Age-Delay, fadeOut=1-MathF.Pow(1-Sat((Frames-Age)/8f),3);
         if (time < 0)
         {
-            float p = Age/Delay;
+            float p = EaseOut(Age/Delay);
             for (int k=-3;k<=3;k++)
                 Beam(Origin,Origin+Ray(k)*(ult?384:193)*p,Gold,4,p*.8f);
             Glow(Hand+Axis*39,new Vector2(122)*p,LightGold,p);
             return;
         }
-        float r = Math.Min(time*22+31,ult?400:213);
+        float r = 31 + (ult?369:182) * EaseOut(time/(ult?16f:6f));
         for (int i=-3; i<=3; i++)
         {
             Vector2 b=Origin+Ray(i)*r;
@@ -126,7 +134,7 @@ public sealed partial class OriginiumSequence
         float clock=Age-Delay;
         if (clock<0)
         {
-            float p=Age/Delay;
+            float p=Erupt(Age,Delay*.78f);
             for(int k=-1;k<=1;k++)
                 Crystal(Hand + new Vector2(Face*k*23,0), (Axis*.4f-Vector2.UnitY)*(k==0?113:70)*p,12,p);
         }
@@ -137,14 +145,21 @@ public sealed partial class OriginiumSequence
             for(int j=1;j<=rows;j++)
             {
                 int seed=Seed*27+k*233+j*123;
-                float delay=j*(ult?2.8f:1.2f) + Rand(seed+3)*1.65f;
-                float u=(clock-delay+1)/(Frames-Delay-delay);
-                if (u<=0 || u>=1) continue;
+                float row=(j-1f)/(rows-1);
+                float delay=(ult?13f:3.5f)*row*(.6f+.4f*row) + Rand(seed+3)*1.3f;
+                float age=clock-delay+.65f;
+                float left=Frames-Age-(1-row)*(ult?9:4)-Rand(seed+5)*2.4f;
+                if (age<=0 || left<=0) continue;
+                float collapse=Sat(1-left/(3.6f+Rand(seed+6)*2.2f));
+                float height=Erupt(age,3.1f+Rand(seed+7)*1.8f)*(1-collapse*collapse*collapse);
                 Vector2 ray=Axis.RotatedBy((ult?.61f:.25f)*k/columns);
                 Vector2 p=Origin+ray*(j*(ult?56:46)+Rand(seed)*22)+Vector2.UnitY*30;
                 Vector2 spike=(Axis*(.34f+Rand(seed+2)*.41f) - Vector2.UnitY*(.56f+Rand(seed+1)*.5f))
-                    *((ult?113:73)*EaseOut(u*5)*Sat(2-2*u));
-                Crystal(p,spike,(ult?15:11)*(.82f+.36f*Rand(seed+4)), Sat((1-u)*4));
+                    *((ult?113:73)*height);
+                Crystal(p,spike,(ult?15:11)*(.82f+.36f*Rand(seed+4))*(1-collapse*collapse),
+                    1-collapse*collapse);
+                if (age<3 && (j+k)%2==0)
+                    Edge(p,p+spike*1.17f,3,LightGold,1-age/3);
             }
         }
         return false;

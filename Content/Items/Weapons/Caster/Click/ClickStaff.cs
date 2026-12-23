@@ -1,5 +1,4 @@
-﻿using ArknightsMod.Content.Items.Weapons.Caster;
-using ArknightsMod.Players;
+using ArknightsMod.Content.Items.Weapons.Caster;
 using Terraria;
 using Terraria.ID;
 
@@ -8,16 +7,9 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Click;
 public sealed class ClickStaff : MechAccordStaffBase
 {
     protected override int[] EliteDamage => [32, 32, 32];
-    internal override bool IsRockrock => false;
-    // Goldenglow's ordinary cursor acquisition disk is 225 px.
-    internal override float SearchRadius => 225f * 1.5f;
+    internal override UnitKind Kind => UnitKind.Click;
     internal override float Reach => 1050f;
-    internal override int PulseInterval => 24;
-    // Vanilla Inferno Fork keeps Click visually distinct from Rockrock and Goldenglow.
-    public override string Texture => "Terraria/Images/Item_" + ItemID.InfernoFork;
-
-    internal override float AttackSpeedBonus(WeaponPlayer skills) =>
-        skills.SkillActive && skills.Skill == 0 ? 1.25f + .025f * SkillRank(skills) : 1f;
+    public override string Texture => "ArknightsMod/Content/Projectiles/Caster/MechAccord/Assets/Click/Staff";
 
     public override void SetDefaults()
     {

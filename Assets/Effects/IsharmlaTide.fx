@@ -26,7 +26,7 @@ float4 WaterPixel(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     float a = saturate(body * (.44 + caustic * .43 + threads * .22)) * taper * tint.a;
     float3 rgb = lerp(float3(.002,.035,.32), float3(0,.48,1), caustic * .6 + flow * .45);
     rgb = lerp(rgb, float3(.20,.90,1), threads * .65);
-    return float4(rgb * a, a);
+    return float4(rgb * (a * uStrength), a);
 }
 float4 SpherePixel(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
 {
@@ -253,7 +253,7 @@ float4 TempestChargePixel(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     float signal = TempestBell(y * 10) * (.48 + .36 * pulse);
     float shade = TempestBell(y * 3.9) * .92;
     float3 color = lerp(float3(.26,.63,1), float3(.83,.95,1), .56 * pulse + signal * .35);
-    return TempestContrast(color, cloud * .27 + neck * .27 + signal * .73, shade, end * tint.a);
+    return TempestContrast(color * uStrength, cloud * .27 + neck * .27 + signal * .73, shade, end * tint.a);
 }
 float4 TempestBoltPixel(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
 {

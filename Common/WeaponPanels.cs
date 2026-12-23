@@ -89,14 +89,14 @@ internal static class WeaponPanels
         ["AmbrielRifle"] = new(70, 85, 100),  // 远射步枪 [安比尔]
         ["CaperDisc"] = new(27, 31, 35),  // 跃跃·兔耳回旋刃
         ["CatapultLauncher"] = new(84, 102),  // 榴弹发射器 [空爆]
-        ["ClickStaff"] = new(33, 36, 38),  // 取景法杖 [卡达]
+        ["ClickStaff"] = new(36, 39, 42),  // 取景法杖 [卡达]
         ["EarthspiritWand"] = new(86, 100, 114),  // 法杖 [地灵]
         ["FrostleafAxe"] = new(50, 58, 65),  // 巨斧 [霜叶]
         ["IndigoStaff"] = new(34, 41, 48),  // 灯塔法杖 [深靛]
         ["JessicaGun"] = new(42, 50, 59),  // 枪 [杰西卡]
         ["LutonHammer"] = new(74, 88, 110),  // 铸铁重锤 [露托]
-        ["PineconeNailgun"] = new(3, 4, 5, Pierce: 23),  // 射钉枪 [松果]
-        ["PuddingStaff"] = new(21, 26, 31, Pierce: 19),  // 电磁法杖 [布丁]
+        ["PineconeNailgun"] = new(2, 3, 4, Pierce: 23),  // 射钉枪 [松果]
+        ["PuddingStaff"] = new(27, 33, 40, Pierce: 19),  // 电磁法杖 [布丁]
         ["SpecterBoneSaw"] = new(8, 10, 11, Pierce: 27),  // 圆锯 [幽灵鲨]
         // 困难模式初期
         ["AndreanaRifle"] = new(82, 106, 129),  // 墨色铳 [安哲拉]
@@ -112,7 +112,7 @@ internal static class WeaponPanels
         ["CliffheartClimbingChain"] = new(150, 190, 231),  // 崖心登山锁链
         ["ColdshotHunter"] = new(89, 114, 138),  // 冰酿·猎枪
         ["ContrailLauncher"] = new(81, 99, 117),  // 云迹·飞翎铳
-        ["CorroserumFlamethrower"] = new(10, 12, 15, Pierce: 29),  // 净浊喷火器 [蚀清]
+        ["CorroserumFlamethrower"] = new(12, 14, 18, Pierce: 29),  // 净浊喷火器 [蚀清]
         ["CrazelyseonCeaselessGnawing"] = new(22, Pierce: 13),  // 无尽吞噬
         ["CrazelyseonReaver"] = new(32),  // 冥界撕裂
         ["CrazelyseonSingularity"] = new(31),  // 暗星
@@ -166,11 +166,12 @@ internal static class WeaponPanels
         ["GreyThroatCrossbow"] = new(25, 31, 37),  // 飞羽弩 [灰喉]
         ["HarbingerGuillotine"] = new(5, Pierce: 55),  // 邪兆裁断
         ["IreneSaber"] = new(20, 22, 25, Pierce: 17),  // 审判佩剑 [艾丽妮]
+        ["WanqingStandard"] = new(96, 114, 132),  // 风筝 [万顷]
         ["JacintStandard"] = new(96, 114, 132),  // 长柄军旗 [嘉辛塔]
-        ["LeiziStaff"] = new(29, 34, 38),  // 雷法杖 [惊蛰]
+        ["LeiziStaff"] = new(64, 75, 84),  // 雷法杖 [惊蛰]
         ["LeonhardtStaff"] = new(40, 48, 56, Pierce: 19),  // 法杖 [莱恩哈特]
         ["MelaniteCrossbow"] = new(93, 110, 126),  // 螺旋重弩 [玫拉]
-        ["RockrockStaff"] = new(14, 16, 19, Pierce: 55),  // 涡轮法杖 [洛洛]
+        ["RockrockStaff"] = new(90, 94, 98, Pierce: 55),  // 涡轮法杖 [洛洛]
         ["RosmontisSwordShield"] = new(70, 87),  // 迷迭香的剑盾
         ["ScarletMeson"] = new(57),  // 猩红介子炮
         ["SnowhunterRepeater"] = new(71, 85, 99),  // 雪猎·风雪连弩
@@ -211,7 +212,7 @@ internal static class WeaponPanels
         ["HoedererGreatsword"] = new(46, 53, 60),  // 重剑 [赫德雷]
         ["HornGrenadeLauncher"] = new(174, 220, 267),  // 榴弹炮盾 [号角]
         ["HoshigumaShield"] = new(127, 153, 179),  // 般若战盾 [星熊]
-        ["IfritFlamethrower"] = new(15, 18, 21, Pierce: 55),  // 焚灭喷火器 [伊芙利特]
+        ["IfritFlamethrower"] = new(20, 24, 28, Pierce: 55),  // 焚灭喷火器 [伊芙利特]
         ["JessicaLiberatedGun"] = new(39, 48, 58),  // 涤火枪盾 [涤火杰西卡]
         ["LaPlumaScythe"] = new(103, 122, 141),  // 羽毛笔的镰刀
         ["LinStaff"] = new(328, 394, 461),  // 琉璃法杖 [林]
@@ -226,7 +227,7 @@ internal static class WeaponPanels
         ["NecrassScepter"] = new(29, 32, 35),  // 复燃权杖 [死芒]
         ["NianWeapon"] = new(278, 352, 427),  // 剑盾 [年]
         ["OrbitalLaser"] = new(129),  // 轨道激光
-        ["PassengerConductor"] = new(54, 67, 80),  // 电磁枢杖 [异客]
+        ["PassengerConductor"] = new(56, 69, 83),  // 电磁枢杖 [异客]
         ["PhantomDaggers"] = new(44, 52, 60),  // 镜中双刃 [傀影]
         ["PlasmaProjector"] = new(40),  // 等离子投射器
         ["ProvenceCrossbow"] = new(257, 316, 376),  // 重型弩 [普罗旺斯]
@@ -254,15 +255,15 @@ internal static class WeaponPanels
         // 天界柱阶段
         ["AbyssalSpine"] = new(294),  // 溟海裁刃
         ["AngelinaGravityStaff"] = new(170, 192, 201),  // 予愿安洁莉娜·重力杖
-        ["AphrissaProjector"] = new(22, 26, 32, Pierce: 68),  // 折光喷射器 [谬因]
+        ["AphrissaProjector"] = new(47, 56, 68, Pierce: 68),  // 折光喷射器 [谬因]
         ["FartoothRifle"] = new(639, 773, 907),  // 逐光长铳 [远牙]
         ["FiammettaHandCannon"] = new(735, 886, 1037),  // 手炮 [菲亚梅塔]
         ["FinalTideFlute"] = new(117),  // 海渊咒典
         ["GladiiaAbyssalLance"] = new(524, 664, 805),  // 歌蕾蒂娅深海长槊
-        ["GoldenglowWand"] = new(45, 58, 71, Pierce: 55),  // 法杖 [澄闪]
+        ["GoldenglowWand"] = new(335, 432, 529, Pierce: 55),  // 法杖 [澄闪]
         ["HeavensDeluge"] = new(92),  // 终潮机枪
         ["LeiziThunderbringerBlade"] = new(1250, 1585, 2080),  // 巡雷长刃
-        ["MostimaStaff"] = new(1111, 1396, 1810),  // 法杖 [莫斯提马]
+        ["MostimaStaff"] = new(2070, 2601, 3372),  // 法杖 [莫斯提马]
         ["NearlRadiantSword"] = new(212, 282, 353),  // 耀阳剑枪 [耀骑士临光]
         ["PepeHammer"] = new(99, 114, 128),  // 佩佩的时光重锤
         ["PozemkaCrossbow"] = new(16, 22, Pierce: 33),  // 弩 [鸿雪]

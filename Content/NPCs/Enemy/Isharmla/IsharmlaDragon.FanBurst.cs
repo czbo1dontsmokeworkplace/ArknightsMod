@@ -24,6 +24,8 @@ public sealed partial class IsharmlaDragon
     internal int FanRecoveryClock => fanUsesSouls ? SoulFanBurstDuration - 51 : FanBurstRecovery;
     internal bool FanBurstFacing => FanPattern && LocalTimer >= FanBurstAim && LocalTimer < FanRecoveryClock
         && Dying == 0 && Boss is { Transition: 0 };
+    internal bool FanCameraActive => FanBurstFacing && LocalTimer < FanBurstFire +
+        (fanUsesSouls ? (SoulSalvoCount - 1) * SoulSalvoInterval + 1 : IsharmlaFanPulse.LiveTicks);
 
     private void FanBurstAssault(Isharmla boss, Player player, bool final)
     {

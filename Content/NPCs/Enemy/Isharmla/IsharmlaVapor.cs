@@ -69,7 +69,7 @@ public sealed class IsharmlaVapor : ModSystem
                 }
                 if(boss.Transition>0 && tick%5==0)
                     Emit(npc.Center+random.NextVector2CircularEdge(75,60),new Vector2(.3f,-.7f),new Vector2(140,62),.75f,85);
-                if(tick%14==0)
+                if(tick%14==0 && !boss.Mounted && boss.Stage != TideStage.Finale)
                     Emit(new Vector2(npc.Center.X+random.NextFloat(-240,240),boss.Anchor.Y+3),new Vector2(.6f,-.2f),new Vector2(170,35),.52f,105);
             }
             else if(npc.ModNPC is IsharmlaDragon dragon && dragon.Boss!=null && dragon.PortalOpen && tick%6==0)
@@ -88,7 +88,8 @@ public sealed class IsharmlaVapor : ModSystem
     public static void HazardMist(IsharmlaHazard h)
     {
         Vector2 d=h.Direction.SafeNormalize(Vector2.UnitY),n=d.RotatedBy(MathHelper.PiOver2);
-        if(h.Kind is TideShot.Column or TideShot.Breath or TideShot.Gate or TideShot.Lattice)
+        // The laser grid fades in its own shader. Water puffs would outlive the beams.
+        if(h.Kind is TideShot.Column or TideShot.Breath or TideShot.Gate)
         {
             bool active=h.Age>=h.Delay;
             if((tick+h.Projectile.whoAmI)%7!=0)return;
@@ -133,6 +134,7 @@ public sealed class IsharmlaVapor : ModSystem
     }
     private static float HumanVisibility(Isharmla boss)
     {
+        if (boss.CovenantNetActive) return 0f;
         float opacity = (boss.Stage is TideStage.Covenant or TideStage.LastTide) && boss.Dragon is { } mount ? mount.Visibility : 1;
         return boss.Stage == TideStage.Finale ? opacity * IsharmlaRules.FinaleOpacity(boss.Timer, boss.Transition) : opacity;
     }

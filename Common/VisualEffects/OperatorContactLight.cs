@@ -314,7 +314,7 @@ public sealed class WeaponLightEvents : GlobalProjectile
             "PhalanxWave" when id==2=>ContactStyle.Prism,
             "LinGlassShard"=>ContactStyle.Prism,
             "AstraSwordSlash"=>ContactStyle.Solar,
-            "MostimaCrossBurst" when p.ai[2]!=2=>ContactStyle.Dial,
+            "MostimaDetonation"=>ContactStyle.Dial,
             "CrusherHeldBlade" or "CrusherWave" or "CrusherUpheaval"=>(CrusherKind)(id%4) switch{
                 CrusherKind.Ulpianus=>ContactStyle.Abyss,CrusherKind.Hoederer=>ContactStyle.Ember,
                 CrusherKind.WindChimes=>ContactStyle.Jade,_=>ContactStyle.None },
@@ -324,7 +324,6 @@ public sealed class WeaponLightEvents : GlobalProjectile
             "TyphonAstralShot" when id is 0 or 2=>ContactStyle.Amethyst,
             "GitanoBurst"=>ContactStyle.Cards,
             "DelayedArts"=>id==1?ContactStyle.Cards:id==2?ContactStyle.Firework:ContactStyle.Lava,
-            "GoldenglowLightningStrike" or "GoldenglowDroneHit"=>ContactStyle.Current,
             "TalulahSwing" or "TalulahImpact"=>ContactStyle.Cinder,
             "LeonhardtDetonation"=>ContactStyle.Firework,
             "HellagurOdachiSwing"=>p.ai[1]==2?ContactStyle.Cross:ContactStyle.Moon,
@@ -350,20 +349,19 @@ public sealed class WeaponLightEvents : GlobalProjectile
         string type=p.ModProjectile.Name;
         if(type is not ("FiammettaGrenade" or "FiammettaMortarShell" or "FiammettaScorchingShell"
             or "MeteoriteShell" or "ChargedOperatorShot" or "CrossbowBolt" or "TyphonAstralShot"
-            or "DelayedArts" or "HoolheyakWindBolt" or "GoldenglowLightningStrike" or "PhalanxWave"
-            or "MostimaCrossBurst" or "AstraSwordSlash")) return;
-        if (type=="GoldenglowLightningStrike" && p.ai[1]==2) return;
+            or "DelayedArts" or "HoolheyakWindBolt" or "PhalanxWave"
+            or "MostimaDetonation" or "AstraSwordSlash")) return;
         var kind=Profile(p);
         if(kind==ContactStyle.None) return;
         Player owner=Main.player[p.owner];
         Vector2 point=p.Center,axis=p.velocity;
-        if(type is "DelayedArts" or "MostimaCrossBurst" or "PhalanxWave")
+        if(type is "DelayedArts" or "MostimaDetonation" or "PhalanxWave")
         {
             axis=(p.Center-owner.MountedCenter).SafeNormalize(new Vector2(owner.direction,-1));
             point=owner.MountedCenter+(type=="PhalanxWave"?
                 (kind==ContactStyle.Dune?new Vector2(42*owner.direction,-35):new Vector2(0,-45)):axis*36);
         }
-        OperatorContactLight.Emit(kind,point,axis,p.owner,factor:type=="GoldenglowLightningStrike"?.56f:1);
+        OperatorContactLight.Emit(kind,point,axis,p.owner);
     }
     public override void OnHitNPC(Projectile p,NPC target,NPC.HitInfo hit,int damageDone)
     {

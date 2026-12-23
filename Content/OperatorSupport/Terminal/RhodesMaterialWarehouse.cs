@@ -10,6 +10,10 @@ namespace ArknightsMod.Content.OperatorSupport;
 public sealed class RhodesMaterialWarehouse : ModPlayer
 {
     private readonly List<Item> items = new();
+    // Permanent discovery uses content names; numeric IDs can change on reload.
+    private readonly HashSet<string> collected = new();
+    internal bool Discovered(Item sample) => collected.Contains(sample.ModItem.FullName);
+
     internal bool AutoDeposit { get; set; } = true;
     internal IEnumerable<Item> Items => items.Where(Accepts);
     private bool recipeDirty;
@@ -51,6 +55,7 @@ public sealed class RhodesMaterialWarehouse : ModPlayer
     internal bool Deposit(Item source)
     {
         if (!Accepts(source) || source.favorited) return false;
+        collected.Add(source.ModItem.FullName);
         items.RemoveAll(item => item.IsAir);
         var remaining = source.Clone();
         remaining.favorited = false;
@@ -90,6 +95,7 @@ public sealed class RhodesMaterialWarehouse : ModPlayer
 
     public override void SaveData(TagCompound tag)
     {
+        if (collected.Count > 0) tag["rhodesCollection"] = collected.ToList();
         if (!AutoDeposit) tag["rhodesAutoDepositOff"] = true;
         var saved = items.Where(item => !item.IsAir).Select(ItemIO.Save).ToList();
         if (saved.Count > 0) tag["rhodesWarehouse"] = saved;
@@ -98,11 +104,14 @@ public sealed class RhodesMaterialWarehouse : ModPlayer
     public override void LoadData(TagCompound tag)
     {
         AutoDeposit = !tag.GetBool("rhodesAutoDepositOff");
+        collected.Clear();
+        collected.UnionWith(tag.GetList<string>("rhodesCollection"));
         items.Clear();
         foreach (TagCompound entry in tag.GetList<TagCompound>("rhodesWarehouse"))
         {
             var item = ItemIO.Load(entry);
             if (!item.IsAir) items.Add(item);
+            if (Accepts(item)) collected.Add(item.ModItem.FullName);
         }
     }
 }

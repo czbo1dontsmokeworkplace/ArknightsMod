@@ -9,7 +9,6 @@ namespace ArknightsMod.Content.Projectiles.Caster.Passenger;
 
 internal static class ChainArtsVfx
 {
-    internal const int TargetCount = 4; // initial collision + three hops, shared by all three staves
 
     // Each flying discharge travels at a fixed speed. Measure the middle of each emitted
     // segment in pixels so the three staves reach their full spread after the same ten tiles.

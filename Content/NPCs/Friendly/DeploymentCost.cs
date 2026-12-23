@@ -468,22 +468,31 @@ namespace ArknightsMod.Content.NPCs.Friendly
 			GraphicsDevice device = Main.instance.GraphicsDevice;
 			spriteBatch.End();
 
-			device.BlendState        = BlendState.NonPremultiplied;
-			device.RasterizerState   = RasterizerState.CullNone;
-			device.DepthStencilState = DepthStencilState.None;
+			try {
+				device.BlendState        = BlendState.NonPremultiplied;
+				device.RasterizerState   = RasterizerState.CullNone;
+				device.DepthStencilState = DepthStencilState.None;
 
-			Matrix projection = Matrix.CreateOrthographicOffCenter(0, Main.screenWidth, Main.screenHeight, 0, -1f, 1f);
-			_basic.Projection = Main.GameViewMatrix.TransformationMatrix * projection;
+				Matrix projection = Matrix.CreateOrthographicOffCenter(0, Main.screenWidth, Main.screenHeight, 0, -1f, 1f);
+				_basic.Projection = Main.GameViewMatrix.TransformationMatrix * projection;
 
-			var arr = verts.ToArray();
-			foreach (EffectPass pass in _basic.CurrentTechnique.Passes) {
-				pass.Apply();
-				device.DrawUserPrimitives(PrimitiveType.TriangleList, arr, 0, arr.Length / 3);
+				var arr = verts.ToArray();
+				foreach (EffectPass pass in _basic.CurrentTechnique.Passes) {
+					pass.Apply();
+					device.DrawUserPrimitives(PrimitiveType.TriangleList, arr, 0, arr.Length / 3);
+				}
 			}
-
-			spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend,
-				Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullNone,
-				null, Main.GameViewMatrix.TransformationMatrix);
+			finally {
+				// BasicEffect has no UV output. A resident can render with PlayerDrawLayers
+				// before a deferred batch flushes, so restore the sprite vertex shader now.
+				spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend,
+					Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullNone,
+					null, Main.GameViewMatrix.TransformationMatrix);
+				spriteBatch.End();
+				spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend,
+					Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullNone,
+					null, Main.GameViewMatrix.TransformationMatrix);
+			}
 
 			return false;
 		}

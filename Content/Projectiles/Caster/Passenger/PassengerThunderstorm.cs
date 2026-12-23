@@ -31,7 +31,6 @@ public sealed class PassengerThunderstorm : ModProjectile
 
     public override bool ShouldUpdatePosition() => false;
     public override bool? CanDamage() => false;
-    public override bool PreDraw(ref Color lightColor) => false;
 
     public override void AI()
     {
@@ -44,29 +43,20 @@ public sealed class PassengerThunderstorm : ModProjectile
         }
 
         Projectile.ai[1]++;
-        if (Age == 1)
-        {
-            // 仅部署这一瞬间允许超出常规技能上限；之后八次雷击各自仍保持 140%。
-            PassengerLightningVisuals.Burst(Projectile.Center, 2f, Projectile.identity);
-            PassengerLightningVisuals.PrepareImpact(Projectile.Center, 1.8f, Projectile.identity);
-            if (!Main.dedServ)
-                SoundEngine.PlaySound(SoundID.Item122 with { Volume = 0.60f, Pitch = -0.40f }, Projectile.Center);
-        }
+        if (Age == 1 && !Main.dedServ)
+            SoundEngine.PlaySound(SoundID.Item122 with { Volume = .6f, Pitch = -.4f }, Projectile.Center);
 
         // 0、0.5、...、3.5 秒共八次，不把视觉裂纹的更新次数乘进伤害次数。
         if ((Age - 1) % 30 == 0 && Projectile.owner == Main.myPlayer)
             Strike(owner);
 
-        if (!Main.dedServ && Age % 10 == 0)
-        {
-            float phase = Age * 0.067f + Projectile.identity;
-            Vector2 rim = Projectile.Center + phase.ToRotationVector2() * Radius;
-            Vector2 next = Projectile.Center + (phase + 0.58f).ToRotationVector2() * Radius;
-            PassengerLightningVisuals.Fracture(rim, next, 0.7f,
-                Projectile.identity * 397 + Age, 3f, 18);
-            PassengerLightningVisuals.EmitSpan(rim, next, 0.55f, Age);
-            Lighting.AddLight(Projectile.Center, 0.4f, 0.20f, 0.03f);
-        }
+        if (!Main.dedServ) Lighting.AddLight(Projectile.Center, .42f, .25f, .06f);
+    }
+
+    public override bool PreDraw(ref Color lightColor)
+    {
+        ChainArt.Storm(Projectile.Center, Radius, Age, Lifetime, Projectile.identity);
+        return false;
     }
 
     private void Strike(Player owner)
@@ -83,12 +73,10 @@ public sealed class PassengerThunderstorm : ModProjectile
         }
         int rank = Math.Clamp((int)Projectile.ai[0], 0, 9);
         float multiplier = rank == 9 ? 1.5f : 1f + rank * 0.05f;
-        // 雷暴每半秒选择一名敌人降下主雷，再在区域内传导；空场仅装饰放电。
-        Vector2 aim = targets.Count > 0 ? targets[Main.rand.Next(targets.Count)].Center : Projectile.Center;
-        PassengerTargeting.FireChain(Projectile.GetSource_FromThis(), owner, aim,
-            (int)MathF.Round(owner.GetWeaponDamage(owner.HeldItem) * multiplier), Projectile.knockBack,
-            1.4f, 4, 30, owner.GetWeaponCrit(owner.HeldItem), Projectile.Center);
+        if (targets.Count == 0 || owner.HeldItem.ModItem is not PassengerConductor staff) return;
+        NPC victim = targets[Main.rand.Next(targets.Count)];
+        Vector2 bolt = victim.Center + new Vector2(Main.rand.Next(-46,47), -245);
+        PassengerChainDischarge.Start(Projectile, staff, 3, bolt, victim,
+            (int)MathF.Round(owner.GetWeaponDamage(owner.HeldItem) * multiplier));
     }
-
-    public override void OnKill(int timeLeft) => PassengerLightningVisuals.Burst(Projectile.Center, 0.85f, Projectile.identity + 7919);
 }

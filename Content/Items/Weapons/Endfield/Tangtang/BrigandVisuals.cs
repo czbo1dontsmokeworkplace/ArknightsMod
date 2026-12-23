@@ -52,13 +52,13 @@ internal static class BrigandVisuals
         Ice(center - direction * (20 * w), tip, 10 * w, beat == 4 ? Pearl : Foam, .94f, .34f);
         Flash(center, new Vector2(51, 28) * w, Foam, .9f, turn);
         if (beat >= 4) Curl(center - direction * 16, new Vector2(5, 16), age * .22f, 5, 6, Sun, .93f, turn);
-        if (age < 10)
-        {
-            Vector2 at = center - direction * length;
-            float fade = 1 - age * .1f;
-            Flash(at, new Vector2(80, 46) * w, Pearl, fade, turn);
-            Curl(at, new Vector2(4 + age * .6f, 10 + age), age, 5, 8, Jade, fade, turn);
-        }
+    }
+
+    internal static void Muzzle(Vector2 at, float turn, int age, bool heavy)
+    {
+        float fade = 1 - age / 7f;
+        Flash(at, new Vector2(68, 37) * (heavy ? 1.5f : 1f), Pearl, fade, turn);
+        Curl(at, new Vector2(4 + age * .6f, 10 + age), age, 5, 8, Jade, fade, turn);
     }
 
     internal static void Vortex(Vector2 center, int age, int left, int seed)

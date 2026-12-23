@@ -8,7 +8,7 @@ using Terraria.Audio;
 
 namespace ArknightsMod.Content.Projectiles.Specialist.Rope
 {
-	// 暗索的勾爪：抓钩弹幕。
+	// 暗锁的勾爪：抓钩弹幕。
 	// 右键技能发射 → 飞出命中第一个敌人造成伤害 → 把敌人拖拽到玩家面前 → 收回自毁。
 	// 双钩的 ai[2] 各自锁定一个目标，出手时 ai[1] 为前手 -1 或后手 -2。
 	public class RopeHookProjectile : ModProjectile

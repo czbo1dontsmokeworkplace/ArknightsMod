@@ -20,7 +20,7 @@ public sealed class OperatorBranchTraits : GlobalItem
         "PapyrusStaff" or "PaprikaStaff" or "Mon3trCore" => "MedicChain",
         "ChestnutStaff" or "HoneyberryStaff" or "MulberryStaff" or "EyjafjallaAlterStaff" => "MedicWandering",
         "HongdouLance" or "GraniLance" or "WildManeLance" or "BagpipeSpear" => "Charger",
-        "MyrtleStandard" or "ElysiumStandard" or "JacintStandard" or "SaileachStandard" => "StandardBearer",
+        "MyrtleStandard" or "ElysiumStandard" or "JacintStandard" or "WanqingStandard" or "SaileachStandard" => "StandardBearer",
         "CatapultLauncher" or "MeteoriteCannon" or "FiammettaHandCannon" => "Artilleryman",
         "UtageKatana" or "HellagurOdachi" => "Musha",
         "MelanthasSword" or "MataimaruGlaive" or "FrankaRapier" or "NearlRadiantSword" => "Dreadnought",

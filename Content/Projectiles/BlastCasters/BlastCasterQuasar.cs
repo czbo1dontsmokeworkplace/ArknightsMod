@@ -17,14 +17,14 @@ namespace ArknightsMod.Content.Projectiles.BlastCasters;
 
 internal static class QuasarRules
 {
-    internal const int Full = 180, Recovery = 90, Radius = 120;
+    internal const int Full = 126, Recovery = 90, Radius = 120;
     internal static int Advance(int ticks, bool held) =>
         held ? Math.Min(Full, ticks + 1) : ticks >= Full ? -Recovery : 0;
-    // Integrate sustained fire over the charge window. Fractional shots avoid a free opening shot.
+    // Two charge windows of flame damage pay for charge + recovery, with a small burst bonus.
     internal static double PerTick(int shotDamage, int interval, float attackSpeed, float rate) =>
         shotDamage * (double)attackSpeed * rate / Math.Max(1, interval);
     internal static int Direct(double total) =>
-        (int)Math.Clamp(Math.Round(total * 1.75, MidpointRounding.AwayFromZero), 1d, int.MaxValue);
+        (int)Math.Clamp(Math.Round(total * 2d, MidpointRounding.AwayFromZero), 1d, int.MaxValue);
 }
 
 public sealed partial class BlastCasterHoldout
@@ -32,13 +32,14 @@ public sealed partial class BlastCasterHoldout
     // ai[1] reserves a non-skill mode. ai[2] counts up while charging, then from -90 to zero.
     internal const int QuasarMode = -1;
     private bool Quasar => Projectile.ai[1] == QuasarMode;
-    private bool readySound;
+    private int readyAge = -1;
     private double sustainedDamage;
     private Color Primary => BlastCasterRules.Tint(Kind);
     private Color Accent => BlastCasterRules.FluxAccent(Kind);
 
     private void UpdateQuasar(Player owner, BlastCasterWeapon weapon, Vector2 muzzle, Vector2 aim, bool local)
     {
+        if (readyAge >= 0) readyAge++;
         ref float clock = ref Projectile.ai[2];
         if (clock < 0)
         {
@@ -83,9 +84,9 @@ public sealed partial class BlastCasterHoldout
         float power = clock / QuasarRules.Full;
         if (ticks == 1 || (clock < QuasarRules.Full && ticks % 36 == 0))
             SoundEngine.PlaySound(SoundID.Item15 with { Pitch = power - .6f, Volume = .36f }, muzzle);
-        if (clock == QuasarRules.Full && !readySound)
+        if (clock == QuasarRules.Full && readyAge < 0)
         {
-            readySound = true;
+            readyAge = 0;
             SoundEngine.PlaySound(SoundID.Item4 with { Volume = .6f }, muzzle);
             BlastCasterVisuals.Muzzle(muzzle, aim, Kind, ticks);
         }
@@ -97,6 +98,22 @@ public sealed partial class BlastCasterHoldout
         Dust.NewDustPerfect(muzzle + radial * distance, DustID.TintableDustLighted,
             -radial * (distance / 12), 0, ticks % 3 == 0 ? Accent : Primary,
             .8f + power).noGravity = true;
+    }
+
+    // Continues into recoil when the button is released on the first full tick.
+    private void DrawReadyRing(Vector2 at)
+    {
+        float t = readyAge / 18f;
+        float radius = 21 + 28 * (1 - (1 - t) * (1 - t));
+        float fade = 1 - t;
+        var ring = ModContent.Request<Texture2D>("ArknightsMod/Content/Textures/ShpcEnergy/BloomRing",
+            AssetRequestMode.ImmediateLoad).Value;
+        Main.spriteBatch.Draw(ring, at, null, Art.Add(Color.Lerp(Color.White, Accent, t), fade),
+            0, ring.Size() * .5f, 2 * radius / ring.Width, SpriteEffects.None, 0);
+        BlastCasterQuasar.LoadArt();
+        for (int i = 0; i < 6; i++)
+            Art.Glow(Main.spriteBatch, at + (i * MathHelper.Pi / 3 + t * .3f).ToRotationVector2() * radius,
+                13 * fade, Primary, fade);
     }
 
     private void DrawQuasar(Vector2 at)
@@ -222,7 +239,46 @@ public sealed class BlastCasterBurst : ModProjectile
     public override bool PreDraw(ref Color lightColor)
     {
         BlastCasterQuasar.LoadArt();
-        emitter?.Draw(Main.spriteBatch, Projectile.Center - Main.screenPosition);
+        Vector2 at = Projectile.Center - Main.screenPosition;
+        var batch = Main.spriteBatch;
+        int age = 90 - Projectile.timeLeft;
+        Color accent = BlastCasterRules.FluxAccent(Kind);
+        emitter?.Draw(batch, at);
+        if (age >= 44) return false;
+
+        // Two pressure fronts and a short flash. The outer ring marks the real splash radius.
+        var ring = ModContent.Request<Texture2D>("ArknightsMod/Content/Textures/ShpcEnergy/BloomRing",
+            AssetRequestMode.ImmediateLoad).Value;
+        for (int i = 0; i < 2; i++)
+        {
+            float t = (age - i * 5) / 23f;
+            if (t is < 0 or > 1) continue;
+            float radius = QuasarRules.Radius * (1 - MathF.Pow(1 - t, 3)) * (1 - i * .24f);
+            batch.Draw(ring, at, null, Art.Add(i == 0 ? Primary : accent, .9f * (1 - t)), 0,
+                ring.Size() * .5f, radius * 2 / ring.Width, SpriteEffects.None, 0);
+        }
+        if (age < 9)
+        {
+            float flash = 1 - age / 9f;
+            Art.Glow(batch, at, 135 * flash, Color.White, flash);
+            batch.Draw(Art.Bloom, at, null, Art.Add(accent, flash), -.08f, Art.Bloom.Size() * .5f,
+                new Vector2(360, 17) * flash / Art.Bloom.Width, SpriteEffects.None, 0);
+        }
+        // Seeded arcs of incandescent fragments slow down, fall, and fade out separately.
+        for (int i = 0; i < 22; i++)
+        {
+            float t = (age - i % 4) / (float)(26 + i % 6 * 3);
+            if (t is < 0 or >= 1) continue;
+            Vector2 direction = (i * 2.4f + Projectile.identity * .57f).ToRotationVector2();
+            float reach = 74 + i * 37 % 101;
+            Vector2 pos = at + direction * (reach * (2 - t) * t) + new Vector2(0, 64 * t * t - 26 * t);
+            Vector2 tangent = direction * (2 * reach * (1 - t)) + new Vector2(0, 128 * t - 26);
+            float fade = 1 - t;
+            Color color = Color.Lerp(i % 3 == 0 ? Color.White : accent, Primary, t);
+            batch.Draw(Art.Bloom, pos, null, Art.Add(color, .95f * fade), tangent.ToRotation(),
+                Art.Bloom.Size() * .5f, new Vector2(36 * fade + 5, 5) / Art.Bloom.Width, SpriteEffects.None, 0);
+            Art.Glow(batch, pos, 11 * fade, color, fade * .8f);
+        }
         return false;
     }
 }

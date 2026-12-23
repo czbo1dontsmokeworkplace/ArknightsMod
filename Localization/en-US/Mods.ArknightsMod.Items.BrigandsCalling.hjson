@@ -1,7 +1,7 @@
 DisplayName: Brigand's Calling [Tangtang]
 Tooltip:
 	'''
-	Left click: turn bullets into water rounds. Every fifth shot hits hard.
+	Left click alternates water rounds between both pistols. Every fifth shot hits hard.
 	Right click: spend 100 SP on a short-range shot that raises a waterspout and activates nearby whirlpools.
 	Combo: after 8 seconds of normal attacks, hits can leave up to two slowing whirlpools for the next 6 seconds.
 	'''

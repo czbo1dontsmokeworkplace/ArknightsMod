@@ -149,7 +149,8 @@ public sealed class IsharmlaDepthCells : ModProjectile
                 float phase = (i * .061f + Age * .013f) % 1f;
                 Vector2 at = center + new Vector2(side * (18f + 3f * MathF.Sin(i * 1.7f + Age * .22f)), -DropHeight * (1f - phase));
                 IsharmlaVisuals.Orb(at, new Vector2(8f, 30f), Ink * (.54f * prominence * phase));
-                IsharmlaVisuals.Orb(at, new Vector2(4f, 17f), Pearl * (.68f * prominence * phase));
+                IsharmlaVisuals.DrawWarningSprite(IsharmlaVisuals.Glow, at - Main.screenPosition, null,
+                    Pearl, .68f * prominence * phase, 0, new Vector2(32), new Vector2(4f, 17f) / 25f);
             }
         for (int i = 0; i < 15; i++)
         {

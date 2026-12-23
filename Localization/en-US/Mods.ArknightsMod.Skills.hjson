@@ -453,41 +453,41 @@ SkadisGreatsword: {
 GoldenglowWand: {
 	1: {
 		Label: Sparks Flying
-		Desc: Automatically release 2 drones to pursue locked targets; ATK +40%, attack speed +50%. Return after target death, detonation, or skill end.
+		Desc: Release 2 drones. Gain 20–40% ATK and 20–50 ASPD for 25s.
 	}
 
 	2: {
 		Label: Current Surge
-		Desc: Automatically activates at full SP. Release 2 pursuing drones; acquisition range 1950 pixels, ATK +60%. Infinite duration.
+		Desc: Automatically release 2 drones, expand range and gain 20–60% ATK indefinitely.
 	}
 
 	3: {
 		Label: Pure Radiance
-		Desc: Stop staff attacks and release 3 pursuing drones. Target active enemies across the world; ATK +80%. Drone hits and explosions slow non-boss enemies by 80% for 0.5 seconds.
+		Desc: Stop casting and release 3 drones across the battlefield for 30s. Gain 25–80% ATK. Hits slow regular enemies for 0.5s.
 	}
 }
 
 ClickStaff: {
 	1: {
-		Label: Tactical Chant Beta
-		Desc: Auto recovery, manual activation, 25 seconds. Drone volley speed +25% to +47.5%; ATK +20% to +42.5%.
+		Label: ATK Up β
+		Desc: Gain 20–80% ATK for 25s.
 	}
 
 	2: {
 		Label: Synchronized Targeting
-		Desc: Auto recovery, manual activation, 20 seconds. ATK +35% to +66.5%; both staff and drone hits each have a 20% chance to stun ordinary enemies for 0.4 seconds.
+		Desc: Release the drone, expand range and gain 40–70% ATK for 20–30s. Each caster and drone hit has a 20–27% chance to stun regular enemies for 0.4–1s.
 	}
 }
 
 RockrockStaff: {
 	1: {
 		Label: Tactical Chant Gamma
-		Desc: Auto recovery, manual activation, 30 seconds. Attack speed +30% to +61.5%.
+		Desc: Gain 30–90 ASPD for 30s.
 	}
 
 	2: {
 		Label: I Carry This Burden
-		Desc: Auto recovery, manual activation, 40 seconds. Attack speed +30% to +66%; after 20 seconds, overload raises the drone's repeated-hit cap to 150% to 199.5%, with a further +20% to +56% damage.
+		Desc: Release the drone and gain 30–80 ASPD for 40s. During the second half, gain 30–50% ATK and raise the drone cap to 150–200%. Press again to end. Recovery equals time spent in Overdrive.
 	}
 }
 
@@ -988,17 +988,17 @@ ReedFlameShadowStaff: {
 PassengerConductor: {
 	1: {
 		Label: Touch of Static
-		Desc: Auto recovery, auto trigger. A direct lightning collision consumes a charge, deals 150%-250% damage, chains between up to 4 targets, and slows ordinary enemies by 80% for 1.5 seconds. Missed shots do not consume charges
+		Desc: The next attack deals 150–250% damage, hits up to 4 targets and slows regular enemies for 1.5s.
 	}
 
 	2: {
 		Label: Focus Command
-		Desc: Auto recovery, manual activation. Extends flight range from about 2.5 to 2.9 visible screen widths, increases ATK by 10%-30%, reduces attack interval by 20%-50%, and keeps four-round bursts and chains between up to 4 targets only after a direct collision. Lasts 25-35 seconds
+		Desc: For 25–35s, extend range from 45 to 55 tiles, gain 10–30% ATK, shorten the attack interval and hit up to 5 targets.
 	}
 
 	3: {
 		Label: Glorious Shards
-		Desc: Auto recovery, manual activation. Places a stationary 4-second storm with a 16-tile radius at the visible enemy with the highest current HP within 25 tiles of the cursor. Every 0.5 seconds, drops a 100%-150% damage bolt onto a random enemy inside, then chains between up to 4 targets within the storm. Stores 2 charges; one cast per key press. Storms vanish when the weapon is put away
+		Desc: Create a 4s storm at the enemy with the most current HP in range. Every 0.5s, strike a random enemy inside for 100–150% ATK, chaining to up to 4 targets in total. Stores 2 charges.
 	}
 }
 
@@ -1027,34 +1027,24 @@ LeonhardtStaff: {
 PuddingStaff: {
 	1: {
 		Label: Tactical Chant β
-		Desc:
-			'''
-			Auto recovery, manual activation, lasts [c/3791db:25] seconds
-			Attack speed increases by [c/3791db:15%-75%]
-			'''
+		Desc: Gain 15–75 ASPD for 25s.
 	}
 
 	2: {
 		Label: Diffusion Current
-		Desc:
-			'''
-			Auto recovery, manual activation, lasts [c/3791db:20] seconds
-			Damage increases by [c/3791db:30%-110%]
-			Lightning jumps up to [c/3791db:3] times; it seeks new enemies first, then may jump back
-			Each jump still loses [c/f6643b:15%] damage
-			'''
+		Desc: Gain 30–110% ATK for 20s. Electricity jumps to the closest other enemy and can bounce back. Up to 4 hits including the first.
 	}
 }
 
 LeiziStaff: {
 	1: {
 		Label: ATK Up γ
-		Desc: Auto recovery, manual activation. Increases ATK by 30%-100% for 30 seconds
+		Desc: Gain 30–100% ATK for 30s.
 	}
 
 	2: {
 		Label: Thunderclap
-		Desc: Auto recovery, manual activation. Increases ATK by 60%-150% and removes chain damage falloff for 30-35 seconds
+		Desc: Gain 60–150% ATK for 30–35s. Damage no longer falls off between jumps.
 	}
 }
 

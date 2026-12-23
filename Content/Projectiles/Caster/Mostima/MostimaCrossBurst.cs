@@ -15,9 +15,6 @@ public sealed class MostimaCrossBurst : ModProjectile
 {
     private Vector2 followTarget;
     private bool beatThisTick;
-    private const int BlastTicks = 24;
-    private float BlastAge => MostimaClockwork.BeatAge(Projectile.ai[0]);
-    private bool ShowingBlast => BlastAge is >= 0 and < BlastTicks;
     private const float EffectRadius = 200f;
     internal int Mode => (int)Projectile.ai[2];
     internal static bool CrossesBeat(float previous, float next)
@@ -37,7 +34,7 @@ public sealed class MostimaCrossBurst : ModProjectile
     internal int Age => (int)Projectile.ai[0];
     internal float Visibility => MathHelper.Clamp(Age / 12f, 0f, 1f) * (1f - Projectile.ai[1] / MostimaClockwork.FadeTicks);
     private static readonly SoundStyle AppearSound = new("ArknightsMod/Sounds/MostimaClockAppear") { Volume = .7f, MaxInstances = 2 };
-    private static readonly SoundStyle StrikeSound = new("ArknightsMod/Sounds/MostimaClockStrike") { Volume = .6f, MaxInstances = 2, SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest };
+    internal static readonly SoundStyle StrikeSound = new("ArknightsMod/Sounds/MostimaClockStrike") { Volume = .6f, MaxInstances = 2, SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest };
     public override string Texture => MostimaVisuals.Assets + "ChronoCore";
     public override void SetDefaults()
     {
@@ -52,12 +49,8 @@ public sealed class MostimaCrossBurst : ModProjectile
         Projectile.usesLocalNPCImmunity = true;
         Projectile.localNPCHitCooldown = 9;
     }
-    // Damage is enabled for ONE frame per explosion, never throughout the afterglow.
-    public override bool? CanDamage() => Mode != 3 && Projectile.ai[1] == 0 && beatThisTick ? null : false;
-    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
-        => Mode == 1 ? projHitbox.Intersects(targetHitbox)
-            : Vector2.DistanceSquared(targetHitbox.ClosestPointInRect(Projectile.Center), Projectile.Center)
-            <= EffectRadius * EffectRadius;
+    // This is the moving reticle only. Each paid beat owns an independent, stationary field.
+    public override bool? CanDamage() => false;
     public override void AI()
     {
         Player owner = Main.player[Projectile.owner];
@@ -105,14 +98,16 @@ public sealed class MostimaCrossBurst : ModProjectile
             Projectile.width = Projectile.height = diameter;
             Projectile.Center = center;
         }
-        if (Projectile.ai[1] == 0f)
+        float sinceBeat = MostimaClockwork.BeatAge(Projectile.ai[0]);
+        bool anchored = Mode != 3 && sinceBeat is > 0 and < MostimaDetonation.Lifetime;
+        if (Projectile.ai[1] == 0f && !anchored)
         {
             if (Projectile.owner == Main.myPlayer)
             {
                 followTarget = MostimaStaff.Target(owner);
-                if (Age % 5 == 0) Projectile.netUpdate = true;
+                if (beatThisTick || Age % 5 == 0) Projectile.netUpdate = true;
             }
-            Projectile.Center = Mode == 3 ? followTarget : Follow(Projectile.Center, followTarget);
+            Projectile.Center = Mode == 3 || beatThisTick ? followTarget : Follow(Projectile.Center, followTarget);
         }
         if (beatThisTick
             && owner.HeldItem.ModItem is MostimaStaff)
@@ -129,34 +124,73 @@ public sealed class MostimaCrossBurst : ModProjectile
             if (beatThisTick && !Main.dedServ) SoundEngine.PlaySound(StrikeSound, owner.MountedCenter);
             return;
         }
+        if (beatThisTick && Projectile.owner == Main.myPlayer)
+        {
+            int id = Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, Vector2.Zero,
+                ModContent.ProjectileType<MostimaDetonation>(), Projectile.damage, Projectile.knockBack, owner.whoAmI, Mode);
+            if (Main.projectile.IndexInRange(id)) Main.projectile[id].CritChance = Projectile.CritChance;
+        }
         if (Main.dedServ) return;
         if (Projectile.localAI[0] == 0f)
         { Projectile.localAI[0] = 1f; SoundEngine.PlaySound(AppearSound, Projectile.Center); }
-        if (!SpreadVfxBudget.Visible(Projectile.Center, EffectRadius + 40f)) return;
-        if (beatThisTick)
-        {
-            SoundEngine.PlaySound(StrikeSound, Projectile.Center);
-            // Damage/sound mark the hand arrival; the visual stream never restarts here.
-        }
-        if (Mode == 1 || ShowingBlast)
-            Lighting.AddLight(Projectile.Center, .1f, .3f, .5f);
+        if (Mode == 1) Lighting.AddLight(Projectile.Center, .1f, .3f, .5f);
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        if (Mode == 1)
+        if (Mode == 1) MostimaLockArt.Draw(Projectile.Center, Age, Visibility);
+        return false;
+    }
+}
+
+public sealed class MostimaDetonation : ModProjectile
+{
+    internal const int Lifetime = 24;
+    private const int Interval = Lifetime / 3;
+    private const int Radius = 200;
+    private int Age => Lifetime - Projectile.timeLeft;
+    private bool Square => Projectile.ai[0] == 1;
+    public override string Texture => "ArknightsMod/Assets/null";
+    public override void SetDefaults()
+    {
+        Projectile.width = Projectile.height = Radius * 2;
+        Projectile.friendly = true;
+        Projectile.DamageType = DamageClass.Magic;
+        Projectile.tileCollide = false;
+        Projectile.ignoreWater = true;
+        Projectile.penetrate = -1;
+        Projectile.timeLeft = Lifetime;
+        Projectile.usesLocalNPCImmunity = true;
+        Projectile.localNPCHitCooldown = Interval - 1;
+    }
+    public override bool ShouldUpdatePosition() => false;
+    public override bool? CanDamage() => Age % Interval == 0 ? null : false;
+    public override bool? Colliding(Rectangle box, Rectangle target) => Square
+        ? Utils.CenteredRectangle(Projectile.Center, new Vector2(MostimaLockArt.Side)).Intersects(target)
+        : Vector2.DistanceSquared(target.ClosestPointInRect(Projectile.Center), Projectile.Center) <= Radius * Radius;
+    public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
+    {
+        // Share a single cast's damage and knockback across the three beats, after defense.
+        float part = Age == 0 ? .5f : Age == Interval ? .3f : .2f;
+        modifiers.FinalDamage *= part;
+        modifiers.Knockback *= part;
+    }
+    public override void AI()
+    {
+        if (Main.dedServ) return;
+        if (Age == 0) SoundEngine.PlaySound(MostimaCrossBurst.StrikeSound, Projectile.Center);
+        Lighting.AddLight(Projectile.Center, .1f, .3f, .5f);
+    }
+    public override bool PreDraw(ref Color lightColor)
+    {
+        Vector2 center = Projectile.Center;
+        for (int i = 0; i <= Age / Interval; i++)
         {
-            MostimaLockArt.Draw(Projectile.Center, Age, Visibility);
-            return false;
-        }
-        if (Mode == 3 || !ShowingBlast) return false;
-        float t = BlastAge / BlastTicks;
-        float radius = EffectRadius;
-        {
-            float fade = Visibility * (1 - t);
-            float ring = radius * (1 - .92f * System.MathF.Pow(1 - t, 4));
-            StrikeLight.Lens(Projectile.Center, ring, new Color(8,75,206), fade * .78f, t * .5f);
-            StrikeLight.Ring(Projectile.Center, ring, 0, 1, ArtsPulse.Ice, fade);
-            StrikeLight.Star(Projectile.Center, 125, -.16f, ArtsPulse.Azure, fade);
+            float t = (Age - i * Interval) / (float)(Lifetime - i * Interval);
+            float fade = (1 - t) * (1 - i * .23f);
+            float ring = Radius * (1 - .92f * System.MathF.Pow(1 - t, 4));
+            if (i == 0 && !Square) StrikeLight.Lens(center, ring, new Color(8,75,206), fade * .78f, t * .5f);
+            StrikeLight.Ring(center, ring, 0, 1, ArtsPulse.Ice, fade);
+            StrikeLight.Star(center, 125 - i * 20, -.16f + i * .55f, ArtsPulse.Azure, fade);
         }
         return false;
     }

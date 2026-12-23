@@ -14,9 +14,10 @@ namespace ArknightsMod.Content.OperatorSupport;
 /// <summary>These residents are runtime props of the original landship, never saved as town NPCs.</summary>
 internal sealed class RhodesHomeCrew : ModSystem
 {
-    // Coordinates relative to the existing 391×108 blueprint, measured from its original export.
-    private static readonly Point[] ZoneFloors = [new(200, 30), new(260, 48), new(361, 66), new(291, 102)];
-    private static readonly Point EntryFloor = new(195, 102);
+    // Blueprint-local standing surfaces: command screen, infirmary, workshop and bunks.
+    private static readonly Point[] ZoneFloors = [new(506, 128), new(569, 170), new(681, 212), new(603, 297)];
+    private static readonly Point EntryFloor = new(RhodesIslandLandship.EntryX - RhodesIslandLandship.OriginX,
+        RhodesIslandLandship.EntryY + 1 - RhodesIslandLandship.OriginY);
     private const int CrewLimit = 5 + RhodesHomePlayer.Beds;
     private const int VisitorSeparation = 80;
     private const int ScanInterval = 30;
@@ -111,8 +112,8 @@ internal sealed class RhodesHomeCrew : ModSystem
     // Candidates first stay in their original department, then use the corridor by the arrival point.
     internal static bool TryPlace(int row, int zone, int ignoreNpc, out Vector2 feet)
     {
-        int originX = Main.maxTilesX / 2 - 391 / 2;
-        int originY = 192;
+        int originX = RhodesIslandLandship.OriginX;
+        int originY = RhodesIslandLandship.OriginY;
         Point center = ZoneFloors[Math.Clamp(zone, 0, ZoneFloors.Length - 1)];
         for (int pass = 0; pass < 2; pass++)
         {
@@ -143,7 +144,7 @@ internal sealed class RhodesHomeCrew : ModSystem
     // The invisible strip between painted rooms has solid floor as well.
     internal static bool InsideRoom(int zone, Vector2 feet)
     {
-        float middle = (Main.maxTilesX / 2 - 391 / 2 + ZoneFloors[zone].X + .5f) * 16f;
+        float middle = (RhodesIslandLandship.OriginX + ZoneFloors[zone].X + .5f) * 16f;
         return Math.Abs(feet.X - middle) <= (zone == 3 ? 13 : 11) * 16f;
     }
 

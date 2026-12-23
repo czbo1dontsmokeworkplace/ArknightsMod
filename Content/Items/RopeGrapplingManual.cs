@@ -10,6 +10,8 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Items;
 
+// Migrate existing platform books without registering a second item.
+[LegacyName("RopePlatformManual")]
 public sealed class RopeGrapplingManual : ModItem
 {
     public override void SetDefaults()
@@ -26,15 +28,13 @@ public sealed class RopeGrapplingManual : ModItem
         if (!Item.favorited)
             return;
 
-        // UpdateInventory also runs for open Void Bags. Match the old book's
-        // backpack-only activation for both effects of the combined manual.
+        // UpdateInventory also runs for open Void Bags. Only the backpack counts.
         foreach (Item carried in player.inventory)
         {
             if (!ReferenceEquals(carried, Item))
                 continue;
 
             player.GetModPlayer<RopeGrapplingPlayer>().Enabled = true;
-            player.GetModPlayer<RopePlatformPlayer>().Enabled = true;
             break;
         }
     }
@@ -52,6 +52,7 @@ public sealed class RopeGrapplingPlayer : ModPlayer
 
     public override void UpdateDead()
     {
+        Enabled = false;
         hookSignature = -1;
         duplicateTick = ulong.MaxValue;
     }
@@ -188,4 +189,43 @@ public sealed class RopeGrapplingProjectile : GlobalProjectile
         if (player.GetModPlayer<RopeGrapplingPlayer>().IsActive())
             speed *= 1.2f;
     }
+}
+
+public sealed class RopePlatformSystem : ModSystem
+{
+    public override void Load()
+    {
+        On_Player.DryCollision += Dry;
+        On_Player.WaterCollision += Water;
+        On_Player.HoneyCollision += Honey;
+        On_Player.ShimmerCollision += Shimmer;
+    }
+
+    public override void Unload()
+    {
+        On_Player.DryCollision -= Dry;
+        On_Player.WaterCollision -= Water;
+        On_Player.HoneyCollision -= Honey;
+        On_Player.ShimmerCollision -= Shimmer;
+    }
+
+    // Use Terraria's platform bypass, only for this player's native downward input.
+    // Keep regular solid-block, liquid-surface, and slope handling in the engine.
+    private static bool QuickDrop(Player player, bool fallThrough) =>
+        fallThrough && player.controlDown && Main.netMode != NetmodeID.Server
+        && player.whoAmI == Main.myPlayer && player.active && !player.dead
+        && player.GetModPlayer<RopeGrapplingPlayer>().Enabled
+        && !OperatorDispatcher.IsDeployedOperator(player);
+
+    private static void Dry(On_Player.orig_DryCollision orig, Player player, bool fallThrough, bool ignorePlats) =>
+        orig(player, fallThrough, ignorePlats || QuickDrop(player, fallThrough));
+
+    private static void Water(On_Player.orig_WaterCollision orig, Player player, bool fallThrough, bool ignorePlats) =>
+        orig(player, fallThrough, ignorePlats || QuickDrop(player, fallThrough));
+
+    private static void Honey(On_Player.orig_HoneyCollision orig, Player player, bool fallThrough, bool ignorePlats) =>
+        orig(player, fallThrough, ignorePlats || QuickDrop(player, fallThrough));
+
+    private static void Shimmer(On_Player.orig_ShimmerCollision orig, Player player, bool fallThrough, bool ignorePlats, bool noCollision) =>
+        orig(player, fallThrough, ignorePlats || QuickDrop(player, fallThrough), noCollision);
 }

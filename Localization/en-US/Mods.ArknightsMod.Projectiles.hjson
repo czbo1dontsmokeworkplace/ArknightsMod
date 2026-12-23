@@ -337,13 +337,10 @@ SpecterFrenzyAura.DisplayName: Bone Fracture
 ShiningBarrierProjectile.DisplayName: Shining Barrier Projectile
 ShiningBladeProjectile.DisplayName: Shining Blade Projectile
 ShiningSanctuaryProjectile.DisplayName: Shining Sanctuary Projectile
-PassengerChainDischarge.DisplayName: Passenger's Chain Lightning
-PassengerFlyingDischarge.DisplayName: Passenger's Lightning Bolt
+PassengerChainDischarge.DisplayName: Chain Discharge
 PassengerArcVisual.DisplayName: Arc Afterglow
 PassengerThunderstorm.DisplayName: Glorious Shards
 ShiningHealingWispProjectile.DisplayName: Shining Healing Wisp Projectile
-LeiziFlyingDischarge.DisplayName: Leizi's Lightning Bolt
-LeiziChainDischarge.DisplayName: Thunderclap Chain
 UtageKatanaSwing.DisplayName: Utage's Violet Blade
 UtageSkillFlash.DisplayName: Utage's Draw Flash
 RedDaggerHoldout.DisplayName: Projekt Red's Dagger
@@ -445,3 +442,5 @@ ArtsIceBolt.DisplayName: Brr-Brr-Bomb β
 ArtsBlast.DisplayName: Cryogenic Pulse
 ArtsFreezer.DisplayName: Flashfreezer υ37
 ArtsFinish.DisplayName: Cryoblasting Pistolier
+MostimaDetonation.DisplayName: Clock Detonation
+ChainCasterCast.DisplayName: Chain Caster Staff

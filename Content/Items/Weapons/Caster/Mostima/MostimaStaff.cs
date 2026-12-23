@@ -1,4 +1,3 @@
-using ArknightsMod.Content.Items.Weapons.Charged;
 using System;
 using System.Collections.Generic;
 using ArknightsMod.Content.Items.Weapons.Caster.Skyfire;
@@ -17,14 +16,7 @@ public sealed class MostimaStaff : ExpansionWeaponBase
 {
     protected override int[] EliteDamage => [225, 257, 297];
     public override void SetStaticDefaults() => Item.staff[Type] = true;
-    public override void HoldItem(Player player)
-    {
-        base.HoldItem(player);
-        if (player.whoAmI == Main.myPlayer && player.altFunctionUse == 2 && player.ownedProjectileCounts[Item.shoot] > 0)
-            player.channel = ChargedOperatorWeapon.SecondaryHeld(player) && ChargedOperatorWeapon.WorldInputAllowed(player);
-    }
-
-    public override bool AltFunctionUse(Player player) => true;
+    public override bool AltFunctionUse(Player player) => false;
 
     public override void SetDefaults()
     {
@@ -84,6 +76,7 @@ public sealed class MostimaStaff : ExpansionWeaponBase
     }
     public override bool CanUseItem(Player player)
     {
+        if (player.altFunctionUse == 2) return false;
         if (ArknightsKeybinds.SkillActivatePressed(player))
         {
             player.GetModPlayer<MostimaStaffPlayer>().TryActivate();

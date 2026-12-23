@@ -52,7 +52,7 @@ public sealed class StandardBearerCrescent : ModProjectile
     }
     public override void AI()
     {
-        if (!ValidOwner() || Projectile.ai[0] < 0 || Projectile.ai[0] > 3)
+        if (!ValidOwner() || Projectile.ai[0] < 0 || Projectile.ai[0] > (int)StandardBearerKind.Wanqing)
         { Projectile.Kill(); return; }
         Vector2 direction = Projectile.velocity.SafeNormalize(Vector2.UnitX);
         float age = Projectile.ai[2];

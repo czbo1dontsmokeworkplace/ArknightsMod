@@ -4,7 +4,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
-using ArknightsMod.Content.Tiles.Infrastructure;
+using ArknightsMod.Content.Tiles;
+using ArknightsMod.Content.Tiles.Infrastructure.Elevators;
+using Terraria.DataStructures;
 using InnoVault.Scenarios;
 using InnoVault.Scenarios.Presets;
 using Terraria;
@@ -20,12 +22,14 @@ namespace ArknightsMod.Content.OperatorSupport;
 public sealed class RhodesIslandLandship : VaultScenario
 {
     internal const string AssetPath = "Assets/Structures/RhodesIslandLandship.shstruct";
-    private const int Width = 1200, Height = 500, Ground = 300;
-    private const int BlueprintWidth = 391, BlueprintHeight = 108;
-    private const int OriginX = Width / 2 - BlueprintWidth / 2, OriginY = Ground - BlueprintHeight;
-    // Use the original arrival point inside the ship. The blueprint has an open
-    // three-tile-high corridor here, above the next solid layer.
-    private const int EntryX = Width / 2, EntryY = Ground - 12;
+    // Third base revision: inclusive source rectangle (4126,114)..(5433,416).
+    // The stage key changes once with this blueprint. Retain the previous deck,
+    // including player construction and storage, under its original save key.
+    public override string Key => base.Key + "_BaseV3";
+    private const int Width = 1800, Height = 700, Ground = 463;
+    private const int BlueprintWidth = 1308, BlueprintHeight = 303;
+    internal const int OriginX = Width / 2 - BlueprintWidth / 2, OriginY = Ground - BlueprintHeight;
+    internal const int EntryX = OriginX + 475, EntryY = OriginY + 127;
 
     internal static bool HasBlueprint => ModContent.GetInstance<ArknightsMod>().FileExists(AssetPath);
 
@@ -60,21 +64,10 @@ public sealed class RhodesIslandLandship : VaultScenario
                 !reader.ReadBoolean() || reader.ReadString() != "3.1.0")
                 throw new InvalidDataException("Wrong Rhodes Island landship export.");
 
-            const ushort oldNonSolid = 695, oldSolid = 697;
-            var tileIds = ReadPalette(reader, name =>
-            {
-                if (name == "ModLoader/UnloadedNonSolidTile") return (ushort)0;
-                if (name == "ModLoader/UnloadedSolidTile")
-                    return (ushort)ModContent.TileType<BlackBridgeStructureTile>();
-                return ModContent.TryFind<ModTile>(name, out var modTile)
-                    ? (ushort)modTile.Type : throw new InvalidDataException($"Unknown Rhodes Island landship tile: {name}");
-            });
+            var tileIds = ReadPalette(reader, name => ModContent.TryFind<ModTile>(name, out var modTile)
+                ? (ushort)modTile.Type : throw new InvalidDataException($"Unknown Rhodes Island landship tile: {name}"));
             var wallIds = ReadPalette(reader, name => ModContent.TryFind<ModWall>(name, out var modWall)
                 ? (ushort)modWall.Type : throw new InvalidDataException($"Unknown Rhodes Island landship wall: {name}"));
-            // This 3.1.0 export has 270 cells of the original missing-wall placeholder
-            // without a palette record. Raw 347 is not a vanilla wall, and has no
-            // TileIO lookup entry in a newly generated scenario.
-            wallIds.TryAdd(347, (ushort)ModContent.WallType<BridgeStructureWall>());
             for (int x = 0; x < BlueprintWidth; x++)
                 if (reader.ReadBoolean()) throw new InvalidDataException("Unexpected null-column rules in landship export.");
 
@@ -115,6 +108,8 @@ public sealed class RhodesIslandLandship : VaultScenario
                 progress.Set(.50f * (x + 1) / Width);
             }
 
+            int elevator = ModContent.TileType<ElevatorTile>();
+            var cabins = new List<Point16>();
             for (int x = 0; x < BlueprintWidth; x++)
             {
                 for (int y = 0; y < BlueprintHeight; y++)
@@ -130,18 +125,36 @@ public sealed class RhodesIslandLandship : VaultScenario
                     tile.Get<TileWallBrightnessInvisibilityData>() =
                         MemoryMarshal.Read<TileWallBrightnessInvisibilityData>(coats.AsSpan(i, 1));
                     tile.Get<LiquidData>() = MemoryMarshal.Read<LiquidData>(fluids.AsSpan(i * 2, 2));
-                    if (tileId == oldNonSolid) tile.HasTile = false;
-                    if (tileId == oldSolid) { tile.TileFrameX = 0; tile.TileFrameY = 0; }
+                    if (tile.HasTile && tile.TileType == elevator && tile.TileFrameX == 0 && tile.TileFrameY == 0)
+                        cabins.Add(new Point16(OriginX + x, OriginY + y));
                 }
                 progress.Set(.50f + .49f * (x + 1) / BlueprintWidth);
             }
 
-            // The verified historical NBT contains exactly one empty dresser.
-            // Recreate its inventory without requiring StructureHelper's NBT class.
-            const int DresserX = OriginX + 243, DresserY = OriginY + 46;
-            if (Main.tile[DresserX, DresserY].HasTile && Main.tile[DresserX, DresserY].TileType == TileID.Dressers &&
-                Chest.FindChest(DresserX, DresserY) < 0)
-                Chest.CreateChest(DresserX, DresserY);
+            // This export contains the cabin tiles but no entity data. Discover
+            // stops only after every shaft, platform and button has been restored.
+            foreach (Point16 pos in cabins)
+            {
+                // The designer placed a call button only at the upper landing.
+                // Each lower deck has the same clear 2x3 bay beside the cabin.
+                foreach (int offset in new[] { 128, 170, 212, 253, 297 })
+                {
+                    int floor = OriginY + offset;
+                    for (int dx = 0; dx < 2; dx++)
+                    for (int dy = 0; dy < 3; dy++)
+                    {
+                        Tile button = Main.tile[pos.X + 4 + dx, floor - 3 + dy];
+                        button.HasTile = true;
+                        button.TileType = (ushort)ModContent.TileType<ElevatorButtonTile>();
+                        button.TileFrameX = (short)(17 * dx);
+                        button.TileFrameY = (short)(17 * dy);
+                    }
+                }
+                if (TileEntity.ByPosition.ContainsKey(pos)) continue;
+                int id = ModContent.GetInstance<TEElevator>().Place(pos.X, pos.Y);
+                if (TileEntity.ByID.TryGetValue(id, out var entity) && entity is TEElevator cabin)
+                    cabin.ScanFloors();
+            }
             progress.Set(1f);
         }
 

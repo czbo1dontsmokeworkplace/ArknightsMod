@@ -15,7 +15,7 @@ public sealed class SecondaryAttackSystem : ModSystem
                 or "StarryBeach" or "WildWanderer" or "ArtsTyrant" or "AstraSword"
                 or "SurtrLaevatain" or "SilverAshWeapon" or "FrostleafAxe"
                 or "ThornsWeapon" or "MidnightSword" or "LapplandSwords" or "TyphonBow"
-                or "_12FWand" or "GitanoOrb" or "Lava_Dagger" or "LeonhardtStaff" or "MostimaStaff"
+                or "_12FWand" or "GitanoOrb" or "Lava_Dagger" or "LeonhardtStaff"
                 or "SkyfireStaff" or "NecrassScepter" or "AreneSword"
                 || item is Content.Items.Weapons.Sniper.CrossbowWeaponBase)
                 ItemID.Sets.ItemsThatAllowRepeatedRightClick[item.Type] = true;

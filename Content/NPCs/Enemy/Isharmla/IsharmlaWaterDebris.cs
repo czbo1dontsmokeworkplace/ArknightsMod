@@ -23,6 +23,7 @@ internal static class IsharmlaWaterDebris
         internal Vector2 At, Velocity;
         internal Layer Layer;
         internal Color Tint;
+        internal float Gain;
         internal float Scale;
         internal int Age, Life, Frame;
         internal bool ShotTrail;
@@ -76,7 +77,8 @@ internal static class IsharmlaWaterDebris
         if (visual.NextBool(3))
             Emit(Layer.Foam, position, v * .48f - Vector2.UnitY * .22f, visual.NextFloat(.44f, .77f), visual.Next(12, 20), Foam * .59f, wake: true);
     }
-    internal static void NativeTrail(Vector2 origin, Vector2 travel, bool bubble, bool body, float size, float opacity)
+    internal static void NativeTrail(Vector2 origin, Vector2 travel, bool bubble, bool body, float size, float opacity,
+        float gain = 1f)
     {
         if (Main.dedServ || trailCount >= TrailCapacity || !body && shotTrailCount >= TrailCapacity - BodyReserve ||
             !float.IsFinite(origin.X + origin.Y + travel.X + travel.Y)) return;
@@ -92,21 +94,21 @@ internal static class IsharmlaWaterDebris
         bool foam = visual.NextBool(3);
         AddTrail(foam ? Layer.TrailFoam : Layer.TrailDust, origin + scatter,
             drift + visual.NextVector2Circular(.45f, .45f), size * visual.NextFloat(.60f, 1.04f),
-            body ? visual.Next(15, 26) : visual.Next(10, 17), (foam ? Foam : Water) * (.88f * opacity), visual.Next(3), body);
+            body ? visual.Next(15, 26) : visual.Next(10, 17), (foam ? Foam : Water) * (.88f * opacity), visual.Next(3), body, gain);
         if (bubble && trailCount < TrailCapacity && (body || shotTrailCount < TrailCapacity - BodyReserve))
         {
             // Keep the native edge and highlight; only scale opacity and use the smaller bubble sizes.
             Vector2 offset = visual.NextVector2Circular(body ? 8 : 3, body ? 5 : 3);
             AddTrail(Layer.Bubble, origin + offset, drift * .54f - new Vector2(0, .68f),
                 (body ? 15f : 10f) * size * visual.NextFloat(.63f, 1f), body ? visual.Next(29, 44) : visual.Next(18, 27),
-                Color.White * (.81f * opacity), visual.NextBool(4) ? 1 : 0, body);
+                Color.White * (.81f * opacity), visual.NextBool(4) ? 1 : 0, body, gain);
         }
     }
-    private static void AddTrail(Layer kind, Vector2 point, Vector2 velocity, float scale, int life, Color tint, int frame, bool body)
+    private static void AddTrail(Layer kind, Vector2 point, Vector2 velocity, float scale, int life, Color tint, int frame, bool body, float gain)
     {
         if (motes.Count >= Capacity) return;
         motes.Add(new Mote { Layer = kind, At = point, Velocity = velocity, Scale = scale, Life = life,
-            Tint = tint, Frame = frame, ShotTrail = !body });
+            Tint = tint, Frame = frame, ShotTrail = !body, Gain = gain });
         trailCount++;
         if (!body) shotTrailCount++;
     }
@@ -156,9 +158,9 @@ internal static class IsharmlaWaterDebris
                 Texture2D texture = TextureAssets.Gore[gore].Value;
                 float fraction = m.Age / (float)m.Life;
                 float opacity = IsharmlaRules.Smooth((m.Age + 1) / 4f) * (1 - IsharmlaRules.Smooth((fraction - .56f) / .44f));
-                batch.Draw(texture, m.At - Main.screenPosition, null, m.Tint * opacity,
+                IsharmlaVisuals.DrawEmissiveSprite(texture, m.At - Main.screenPosition, null, m.Tint, opacity,
                     m.Velocity.X * .12f, texture.Size() * .5f,
-                    m.Scale * (.91f + fraction * .13f) / Math.Max(texture.Width, texture.Height), SpriteEffects.None, 0);
+                    new Vector2(m.Scale * (.91f + fraction * .13f) / Math.Max(texture.Width, texture.Height)), m.Gain);
                 continue;
             }
             int type = m.Layer switch
@@ -173,8 +175,8 @@ internal static class IsharmlaWaterDebris
             float growth = m.Layer == Layer.Mist ? .94f + .63f * t : 1 - .21f * t;
             float angle = m.Layer == Layer.Spray ? m.Velocity.ToRotation() : 0;
             Vector2 scale = m.Layer == Layer.Spray ? new Vector2(1.15f, .84f) : Vector2.One;
-            batch.Draw(dust, m.At - Main.screenPosition, frame, m.Tint * fade, angle, new Vector2(4),
-                scale * m.Scale * growth, SpriteEffects.None, 0);
+            IsharmlaVisuals.DrawEmissiveSprite(dust, m.At - Main.screenPosition, frame, m.Tint, fade, angle, new Vector2(4),
+                scale * m.Scale * growth, m.Gain);
             if (m.Layer is Layer.Foam or Layer.Spark && m.Age < m.Life * .65f)
             {
                 // A tiny pale pinpoint on a few motes catches the light on dark water.

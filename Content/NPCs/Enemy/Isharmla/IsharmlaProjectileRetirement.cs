@@ -39,7 +39,7 @@ public sealed class IsharmlaRetirementVisuals : ModSystem
         switch (shot.ModProjectile)
         {
             case IsharmlaHazard hazard:
-                if (hazard.Encounter == 0) return;
+                if (hazard.Encounter == 0 || hazard.Kind == TideShot.Lattice) return;
                 // Start at or below the outgoing silhouette's current energy;
                 // an already vanished shot must not be painted again.
                 opacity = hazard.RetirementOpacity;

@@ -11,6 +11,12 @@ Items: {
 		FlavorText: “耳麦都检查好了吗？”
 	}
 
+	WanqingStandard: {
+		DisplayName: 风筝 [万顷]
+		// Tooltip: ""
+		FlavorText: “风来了，放线吧！”
+	}
+
 	JacintStandard: {
 		DisplayName: 长柄军旗 [嘉辛塔]
 		// Tooltip: ""
@@ -58,6 +64,18 @@ Skills: {
 		2: {
 			Label: 聆听
 			Desc: 虚化15秒，期间逐渐产出20点部署费用，削弱光环内至多4个敌人的35%防御，使可击退的非Boss敌人减速。初始16技力，消耗30技力。
+		}
+	}
+
+	WanqingStandard: {
+		1: {
+			Label: 支援号令·γ型
+			Desc: 虚化8秒，期间逐渐产出18点部署费用。初始15技力，消耗26技力。
+		}
+
+		2: {
+			Label: 应东风
+			Desc: 虚化15秒，逐渐产出20点部署费用。每秒为光环内生命比例最低的一名友方玩家恢复5点生命，与自身朝向相同的友方玩家攻速提高25%。初始16技力，消耗30技力。
 		}
 	}
 

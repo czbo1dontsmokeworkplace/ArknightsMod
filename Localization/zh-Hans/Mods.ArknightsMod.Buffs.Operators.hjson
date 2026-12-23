@@ -22,8 +22,3 @@ AirLift: {
 	DisplayName: 浮空
 	Description: 被抛向空中
 }
-
-BrambleSnare: {
-	DisplayName: 野棘缠身
-	Description: 减速并受到额外的强化箭爆发伤害
-}

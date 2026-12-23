@@ -51,12 +51,12 @@ public sealed partial class IsharmlaPlayer : ModPlayer
     public bool HeartEquipped, HeartVisual;
     internal bool SlipstreamEquipped, SlipstreamVisual;
     public float Shake;
+    private int flightNoticeEncounter = -1;
+    private TideStage flightNoticeStage;
     public override void ResetEffects() => HeartEquipped = HeartVisual = SlipstreamEquipped = SlipstreamVisual = false;
     public override void UpdateDead() { ClearMembrane(); Shake = 0; }
     public override void PostUpdateEquips()
     {
-        RestrictFlight();
-
         if (HeartEquipped)
         {
             Player.statLifeMax2 += 60;
@@ -74,6 +74,21 @@ public sealed partial class IsharmlaPlayer : ModPlayer
 
     public override void PostUpdateRunSpeeds()
     {
+        if (!Player.dead && !Player.ghost && IsharmlaWorld.ActiveBoss() is { CovenantNetActive: true } boss)
+        {
+            // Refill flight only. Leave extra jumps, wing stats and movement bonuses alone.
+            Player.RefreshMovementAbilities(false);
+            if (Player.mount.Active && Player.mount.CanFly())
+                Player.mount.ResetFlightTime(Player.velocity.X);
+            if (!Main.dedServ && Player.whoAmI == Main.myPlayer &&
+                (flightNoticeEncounter != boss.Encounter || flightNoticeStage != boss.Stage))
+            {
+                flightNoticeEncounter = boss.Encounter;
+                flightNoticeStage = boss.Stage;
+                CombatText.NewText(Player.Hitbox, new Color(100, 255, 220),
+                    Language.GetTextValue("Mods.ArknightsMod.IsharmlaText.UnlimitedFlight"));
+            }
+        }
         if (!SlipstreamEquipped || !CanSlipstream(Player)) return;
         // Refill only the actual wings, immediately before the vanilla wing-movement check.
         // Do not use the Brooch flag: it also refills rockets and adds its own acceleration.
@@ -101,12 +116,6 @@ public sealed partial class IsharmlaPlayer : ModPlayer
     public override void PostHurt(Player.HurtInfo info)
     {
         if (HeartEquipped && !info.PvP && info.Damage > 0) membraneQuiet = 0;
-    }
-    public override void PreUpdateMovement()
-        => RestrictFlight();
-    private void RestrictFlight()
-    {
-        // Keep normal wing movement available throughout the encounter.
     }
     public static void SuppressFlight(Player player)
     {

@@ -15,6 +15,8 @@ public sealed partial class VectorOrdnance
 {
     private const string RockPath = "ArknightsMod/Content/Projectiles/Sniper/Rosmontis/Rosmontis";
     private const string PlatePath = "ArknightsMod/Assets/Advanced/RosmontisPlate";
+    private const string DustPath = Common.VisualEffects.HelldiverExplosions.HelldiverExplosionArt.Assets;
+    internal static Texture2D Mote => Art(DustPath + "BloomMote");
     private static readonly Color Sand = new(206, 173, 132, 0);
     private static readonly Color Chalk = new(251, 232, 201, 0);
     private static readonly Color Soil = new(52, 44, 42);
@@ -99,7 +101,7 @@ public sealed partial class VectorOrdnance
         }
         float dx = Kind == VectorKind.Bolt ? travel : 0;
         Vector2 path = new(dx, Kind == VectorKind.Bolt ? -492 : -780);
-        float half = Kind == VectorKind.Landing ? 56 : Width * .50f;
+        float half = Kind == VectorKind.Landing ? RosmontisTrial.HitboxWidth * .5f : Width * .50f;
         Line(sb, at, at + path, half * 2, Soil * (.17f*t));
         for (int side = -1; side <= 1; side += 2)
         {
@@ -129,7 +131,9 @@ public sealed partial class VectorOrdnance
                 sb.Draw(ridge, p, null, Color.White * (fade * k), travel * .20f,
                     new Vector2(ridge.Width * .5f, ridge.Height), new Vector2(.94f, 1.56f * k),
                     travel < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
-                Line(sb, p, p - new Vector2(travel * 18, 57 * k), 3, Chalk * (fade * k * .75f));
+                Vector2 fleck = p - new Vector2(travel * 12, (34 + Noise(j) * 26) * k);
+                sb.Draw(Mote, fleck, null, Chalk * (fade * k * .85f), -.35f * travel,
+                    Mote.Size() * .5f, new Vector2(9, 24) / Mote.Size(), SpriteEffects.None, 0);
             }
             return;
         }
@@ -143,10 +147,14 @@ public sealed partial class VectorOrdnance
             if (Run < 0 && Run >= -Fall && Kind != VectorKind.Sweep)
             {
                 Vector2 axis = Vector2.UnitY.RotatedBy(Tilt);
-                for (int i = -3; i <= 3; i++)
+                Texture2D spark = Art(DustPath + "SparkStreak");
+                for (int i = 0; i < 12; i++)
                 {
-                    Vector2 a = loc + new Vector2(axis.Y,-axis.X) * (Width * i * .21f);
-                    Line(sb, a, a - axis * (Length * (.85f + Noise(i) * .85f)), 2 + 4 * Noise(i+18), Chalk * (Progress * .48f));
+                    float u = (Noise(i) + Progress * 1.35f) % 1;
+                    float side = (i % 2 == 0 ? -1 : 1) * Width * (.46f + .22f * Noise(i + 18));
+                    Vector2 pos = loc + new Vector2(axis.Y,-axis.X) * side - axis * (Length * (u - .31f));
+                    sb.Draw(spark, pos, null, Chalk * (Progress * MathF.Sin(u * MathHelper.Pi) * .75f),
+                        axis.ToRotation(), spark.Size() * .5f, new Vector2(12 + Noise(i+36)*26, 9) / spark.Size(), SpriteEffects.None, 0);
                 }
             }
             Vector2 size = new(Width / 72f, Length / 224f);
@@ -179,9 +187,30 @@ public sealed partial class VectorOrdnance
 
     private void Debris(SpriteBatch sb, Vector2 at, int time, float r, bool air)
     {
+        if (time >= 38) return;
         float fade = 1 - RosmontisTrial.Smooth(time / 38f);
-        float size = Math.Min(1, (time + 1) / 8f);
-        float extent = r * (size + time * .017f);
+        float reach = 1 - MathF.Exp(-(time + 1) * .21f);
+        float heat = MathF.Exp(-time * .145f);
+        Vector2 center = at - Vector2.UnitY * (air ? 0 : r * .13f);
+        Texture2D smoke = Art(DustPath + "SmokePuffs");
+        int clouds = Heavy ? 12 : Kind == VectorKind.Row ? 4 : 8;
+        // The outer puffs roll out first. Slower, darker dust lifts behind them.
+        for (int i = 0; i < clouds; i++)
+        {
+            float seed = Noise(i + 110), drift = Noise(i + 136);
+            float side = i % 2 == 0 ? -1 : 1;
+            float u = (time + 1) / 39f;
+            float scale = r * (.38f + .50f * seed) * (.26f + reach * .62f + .52f * u);
+            Vector2 offset = air
+                ? (i * MathHelper.TwoPi / clouds).ToRotationVector2() * (r * reach * (.38f + .5f * drift))
+                : new Vector2(side * r * (.22f + (.44f + .66f * drift) * reach),
+                    -scale * .25f - r * u * (.53f - .42f * drift));
+            Rectangle src = new(0, ((Projectile.identity + i) & 3) * smoke.Width, smoke.Width, smoke.Width);
+            Color tone = Color.Lerp(new Color(71, 64, 61), new Color(197, 172, 139), drift);
+            float opacity = fade * reach * (air ? .49f : .78f);
+            sb.Draw(smoke, center + offset, src, tone * opacity, side * (.3f - seed + u * .9f),
+                new Vector2(smoke.Width * .5f), new Vector2(1.42f, .91f) * (scale / smoke.Width), SpriteEffects.None, 0);
+        }
         if (!air)
         {
             Texture2D rubble = Art(RockPath + (Heavy ? "HeavyRubble" : "ImpactRubble"));
@@ -193,8 +222,13 @@ public sealed partial class VectorOrdnance
                     (r / rubble.Height) * (.32f + k * .60f)), j < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
             }
         }
-        Ring(sb, at, extent, extent * (air ? 1 : .21f), 9 * fade, Sand * (.47f * fade));
-        Ring(sb, at, extent, extent * (air ? 1 : .21f), 3 * fade, Chalk * fade);
+        Texture2D shock = Art(DustPath + "ShockBloom");
+        Vector2 shape = new(1f, air ? 1f : .23f);
+        sb.Draw(shock, center, null, Chalk * (heat * 1.45f), 0, shock.Size() * .5f,
+            shape * (r * 3.55f * reach) / shock.Size(), SpriteEffects.None, 0);
+        Texture2D glow = Mote;
+        sb.Draw(glow, center, null, new Color(255, 161, 83, 0) * (heat * 1.8f), 0, glow.Size() * .5f,
+            new Vector2(4.3f, air ? 4.3f : 1.85f) * r / glow.Size(), SpriteEffects.None, 0);
         Texture2D rock = Art(RockPath+"StoneFragments");
         int count = Heavy ? 36 : Kind == VectorKind.Row ? 8 : 18;
         for (int j = 0; j < count; j++)
@@ -207,14 +241,31 @@ public sealed partial class VectorOrdnance
             offset.Y += h * h * (air ? .12f : .43f) - 6;
             if (!air && offset.Y > 4) continue;
             Vector2 stone = at + offset;
-            if (time < 12)
-            {
-                Vector2 tail = stone - direction * (r * .60f);
-                Line(sb, tail, stone, (1 + v * 4) * fade, Soil * (.72f * fade));
-                Line(sb, tail, stone, 1.6f, Chalk * (.87f * fade));
-            }
             sb.Draw(rock, stone, new Rectangle(0, 14 * (j % 2), 14, 14), Color.Lerp(new Color(167,143,115), Color.White, v) * fade,
                 h * (v - .5f), new Vector2(7), (.6f + v * 1.26f) * (Heavy ? 1.44f : 1f), SpriteEffects.None, 0);
+        }
+        // Stagger short-lived embers along the contact edge, independent of damaging fragments.
+        if (time > 26) return;
+        Texture2D spark = Art(DustPath + "SparkStreak");
+        for (int i = 0; i < count * 2; i++)
+        {
+            float h = time + 1 - Noise(200 + i) * 5;
+            float u = h / (10 + Noise(300 + i) * 12);
+            if (u <= 0 || u >= 1) continue;
+            float speed = Noise(400 + i);
+            Vector2 dir = (MathHelper.Pi + Noise(500 + i) * (air ? MathHelper.TwoPi : MathHelper.Pi)).ToRotationVector2();
+            Vector2 v = dir * (MathF.Min(r, 110) * (.052f + speed * .135f));
+            float drag = 1 / (1 + h * .062f);
+            Vector2 offset = v * (h * drag) + new Vector2((Noise(600 + i) - .5f) * r * .56f, .17f * h * h);
+            if (!air && offset.Y > r * .12f) continue;
+            float intensity = (1 - u) * (.58f + speed * .42f);
+            Vector2 tip = center + offset;
+            float angle = (v * (drag * drag) + Vector2.UnitY * (.34f * h)).ToRotation();
+            Color tint = Color.Lerp(Chalk, new Color(238, 113, 40, 0), u);
+            sb.Draw(glow, tip, null, new Color(255, 135, 54, 0) * intensity, 0, glow.Size() * .5f,
+                (10 + 15 * intensity) / glow.Width, SpriteEffects.None, 0);
+            sb.Draw(spark, tip, null, tint * intensity, angle, spark.Size() * .5f,
+                new Vector2(4 + speed * 15 * drag, 9) / spark.Size(), SpriteEffects.None, 0);
         }
     }
 }

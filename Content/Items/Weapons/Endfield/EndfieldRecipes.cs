@@ -20,17 +20,9 @@ internal static class EndfieldRecipes
                 recipe.AddIngredient(ItemID.Book, 3).AddIngredient(ItemID.Bone, 32)
                     .AddIngredient(ItemID.Feather, 8).AddIngredient(ItemID.Amethyst, 5).AddTile(TileID.Bookcases);
                 break;
-            case Operators.SweetDeal:
-                recipe.AddIngredient(ItemID.HallowedBar, 12).AddIngredient(ItemID.SoulofMight, 8)
-                    .AddIngredient(ItemID.BottledHoney, 5).AddTile(TileID.MythrilAnvil);
-                break;
             case Operators.GrandVision:
                 recipe.AddIngredient(ItemID.ChlorophyteBar, 14).AddIngredient(ItemID.Ectoplasm, 8)
                     .AddIngredient(ItemID.Obsidian, 25).AddTile(TileID.MythrilAnvil);
-                break;
-            case Operators.SufferingsEnd:
-                recipe.AddIngredient(ItemID.FragmentVortex, 16).AddIngredient(ItemID.BeetleHusk, 5)
-                    .AddIngredient(ItemID.SoulofFlight, 15).AddTile(TileID.LunarCraftingStation);
                 break;
             case Perlica.WildWanderer:
                 recipe.AddRecipeGroup(RecipeGroupID.IronBar, 8)

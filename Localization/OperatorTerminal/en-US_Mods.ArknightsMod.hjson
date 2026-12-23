@@ -78,6 +78,7 @@ OperatorTerminal: {
 		Tab1: Materials
 		Tab2: Rhodes Island
 		Tab3: Contingency Contract
+		Manifest: On board  {0}    ·    Day {1}
 		ShipAboard: You are aboard {0}.
 		ShipIntro: Choose a destination. Both worlds save your changes separately.
 		ShipLandship: Rhodes Island Landship
@@ -92,6 +93,13 @@ OperatorTerminal: {
 		ShipHomeOnly: Return to the main world before boarding.
 		ShipUnavailable: The landship cannot be reached here.
 		Search: Search materials
+		Collection: Collected {0} / {1}
+		Filter0: All materials
+		Filter1: In stock
+		Filter2: Undiscovered
+		InStock: In stock: {0} types   ·   Hover over an icon for details
+		Used: Collected, out of stock
+		Missing: Undiscovered
 		AutoOn: Auto-deposit: on
 		AutoOff: Auto-deposit: off
 		Deposit: Deposit material on cursor

@@ -9,13 +9,18 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 public sealed partial class Isharmla
 {
     internal const int CovenantStyleStart = 240, NetsPerPhase = 5, Groups = 3;
-    internal const int PhaseTicks = 150, CovenantNetTicks = Groups * PhaseTicks;
-    internal const int FirstTell = 6, TellStep = 12, StrikeStep = 7, FirstStrike = 86;
+    internal const int FirstTell = 6, TellStep = 18; // 12 ticks x 1.5
+    // The wait starts at the fifth tell, not the first. Round 38 x 1.75 up to a full tick.
+    private const int WaitAfterTells = 67;
+    private const int FirstStrike = FirstTell + (NetsPerPhase - 1) * TellStep + WaitAfterTells;
     // The DoG wall's 30 / .35 charge and 3 * .88^t flash give nine damaging ticks.
     internal const int BeamDuration = 20, CovenantTail = BeamDuration - 9;
     private int lastCovenantCue = -1, lastWarning = -1;
     internal static int Tell(int n) => FirstTell + n * TellStep;
-    internal static int Fire(int n) => FirstTell + FirstStrike + n * StrikeStep;
+    // Round absolute firing times, alternating 11 and 10 ticks for the 7 x 1.5 cadence.
+    internal static int Fire(int n) => FirstStrike + (21 * n + 1) / 2;
+    internal static readonly int PhaseTicks = Fire(NetsPerPhase - 1) + BeamDuration + 10;
+    internal static readonly int CovenantNetTicks = Groups * PhaseTicks;
 
     private void RunCovenantNet(Player player)
     {
@@ -123,21 +128,6 @@ public sealed partial class Isharmla
         float pulse = .5f + .5f * MathF.Cos(beat * .18f);
         var foam = new Color(76, 231, 195, 0);
         IsharmlaVisuals.Orb(PhraseAnchor, new Vector2(94), foam * (.22f + .12f * pulse));
-        // Leave the sides open so the player can see the route into the gap.
-        for (int side = -1; side <= 1; side += 2)
-        {
-            Vector2 prev = PhraseAnchor + new Vector2(-54, side * 46);
-            for (int n = 1; n <= 28; n++)
-            {
-                float t = n / 28f;
-                float crest = MathF.Sin(t * MathHelper.Pi);
-                float ripple = MathF.Sin(t * 7f + side * beat * .095f);
-                Vector2 next = PhraseAnchor + new Vector2(t * 108 - 54,
-                    side * (46 + crest * (9 + pulse * 4 + ripple * 3)));
-                IsharmlaVisuals.Line(prev, next, foam * (.72f + .28f * crest), 1f + 2f * crest);
-                prev = next;
-            }
-        }
     }
 
     internal void PlayCovenantIgnition(int style)

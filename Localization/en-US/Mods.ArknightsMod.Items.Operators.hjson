@@ -14,24 +14,11 @@ DeliveryGuaranteed: {
 	DisplayName: Delivery Guaranteed [Gilberta]
 	Tooltip:
 		'''
-		Left click casts a four-hit area spell. The last hit applies Nature Infliction.
+		Left click directs two orbiting units to cast a four-hit area spell. The last hit applies Nature Infliction.
 		Right click spends 100 SP to draw light foes together and explode, applying Nature Infliction.
 		After attacking for 8s, hit an afflicted enemy within 6s to launch nearby light foes.
 		When ready, hold left and tap right to unfold a gravity field for 5s.
 		The field slows enemies and increases magic damage taken by 16%, or 28% if exposed.
-		'''
-}
-
-SweetDeal: {
-	DisplayName: Sweet Deal [Kay]
-	Tooltip:
-		'''
-		Left click attacks five times. The last swing and your skill apply Nature Infliction.
-		After attacking for 8s, hit a Nature-afflicted foe within 6s to throw a tool. A hit restores 22 SP.
-		Collect tools to gain stacks. Right click spends 100 SP to recall tools and slam.
-		The slam consumes all stacks for extra power and ignites enemies at 3 stacks.
-		When ready, hold left and tap right to spin three times and hurl Sweet Deal at the target.
-		Each treat it drops restores 8 life and 12 SP when collected.
 		'''
 }
 
@@ -44,19 +31,5 @@ GrandVision: {
 		Sealed targets take 20% more damage from this weapon.
 		The final cut, skill or ultimate shatters the crystal in an explosion.
 		When ready, hold left and tap right to raise a fan of Originium spires.
-		'''
-}
-
-SufferingsEnd: {
-	DisplayName: Suffering's End [Typhoeus]
-	Tooltip:
-		'''
-		Left click converts arrows into a five-shot Nature volley. The last shot grants Insight.
-		Right click spends 100 SP to rise. Keep firing up to five shots at two targets each.
-		Consume Nature Infliction in midair or hit with an enhanced shot to gain Insight.
-		The final aerial shot is always enhanced. At 8 Insight, a thorn field erupts,
-		restoring the aerial volley and granting 4 Hunter Arrows.
-		When ready, hold left and tap right for a giant arrow.
-		The next five aerial shots rain arrows on hit. The fifth rain is stronger.
 		'''
 }

@@ -48,6 +48,14 @@ public sealed class StandardBearerHoldout : ModProjectile
         if (StandardBearerPlayer.IsPhased(owner)) Projectile.ai[1] = -1;
         float progress = Idle ? 0 : Projectile.ai[1] / StandardBearerRules.AttackDuration;
         StandardBearerRules.Pose(progress, Projectile.ai[2], owner.gravDir, out float angle, out float extension);
+        // The kite has a short reel, not a long shaft. Keep the rear rim in
+        // the palm at full extension. The tip still drives collision and VFX.
+        if (weapon.Kind == StandardBearerKind.Wanqing)
+        {
+            extension *= .5f;
+            float restWeight = 1 - MathHelper.SmoothStep(0, 1, Math.Clamp(Math.Min(progress, 1 - progress) / .3f, 0, 1));
+            angle += .18f * owner.direction * owner.gravDir * restWeight;
+        }
         Vector2 aim = angle.ToRotationVector2();
         float restArm = new Vector2(owner.direction, -.65f * owner.gravDir).ToRotation();
         float arm = restArm + MathHelper.WrapAngle(angle - restArm) * MathHelper.SmoothStep(0, 1,
@@ -89,7 +97,7 @@ public sealed class StandardBearerHoldout : ModProjectile
         // Native PNG coordinates (pole, not cloth). Preserve both endpoints under mirroring.
         var (origin, head) = StandardBearerRules.Pole(item.Kind);
         // Keep loose cloth above the shaft while thrusting, behind the player when upright.
-        bool mirror = (owner.direction * owner.gravDir < 0) ^ (item.Kind != StandardBearerKind.Jacint);
+        bool mirror = (owner.direction * owner.gravDir < 0) ^ (item.Kind is not (StandardBearerKind.Jacint or StandardBearerKind.Wanqing));
         if (mirror) { origin.X = texture.Width - origin.X; head.X = texture.Width - head.X; }
         Vector2 pole = head - origin;
         Main.EntitySpriteDraw(texture, grip + Vector2.UnitY * owner.gfxOffY - Main.screenPosition, null,

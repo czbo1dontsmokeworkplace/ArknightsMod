@@ -21,7 +21,7 @@ public sealed partial class RhodesHomePanel
             var header = l.Box(x, 148, 102, 26);
             if (f.Take(header)) calendarDay = day;
             bool active = day == calendarDay;
-            Fill(header, active ? Ink : header.Contains(f.Pointer) ? White : Silver);
+            Fill(header, active ? Edge : header.Contains(f.Pointer) ? RhodesUI.Hover : Paper);
             Center(header, Text(day == 0 ? "Today" : "Day", home.Day + day + 1), .75f * l.Scale, active ? White : Ink);
             for (int bed = 0; bed < RhodesHomePlayer.Beds; bed++)
             {
@@ -30,10 +30,10 @@ public sealed partial class RhodesHomePanel
                 var cell = l.Box(x, y, 101, 28);
                 if (f.Take(cell)) (calendarDay, calendarBed) = (day, bed);
                 bool chosen = calendarDay == day && calendarBed == bed;
-                Fill(cell, chosen ? Edge : cell.Contains(f.Pointer) || active ? Color.White : Paper);
+                Fill(cell, chosen ? Edge : cell.Contains(f.Pointer) || active ? RhodesUI.Hover : Paper);
                 if (id == 0) continue;
                 if (home.Arrival(day, bed) == home.Day + day + 1)
-                    Fill(l.Box(x, y, 3, 28), chosen ? White : Muted);
+                    Fill(l.Box(x, y, 3, 28), chosen ? RhodesUI.Cyan : Rule);
                 Portrait(id, l.Box(x + 5, y + 2, 23, 23));
                 f.Label(x + 31, y + 6, 66, RhodesHomePlayer.Name(id), .73f, chosen ? White : Ink);
             }

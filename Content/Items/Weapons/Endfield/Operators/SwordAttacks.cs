@@ -11,9 +11,9 @@ public abstract class OperatorSwing : OperatorAttack
 {
     // A short pull-back, an immediate cut, then a long braking arc. The
     // weapon's original animation length still controls the combo cadence.
-    private float Release => Frames * (Kind == Kit.Chen ? .10f : Kind == Kit.Kay ? .16f : .13f);
+    private float Release => Frames * (Kind == Kit.Chen ? .10f : .13f);
     private float Finish => Frames * .82f;
-    private float Bias => (Kind == Kit.Chen ? .46f : Kind == Kit.Kay ? -.18f : .14f)
+    private float Bias => (Kind == Kit.Chen ? .46f : .14f)
         - (Heavy ? .1f : 0) + .09f * Signed(1);
     internal float Progress(float frame)
     {
@@ -65,7 +65,7 @@ public abstract class OperatorSwing : OperatorAttack
         }
         if (Age == (int)Release + 1)
             Sound(Kind == Kit.Chen ? EndfieldSound.RimeSwing : EndfieldSound.ForgeSwing, .47f,
-                (Kind == Kit.Chen ? .25f : Kind == Kit.Kay ? -.30f : -.06f) + (Step % 3 - 1) * .09f + Signed(4)*.052f);
+                (Kind == Kit.Chen ? .25f : -.06f) + (Step % 3 - 1) * .09f + Signed(4)*.052f);
     }
 
     public override bool? Colliding(Rectangle box, Rectangle target)
@@ -121,7 +121,7 @@ public sealed partial class RiverCut : OperatorSwing
         if (!ult)
         {
             if (Age is >= 4 and <= 8)
-                Hit(0, Origin, Point + Axis * 95 - Vector2.UnitY * 45, 55, 2.25f);
+                Hit(0, Origin, ChainEnd, 55, 2.25f);
             return;
         }
         int elapsed = Age - 6;

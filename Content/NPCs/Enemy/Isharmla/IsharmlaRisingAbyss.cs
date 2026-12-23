@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
@@ -15,6 +14,9 @@ public sealed class IsharmlaRisingAbyss : ModProjectile
 {
     private const int Lanes = 11, Windup = 32, SwimTime = 110;
     private const float Interval = 126f, HitWidth = 21f;
+    private const float SpeedScale = .70f, Brightness = 2.5f;
+    private const float Accelerate = 26f, StartSpeed = 12f * SpeedScale;
+    private float TopSpeed => (Last ? 27.2f : 25.4f) * SpeedScale;
     private static readonly Color Deep = new(27, 53, 113), Blue = new(76, 171, 255), Cyan = new(129, 221, 252);
     private static readonly Color Pearl = new(221, 249, 255);
     private Vector2 basePoint;
@@ -87,11 +89,9 @@ public sealed class IsharmlaRisingAbyss : ModProjectile
 
     private float Lift(float t)
     {
-        const float accelerate = 26f;
-        float start = 12f, speed = Last ? 27.2f : 25.4f;
-        float riseTime = MathHelper.Clamp(t, 0f, accelerate);
-        return riseTime * (start + (speed - start) * riseTime / (2f * accelerate))
-            + Math.Max(0f, t - accelerate) * speed;
+        float riseTime = MathHelper.Clamp(t, 0f, Accelerate);
+        return riseTime * (StartSpeed + (TopSpeed - StartSpeed) * riseTime / (2f * Accelerate))
+            + Math.Max(0f, t - Accelerate) * TopSpeed;
     }
 
     private Vector2 Current(float time)
@@ -103,14 +103,8 @@ public sealed class IsharmlaRisingAbyss : ModProjectile
         return basePoint + new Vector2(x, Rise - up);
     }
 
-    private float Crossing
-    {
-        get
-        {
-            float topSpeed = Last ? 27.2f : 25.4f;
-            return 26f + (Rise - 13f * (12f + topSpeed)) / topSpeed;
-        }
-    }
+    // Every lane crosses the aimed height after the acceleration window.
+    private float Crossing => Accelerate + (Rise - Lift(Accelerate)) / TopSpeed;
 
     public override void AI()
     {
@@ -128,7 +122,7 @@ public sealed class IsharmlaRisingAbyss : ModProjectile
                 SoundEngine.PlaySound(SoundID.Item21 with { Volume = .45f, Pitch = -.24f }, basePoint);
             if ((age + Lane) % 4 == 0)
                 IsharmlaWaterDebris.NativeTrail(Projectile.Center - motion.SafeNormalize(-Vector2.UnitY) * 21f,
-                    motion, (age + Lane) % 12 == 0, false, .78f, .87f);
+                    motion, (age + Lane) % 12 == 0, false, .78f, .87f, Brightness);
         }
         if (Swim >= SwimTime) Projectile.Kill();
     }
@@ -156,6 +150,10 @@ public sealed class IsharmlaRisingAbyss : ModProjectile
         return false;
     }
 
+    private static void Light(Vector2 at, Vector2 radius, Color tint, float strength, float angle = 0)
+        => IsharmlaVisuals.DrawEmissiveSprite(IsharmlaVisuals.Glow, at - Main.screenPosition, null,
+            tint, strength, angle, new Vector2(32f), radius / 25f, Brightness);
+
     private void DrawForewash(float cross, float intensity)
     {
         for (int i = 0; i < 8; i++)
@@ -163,17 +161,15 @@ public sealed class IsharmlaRisingAbyss : ModProjectile
             float phase = (i / 8f + (age - Reveal) * .017f) % 1f;
             Vector2 p = Current(cross - 9.5f + 12f * phase);
             float energy = MathF.Sin(phase * MathHelper.Pi) * intensity;
-            IsharmlaVisuals.Orb(p, new Vector2(9, 17), Deep * (.82f * energy));
-            IsharmlaVisuals.Orb(p, new Vector2(5, 11), Cyan * (.76f * energy));
-            IsharmlaVisuals.Orb(p, new Vector2(2.2f, 5), Pearl * (.86f * energy));
+            Light(p, new Vector2(9, 17), Deep, .82f * energy);
+            Light(p, new Vector2(5, 11), Cyan, .76f * energy);
+            Light(p, new Vector2(2.2f, 5), Pearl, .86f * energy);
         }
     }
 
     private void DrawCurrent()
     {
         float fade = MathHelper.Clamp(Swim / 5f, 0f, 1f) * MathHelper.Clamp((SwimTime - Swim) / 12f, 0f, 1f);
-        Texture2D glow = IsharmlaVisuals.Glow;
-        SpriteBatch batch = Main.spriteBatch;
         Vector2 center = Projectile.Center;
         Color tint = Row % 2 == 0 ? Cyan : Blue;
         // Only the luminous, pressure-packed head is damaging. The long porous wake is cosmetic.
@@ -185,16 +181,11 @@ public sealed class IsharmlaRisingAbyss : ModProjectile
             Vector2 point = Current(t);
             Vector2 tangent = (Current(t + .5f) - Current(t - .5f)).SafeNormalize(-Vector2.UnitY);
             float angle = tangent.ToRotation();
-            Vector2 uvCenter = new Vector2(32f);
-            Vector2 screen = point - Main.screenPosition;
             float width = 10f + 5f * MathF.Sin(frac * MathHelper.Pi);
-            batch.Draw(glow, screen, null, Deep * (.9f * shine), angle, uvCenter,
-                new Vector2(17f, width) / 25f, SpriteEffects.None, 0f);
-            batch.Draw(glow, screen, null, tint * (.84f * shine), angle, uvCenter,
-                new Vector2(12f, width * .74f) / 25f, SpriteEffects.None, 0f);
+            Light(point, new Vector2(17f, width), Deep, .9f * shine, angle);
+            Light(point, new Vector2(12f, width * .74f), tint, .84f * shine, angle);
             if (i < 7)
-                batch.Draw(glow, screen, null, Pearl * (.87f * shine), angle, uvCenter,
-                    new Vector2(9f, width * .34f) / 25f, SpriteEffects.None, 0f);
+                Light(point, new Vector2(9f, width * .34f), Pearl, .87f * shine, angle);
         }
 
         for (int i = 0; i < 5; i++)
@@ -203,10 +194,10 @@ public sealed class IsharmlaRisingAbyss : ModProjectile
             if (t <= 0) continue;
             Vector2 point = Current(t);
             float width = MathF.Sin((Swim + i * 2.4f) * .43f) * (8f + i * 3f);
-            IsharmlaVisuals.Orb(point + new Vector2(width, 0f), new Vector2(3.7f - i * .4f),
-                Cyan * (fade * (.48f - i * .071f)));
+            Light(point + new Vector2(width, 0f), new Vector2(3.7f - i * .4f),
+                Cyan, fade * (.48f - i * .071f));
         }
-        IsharmlaVisuals.Orb(center, new Vector2(15f, 19f), tint * (.72f * fade));
-        IsharmlaVisuals.Orb(center - new Vector2(0, 3), new Vector2(5f, 8f), Pearl * fade);
+        Light(center, new Vector2(15f, 19f), tint, .72f * fade);
+        Light(center - new Vector2(0, 3), new Vector2(5f, 8f), Pearl, fade);
     }
 }

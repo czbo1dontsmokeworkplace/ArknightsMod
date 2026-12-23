@@ -34,7 +34,8 @@ public sealed partial class IsharmlaDragon
         {
             if (t is 32 or 180 or 312)
             {
-                IsharmlaRisingAbyss.Spawn(boss, target, final ? 129 : 105, final);
+                int damage = (int)MathF.Round((final ? 129 : 105) * .75f);
+                IsharmlaRisingAbyss.Spawn(boss, target, damage, final);
                 IsharmlaPresentation.Cue(5, target);
             }
             return;

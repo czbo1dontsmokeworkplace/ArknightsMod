@@ -13,6 +13,7 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.StandardBearers;
 public abstract class StandardBearerWeapon : ExpansionWeaponBase
 {
     public abstract StandardBearerKind Kind { get; }
+    internal int Tier => StandardBearerRules.Tier(Kind);
     internal const string FlagFolder = "ArknightsMod/Content/Items/Weapons/Vanguard/StandardBearers/";
     public override string Texture => FlagFolder + GetType().Name;
     public override void SetDefaults()
@@ -24,8 +25,8 @@ public abstract class StandardBearerWeapon : ExpansionWeaponBase
         Item.noMelee = Item.noUseGraphic = Item.autoReuse = true;
         Item.useTurn = false; Item.shootSpeed = 1;
         Item.shoot = ModContent.ProjectileType<StandardBearerHoldout>();
-        Item.rare = new[] { ItemRarityID.Green, ItemRarityID.LightRed, ItemRarityID.Pink, ItemRarityID.Yellow }[(int)Kind];
-        Item.value = Item.sellPrice(gold: 1 + (int)Kind * 2);
+        Item.rare = new[] { ItemRarityID.Green, ItemRarityID.LightRed, ItemRarityID.Pink, ItemRarityID.Yellow }[Tier];
+        Item.value = Item.sellPrice(gold: 1 + Tier * 2);
     }
     public override bool AltFunctionUse(Player player) => false;
     public override void HoldItem(Player player)
@@ -55,7 +56,7 @@ public abstract class StandardBearerWeapon : ExpansionWeaponBase
     {
         base.ModifyTooltips(tooltips);
         tooltips.Add(new TooltipLine(Mod, "StandardBearerAura", Language.GetTextValue("Mods.ArknightsMod.StandardBearers.Aura",
-            5 + (int)Kind * 2, 2 + (int)Kind * 2, 3 + (int)Kind * 2)));
+            5 + Tier * 2, 2 + Tier * 2, 3 + Tier * 2)));
         tooltips.Add(new TooltipLine(Mod, "StandardBearerControls", Language.GetTextValue("Mods.ArknightsMod.StandardBearers.Controls")));
     }
 }
@@ -83,10 +84,21 @@ public sealed class JacintStandard : StandardBearerWeapon
     public override void AddRecipes() => CreateRecipe().AddIngredient<ElysiumStandard>().AddIngredient(ItemID.HallowedBar, 12)
         .AddIngredient(ItemID.SoulofSight, 8).AddTile(TileID.MythrilAnvil).Register();
 }
+public sealed class WanqingStandard : StandardBearerWeapon
+{
+    public override StandardBearerKind Kind => StandardBearerKind.Wanqing;
+    protected override int[] EliteDamage => [96, 114, 132];
+    public override void AddRecipes() => CreateRecipe().AddIngredient<ElysiumStandard>().AddIngredient(ItemID.HallowedBar, 12)
+        .AddIngredient(ItemID.SoulofFlight, 20).AddTile(TileID.MythrilAnvil).Register();
+}
 public sealed class SaileachStandard : StandardBearerWeapon
 {
     public override StandardBearerKind Kind => StandardBearerKind.Saileach;
     protected override int[] EliteDamage => [214, 222, 230];
-    public override void AddRecipes() => CreateRecipe().AddIngredient<JacintStandard>().AddIngredient(ItemID.ChlorophyteBar, 12)
-        .AddIngredient(ItemID.Ectoplasm, 8).AddTile(TileID.MythrilAnvil).Register();
+    public override void AddRecipes()
+    {
+        foreach (int precursor in new[] { ModContent.ItemType<JacintStandard>(), ModContent.ItemType<WanqingStandard>() })
+            CreateRecipe().AddIngredient(precursor).AddIngredient(ItemID.ChlorophyteBar, 12)
+                .AddIngredient(ItemID.Ectoplasm, 8).AddTile(TileID.MythrilAnvil).Register();
+    }
 }

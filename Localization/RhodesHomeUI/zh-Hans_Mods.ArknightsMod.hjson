@@ -128,9 +128,43 @@ RhodesHomeUI: {
 	Accept: 接下委托
 	Confirm: 接下后将显示目标方位。选择问候可暂不接取。
 	Shop: 名册与交易
-	LocalAI: 本机 AI 闲聊
-	Thinking: 等待本机回复中……可以随时切换话题。
-	LocalOffline: 本机暂时没有可用回复。
+	AiChat: AI 闲聊
+	AiKey: DeepSeek 密钥
+	AiTitle: DeepSeek API 密钥     ·     platform.deepseek.com
+	AiDisclosure: 闲聊将发送干员资料、场景和本次对话至 DeepSeek，费用由你的账户承担。
+	AiPrivacy: 验证成功后在本机加密保存。密钥不会写入存档或联机同步。
+	AiReady: 密钥已填入。测试连接只查询模型列表。
+	AiSession: DeepSeek  ·  密钥仅在本次游戏有效，无法在本机加密保存。
+	AiSaved: 密钥已加密保存。可直接开始闲聊，或粘贴新密钥进行更换。
+	AiPaste: 粘贴密钥
+	AiPlaceholder: 输入或粘贴 DeepSeek API 密钥
+	AiReplace: 已保存  ********    输入新密钥可替换
+	AiTest: 测试并保存
+	AiTesting: 正在向 DeepSeek 验证密钥……
+	AiConnected: 连接成功，密钥已加密保存。
+	AiStart: 连接并闲聊
+	AiLive: DeepSeek  ·  选择提问或输入自己的话
+	AiCancel: 取消请求
+	AiMessage: 输入想说的话，按回车发送
+	AiSend: 发送
+	AiNext: 换个话题
+	AiForget: 清除密钥
+	AiForgotten: 本机密钥已清除。
+	AiReadFailed: 无法读取本机密钥，请重新输入。
+	AiDeleteFailed: 本机文件删除失败，请检查文件权限。
+	AiPasteFailed: 无法读取剪贴板，请在输入框内粘贴。
+	AiBadKey: 请输入完整的 DeepSeek API 密钥。
+	AiSecret: 请勿在聊天中发送密钥。
+	AiRejected: 密钥无效或没有访问权限。
+	AiBalance: DeepSeek 账户余额不足。
+	AiBusy: 请求过于频繁，请稍后再试。
+	AiTimeout: 连接超时，请稍后再试。
+	AiUnavailable: 此密钥无法使用 DeepSeek Flash。
+	AiInvalid: 请求未被接受，请检查模组版本。
+	AiNetwork: 暂时无法连接 DeepSeek。
+	AiFormat: 返回内容无法显示，请换个话题。
+	AiFallback: （当前为预设对话）
+	Thinking: 正在等待 DeepSeek 回复……
 	AskWatch: 值班还顺利吗？
 	AskRoute: 现在能上甲板吗？
 	WatchReply0: 交接很顺利。等新来的干员认完路，我再去吃早餐。

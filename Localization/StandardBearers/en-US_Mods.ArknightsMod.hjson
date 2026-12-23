@@ -11,6 +11,12 @@ Items: {
 		FlavorText: '''"Check your headsets, people."'''
 	}
 
+	WanqingStandard: {
+		DisplayName: Kite [Wanqing]
+		Tooltip: ""
+		FlavorText: The wind is up. Let out the line!
+	}
+
 	JacintStandard: {
 		DisplayName: Pole Standard [Jacint]
 		Tooltip: ""
@@ -58,6 +64,18 @@ Skills: {
 		2: {
 			Label: Monitor
 			Desc: Phase for 15 seconds, gradually producing 20 Deployment Cost. Reduces defense of up to 4 enemies in the aura by 35% and slows knockback-susceptible non-boss enemies. Initial SP 16, cost 30 SP.
+		}
+	}
+
+	WanqingStandard: {
+		1: {
+			Label: Support γ
+			Desc: Phase for 8 seconds, gradually producing 18 Deployment Cost. Initial SP 15, cost 26 SP.
+		}
+
+		2: {
+			Label: Answer the East Wind
+			Desc: Phase for 15 seconds and gradually generate 20 Cost. Heal the ally with the lowest health percentage in range for 5 HP per second. Allies in range facing your direction gain 25% attack speed. Initial SP 16, cost 30.
 		}
 	}
 

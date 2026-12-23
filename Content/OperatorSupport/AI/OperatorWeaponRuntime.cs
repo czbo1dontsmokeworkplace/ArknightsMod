@@ -283,7 +283,7 @@ internal sealed class OperatorWeaponRuntime : IDisposable
         reach = Math.Max(reach, Math.Max(ActiveWallSkillRange, OperatorWeaponTerrain.WallRange(held)));
         if (OperatorAim.IsMortar(held)) reach = 626f;
         if (held.ModItem is global::ArknightsMod.Content.Items.Weapons.BlastCasters.BlastCasterWeapon blast)
-            reach = global::ArknightsMod.Content.Items.Weapons.BlastCasters.BlastCasterRules.FlightRange(blast.Kind, 0) - 26f;
+            reach = global::ArknightsMod.Content.Items.Weapons.BlastCasters.BlastCasterRules.FlameReach(blast.Kind);
         // Keep an idle/withdrawn actor's arbitrary stance separate from a valid firing cursor.
         aim = aimReady ? NativePoint(owner, target, held, reach, shortContact)
             : target?.Center ?? alert?.Center ?? (actor.Center + new Vector2(fighter.direction * 160f, 0f));

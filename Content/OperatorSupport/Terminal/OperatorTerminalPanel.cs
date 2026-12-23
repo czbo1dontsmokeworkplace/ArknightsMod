@@ -7,7 +7,6 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.GameInput;
-using ReLogic.Content;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
@@ -26,8 +25,6 @@ public sealed partial class OperatorTerminalPanel : ModSystem
     private static long noticeExpires;
     private static bool dragging, handledDrag;
     private static Point dragOffset;
-    private const string UpgradeArt = "ArknightsMod/Common/UI/BattleRecord/Images/";
-    private static Asset<Texture2D> panelArt, slotArt, closeArt, actionArt;
     private static readonly Color Ink = new(249, 248, 245);
     private static readonly Color Dim = new(221, 222, 220);
     private static readonly Color Amber = new(255, 219, 155);
@@ -44,7 +41,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
 
         public Rectangle Slot(int i) => Box(20 + i % Columns * 92, 109 + i / Columns * 122, 82, 94);
         public Rectangle SkillButton(int i) => Box(20 + i % Columns * 92, 204 + i / Columns * 122, 82, 20);
-        public Rectangle TitleBar => Box(11, 5, Width - 53, page == TerminalPage.Contract ? 38 : 60);
+        public Rectangle TitleBar => Box(11, 5, Width - 53, page is TerminalPage.Contract or TerminalPage.Materials ? 38 : 60);
         public Rectangle AttackModeButton(bool direct) => Box(Width - (direct ? 110 : 200), 42, 88, 22);
         public Rectangle PhantomRosterButton => Box(Width - 158, 12, 112, 25);
         public Rectangle CloseButton => Box(Width - 38, 10, 30, 30);
@@ -74,7 +71,8 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         Layout layout = DefaultLayout(view.Width, view.Height);
         if (editing != null && Main.LocalPlayer.GetModPlayer<OperatorTerminalPlacement>().Position is Point position)
             layout = At(layout, position);
-        return layout;
+        return At(layout, new Point(Math.Clamp(layout.Bounds.X, 0, Math.Max(0, (int)view.Width - layout.Bounds.Width)),
+            Math.Clamp(layout.Bounds.Y, 0, Math.Max(0, (int)view.Height - layout.Bounds.Height))));
     }
 
     private static Layout At(Layout layout, Point pos) =>
@@ -105,9 +103,9 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         // configuration buttons must remain above the footer in either layout.
         bool advanced = page == TerminalPage.Squad && editing is AdvancedOperatorDispatcher;
         int columns = !advanced && sw < 1010f ? 4 : OperatorDispatcher.SlotCount;
-        int width = page == TerminalPage.Contract ? 790 : columns * 92 + 30;
+        int width = page == TerminalPage.Contract ? 790 : page == TerminalPage.Materials ? 654 : columns * 92 + 30;
         int rows = advanced ? 3 : (OperatorDispatcher.SlotCount + columns - 1) / columns;
-        int height = page == TerminalPage.Contract ? 574 : Math.Max(page == TerminalPage.Ship ? 350 : 315, 160 + rows * 122);
+        int height = page == TerminalPage.Contract ? 574 : page == TerminalPage.Materials ? 446 : Math.Max(page == TerminalPage.Ship ? 350 : 315, 160 + rows * 122);
         float scale = Math.Min(1f, Math.Min(Math.Max(1f, sw - 28f) / width, Math.Max(1f, sh - 28f) / height));
         // Fit under the five normal inventory rows at reduced UI viewports, where
         // docking at full size would otherwise cover their bottom row.
@@ -159,6 +157,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
                 : Main.LocalPlayer.GetModPlayer<OperatorTerminalPlacement>().LastPage);
             if (page == TerminalPage.Contract) ContractPanel.ResetDraft(Main.LocalPlayer);
             editing = dispatcher;
+            focusStock = true;
             RestorePosition(Main.LocalPlayer);
             inputGate.Open(Main.mouseLeft, Main.mouseRight);
             notice = null;
@@ -183,6 +182,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         if (returnToDeployment && !Main.gameMenu && Main.mouseItem.IsAir)
             Main.playerInventory = false;
         returnToDeployment = false;
+        ResetMaterials();
         editing = null;
         guestContract = false;
         searchFocus = false;
@@ -200,30 +200,10 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         On_ItemSlot.LeftClick_ItemArray_int_int += ProtectLeftClick;
         On_ItemSlot.RightClick_ItemArray_int_int += ProtectRightClick;
         OpenKey = KeybindLoader.RegisterKeybind(Mod, "Open Rhodes Island Terminal", "O");
-        panelArt = ModContent.Request<Texture2D>(UpgradeArt + "Panel");
-        slotArt = ModContent.Request<Texture2D>(UpgradeArt + "WeaponSlot");
-        closeArt = ModContent.Request<Texture2D>(UpgradeArt + "CloseButton");
-        actionArt = ModContent.Request<Texture2D>(UpgradeArt + "UpgradeButton");
     }
 
-    // The ship log shares the terminal's Battle Record artwork and asset lifetime.
-    internal static void DrawFrame(Rectangle bounds, Rectangle cross, bool closeHover)
-    {
-        Main.spriteBatch.Draw(panelArt.Value, bounds, Color.White);
-        Main.spriteBatch.Draw(closeArt.Value, cross, closeHover ? Color.White : new Color(225, 225, 223));
-    }
-
-    internal static void DrawSlot(Rectangle box, Color tint) =>
-        Main.spriteBatch.Draw(slotArt.Value, box, tint);
-
-    internal static void DrawAction(Rectangle box, Color tint)
-    {
-        var art = actionArt.Value;
-        // Omit the baked weapon-upgrade chevrons.
-        Main.spriteBatch.Draw(art, box, new Rectangle(30, 0, art.Width - 30, art.Height), tint);
-    }
-
-    public override void OnWorldUnload() => Close();
+    internal static void DrawFrame(Rectangle bounds, Rectangle close, bool hover) =>
+        RhodesUI.Frame(bounds, close, hover);
 
     public override void Unload()
     {
@@ -234,7 +214,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
             On_ItemSlot.RightClick_ItemArray_int_int -= ProtectRightClick;
         }
         OpenKey = null;
-        panelArt = slotArt = closeArt = actionArt = null;
+        catalog = null;
         Close();
     }
 
@@ -348,6 +328,9 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         // Drawing order is explicit: the shared popup must sit above the physical terminal.
         layers.Insert(at + 1, new LegacyGameInterfaceLayer("ArknightsMod: Operator skills", OperatorSkillPanel.Draw, InterfaceScaleType.UI));
     }
+
+    internal static Rectangle OpenBounds => (editing != null || guestContract) && Main.playerInventory
+        ? GetLayout().Bounds : Rectangle.Empty;
 
     private static bool StillOpen()
     {
@@ -481,15 +464,15 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         }
 
         // Share actual Battle Record weapon-upgrade artwork and its silver/graphite/blue hierarchy.
-        DrawFrame(layout.Bounds, layout.Box(layout.Width - 30, 17, 16, 18), closeHover);
+        DrawFrame(layout.Bounds, layout.CloseButton, closeHover);
         Label(layout, TerminalTitle, 22, 14, 1.04f, Ink, layout.Width - (PhantomLink.Enabled ? 190 : 74));
         if (PhantomLink.Enabled)
         {
-            DrawAction(layout.PhantomRosterButton, rosterHover ? Color.White : new Color(211, 221, 232));
+            RhodesUI.Button(layout.PhantomRosterButton, rosterHover);
             Label(layout, Text("PhantomRoster"), layout.Width - 154, 16, .74f, Ink, 104, center: true);
             if (rosterHover) Main.instance.MouseText(Text(Main.mouseItem.IsAir ? "PhantomRosterHint" : "PhantomCursor"));
         }
-        Fill(layout.Box(20, 66, layout.Width - 40, 1), new Color(37, 37, 37, 152));
+        Fill(layout.Box(20, 66, layout.Width - 40, 1), RhodesUI.Line);
 
         int capacity = OperatorDispatcher.Capacity;
         int occupied = 0, ready = 0;
@@ -510,9 +493,8 @@ public sealed partial class OperatorTerminalPanel : ModSystem
             Item stored = dispatcher.Stored(i);
             bool staged = OperatorDispatcher.TryProfile(stored, out var profile);
             bool readySlot = staged && !locked && OperatorCatalog.IsStageUnlocked(profile);
-            Color frameTint = locked ? new Color(149, 149, 151) : hoveredSlot == i ? Color.White : new Color(222, 222, 224);
             var slot = layout.Box(sx, sy, 82, 73);
-            DrawSlot(slot, frameTint);
+            RhodesUI.Slot(slot, !locked, hoveredSlot == i);
             if (hoveredSlot == i)
                 Border(slot, locked ? new Color(255, 216, 151) : new Color(246, 246, 244));
             SmallNumber(layout, i, sx, sy);
@@ -536,7 +518,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
                 bool hasSkill = OperatorSkillSettings.AvailableMask(profile.Id) != 0;
                 int choice = OperatorSkillSettings.Preference(player, profile.Id);
                 var skill = layout.SkillButton(i);
-                DrawAction(skill, skillHover == i ? Color.White : new Color(206, 213, 223));
+                RhodesUI.Button(skill, skillHover == i);
                 string shortMode = choice == 0 ? OperatorSkillPanel.Text("AutoShort") :
                     OperatorSkillPanel.Text("FixedShort", choice);
                 string caption = hasSkill ? OperatorSkillPanel.Text("SkillButton", shortMode) :
@@ -551,7 +533,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         }
 
         bool canEject = occupied > 0;
-        DrawAction(layout.EjectButton, canEject ? ejectHover ? Color.White : new Color(223, 223, 223) : new Color(125, 125, 125));
+        RhodesUI.Button(layout.EjectButton, ejectHover, enabled: canEject);
         Label(layout, Text("Eject"), layout.Width - 123, layout.Height - 39, .76f, canEject ? Ink : Dim, 100, center: true);
 
         bool hasNotice = notice != null && OperatorPanelClock.Now < noticeExpires;
@@ -579,10 +561,9 @@ public sealed partial class OperatorTerminalPanel : ModSystem
     private static void DrawAttackMode(Layout layout, bool direct, bool selected, bool hovered)
     {
         var button = layout.AttackModeButton(direct);
-        DrawAction(button, selected ? new Color(214, 235, 255) : hovered ? new Color(203, 210, 221) : new Color(136, 146, 159));
-        if (selected) Border(button, Amber);
+        RhodesUI.Button(button, hovered, selected);
         Label(layout, Text(direct ? "DirectAttack" : "CommandAttack"), layout.Width - (direct ? 106 : 196),
-            43, .73f, selected ? Ink : Dim, 80, center: true);
+            46, .73f, selected ? Ink : Dim, 80, center: true);
     }
 
     private static void SmallNumber(Layout layout, int i, int sx, int sy)
@@ -700,17 +681,17 @@ public sealed partial class OperatorTerminalPanel : ModSystem
 
     private static void DrawPlus(Layout layout, int x, int y)
     {
-        var graphite = new Color(77, 77, 77);
+        var graphite = RhodesUI.Soft;
         Fill(layout.Box(x - 5, y - 1, 11, 2), graphite);
         Fill(layout.Box(x - 1, y - 5, 2, 11), graphite);
     }
 
     private static void DrawLock(Layout layout, int x, int y)
     {
-        var graphite = new Color(49, 49, 49);
+        var graphite = RhodesUI.Soft;
         Border(layout.Box(x + 3, y - 5, 8, 8), graphite);
         Fill(layout.Box(x, y, 14, 10), graphite);
-        Fill(layout.Box(x + 6, y + 3, 2, 4), new Color(175, 176, 177));
+        Fill(layout.Box(x + 6, y + 3, 2, 4), RhodesUI.Well);
     }
 
     private static void Fill(Rectangle box, Color color) =>

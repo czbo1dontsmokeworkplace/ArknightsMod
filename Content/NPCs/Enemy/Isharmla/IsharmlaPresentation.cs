@@ -128,9 +128,9 @@ public sealed class IsharmlaPresentation : ModSystem
         // Double rails with a dark-to-bright wash inward and soft ends. The bright shape
         // stays off the centreline, leaving the player silhouette readable inside the lane.
         float opacity = MathHelper.Lerp(.56f, 1f, charge) * visibility;
-        batch.Draw(strip, start - Main.screenPosition, null, tint * opacity, angle,
+        IsharmlaVisuals.DrawWarningSprite(strip, start - Main.screenPosition, null, tint, opacity, angle,
             new Vector2(0, strip.Height * .5f),
-            new Vector2(length / strip.Width, halfWidth * 2 / strip.Height), SpriteEffects.None, 0);
+            new Vector2(length / strip.Width, halfWidth * 2 / strip.Height));
 
         // Forward-flowing glints along both borders suggest direction without a row of arrowheads.
         float phase = IsharmlaVisuals.Clock * .8f;
@@ -207,7 +207,7 @@ public sealed class IsharmlaPresentation : ModSystem
             IsharmlaVisuals.Crest * (dragon.Charge * .65f), "Halo");
         if (dragon.Pattern != 5)
             IsharmlaVisuals.DrawField(dragon.Muzzle + axis * 650, new Vector2(1300, 38), axis.ToRotation(),
-                IsharmlaVisuals.Crest * (dragon.Charge * .17f), "Water");
+                IsharmlaVisuals.Crest * (dragon.Charge * .17f), "Water", IsharmlaVisuals.WarningBrightness);
     }
     public static void DragonParticles(IsharmlaDragon dragon)
     {

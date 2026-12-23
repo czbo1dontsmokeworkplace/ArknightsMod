@@ -143,12 +143,16 @@ namespace ArknightsMod.Systems.Gameplay.Damage
 			RegisterAlways<_12FWand>();          // 12F的法杖
 			RegisterAlways<DurinWand>();         // 杜林的法杖
 			RegisterAlways<GoldenglowWand>();    // 澄闪的法杖
+			RegisterAlways<global::ArknightsMod.Content.Items.Weapons.Caster.Click.ClickStaff>();
+			RegisterAlways<global::ArknightsMod.Content.Items.Weapons.Caster.Rockrock.RockrockStaff>();
 			RegisterAlways<HazeMagicBook>();     // 夜烟的魔法书
 			RegisterAlways<Lava_Dagger>();       // 炎熔的匕首
 			RegisterAlways<GitanoOrb>();          // 远山的水晶球
 			RegisterAlways<LeonhardtStaff>();     // 莱恩哈特的法杖
 			RegisterAlways<MostimaStaff>();
 			RegisterAlways<SkyfireStaff>();       // 天火的法杖
+			RegisterAlways<global::ArknightsMod.Content.Items.Weapons.Caster.Passenger.PassengerConductor>();
+			RegisterAlways<global::ArknightsMod.Content.Items.Weapons.Caster.Leizi.LeiziStaff>();
 			RegisterAlways<PuddingStaff>();       // 布丁的电磁法杖
 			RegisterAlways<StewardStaff>();      // 史都华德的法杖
 			RegisterAlways<global::ArknightsMod.Content.Items.Weapons.Caster.CoreCasters.NightmareStaff>();

@@ -3221,8 +3221,9 @@ GoldenglowWand: {
 	DisplayName: Wand [Goldenglow]
 	Tooltip:
 		'''
-		Hold left-click to attack enemies near the cursor with support from drones that can self-destruct and return
-		Sustained casting speeds up discharges and calls down lightning
+		Hold left-click to attack near the cursor alongside a drone
+		Consecutive drone hits on one target ramp from 20% to 110% damage
+		At E1, deployed drones can explode for area damage and return. E2 ignores 15 points of Arts resistance
 		'''
 	BeaconCount: Drones: {0}/{1}
 }
@@ -3231,8 +3232,9 @@ ClickStaff: {
 	DisplayName: Viewfinder Staff [Click]
 	Tooltip:
 		'''
-		Locks onto up to 3 enemies near the cursor and fires repeated lasers after framing them
-		Sustained fire briefly increases laser damage and attack speed
+		Hold left-click to attack near the cursor alongside a drone
+		Consecutive drone hits on one target ramp from 20% to 110% damage
+		Gain 6/12 ASPD at E1/E2. Skill 2 releases the drone and can stun regular enemies
 		'''
 }
 
@@ -3240,9 +3242,9 @@ RockrockStaff: {
 	DisplayName: Turbine Staff [Rockrock]
 	Tooltip:
 		'''
-		Fires homing star bolts while a drone provides supporting laser fire
-		Repeated attacks on the same target increase drone damage
-		Sustained fire briefly releases more star bolts and speeds up supporting attacks
+		Hold left-click to attack near the cursor alongside a drone
+		Consecutive drone hits on one target ramp from 20% to 110% damage
+		At E1, gain ATK every 15s while held. After Overdrive the staff shuts down for as long as it was overloaded
 		'''
 }
 
@@ -3794,8 +3796,10 @@ PassengerConductor: {
 	DisplayName: Electromagnetic Conductor [Passenger]
 	Tooltip:
 		'''
-		Fires three golden lightning bolts forward from the staff
-		Hits chain to nearby enemies and briefly slow ordinary enemies
+		Hold left-click to target an enemy near the cursor and chain to nearby enemies
+		Hit up to 3 targets, or 4 at E2. Each jump loses 15% damage. Slows regular enemies for 0.5s
+		At E1 / E2, hitting a target at or above 80% HP increases damage against it by 10% / 20% for 3s
+		At E2, gain 8% ATK when no enemies are within 16 tiles
 		'''
 }
 
@@ -3803,8 +3807,9 @@ LeiziStaff: {
 	DisplayName: Thunder Staff [Leizi]
 	Tooltip:
 		'''
-		Fires three violet lightning bolts forward from the staff
-		Hits chain to nearby enemies and briefly slow ordinary enemies
+		Hold left-click to target an enemy near the cursor and chain to nearby enemies
+		Hit up to 3 targets, or 4 at E2. Each jump loses 15% damage. Slows regular enemies for 0.5s
+		Deal 110% / 120% damage at E1 / E2 to enemies not touching a player
 		'''
 }
 
@@ -3812,8 +3817,9 @@ PuddingStaff: {
 	DisplayName: Electromagnetic Staff [Pudding]
 	Tooltip:
 		'''
-		Fires three blue arcs forward from the staff
-		Hits chain to nearby enemies and briefly slow ordinary enemies
+		Hold left-click to target an enemy near the cursor and chain to nearby enemies
+		Hit up to 3 targets, or 4 at E2. Each jump loses 15% damage. Slows regular enemies for 0.5s
+		Gain 8% ATK at E1 or 10% at E2. Diffusion Current can bounce back
 		'''
 }
 
@@ -4054,7 +4060,7 @@ MostimaStaff: {
 	Tooltip:
 		'''
 		Hold left-click to channel clock attacks
-		Attacks follow the cursor and change with the selected skill.
+		Each blast hits three times at a fixed point. Move the cursor to aim the next strike.
 		'''
 }
 

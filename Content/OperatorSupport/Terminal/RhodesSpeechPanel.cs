@@ -67,8 +67,8 @@ public sealed partial class RhodesHomePanel
             bool wrap = available < 352;
             var box = new Rectangle(margin, Math.Max(0, bottom - (wrap ? 58 : 35)),
                 Math.Min(available, wrap ? 215 : 352), wrap ? 58 : 35);
-            Fill(box, Ink * .93f);
-            Fill(new Rectangle(box.X, box.Y, 3, box.Height), White);
+            Fill(box, RhodesUI.Well * .93f);
+            Fill(new Rectangle(box.X, box.Y, 3, box.Height), RhodesUI.Cyan);
             FitText(new Vector2(box.X + 10, box.Y + 7), wrap ? FirstVoiceHint[..9] : FirstVoiceHint, .8f, box.Width - 18, White);
             if (wrap) FitText(new Vector2(box.X + 10, box.Y + 30), FirstVoiceHint[9..], .8f, box.Width - 18, White);
         }
@@ -84,9 +84,15 @@ public sealed partial class RhodesHomePanel
         int x = Math.Clamp((int)at.X - w / 2, 6, l.Width - w - 6);
         int y = Math.Max(4, (int)at.Y - 51);
         var boxText = new Rectangle(x, y, w, 32);
-        Fill(boxText, Ink * .87f);
+        Rectangle terminal = OperatorTerminalPanel.OpenBounds;
+        if (boxText.Intersects(terminal))
+        {
+            y = terminal.Top >= 40 ? terminal.Top - 40 : Math.Min(l.Height - 32, terminal.Bottom + 4);
+            boxText.Y = y;
+        }
+        RhodesUI.Surface(boxText, RhodesUI.Well, RhodesUI.Line);
         Center(boxText, part, .83f, White);
         for (int i = 0; i < 5; i++)
-            Fill(new Rectangle((int)at.X - 4 + i, y + 32 + i, 9 - 2 * i, 1), Ink * .87f);
+            Fill(new Rectangle((int)at.X - 4 + i, y + 32 + i, 9 - 2 * i, 1), RhodesUI.Well * .87f);
     }
 }

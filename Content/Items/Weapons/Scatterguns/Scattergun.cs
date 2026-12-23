@@ -1,4 +1,5 @@
 using System;
+using ArknightsMod.Content.Projectiles;
 using ArknightsMod.Content.Projectiles.Scatterguns;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -77,9 +78,11 @@ public abstract class Scattergun : ExpansionWeaponBase
                         (int)(damage * power), knockback, player.whoAmI, Tier, mode);
             if (Main.projectile.IndexInRange(id))
             {
-                Main.projectile[id].CritChance = player.GetWeaponCrit(Item);
-                if (Tier < 2) Main.projectile[id].GetGlobalProjectile<global::ArknightsMod.Content.Projectiles.ArcherWake>().Mark(Main.projectile[id],(byte)(4+Tier));
-                if (Tier == 0) ConfigureNailImmunity(Main.projectile[id]);
+                Projectile shot = Main.projectile[id];
+                shot.CritChance = player.GetWeaponCrit(Item);
+                // Leave the vanilla steel nail visible. Only Executor uses a tracer.
+                if (Tier == 0) ConfigureNailImmunity(shot);
+                else if (Tier == 1) shot.GetGlobalProjectile<ArcherWake>().Mark(shot, ArcherWake.ExecutorTracer);
             }
         }
         // One held sprite; subsequent volleys restart its recoil and muzzle feedback.

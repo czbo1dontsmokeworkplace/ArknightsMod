@@ -224,7 +224,7 @@ namespace ArknightsMod.Common
 			},
 
 			// GoldenglowWand - 澄闪 - 月后持续闪电法杖
-			// 与手持弹幕的持续耗蓝一致；实际放电周期由 GoldenglowLightningBalance 控制。
+			// 与手持弹幕的持续耗蓝一致；实际放电周期由 MechAccordStaffBase.Cycle 控制。
 			[typeof(Content.Items.Weapons.Caster.Goldenglow.GoldenglowWand)] = new() {
 				Damage = Content.Projectiles.Caster.Goldenglow.GoldenglowLightningBalance.Damage, UseTime = 12, UseAnimation = 12, KnockBack = 6f, ShootSpeed = 1f, Mana = 6, Crit = 4
 			},
@@ -336,7 +336,7 @@ namespace ArknightsMod.Common
 				Damage = 15, UseTime = 22, UseAnimation = 22, KnockBack = 3f, ShootSpeed = 1f
 			},
 
-			// RopeClaw - 暗索 - 钩爪 (EliteDamage=[44,53,64])
+			// RopeClaw - 暗锁 - 钩爪 (EliteDamage=[44,53,64])
 			// 原始值: damage=44, useTime=32, useAnimation=32, knockBack=4, shootSpeed=6
 			[typeof(Content.Items.Weapons.Specialist.Rope.RopeClaw)] = new() {
 				Damage = 44, UseTime = 32, UseAnimation = 32, KnockBack = 4f, ShootSpeed = 6f

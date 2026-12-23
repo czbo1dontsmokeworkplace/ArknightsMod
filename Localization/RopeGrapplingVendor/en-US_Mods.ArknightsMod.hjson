@@ -28,15 +28,6 @@ Items: {
 			'''
 			Favorite this item in your inventory to enable it
 			Increases grappling hook speed and enables automatic release
-			Allows you to quickly drop through platforms
-			'''
-	}
-
-	RopePlatformManual: {
-		DisplayName: Rope's Platform Manual
-		Tooltip:
-			'''
-			Keep in your inventory and favorite it to enable
 			Hold Down to drop through platforms immediately
 			'''
 	}

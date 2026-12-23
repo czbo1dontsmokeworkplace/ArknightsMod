@@ -53,7 +53,30 @@ namespace ArknightsMod.Content.Tiles.Infrastructure.Elevators
 
 			// 以按钮位置为中心搜索“附近电梯井中的电梯”，避免要求玩家必须站在井内中线。
 			Vector2 queryPos = new Vector2(i * 16f + 8f, j * 16f + 8f);
-			if (!TEElevator.TryFindNearbyElevatorByWorld(queryPos.X, queryPos.Y, 120, out TEElevator te, out _, out _))
+			TEElevator te;
+			if (global::ArknightsMod.Content.OperatorSupport.RhodesIslandShip.AboardLandship)
+			{
+				// The ship's lift shafts are 200 tiles tall and just 81 tiles apart.
+				// Select the cabin by shaft and landing, even if a neighbour is nearer.
+				int landing = j + 2 - Main.tile[i, j].TileFrameY / 17;
+				te = null;
+				int nearest = 18;
+				foreach (var entity in TileEntity.ByID.Values)
+				{
+					if (entity is not TEElevator lift) continue;
+					int distance = System.Math.Abs(lift.Position.X + 2 - i);
+					if (distance >= nearest) continue;
+					lift.ScanFloors();
+					if (!lift.FloorBottomYs.Contains(landing)) continue;
+					nearest = distance;
+					te = lift;
+				}
+				if (te == null) return true;
+				TEElevator.RequestMoveToFloor(te.ID, landing);
+				SoundEngine.PlaySound(PressButtonSound, player.Center);
+				return true;
+			}
+			if (!TEElevator.TryFindNearbyElevatorByWorld(queryPos.X, queryPos.Y, 120, out te, out _, out _))
 			{
 				if (ElevatorButtonTextEnabled) {
 					Main.NewText("[Elevator] 附近未找到电梯井中的电梯。");

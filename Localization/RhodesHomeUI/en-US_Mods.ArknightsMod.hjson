@@ -128,9 +128,43 @@ RhodesHomeUI: {
 	Accept: Accept
 	Confirm: Accept for directions or check in to decline for now.
 	Shop: Roster & trade
-	LocalAI: Local AI chat
-	Thinking: Waiting for a local reply… You can change the subject at any time.
-	LocalOffline: Local reply unavailable.
+	AiChat: AI chat
+	AiKey: DeepSeek key
+	AiTitle: DeepSeek API key     ·     platform.deepseek.com
+	AiDisclosure: Chat sends operator details, scene and conversation to DeepSeek at your expense.
+	AiPrivacy: Saved encrypted on this PC after verification. Never stored in a character or world.
+	AiReady: Key entered. Test checks the model list only.
+	AiSession: DeepSeek  ·  Encrypted storage unavailable. Key held for this session only.
+	AiSaved: Key saved. Start chatting or paste a replacement key.
+	AiPaste: Paste key
+	AiPlaceholder: Enter your DeepSeek API key
+	AiReplace: Saved  ********    Enter a key to replace
+	AiTest: Test and save
+	AiTesting: Checking key with DeepSeek…
+	AiConnected: Connected. Key saved with local encryption.
+	AiStart: Connect and chat
+	AiLive: DeepSeek  ·  Choose a question or type your own
+	AiCancel: Cancel
+	AiMessage: Write a message and press Enter
+	AiSend: Send
+	AiNext: New topic
+	AiForget: Remove key
+	AiForgotten: Local key removed.
+	AiReadFailed: Could not read the stored key. Enter it again.
+	AiDeleteFailed: Cannot remove the key file. Check file permissions.
+	AiPasteFailed: Clipboard unavailable. Paste into the field instead.
+	AiBadKey: Enter a complete DeepSeek API key.
+	AiSecret: Do not send keys as chat messages.
+	AiRejected: Key rejected or access denied.
+	AiBalance: Insufficient DeepSeek balance.
+	AiBusy: Rate limit reached. Try again later.
+	AiTimeout: Connection timed out. Try again later.
+	AiUnavailable: DeepSeek Flash unavailable for this key.
+	AiInvalid: Request rejected. Check your mod version.
+	AiNetwork: Cannot reach DeepSeek.
+	AiFormat: Unreadable reply. Try a new topic.
+	AiFallback: (preset dialogue)
+	Thinking: Waiting for DeepSeek…
 	AskWatch: How is your shift?
 	AskRoute: Can I go on deck?
 	WatchReply0: A smooth handover. Breakfast can wait until the newcomers know their way.

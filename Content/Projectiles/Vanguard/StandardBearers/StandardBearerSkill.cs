@@ -67,7 +67,7 @@ public sealed class StandardBearerSkill : ModProjectile, IActiveSkillTimeReset
     {
         if (duration == 0) return; // wait for ExtraAI on remote peers
         Player owner = Main.player[Projectile.owner];
-        if (!Valid(owner) || (uint)(int)Kind > 3 || Skill < 0 || Skill > (Kind == StandardBearerKind.Saileach ? 2 : 1))
+        if (!Valid(owner) || (uint)(int)Kind > (uint)StandardBearerKind.Wanqing || Skill < 0 || Skill > (Kind == StandardBearerKind.Saileach ? 2 : 1))
         { Projectile.Kill(); return; }
         Enforce(owner);
         owner.GetModPlayer<StandardBearerPlayer>().Active = this;

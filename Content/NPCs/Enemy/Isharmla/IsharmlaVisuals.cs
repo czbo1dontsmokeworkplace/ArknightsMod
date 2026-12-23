@@ -15,7 +15,8 @@ public sealed partial class IsharmlaVisuals : ModSystem
     public static readonly Color Cyan = new(0, 158, 255), Gold = new(255, 176, 46);
     public static readonly Color Abyss = new(3, 17, 72), Azure = new(0, 72, 230), Crest = new(35, 240, 255);
     private static Effect material;
-    private static Texture2D glow, ring, chargeStrip;
+    internal const float WarningBrightness = 2.5f;
+    private static Texture2D glow, ring, chargeStrip, chargeRim;
     private static Texture2D shaderSurface;
     internal static Texture2D ShaderSurface => shaderSurface ??= ModContent.Request<Texture2D>(
         "ArknightsMod/Assets/null", AssetRequestMode.ImmediateLoad).Value;
@@ -59,13 +60,36 @@ public sealed partial class IsharmlaVisuals : ModSystem
             ring.SetData(pixels); return ring;
         }
     }
+    // Solid lines can saturate at the final pixel. Textured warnings need the
+    // extra RGB after sampling, so a faint texel can still get the full gain.
+    internal static Color WarningColor(Color color, float strength) =>
+        new(new Vector4(color.ToVector3() * (strength * WarningBrightness), color.A / 255f * strength));
+
+    internal static void DrawWarningSprite(Texture2D texture, Vector2 position, Rectangle? source,
+        Color tint, float opacity, float rotation, Vector2 origin, Vector2 scale)
+        => DrawEmissiveSprite(texture, position, source, tint, opacity, rotation, origin, scale, WarningBrightness);
+
+    internal static void DrawEmissiveSprite(Texture2D texture, Vector2 position, Rectangle? source,
+        Color tint, float opacity, float rotation, Vector2 origin, Vector2 scale, float gain)
+    {
+        if (opacity <= 0f) return;
+        var batch = Main.spriteBatch;
+        batch.Draw(texture, position, source, tint * opacity, rotation, origin, scale, SpriteEffects.None, 0);
+        // Under premultiplied AlphaBlend, zero alpha adds light without dimming the background.
+        // Only the two rims of a charge strip emit extra light, never its wash or dark casing.
+        Texture2D emission = texture == chargeStrip ? chargeRim : texture;
+        tint.A = 0;
+        for (float extra = opacity * (gain - 1f); extra > 0; extra -= 1f)
+            batch.Draw(emission, position, source, tint * Math.Min(extra, 1f), rotation, origin, scale, SpriteEffects.None, 0);
+    }
+
     internal static Texture2D ChargeStrip
     {
         get
         {
             if (chargeStrip != null) return chargeStrip;
             const int width = 192, height = 96;
-            Color[] pixels = new Color[width * height];
+            Color[] pixels = new Color[width * height], rims = new Color[width * height];
             for (int y = 0; y < height; y++)
                 for (int x = 0; x < width; x++)
                 {
@@ -78,21 +102,26 @@ public sealed partial class IsharmlaVisuals : ModSystem
                     float wash = (.078f + .30f * inner * currents) * (1 - IsharmlaRules.Smooth((v - .89f) / .11f));
                     float lit = Math.Min(1, wash + .94f * rim);
                     float dark = casing * .96f * (1 - lit);
-                    Vector3 rgb = Color.Lerp(new Color(83, 151, 235), Color.White,
-                        MathHelper.Clamp(.35f * inner + rim, 0, 1)).ToVector3() * lit + ShotInk.ToVector3() * dark;
+                    Vector3 light = Color.Lerp(new Color(83, 151, 235), Color.White,
+                        MathHelper.Clamp(.35f * inner + rim, 0, 1)).ToVector3() * lit;
+                    Vector3 rgb = light + ShotInk.ToVector3() * dark;
+                    rims[y * width + x] = new Color(light * (end * IsharmlaRules.Smooth(rim * 1.15f)));
                     pixels[y * width + x] = new Color(new Vector4(rgb, lit + dark) * end);
                 }
             chargeStrip = new Texture2D(Main.instance.GraphicsDevice, width, height);
             chargeStrip.SetData(pixels);
+            chargeRim = new Texture2D(Main.instance.GraphicsDevice, width, height);
+            chargeRim.SetData(rims);
             return chargeStrip;
         }
     }
     public override void Unload()
     {
-        var fx = material; var g = glow; var r = ring; var strip = chargeStrip; material = null; glow = ring = chargeStrip = shaderSurface = null; failed = false; artCache.Clear(); ClockOverride = null;
+        var fx = material; var g = glow; var r = ring; var strip = chargeStrip; var rim = chargeRim;
+        material = null; glow = ring = chargeStrip = chargeRim = shaderSurface = null; failed = false; artCache.Clear(); ClockOverride = null;
         var beam = beamAdditive; beamAdditive = null;
         TidalParticles.Clear();
-        if (!Main.dedServ) Main.QueueMainThreadAction(() => { beam?.Dispose(); fx?.Dispose(); g?.Dispose(); r?.Dispose(); strip?.Dispose(); IsharmlaDragonRim.Unload(); ReleaseShotRims(); ReleaseVoiceMaterials(); TidalParticles.DisposeTextures(); });
+        if (!Main.dedServ) Main.QueueMainThreadAction(() => { beam?.Dispose(); fx?.Dispose(); g?.Dispose(); r?.Dispose(); strip?.Dispose(); rim?.Dispose(); IsharmlaDragonRim.Unload(); ReleaseShotRims(); ReleaseVoiceMaterials(); TidalParticles.DisposeTextures(); });
     }
     public override void OnWorldUnload() => TidalParticles.Clear();
     private static void EnsureEffect()

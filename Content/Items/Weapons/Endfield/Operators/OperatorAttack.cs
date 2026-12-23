@@ -56,7 +56,7 @@ public abstract class OperatorAttack : ModProjectile, IEndfieldFx
 
     internal static DamageClass Class(Kit k) => k switch
     {
-        Kit.Gilberta => DamageClass.Magic, Kit.Typhoeus => DamageClass.Ranged, _ => DamageClass.Melee
+        Kit.Gilberta => DamageClass.Magic, _ => DamageClass.Melee
     };
 
     internal static int TypeFor(Kit k) => k switch
@@ -64,8 +64,7 @@ public abstract class OperatorAttack : ModProjectile, IEndfieldFx
         Kit.Chen => ModContent.ProjectileType<RiverCut>(),
         Kit.Gilberta => ModContent.ProjectileType<GravityLens>(),
         Kit.Endmin => ModContent.ProjectileType<OriginiumSequence>(),
-        Kit.Kay => ModContent.ProjectileType<PicnicStrike>(),
-        _ => ModContent.ProjectileType<HuntArrow>()
+        _ => throw new ArgumentOutOfRangeException(nameof(k))
     };
 
     internal static bool Spawn(IEntitySource source, Player p, Kit kit, Move action, int step, int frames,
@@ -215,7 +214,7 @@ public abstract class OperatorAttack : ModProjectile, IEndfieldFx
             rewarded = true;
             State.Gain(Action switch
             {
-                Move.Normal => Heavy ? 22 : 9, Move.Skill => 15, Move.Chain => 12, Move.Air => 10, _ => 0
+                Move.Normal => Heavy ? 22 : 9, Move.Skill => 15, Move.Chain => 12, _ => 0
             });
         }
         if (Action == Move.Normal && n.WithinRange(Hand, 142) && EndfieldCombat.Staggered(n))
@@ -252,7 +251,6 @@ public sealed class PrismLock : OperatorMark { }
 public sealed class WindBreak : OperatorMark { }
 public sealed class LowGravity : OperatorMark { }
 public sealed class AirLift : OperatorMark { }
-public sealed class BrambleSnare : OperatorMark { }
 
 public sealed partial class OperatorStatus : GlobalNPC
 {
@@ -265,7 +263,7 @@ public sealed partial class OperatorStatus : GlobalNPC
         if (!Movable(npc)) return;
         bool field = npc.HasBuff<LowGravity>();
         if (npc.HasBuff<PrismLock>()) npc.velocity *= .12f;
-        else if (field || npc.HasBuff<BrambleSnare>()) npc.velocity *= .77f;
+        else if (field) npc.velocity *= .77f;
         if (npc.HasBuff<AirLift>())
         {
             int left = npc.buffTime[npc.FindBuffIndex(ModContent.BuffType<AirLift>())];

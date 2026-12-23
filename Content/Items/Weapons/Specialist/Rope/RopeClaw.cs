@@ -14,7 +14,7 @@ using ArknightsMod.Content;
 
 namespace ArknightsMod.Content.Items.Weapons.Specialist.Rope
 {
-	// 暗索的钩爪：链鞭类武器。
+	// 暗锁的钩爪：链鞭类武器。
 	// 普通攻击挥出钩链，命中把敌人拉向玩家（拉到近处）。
 	// S1 勾爪发射：攻击充能，下次鞭击 ×1.9 并把敌人强力拉至面前。
 	// S2 复式勾爪：攻击充能，右键即时向 2 个最远的敌人发射抓钩 ×2.25 拖拽至面前。

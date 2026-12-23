@@ -1,162 +1,170 @@
-﻿using System;
+using System;
 using System.IO;
 using ArknightsMod.Content.Items.Weapons;
 using ArknightsMod.Content.Items.Weapons.Caster;
-using ArknightsMod.Content.Projectiles.Caster.Goldenglow;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.GameContent;
-using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Projectiles.Caster.MechAccord;
 
-public sealed class MechAccordHeldStaff : ModProjectile
+// One owner-driven clock per equipped staff. Replicas animate; only the owner selects and fires.
+public class MechAccordHeldStaff : ModProjectile
 {
-    private Vector2 aim;
-    private float pulseCooldown;
-    private Item sourceItem;
-    private int attackTicks;
-    private int rockrockVolley;
-    internal bool Bursting => attackTicks % 240 >= 180;
-    internal float CycleProgress => Bursting
-        ? (240 - attackTicks % 240) / 60f
-        : attackTicks % 240 / 180f;
-    internal NPC LockedTarget { get; private set; }
-    internal Vector2 Aim => aim;
-    // Fallback texture; PreDraw selects the matching vanilla staff for the held weapon.
-    public override string Texture => "Terraria/Images/Item_" + ItemID.InfernoFork;
+    private bool channel;
+    private int manaTicks, modeAge, exitAge;
+    private Item source;
+    private float phase, period;
+    internal UnitKind Kind => (UnitKind)(int)Projectile.ai[0];
+    internal int Mode => (int)Projectile.ai[2] % 10; // normal, S1, S2, S3, S2 overdrive
+    internal bool Released => Kind == UnitKind.Goldenglow ? Mode > 0 : Mode >= 2;
+    internal int UnitCount => Kind == UnitKind.Goldenglow && Released ? Mode == 3 ? 3 : 2 : 1;
+    internal NPC Target { get; private set; }
+    internal bool Fire { get; private set; }
+    internal float Period => period;
+    internal float Phase => phase;
+    internal int ModeAge => modeAge;
+    internal int ExitAge => exitAge;
+    internal bool Casting => Projectile.ai[2] >= 10;
+    public override string Texture => "Terraria/Images/Projectile_0";
 
     public override void SetDefaults()
     {
         Projectile.width = Projectile.height = 32;
         Projectile.tileCollide = false;
-        Projectile.ignoreWater = true;
+        Projectile.ignoreWater = Projectile.netImportant = true;
         Projectile.penetrate = -1;
         Projectile.timeLeft = 2;
-        Projectile.netImportant = true;
     }
     public override bool? CanDamage() => false;
     public override bool ShouldUpdatePosition() => false;
-    public override void OnKill(int timeLeft) => VerticalStaffBase.ReleaseHeldPose(Projectile);
-    public override void SendExtraAI(BinaryWriter writer) { writer.Write(aim.X); writer.Write(aim.Y); }
-    public override void ReceiveExtraAI(BinaryReader reader)
+    internal void BeginChannel()
     {
-        Vector2 value = new(reader.ReadSingle(), reader.ReadSingle());
-        if (float.IsFinite(value.X) && float.IsFinite(value.Y)) aim = value;
+        if (!channel) manaTicks = 0;
+        channel = true;
     }
 
-    private Vector2 StaffTip(Player player, MechAccordStaffBase staff)
+    public override void SendExtraAI(BinaryWriter writer)
     {
-        if (Main.dedServ)
-            return Projectile.Center + new Vector2(-6.6f * player.direction, -37.2f * player.gravDir);
-        Texture2D texture = TextureAssets.Item[staff.Type].Value;
-        float rotation = -MathHelper.PiOver4 * player.direction * player.gravDir;
-        return VerticalStaffBase.HeldStaffPoint(player, texture, Projectile.Center,
-            staff.VerticalTip, rotation, staff.VerticalOrigin, 1f);
+        writer.Write(phase);
+        writer.Write(period);
+        writer.Write(modeAge);
+    }
+    public override void ReceiveExtraAI(BinaryReader reader)
+    {
+        phase = reader.ReadSingle();
+        period = reader.ReadSingle();
+        modeAge = reader.ReadInt32();
+        if (!float.IsFinite(phase) || phase < 0 || phase >= 1 || !float.IsFinite(period)) phase = period = 0;
     }
 
     public override void AI()
     {
         Player player = Main.player[Projectile.owner];
-        bool owned = Projectile.owner == Main.myPlayer;
+        bool owner = player.whoAmI == Main.myPlayer;
         if (!player.active || player.dead || player.noItems || player.CCed ||
-            player.HeldItem.ModItem is not MechAccordStaffBase staff ||
-            player.selectedItem != (int)Projectile.ai[1] ||
-            (owned && (!player.channel || (sourceItem != null && sourceItem != player.HeldItem))))
+            player.HeldItem.ModItem is not MechAccordStaffBase staff || staff.Kind != Kind ||
+            player.selectedItem != (int)Projectile.ai[1] || (source != null && source != player.HeldItem))
         { Projectile.Kill(); return; }
-        sourceItem ??= player.HeldItem;
+        source ??= player.HeldItem;
         Projectile.timeLeft = 2;
-        Projectile.spriteDirection = player.direction;
-        Projectile.Center = VerticalStaffBase.HeldStaffCenter(player, staff);
-        if (owned)
+        Projectile.Center = player.MountedCenter;
+        Fire = false;
+        modeAge++;
+        if (exitAge > 0) exitAge--;
+        if (owner)
         {
-            Vector2 offset = Main.MouseWorld - player.MountedCenter;
-            if (offset.LengthSquared() > staff.Reach * staff.Reach)
-                offset = offset.SafeNormalize(Vector2.UnitX) * staff.Reach;
-            aim = player.MountedCenter + offset;
-            player.ChangeDir(aim.X >= player.Center.X ? 1 : -1);
-            if ((int)Projectile.ai[0] % 6 == 0) Projectile.netUpdate = true;
-            // Item use paid the first installment; keep the hold's later payments in the normal mana pipeline.
-            if (Projectile.ai[0] > 0 && (int)Projectile.ai[0] % 14 == 0 &&
-                !player.CheckMana(player.HeldItem, -1, true))
-            { player.channel = false; Projectile.Kill(); return; }
-            player.manaRegenDelay = player.maxRegenDelay;
-            if (staff.IsRockrock) EnsureDrone(player, staff);
-            else ClickDrone.Ensure(player);
+            var skills = player.GetModPlayer<WeaponPlayer>();
+            int mode = skills.SkillActive ? skills.Skill + 1 : 0;
+            if (Kind == UnitKind.Rockrock && RockrockPlayer.Overloaded(skills)) mode = 4;
+            if (mode != Mode)
+            {
+                if (Mode == 3) exitAge = 40;
+                modeAge = 0;
+            }
+            if (!player.channel || mode == 3 ||
+                Kind == UnitKind.Rockrock && player.GetModPlayer<RockrockPlayer>().Recovery > 0)
+                channel = false;
+            // Item use covers the first interval. Released units do not drain the caster's mana.
+            if (channel && manaTicks++ == staff.ManaInterval)
+            {
+                manaTicks = 1;
+                if (!player.CheckMana(source, -1, true)) channel = player.channel = false;
+            }
+            if (channel)
+            {
+                player.manaRegenDelay = player.maxRegenDelay;
+                player.ChangeDir(Main.MouseWorld.X >= player.Center.X ? 1 : -1);
+            }
+            int state = mode + (channel ? 10 : 0);
+            period = staff.Cycle(player, mode, MechAccordStaffBase.Rank(skills));
+            if (state != Projectile.ai[2] || (channel && modeAge % 30 == 0))
+            {
+                Projectile.ai[2] = state;
+                Projectile.netUpdate = true;
+            }
+            if (player.ownedProjectileCounts[staff.UnitType] < UnitCount) SupplyUnits(player, staff);
+            Target = Casting ? Acquire(player, staff, false) : null;
+        }
+        if (!Casting)
+        {
+            if (phase > 0) VerticalStaffBase.ReleaseHeldPose(Projectile);
+            phase = 0;
+            return;
         }
         player.heldProj = Projectile.whoAmI;
         player.itemTime = player.itemAnimation = 2;
-        Vector2 tip = StaffTip(player, staff);
-        WeaponPlayer skills = player.GetModPlayer<WeaponPlayer>();
-        LockedTarget = GoldenglowHeldStaff.FindTargetNPC(aim, player.Center, staff.Reach, staff.SearchRadius);
-        attackTicks++;
-        bool burstStart=attackTicks%240==180;
-        if(burstStart&&!Main.dedServ) MechAccordVisuals.Emit(tip,true);
-        if(Bursting&&LockedTarget!=null&&!Main.dedServ&&attackTicks%4==0)
+        float release = Kind switch
         {
-            float angle=attackTicks*.14f;
-            for(int i=0;i<5;i++)
-            {
-                Vector2 radial=(angle+MathHelper.TwoPi*i/5).ToRotationVector2();
-                global::ArknightsMod.Common.VisualEffects.CasterSparkles.Spawn(aim+radial*32,
-                    new Vector2(-radial.Y,radial.X)*.65f,MechAccordVfx.Amber,.4f,14,angle);
-            }
-        }
-        if (owned)
+            UnitKind.Click => Mode == 2 ? 15f / 34 : 17f / 45,
+            UnitKind.Rockrock => 15f / 39,
+            _ => 13f / 39
+        };
+        float last = phase;
+        phase += 1 / Math.Max(1, period);
+        Fire = owner && last < release && phase >= release && Target != null;
+        phase %= 1f;
+        if (Fire)
         {
-            pulseCooldown--;
-            if (pulseCooldown <= 0 || burstStart)
-            {
-                int damage = player.GetWeaponDamage(player.HeldItem);
-                if (staff.IsRockrock)
-                    RockrockStarBolt.SpawnFan(Projectile.GetSource_FromThis(), tip, LockedTarget,
-                        player.whoAmI, (int)(damage*(Bursting?1.25f:1f)), player.GetWeaponKnockback(player.HeldItem),
-                        Bursting, rockrockVolley++);
-                else
-                    ClickDrone.Ensure(player)?.Begin(ClickSelection.Targets(aim, player, staff.Reach, staff.SearchRadius),
-                        Math.Max(1, (int)MathF.Round(damage * (Bursting ? 1.1f : 1f))), skills.SkillActive && skills.Skill == 1,
-                        MathHelper.Clamp(player.GetWeaponAttackSpeed(player.HeldItem), .5f, 2f) * staff.AttackSpeedBonus(skills), Bursting);
-                pulseCooldown = Math.Max(4f, (Bursting ? 6 : staff.PulseInterval) /
-                    (MathHelper.Clamp(player.GetWeaponAttackSpeed(player.HeldItem), .5f, 2f) * staff.AttackSpeedBonus(skills)));
-
-            }
+            var pose = AccordArt.Pose(this, player);
+            MechAccordShot.Launch(player, staff, pose.Tip, Target, Mode, 1f, false);
         }
-        else if (pulseCooldown > 0) pulseCooldown--;
-        if (!Main.dedServ)
-        {
-            Lighting.AddLight(tip, (staff.IsRockrock ? new Vector3(.75f, .26f, .08f) :
-                new Vector3(.12f, .48f, .55f)) * .52f);
-            if ((int)Projectile.ai[0] % 8 == 0)
-                MechAccordVisuals.Charge(tip, staff.IsRockrock);
-        }
-        Projectile.ai[0]++;
     }
 
-    private static void EnsureDrone(Player player, MechAccordStaffBase staff)
+    private void SupplyUnits(Player player, MechAccordStaffBase staff)
     {
-        int type = ModContent.ProjectileType<MechAccordDrone>();
-        foreach (Projectile projectile in Main.ActiveProjectiles)
-            if (projectile.owner == player.whoAmI && projectile.type == type) return;
-        Projectile.NewProjectile(player.GetSource_ItemUse(player.HeldItem), player.Center,
-            Vector2.Zero, type, 0, 0f, player.whoAmI, staff.IsRockrock ? 1f : 0f);
+        int mask = 0;
+        foreach (Projectile p in Main.ActiveProjectiles)
+            if (p.type == staff.UnitType && p.owner == player.whoAmI && p.ai[0] == Projectile.identity)
+                mask |= 1 << (int)p.ai[2];
+        for (int i = 0; i < UnitCount; i++)
+            if ((mask & (1 << i)) == 0)
+                Projectile.NewProjectile(player.GetSource_ItemUse(source), player.Center, Vector2.Zero,
+                    staff.UnitType, 0, 0, player.whoAmI, Projectile.identity, 0, i);
+    }
+
+    internal NPC Acquire(Player player, MechAccordStaffBase staff, bool autonomous)
+    {
+        float reach = Mode == 3 ? float.MaxValue : staff.Reach * (Mode == 2 && Kind != UnitKind.Rockrock ? 1.3f : 1);
+        Vector2 aim = Main.MouseWorld;
+        NPC result = null;
+        float best = float.MaxValue;
+        foreach (NPC n in Main.ActiveNPCs)
+        {
+            if (!n.CanBeChasedBy() || n.Distance(player.Center) > reach) continue;
+            float offset = n.Distance(aim);
+            bool pointed = offset < (Kind == UnitKind.Goldenglow ? 225 : 337.5f);
+            if (!autonomous && !pointed) continue;
+            float score = pointed ? offset : 400 + n.Distance(player.Center);
+            if (score < best) { best = score; result = n; }
+        }
+        return result;
     }
 
     public override bool PreDraw(ref Color lightColor)
     {
-        Player player = Main.player[Projectile.owner];
-        if (player.HeldItem.ModItem is not MechAccordStaffBase staff) return false;
-        Texture2D texture = TextureAssets.Item[staff.Type].Value;
-        float rotation = -MathHelper.PiOver4 * player.direction * player.gravDir;
-        VerticalStaffBase.DrawHeldStaff(player, texture, Projectile.Center, lightColor,
-            Vector2.Zero, rotation, staff.VerticalOrigin);
-        Vector2 tip = StaffTip(player, staff);
-        MechAccordVfx.DrawLens(tip, staff.IsRockrock, 24f, (float)Projectile.ai[0]);
-
-        if(staff.IsRockrock&&Bursting)
-            MechAccordVfx.DrawBurst(aim,(attackTicks%60)/60f,true,96f);
+        if (Casting || Mode == 3 || exitAge > 0) AccordArt.Staff(this, Main.player[Projectile.owner]);
         return false;
     }
 }

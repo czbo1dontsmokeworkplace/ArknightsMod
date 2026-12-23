@@ -153,11 +153,11 @@ public sealed partial class IsharmlaHazard
         float thickness = tell ? 2.4f + 1.4f * warning : Width * (1f + .17f * (flash - 1f));
         if (tell)
         {
-            Main.spriteBatch.Draw(IsharmlaVisuals.Glow, from - Main.screenPosition, new Rectangle(31, 0, 1, 64),
-                new Color(4, 53, 199, 0) * (light * .78f), axis.ToRotation(), new Vector2(0, 32),
-                new Vector2(Length, thickness * 6.4f / 64f), SpriteEffects.None, 0);
+            IsharmlaVisuals.DrawWarningSprite(IsharmlaVisuals.Glow, from - Main.screenPosition, new Rectangle(31, 0, 1, 64),
+                new Color(4, 53, 199, 0), light * .78f, axis.ToRotation(), new Vector2(0, 32),
+                new Vector2(Length, thickness * 6.4f / 64f));
             IsharmlaVisuals.Line(from, end, new Color(6, 49, 116, 72) * light, thickness);
-            IsharmlaVisuals.Line(from, end, new Color(83, 148, 224, 76) * light, thickness * .43f);
+            IsharmlaVisuals.Line(from, end, IsharmlaVisuals.WarningColor(new Color(83, 148, 224, 76), light), thickness * .43f);
             return;
         }
         IsharmlaTidalBeam.Draw(Main.spriteBatch, from - Main.screenPosition, axis, Length, thickness, light, Age);

@@ -194,6 +194,11 @@ public sealed partial class Isharmla : ModNPC
             case TideStage.LastTide:
                 if (Dragon is { } finalMount)
                 {
+                    // The first net now skips LastSong. The shielded rider shares the
+                    // dragon's remaining fraction and must survive until the finale.
+                    NPC mount = finalMount.NPC;
+                    int shared = (int)Math.Round((double)NPC.lifeMax * mount.life / Math.Max(1, mount.lifeMax));
+                    NPC.life = Math.Min(NPC.life, Math.Max(1, shared));
                     Ride(finalMount);
                     if (finalMount.Dying == 0) CastTogether(p, finalMount);
                 }
@@ -242,6 +247,8 @@ public sealed partial class Isharmla : ModNPC
         PhraseAnchor = Aim; Gesture = 0;
         SpawnedShots = SpawnedLines = 0;
         if (stage == TideStage.Leviathan) Portal = IsharmlaRules.BoundedAim(p.Center + new Vector2(0, 500));
+        // The killing hit can change stages before the rider's next AI tick.
+        if (stage is TideStage.LastNet or TideStage.Finale) NPC.life = 1;
         NPC.netUpdate = true;
     }
     private void RunTransition(Player p)

@@ -51,7 +51,10 @@ namespace ArknightsMod.Systems.Gameplay.Damage
 			// 弹幕算不算法伤，在它生成那一刻就判定好并记在 ArtsProjectileMarker 上了，这里只是读结果。
 			if (artsResistance > 0f && projectile.GetGlobalProjectile<ArtsProjectileMarker>().IsArtsDamage) {
 				Player attacker = projectile.owner >= 0 && projectile.owner < Main.maxPlayers ? Main.player[projectile.owner] : null;
-				modifiers.FinalDamage *= (1f - GetEffectiveArtsResistance(npc, attacker));
+				float resistance = GetEffectiveArtsResistance(npc, attacker);
+				if (projectile.ModProjectile is global::ArknightsMod.Content.Projectiles.Caster.MechAccord.MechAccordShot shot)
+					resistance = System.Math.Max(0f, resistance - shot.ArtsPenetration);
+				modifiers.FinalDamage *= 1f - resistance;
 			}
 		}
 

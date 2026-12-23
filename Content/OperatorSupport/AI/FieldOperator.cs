@@ -104,7 +104,7 @@ public sealed partial class FieldOperator : ModProjectile
         bool mortar = OperatorAim.IsMortar(weaponTemplate);
         bool saw = OperatorTargeting.IsSaw(weaponTemplate);
         var flame = weaponTemplate.ModItem as BlastCasterWeapon;
-        if (flame != null) reach = BlastCasterRules.FlightRange(flame.Kind, 0) - 26f;
+        if (flame != null) reach = BlastCasterRules.FlameReach(flame.Kind);
         float wallRange = Math.Max(OperatorWeaponTerrain.WallRange(weaponTemplate), weapon.ActiveWallSkillRange);
         if (wallRange > 0) reach = wallRange;
         if (mortar) reach = ArtilleryBallistics.MaximumRange - 24f;

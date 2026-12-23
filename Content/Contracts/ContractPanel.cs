@@ -17,8 +17,8 @@ public sealed class ContractPanel : ModSystem
     private static bool abandon, left, right;
     private static Point pointer;
     private static int tags;
-    private static Color Amber => new(255, 186, 90);
-    private static Color Muted => new(170, 188, 205);
+    private static Color Accent => RhodesUI.Cyan;
+    private static Color Muted => RhodesUI.Soft;
     private static Texture2D icons;
     private static Rectangle area;
     private static float k;
@@ -45,8 +45,8 @@ public sealed class ContractPanel : ModSystem
         pointer = mouse;
         icons ??= Art("ContractIcons");
 
-        Box(0,0,760,500,new Color(15,25,36));
-        Box(0,0,760,4,Amber);
+        Box(0,0,760,500,RhodesUI.Well);
+        Box(0,0,760,4,Accent);
         Text(18,12,ContractRules.Text("Title"),1.12f,Color.White);
         Text(18,41,ContractRules.Text("Heading"),.67f,Muted);
         int stage = ContractRun.Active ? ContractRun.Stage : ContractRules.Stage();
@@ -54,23 +54,23 @@ public sealed class ContractPanel : ModSystem
         for (int i = 0; i < ContractRules.Stages; i++)
         {
             int x = 15 + 184 * i;
-            Box(x,68,176,48,i == stage ? new Color(72,50,32) : new Color(33,46,61));
-            if (i == stage) Box(x,114,176,2,Amber);
+            Box(x,68,176,48,i == stage ? RhodesUI.Active : RhodesUI.Face);
+            if (i == stage) Box(x,114,176,2,Accent);
             Text(x+8,74,ContractRules.Text("Stage"+i),.80f,i == stage ? Color.White : Muted,160);
-            Text(x+8,95,ContractRules.Text("StageWaves",ContractRules.Waves(i)),.65f,i == stage ? Amber : Muted,160);
+            Text(x+8,95,ContractRules.Text("StageWaves",ContractRules.Waves(i)),.65f,i == stage ? Accent : Muted,160);
         }
 
         for (int i = 0; i < ContractRules.Groups; i++)
         {
             int rank = ContractRules.Level(tags,i), x = 15 + i%2*368, y=128+i/2*61;
             bool hover = Rect(x,y,359,54).Contains(pointer);
-            Box(x,y,359,54,rank > 0 ? new Color(55,43,34) : new Color(27,41,54));
-            Box(x,y,3,54,rank > 0 ? Amber : new Color(55,85,105));
+            Box(x,y,359,54,rank > 0 ? RhodesUI.Active : RhodesUI.Face);
+            Box(x,y,3,54,rank > 0 ? Accent : RhodesUI.Line);
             if (hover) Box(x+3,y,356,1,Muted);
             Main.spriteBatch.Draw(icons,Rect(x+9,y+9,33,33),new Rectangle(i*32,0,32,32),rank > 0 ? Color.White : Muted);
             Text(x+51,y+5,ContractRules.Text("Tag"+i),.82f,Color.White,250);
             Text(x+51,y+29,ContractRules.Text("Tag"+i+"Tier"+rank),.64f,Muted,290);
-            Text(x+311,y+6,rank == 0 ? "·" : "+"+rank,.90f,rank>0 ? Amber : Muted);
+            Text(x+311,y+6,rank == 0 ? "·" : "+"+rank,.90f,rank>0 ? Accent : Muted);
             if (!ContractRun.Active && hover && (left || right))
             { tags = ContractRules.Cycle(tags,i,right ? -1 : 1); Consume(); }
         }
@@ -79,8 +79,8 @@ public sealed class ContractPanel : ModSystem
         int cap = ContractProgression.Cap(p);
         int gold = ContractRules.CoinGold(stage,risk,0);
         int bonus = ContractRules.CoinGold(stage,risk,1)-gold;
-        Text(15,317,ContractRules.Text("Preview",risk,gold,bonus,ContractRules.Relics(risk)),.83f,Amber,725);
-        Box(15,343,730,54,new Color(26,41,54));
+        Text(15,317,ContractRules.Text("Preview",risk,gold,bonus,ContractRules.Relics(risk)),.83f,Accent,725);
+        Box(15,343,730,54,RhodesUI.Face);
         Text(24,348,ContractRules.Text("Tier",stage+1),.69f,Muted,136);
         Text(24,369,ContractRules.Text(account.DefenseBest[stage]>0?"Best":"NotCleared",account.DefenseBest[stage]-1),.62f,Muted,134);
         string hovered = string.Empty;
@@ -90,7 +90,7 @@ public sealed class ContractPanel : ModSystem
             int x = 167 + 65*i;
             var bounds = Rect(x,348,49,42);
             bool on = bounds.Contains(pointer);
-            Box(x,348,49,42,on ? new Color(97,68,44) : new Color(43,58,73));
+            Box(x,348,49,42,on ? RhodesUI.Active : RhodesUI.Indigo);
             Main.instance.LoadItem(pool[i].Type);
             var art = TextureAssets.Item[pool[i].Type].Value;
             float scale = Math.Min(31f / art.Width, 31f / art.Height) * k;
@@ -115,7 +115,7 @@ public sealed class ContractPanel : ModSystem
                 if (p.GetModPlayer<ContractFieldOffice>().TryDeploy()) return true;
                 Main.playerInventory = true;
             }
-            else Main.NewText(ContractRules.Text("Filed", ContractFieldOffice.Hotkey), Amber);
+            else Main.NewText(ContractRules.Text("Filed", ContractFieldOffice.Hotkey), Accent);
         }
         return false;
     }
@@ -133,7 +133,7 @@ public sealed class ContractPanel : ModSystem
         bool offerStart = preparing && !abandon && ContractRun.BreakTicks > 60;
         int x = offerStart ? 235 : 17;
         Text(x,423,progress,.83f,!preparing && ContractRun.RemainingSeconds <= 30
-            ? new Color(255,129,96) : Amber,518-x);
+            ? new Color(255,129,96) : Accent,518-x);
         Text(x,453,ContractRules.Text(abandon ? "CancelConfirm" : "ActiveHelp"),.66f,Muted,518-x);
         if (offerStart && Button(17,424,198,54,ContractRules.Text("StartEarly"),true,.90f)
             && ContractRun.TryStartEarly(player))
@@ -162,10 +162,9 @@ public sealed class ContractPanel : ModSystem
     private static bool Button(int x,int y,int w,int h,string label,bool highlight,float size=.80f)
     {
         bool hover=Rect(x,y,w,h).Contains(pointer);
-        Box(x,y,w,h,highlight ? new Color(87,55,33) : new Color(38,53,68));
-        Box(x,y+h-2,w,2,highlight ? Amber : hover ? Muted : new Color(64,82,101));
+        RhodesUI.Button(Rect(x,y,w,h),hover,highlight);
         float fit=Math.Min(size,(w-11f)/Math.Max(1f,FontAssets.MouseText.Value.MeasureString(label).X));
-        Utils.DrawBorderString(Main.spriteBatch,label,new Vector2(area.X+(x+w*.5f)*k,area.Y+(y+h*.5f)*k),Color.White,fit*k,.5f,.5f);
+        Utils.DrawBorderString(Main.spriteBatch,label,new Vector2(area.X+(x+w*.5f)*k,area.Y+(y+h*.5f+6*fit)*k),Color.White,fit*k,.5f,.5f);
         if (!left||!hover)return false;
         Consume();return true;
     }

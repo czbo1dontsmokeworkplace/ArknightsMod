@@ -4,7 +4,7 @@ Items: {
 		Tooltip:
 			'''
 			左键喷射毒焰，附加狱炎和诅咒狱火
-			右键蓄满后松开，发射爆裂能量弹
+			按住右键蓄力2.1秒，光环扩散后松开，发射爆裂能量弹
 			'''
 	}
 
@@ -13,7 +13,7 @@ Items: {
 		Tooltip:
 			'''
 			左键喷射穿墙烈焰，附加狱炎
-			右键蓄满后松开，发射爆裂能量弹
+			按住右键蓄力2.1秒，光环扩散后松开，发射爆裂能量弹
 			'''
 	}
 
@@ -21,8 +21,8 @@ Items: {
 		DisplayName: 折光喷射器 [谬因]
 		Tooltip:
 			'''
-			左键喷射穿墙火焰，激光遇墙折射
-			右键蓄满后松开，发射爆裂能量弹
+			左键喷射穿墙火焰
+			按住右键蓄力2.1秒，光环扩散后松开，发射爆裂能量弹
 			'''
 	}
 }
@@ -32,15 +32,13 @@ BlastCasterText: {
 	Placeholder: 武器外观与技能图标暂用现有贴图
 }
 
-BranchTraits.BlastCaster: 轰击术师：火焰贯穿敌人，持续喷射追加激光
+BranchTraits.BlastCaster: 轰击术师：火焰贯穿敌人，右键蓄力发射爆裂能量弹
 
 Projectiles: {
 	BlastCasterQuasar.DisplayName: 压缩能量体
 	BlastCasterBurst.DisplayName: 压缩能量体爆发
 	BlastCasterHoldout.DisplayName: 轰击喷射器
 	BlastCasterHeat.DisplayName: 伊芙利特的余焰
-	BlastCasterFluxPacket.DisplayName: 轰击光焰
-	AphrissaBeamPacket.DisplayName: 谬因的折光光束
 	AphrissaRelay.DisplayName: 谬因的中继器
 	// EarthshakerHeldHammer.DisplayName: Earthshaker Held Hammer
 	// EarthshakerImpact.DisplayName: Earthshaker Impact
@@ -96,7 +94,7 @@ Skills: {
 	AphrissaProjector: {
 		1: {
 			Label: 连续映射
-			Desc: 手动开启，火焰伤害提高30%至70%，激光射程由1248像素提高至1680像素。
+			Desc: 手动开启，火焰伤害提高30%至70%。
 		}
 
 		2: {

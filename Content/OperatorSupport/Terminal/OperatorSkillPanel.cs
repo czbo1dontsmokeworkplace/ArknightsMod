@@ -2,7 +2,6 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
@@ -16,8 +15,6 @@ namespace ArknightsMod.Content.OperatorSupport;
 /// <summary>One preference editor shared by the active squad rail and the physical terminal.</summary>
 public sealed class OperatorSkillPanel : ModSystem
 {
-    private const string Art = "ArknightsMod/Common/UI/BattleRecord/Images/";
-    private static Asset<Texture2D> panelArt, slotArt, buttonArt, closeArt;
     private static int selected;
     private static bool fromTerminal, hudInventory;
     private static long rejectedAmmoUntil;
@@ -31,20 +28,7 @@ public sealed class OperatorSkillPanel : ModSystem
     internal static string Text(string key, params object[] args) =>
         Language.GetTextValue("Mods.ArknightsMod.OperatorSkillPanel." + key, args);
 
-    public override void Load()
-    {
-        if (Main.dedServ) return;
-        panelArt = ModContent.Request<Texture2D>(Art + "Panel");
-        slotArt = ModContent.Request<Texture2D>(Art + "WeaponSlot");
-        buttonArt = ModContent.Request<Texture2D>(Art + "UpgradeButton");
-        closeArt = ModContent.Request<Texture2D>(Art + "CloseButton");
-    }
-
-    public override void Unload()
-    {
-        Close();
-        panelArt = slotArt = buttonArt = closeArt = null;
-    }
+    public override void Unload() => Close();
 
     public override void OnWorldUnload() { lastSquadTick = ulong.MaxValue; Close(); }
 
@@ -250,8 +234,7 @@ public sealed class OperatorSkillPanel : ModSystem
             if (id == 0 || !OperatorCatalog.TryGet(id, out OperatorProfile profile)) continue;
             Rectangle box = PortraitBox(rank++, count);
             bool hover = box.Contains(mouse);
-            Main.spriteBatch.Draw(slotArt.Value, box, selected == id ? Color.White :
-                hover ? new Color(237, 237, 237) : new Color(199, 199, 203));
+            RhodesUI.Slot(box, true, hover || selected == id);
             Rectangle icon = new(box.X + 4, box.Y + 2, box.Width - 8, 37);
             OperatorCatalog.DrawPortrait(Main.spriteBatch, id, icon, Color.White);
             int pref = OperatorSkillSettings.Preference(Main.LocalPlayer, id);
@@ -277,7 +260,6 @@ public sealed class OperatorSkillPanel : ModSystem
         Player player = Main.LocalPlayer;
         var layout = GetLayout(activeCount, profile.Id);
         var box = layout.Bounds;
-        var sb = Main.spriteBatch;
         bool hoverPane = box.Contains(mouse);
         if (hoverPane) Capture();
         inputGate.Observe(Main.mouseLeft, Main.mouseRight);
@@ -291,11 +273,9 @@ public sealed class OperatorSkillPanel : ModSystem
             return;
         }
 
-        sb.Draw(panelArt.Value, box, Color.White);
+        RhodesUI.Frame(box, layout.Close, hoverClose);
         Label(Text(layout.Skills == 0 ? "SettingsTitle" : "Title", Language.GetTextValue(profile.NameKey)),
             layout.Box(15, 11, ConfigLayout.Width - 63, 22), layout.Scale, White, false);
-        sb.Draw(closeArt.Value, layout.Box(ConfigLayout.Width - 29, 11, 16, 18),
-            hoverClose ? Color.White : new Color(208, 208, 208));
         Label(Text(layout.Skills == 0 ? "SettingsSubtitle" : "Subtitle"), layout.Box(15, 36, ConfigLayout.Width - 30, 18),
             .69f * layout.Scale, White, false);
 
@@ -499,7 +479,7 @@ public sealed class OperatorSkillPanel : ModSystem
         Label(Text("AmmoTitle"), layout.Box(15, top, ConfigLayout.Width - 30, 17), .76f * scale, White, false);
         Item stored = OperatorAmmoLoadout.Stored(player, id);
         bool loaded = stored is { IsAir: false };
-        Main.spriteBatch.Draw(slotArt.Value, slot, hover ? Color.White : new Color(213, 213, 218));
+        RhodesUI.Slot(slot, true, hover);
         if (loaded)
         {
             Main.instance.LoadItem(stored.type);
@@ -524,10 +504,7 @@ public sealed class OperatorSkillPanel : ModSystem
 
     private static void DrawButton(Rectangle bounds, bool selected, bool hover)
     {
-        Texture2D art = buttonArt.Value;
-        Main.spriteBatch.Draw(art, bounds, new Rectangle(30, 0, art.Width - 30, art.Height),
-            selected ? Color.White : hover ? new Color(203, 224, 235) : new Color(164, 169, 185));
-        if (selected) Fill(new Rectangle(bounds.X + 1, bounds.Y + 1, Math.Max(1, bounds.Width - 2), 2), LightBlue);
+        RhodesUI.Button(bounds, hover, selected);
     }
 
     private static Rectangle Padding(Rectangle choice, int pad, int y, int height, float scale)

@@ -9,6 +9,7 @@ using Terraria.GameInput;
 using Terraria.ModLoader;
 using Terraria.UI;
 using ArknightsMod.Content.Tiles;
+using ArknightsMod.Content.OperatorSupport;
 
 namespace ArknightsMod.Content.Systems
 {
@@ -115,6 +116,8 @@ namespace ArknightsMod.Content.Systems
 
 			// 屏幕中心设置窗口
 			_settingsPanel = new UIPanel();
+			_settingsPanel.BackgroundColor = RhodesUI.Back;
+			_settingsPanel.BorderColor = RhodesUI.Line;
 			_settingsPanel.SetPadding(SettingsPanelPaddingPx);
 			_settingsPanel.Width.Set(SettingsPanelWidthPx, 0f);
 			_settingsPanel.Height.Set(SettingsPanelHeightPx, 0f);
@@ -129,6 +132,8 @@ namespace ArknightsMod.Content.Systems
 			_settingsPanel.Append(_title);
 
 			_closeButton = new UITextPanel<string>("X");
+			_closeButton.BackgroundColor = RhodesUI.Red;
+			_closeButton.BorderColor = RhodesUI.Line;
 			_closeButton.Width.Set(CloseButtonSizePx, 0f);
 			_closeButton.Height.Set(CloseButtonSizePx, 0f);
 			_closeButton.HAlign = 0f;
@@ -138,6 +143,8 @@ namespace ArknightsMod.Content.Systems
 			_closeButton.Top.Set(TitleTopPx, 0f);
 			_closeButton.OnLeftClick += (_, __) => HideSettings();
 			_modeButton = new UITextPanel<string>("");
+			_modeButton.BackgroundColor = RhodesUI.Face;
+			_modeButton.BorderColor = RhodesUI.Line;
 			_modeButton.Width.Set(0f, 1f);
 			_modeButton.Height.Set(ModeButtonHeightPx, 0f);
 			_modeButton.HAlign = 0f;
@@ -160,6 +167,8 @@ namespace ArknightsMod.Content.Systems
 			_settingsPanel.Append(_modeButton);
 
 			_debugPanel = new UIPanel();
+			_debugPanel.BackgroundColor = RhodesUI.Well;
+			_debugPanel.BorderColor = RhodesUI.Line;
 			_debugPanel.SetPadding(6);
 			_debugPanel.OverflowHidden = true; // 限制文本只在调试框内显示
 			_debugPanel.Left.Set(0f, 0f);
@@ -285,18 +294,18 @@ namespace ArknightsMod.Content.Systems
 			btn.PaddingBottom = 4f;
 			if (selected)
 			{
-				btn.BackgroundColor = new Color(85, 120, 185);
-				btn.BorderColor = new Color(140, 180, 255);
+				btn.BackgroundColor = RhodesUI.Active;
+				btn.BorderColor = RhodesUI.Cyan;
 			}
 			else if (isCurrent)
 			{
-				btn.BackgroundColor = new Color(72, 95, 140) * 0.85f;
-				btn.BorderColor = new Color(200, 180, 90);
+				btn.BackgroundColor = RhodesUI.Indigo;
+				btn.BorderColor = RhodesUI.Soft;
 			}
 			else
 			{
-				btn.BackgroundColor = new Color(63, 82, 151) * 0.6f;
-				btn.BorderColor = new Color(63, 82, 151) * 0.9f;
+				btn.BackgroundColor = RhodesUI.Face;
+				btn.BorderColor = RhodesUI.Face;
 			}
 			return btn;
 		}

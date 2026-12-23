@@ -373,37 +373,54 @@ public sealed class IsharmlaFinalBreathRay : ModProjectile
 
 public sealed class IsharmlaFinalBreathCamera : ModPlayer
 {
-    private Vector2 focusOffset;
+    private const int ReturnTicks = 24;
+    private Vector2 focusOffset, returnOffset;
+    private ulong returnStart;
+    private bool tracking;
 
     public override void ModifyScreenPosition()
     {
         if (Main.dedServ || Player.whoAmI != Main.myPlayer) return;
         if (!Player.active || Player.dead || Main.gameMenu)
         {
-            focusOffset = Vector2.Zero;
+            tracking = false;
+            focusOffset = returnOffset = Vector2.Zero;
             return;
         }
 
-        Vector2 wish = Vector2.Zero;
         var head = IsharmlaWorld.ActiveBoss()?.Dragon;
-        bool fan = head is { FanBurstFacing: true } && head.LocalTimer < IsharmlaDragon.FanBurstFire;
-        bool charging = fan || head is { FinalBreathControlsFacing: true } && head.LocalTimer < IsharmlaDragon.FinalBreathStart;
-        if (charging)
+        bool fan = head is { FanCameraActive: true };
+        if (fan || head is { FinalBreathControlsFacing: true })
         {
+            tracking = true;
             Vector2 toFocus = (fan ? head.NPC.Center : head.Muzzle) - Player.Center;
             float distance = toFocus.Length();
             float nearby = 1f - IsharmlaRules.Smooth((distance - 1250f) / 450f);
             int onset = fan ? IsharmlaDragon.FanBurstAim : IsharmlaDragon.FinalBreathGatherStart;
             float ease = IsharmlaRules.Smooth((head.LocalTimer - onset) / 43f);
             Vector2 max = new(Math.Min(385f, Main.screenWidth * .23f), Math.Min(258f, Main.screenHeight * .20f));
-            wish = Vector2.Clamp(toFocus * .66f, -max, max) * (nearby * ease);
+            Vector2 wish = Vector2.Clamp(toFocus * .66f, -max, max) * (nearby * ease);
+            float alpha = wish.LengthSquared() > focusOffset.LengthSquared() ? .067f : .125f;
+            focusOffset = Vector2.Lerp(focusOffset, wish, alpha);
+        }
+        else
+        {
+            // Ease out the last actual pan relative to the player's live camera.
+            // Use game time so repeated camera hooks cannot accelerate the return.
+            if (tracking)
+            {
+                tracking = false;
+                returnOffset = focusOffset;
+                returnStart = Main.GameUpdateCount;
+            }
+            if (returnOffset == Vector2.Zero) return;
+            float t = (Main.GameUpdateCount - returnStart) / (float)ReturnTicks;
+            focusOffset = returnOffset * (1f - IsharmlaRules.Smooth(t));
+            if (t >= 1f) returnOffset = Vector2.Zero;
         }
 
-        float alpha = charging && wish.LengthSquared() > focusOffset.LengthSquared() ? .067f : .125f;
-        focusOffset = Vector2.Lerp(focusOffset, wish, alpha);
         if (focusOffset.LengthSquared() < .01f) { focusOffset = Vector2.Zero; return; }
-        // Offset the already-computed player camera, not the player or controls.
-        // The bounded pan never pushes the player to a screen edge and releases as firing begins.
+        // The player stays in view during charge, discharge and recovery.
         Vector2 worldMax = new(Math.Max(0f, Main.maxTilesX * 16f - Main.screenWidth),
             Math.Max(0f, Main.maxTilesY * 16f - Main.screenHeight));
         Main.screenPosition = Vector2.Clamp(Main.screenPosition + focusOffset, Vector2.Zero, worldMax);
