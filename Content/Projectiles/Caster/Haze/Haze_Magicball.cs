@@ -1,5 +1,4 @@
-﻿using ArknightsMod.Content.Items.Weapons.Caster.CoreCasters;
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using ArknightsMod.Content.Projectiles.Caster.CoreCasters;
 using Terraria;
 using System.IO;
@@ -48,8 +47,6 @@ public class Haze_Magicball : ModProjectile, ICoreCasterGuidance
             HazeOriginalHitAudio.Play(Projectile, target.Center, isCrimson: false);
     }
 
-    public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
-        => modifiers.FinalDamage *= CoreCasterCadence.DirectHit(CoreCasterKind.Haze);
     public override void OnKill(int timeLeft) { CoreCasterVisuals.Retire(Projectile, CoreCasterKind.Haze, Projectile.ai[2] == 2 ? 1 : 0); CoreCasterVisuals.Impact(Projectile.Center, Projectile.velocity,
         CoreCasterKind.Haze, (Projectile.ai[2] == 2 ? 1 : 0) > 0); }
     public override bool PreDraw(ref Color lightColor)

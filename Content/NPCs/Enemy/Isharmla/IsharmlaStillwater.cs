@@ -17,7 +17,7 @@ public sealed partial class Isharmla
         Vector2 wanted = PhraseAnchor + new Vector2(side * 520, side * 175);
         Vector2 socket = IsharmlaRules.BoundedAim(wanted);
         if (Math.Abs(socket.X - PhraseAnchor.X) < 508) return;
-        SpawnShot(TideShot.Stillwater, socket, new Vector2(side, 0), fierce ? 108 : 92,
+        SpawnShot(TideShot.Stillwater, socket, new Vector2(side, 0), fierce ? TideDamage.Volley : TideDamage.Spray,
             delay: 0, duration: IsharmlaHazard.StillwaterLife, style: fierce ? 1 : 0);
     }
 }

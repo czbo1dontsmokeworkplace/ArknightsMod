@@ -132,7 +132,12 @@ internal static class AccordArt
         float angle = p.ai[1] > 0 ? p.rotation - MathHelper.PiOver2 : p.rotation;
         if (held.Kind == UnitKind.Goldenglow)
         {
-            Draw(Glow,at,Rose*(.38f+flash*.45f),34);
+            Draw(Glow,at,new Color(138, 125, 255, 0)*(.38f+flash*.55f),34);
+            if (flash > 0)
+            {
+                Draw(Ring, at, White * flash, 64 - flash * 48);
+                Draw(Star, at, White * flash, 28, 47, angle);
+            }
             var beacon = Terraria.GameContent.TextureAssets.Projectile[p.type].Value;
             Main.EntitySpriteDraw(beacon, at - Main.screenPosition, null, Color.White,
                 angle, beacon.Size() * .5f, p.scale, SpriteEffects.None);
@@ -177,35 +182,36 @@ internal static class AccordArt
         float radius = 1-(1-k)*(1-k);
         if (kind == UnitKind.Goldenglow)
         {
+            Color arc = new(119, 105, 255, 0);
             age = Math.Max(0, age);
             if (age is >= 0 and < 12)
             {
                 // Piecewise arcs stay anchored at both ends. The soft secondary filament unwinds first.
-                int count = Math.Clamp((int)(start.Distance(end)/62),1,24);
+                int count = Math.Clamp((int)(start.Distance(end)/42),1,24);
                 Vector2 normal = Vector2.UnitY.RotatedBy(a);
                 Vector2 from = start;
                 for (int i=1;i<=count;i++)
                 {
                     Vector2 to = Vector2.Lerp(start,end,i/(float)count);
-                    if (i < count) to += normal * (MathF.Sin(seed*5+i*17+age/3*9)*7);
-                    Span("Goldenglow/char_gdglow_02",from,to,White*fade,45,i+age/2);
-                    Span("Goldenglow/shangdian_14",from,to,Rose*fade,26);
-                    Span("Goldenglow/shangdian_13",from,to,White*(fade*fade),17);
+                    if (i < count) to += normal * (MathF.Sin(seed*5+i*17+age/3*9)*3.2f);
+                    Span("Goldenglow/char_gdglow_02",from,to,arc*fade,21,i+age/2);
+                    Span("Goldenglow/shangdian_14",from,to,arc*fade,11);
+                    Span("Goldenglow/shangdian_13",from,to,White*(fade*fade),8);
                     if (i%3==1) Draw(Star,to,White*fade,10,10,age*.2f);
                     from=to;
                 }
             }
             float size = blast ? 2.45f : 1;
-            Draw(Glow,end,Rose*(fade*.64f),72*size);
+            Draw(Glow,end,Ice*(fade*.64f),72*size);
             Draw(Glow,end,White*(fade*.52f),31*size);
-            Draw(Ring,end,Color.Lerp(Ice,Rose,k)*fade,(18+radius*62)*size);
+            Draw(Ring,end,Color.Lerp(White,Ice,k)*fade,(18+radius*62)*size);
             Draw(Star,end,White*fade,34*size,48*size,seed+age*.07f);
             for (int i=0;i<(blast?14:6);i++)
             {
                 float angle = seed+i*2.4f;
                 Vector2 pos = end + angle.ToRotationVector2()*(8+radius*(22+i%4*9))*size;
                 Draw(blast && i%2==0 ? "Goldenglow/char_gdglow_07" : Star,pos,
-                    (i%2==0 ? Ice : Rose)*(1-k), (15-6*k)*size, (19-8*k)*size,angle+k);
+                    (i%2==0 ? Ice : White)*(1-k), (15-6*k)*size, (19-8*k)*size,angle+k);
                 if (blast && i%3==0) Span("Goldenglow/char_gdglow_02",end,pos,White*fade,54,age/2+i);
             }
         }

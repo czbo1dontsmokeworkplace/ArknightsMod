@@ -48,18 +48,13 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Surtr
 			};
 		}
 
-		public override void AddRecipes()
-		{
-			Recipe recipe = CreateRecipe()
-				.AddIngredient<global::ArknightsMod.Content.Items.Material.PolymerizationPreparation>(1)
-				.AddIngredient<global::ArknightsMod.Content.Items.Material.KetonColloid>(2)
-				.AddIngredient<AstraSword>()
-				.AddIngredient(ItemID.HellstoneBar, 12)
-				.AddIngredient(ItemID.BeetleHusk, 8)
-				.AddIngredient(ItemID.LavaBucket);
-			recipe.AddTile(ModContent.TileType<FactoryTile>());
-			recipe.Register();
-		}
+		public override void AddRecipes() => CreateRecipe()
+			.AddIngredient<global::ArknightsMod.Content.Items.Material.PolymerizationPreparation>()
+			.AddIngredient<global::ArknightsMod.Content.Items.Material.KetonColloid>(2)
+			.AddIngredient(ItemID.TrueNightsEdge)
+			.AddIngredient(ItemID.HellstoneBar, 12)
+			.AddIngredient(ItemID.LavaBucket)
+			.AddTile(ModContent.TileType<FactoryTile>()).Register();
 
 		public override bool AltFunctionUse(Player player) => true;
 

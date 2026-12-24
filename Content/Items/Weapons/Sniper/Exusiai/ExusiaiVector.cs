@@ -24,8 +24,8 @@ public class ExusiaiVector : UpgradeWeaponBase
     internal static readonly SoundStyle SkillSound = new("ArknightsMod/Sounds/SkillActive1") { Volume = .4f, MaxInstances = 2 };
     public override void AddRecipes()
     {
-        CreateRecipe().AddIngredient<global::ArknightsMod.Content.Items.Material.SugarLump>(1)
-            .AddIngredient<global::ArknightsMod.Content.Items.Material.OrirockCube>(2)
+        CreateRecipe().AddIngredient<global::ArknightsMod.Content.Items.Material.PolymerizationPreparation>(1)
+            .AddIngredient<global::ArknightsMod.Content.Items.Material.OrirockConcentration>(2)
             .AddIngredient(ItemID.Uzi).AddIngredient(ItemID.ChlorophyteBar, 15)
             .AddIngredient(ItemID.MusketBall, 999)
             .AddRecipeGroup(OperatorWeaponRecipeGroups.IronOrLeadBar, 25)

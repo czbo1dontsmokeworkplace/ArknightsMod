@@ -97,12 +97,15 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         int bossIndex = NPC.FindFirstNPC(ModContent.NPCType<Crazelyseon>());
         Crazelyseon finale = bossIndex >= 0 && Main.npc[bossIndex].ModNPC is Crazelyseon
             { Ready: true, Attack: Crazelyseon.Move.Death } active ? active : null;
-        if (finale == null && knot == null) { ResetLens(); return; }
-        Vector2 focus = finale != null ? finale.NPC.Center : knot.Projectile.Center;
+        var body = bossIndex < 0 ? null : Main.npc[bossIndex].ModNPC as Crazelyseon;
+        bool field = finale == null && knot == null;
+        if (field && body is not { PermitsHazards: true }) { ResetLens(); return; }
+        Vector2 focus = field ? body.NPC.Center : finale != null ? finale.NPC.Center : knot.Projectile.Center;
         if (Vector2.DistanceSquared(focus, Main.LocalPlayer.Center) > 1300f * 1300f)
         { ResetLens(); return; }
         bool spiral = knot?.Kind == HazardKind.Spiral && finale == null;
-        float strength = finale != null ? finale.Curtain * .93f : spiral ?
+        float strength = field ? .09f + .028f * body.Phase + .47f * body.FoldPulse
+            + .36f * body.Curtain + .18f * body.DashGlow : finale != null ? finale.Curtain * .93f : spiral ?
             .55f * Crazelyseon.Smooth(knot.FlightAge / 12f) *
             Crazelyseon.Smooth((CrazelyseonHazard.SpiralTravel - knot.FlightAge) / 12f) : knot.Fade * .76f;
         lensPower = MathHelper.Lerp(lensPower, strength, .10f);
@@ -113,7 +116,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         fx.Parameters["uScreenResolution"].SetValue(resolution);
         fx.Parameters["uScreenPosition"].SetValue(Vector2.Zero);
         fx.Parameters["uTargetPosition"].SetValue(screen);
-        fx.Parameters["uRadius"].SetValue((finale != null ? 290f : spiral ? 345f : 178f) * Main.GameViewMatrix.Zoom.X);
+        fx.Parameters["uRadius"].SetValue((field ? 374f + 260f * body.FoldPulse : finale != null ? 290f : spiral ? 345f : 178f) * Main.GameViewMatrix.Zoom.X);
         fx.Parameters["uStrength"].SetValue(.32f * lensPower);
         fx.Parameters["uOpacity"].SetValue(.58f * lensPower);
         fx.Parameters["uTime"].SetValue(Main.GlobalTimeWrappedHourly);
@@ -200,6 +203,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         {
             device.Textures[1] = noise;
             device.SamplerStates[1] = SamplerState.LinearWrap;
+            DrawField(batch, boss, time);
             DrawSpiralMap(batch, hazards, time);
             DrawPhaseCrown(batch, boss, time);
             foreach (CrazelyseonHazard hazard in hazards)
@@ -241,6 +245,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
             foreach (CrazelyseonHazard hazard in hazards)
                 DrawWake(batch, hazard, wakeOpacity);
             DrawMotes(batch);
+            DrawDeviceLabels(batch, boss);
         }
         finally { batch.End(); }
     }

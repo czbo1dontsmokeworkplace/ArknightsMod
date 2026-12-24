@@ -14,6 +14,11 @@ public sealed class MelanthasSword : ChargedOperatorWeapon
     protected override int PlaceholderItem => ItemID.SilverBroadsword;
     protected override int Rarity => ItemRarityID.Blue;
     protected override int[] EliteDamage => [44, 53];
-    public override void AddRecipes() => CreateRecipe().AddRecipeGroup(OperatorWeaponRecipeGroups.IronOrLeadBar, 8)
-        .AddIngredient(ItemID.Wood, 15).AddTile(TileID.Anvils).Register();
+    public override void AddRecipes() => CreateRecipe()
+        .AddIngredient<global::ArknightsMod.Content.Items.Material.Oriron>()
+        .AddIngredient<global::ArknightsMod.Content.Items.Material.Ester>(2)
+        .AddIngredient(ItemID.Katana)
+        .AddIngredient(ItemID.Wood, 15)
+        .AddIngredient(ItemID.Gel, 5)
+        .AddTile(TileID.Anvils).Register();
 }

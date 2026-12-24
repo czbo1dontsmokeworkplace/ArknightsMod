@@ -14,6 +14,22 @@ public class MechAccordDrone : ModProjectile
     private int streak, failures, lockedType, flash, retry;
     private float cooldown;
     private bool released;
+    private byte step;
+    public override void SendExtraAI(System.IO.BinaryWriter writer) => writer.Write(step);
+    public override void ReceiveExtraAI(System.IO.BinaryReader reader)
+    {
+        byte next = reader.ReadByte();
+        if (next != step) flash = 10;
+        step = next;
+    }
+
+    private Vector2 BeaconPoint(NPC target)
+    {
+        // Golden-angle steps keep satellites apart, even on the same target.
+        float theta = Slot * MathHelper.TwoPi / 3f + step * 2.399963f;
+        return target.Center + theta.ToRotationVector2() * Math.Clamp(60 + target.width * .38f, 74, 153);
+    }
+
     private int Slot => (int)Projectile.ai[2];
     private int Lock => (int)Projectile.ai[1] - 1;
     public bool HasLockedTarget => Lock >= 0 && Lock < Main.maxNPCs && Main.npc[Lock].active;
@@ -86,10 +102,15 @@ public class MechAccordDrone : ModProjectile
             n = HasLockedTarget ? Main.npc[Lock] : null;
         }
         bool chasing = parent.Released && n != null;
-        // Place the units around the enemy, never at its center. The approach and return are visible.
+        bool beacon = weapon.Kind == UnitKind.Goldenglow;
         float side = n != null && n.Center.X < player.Center.X ? -1 : 1;
         Vector2 goal = chasing ? n.Center + new Vector2((Slot switch { 0 => -53, 1 => 43, _ => -6 }) * side,
             -31 - Math.Min(n.height * .35f, 50) - (Slot == 2 ? 45 : 0) + MathF.Sin(time) * 6) : home;
+        if (beacon && chasing)
+        {
+            goal = BeaconPoint(n);
+            Projectile.Center = goal;
+        }
         Vector2 delta = goal - Projectile.Center;
         float speed = Math.Max(24, delta.Length() / 24);
         Projectile.velocity = delta.SafeNormalize(Vector2.Zero) * Math.Min(delta.Length() * .3f, speed);
@@ -108,11 +129,20 @@ public class MechAccordDrone : ModProjectile
             (++failures >= 40 || Main.rand.NextFloat() < failures * .015f);
         if (explode) power = weapon.EliteStage >= 2 ? 3f : 2f;
         MechAccordShot.Launch(player, weapon, Projectile.Center, n, parent.Mode, power, true, explode);
+        if (!beacon) return;
+        // Launch() already captured the previous emitter, so the lightning
+        // remains in place as the drone folds to its next firing point.
+        step++;
+        Projectile.velocity = Vector2.Zero;
         if (explode)
         {
             failures = 0;
             SetTarget(null, true);
+            retry = Math.Max(12, (int)parent.Period);
+            Projectile.Center = home;
         }
+        else Projectile.Center = released ? BeaconPoint(n) : home + new Vector2((step % 2 == 0 ? -1 : 1) * 25, -8);
+        Projectile.netUpdate = true;
     }
 
     public override bool PreDraw(ref Color lightColor)

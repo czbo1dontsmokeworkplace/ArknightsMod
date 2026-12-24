@@ -13,6 +13,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 
 public sealed class CrazelyseonWorld : ModSystem
 {
+    internal const float Progression = 19.05f;
     public static bool Downed { get; internal set; }
     public override void ClearWorld() => Downed = false;
     public override void SaveWorldData(TagCompound tag) { if (Downed) tag["DefeatedCrazelyseon"] = true; }
@@ -28,7 +29,7 @@ public sealed class CrazelyseonWorld : ModSystem
     public override void PostSetupContent()
     {
         if (ModLoader.TryGetMod("BossChecklist", out Mod checklist))
-            checklist.Call("LogBoss", Mod, "Crazelyseon", 8.45f, (Func<bool>)(() => Downed),
+            checklist.Call("LogBoss", Mod, "Crazelyseon", Progression, (Func<bool>)(() => Downed),
                 new List<int> { ModContent.NPCType<Crazelyseon>() }, new Dictionary<string, object>
                 {
                     ["spawnItems"] = new List<int> { ModContent.ItemType<EchoBeacon>() },
@@ -44,18 +45,18 @@ public sealed class EchoBeacon : ModItem
         Main.RegisterItemAnimation(Type, new DrawAnimationVertical(6, 4));
         ItemID.Sets.AnimatesAsSoul[Type] = true;
         Item.ResearchUnlockCount = 1;
-        ItemID.Sets.SortingPriorityBossSpawns[Type] = 12;
+        ItemID.Sets.SortingPriorityBossSpawns[Type] = 19;
     }
     public override void SetDefaults()
     {
         Item.width = Item.height = 28;
-        Item.rare = ItemRarityID.LightRed;
+        Item.rare = ItemRarityID.Red;
         Item.maxStack = 1;
         Item.consumable = false;
         Item.useTime = Item.useAnimation = 35;
         Item.useStyle = ItemUseStyleID.HoldUp;
     }
-    public override bool CanUseItem(Player player) => Main.hardMode && player.ZoneOverworldHeight && !NPC.AnyNPCs(ModContent.NPCType<Crazelyseon>());
+    public override bool CanUseItem(Player player) => NPC.downedMoonlord && player.ZoneOverworldHeight && !NPC.AnyNPCs(ModContent.NPCType<Crazelyseon>());
     public override bool? UseItem(Player player)
     {
         if (!CanUseItem(player)) return false;
@@ -71,5 +72,6 @@ public sealed class EchoBeacon : ModItem
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.SoulofNight, 8)
         .AddIngredient(ItemID.SoulofLight, 4).AddIngredient(ItemID.CrystalShard, 6)
-        .AddTile(TileID.Anvils).AddCondition(Condition.Hardmode).Register();
+        .AddIngredient(ItemID.LunarBar, 4).AddTile(TileID.LunarCraftingStation)
+        .AddCondition(Condition.DownedMoonLord).Register();
 }

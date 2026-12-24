@@ -1,7 +1,6 @@
 using System;
 using ArknightsMod.Content.Items.Weapons.Guard.Reaper;
 using ArknightsMod.Players;
-using ArknightsMod.Systems.Gameplay.Skill;
 using ArknightsMod.Content.OperatorSupport;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -15,13 +14,15 @@ namespace ArknightsMod.Content.Projectiles.Guard.Reaper;
 
 internal enum ScytheMove { Cut = 1, Charged, Raise, Reap, Lower }
 
-public sealed class ReaperSwing : ModProjectile
+public sealed class HumusSwing : ReaperSwing { }
+
+public class ReaperSwing : ModProjectile
 {
     private static readonly Vector2 Grip = new(4, 70);
     private static readonly float BladeAxis = new Vector2(33, 35).ToRotation();
     private Player Owner => Main.player[Projectile.owner];
-    private bool Humus => Projectile.ai[2] < 0;
-    private ScytheMove Move => (ScytheMove)Math.Abs((int)Projectile.ai[2]);
+    private bool Humus => this is HumusSwing;
+    private ScytheMove Move => (ScytheMove)Projectile.ai[2];
     private bool Transitioning => Move is ScytheMove.Raise or ScytheMove.Lower;
     private int Age => (int)Projectile.localAI[0];
     private int Duration => Math.Clamp((int)Projectile.ai[1], 5, 600);
@@ -37,15 +38,16 @@ public sealed class ReaperSwing : ModProjectile
     private float StrikePhase => Humus ? (Move == ScytheMove.Reap ? .3667f : .3f) / 1.3f : Clip.Event / Clip.Duration;
     public override string Texture => "Terraria/Images/MagicPixel";
 
-    internal static int Encode(Item item, ScytheMove move) => (item.ModItem is HumusScythe ? -1 : 1) * (int)move;
+    internal static int SwingType(Item item) => item.ModItem is HumusScythe
+        ? ModContent.ProjectileType<HumusSwing>() : ModContent.ProjectileType<ReaperSwing>();
 
     internal static void Transition(Player player, ScytheMove move)
     {
-        int type = ModContent.ProjectileType<ReaperSwing>();
+        int type = SwingType(player.HeldItem);
         if (player.whoAmI != Main.myPlayer || player.dead || player.noItems || player.CCed ||
             player.ownedProjectileCounts[type] != 0) return;
         Projectile.NewProjectile(player.GetSource_ItemUse(player.HeldItem), player.MountedCenter, Vector2.Zero,
-            type, 0, 0, player.whoAmI, player.direction == 1 ? 0f : MathHelper.Pi, 10, Encode(player.HeldItem, move));
+            type, 0, 0, player.whoAmI, player.direction == 1 ? 0f : MathHelper.Pi, 10, (int)move);
     }
 
     public override void SetDefaults()
@@ -67,8 +69,10 @@ public sealed class ReaperSwing : ModProjectile
     {
         if (!Humus && Move == ScytheMove.Reap)
         {
-            if (Age<=Strike) return MathHelper.SmoothStep(-1.28f,.98f,Age/(float)Strike);
-            return MathHelper.SmoothStep(.98f,-.48f,(Age-Strike)/(float)(Duration-Strike));
+            if (Age < Strike) return MathHelper.Lerp(-1.54f, .48f, MathF.Pow(Age / (float)Strike, 2.6f));
+            int pause = Math.Min(4, Duration - Strike - 1);
+            if (Age <= Strike + pause) return .48f;
+            return MathHelper.SmoothStep(.48f, -.64f, (Age - Strike - pause) / (float)(Duration - Strike - pause));
         }
         float phase = Age / (float)Duration;
         if (!Transitioning)
@@ -116,16 +120,13 @@ public sealed class ReaperSwing : ModProjectile
                 Projectile.Center);
             if (!Humus && Move == ScytheMove.Reap && Projectile.owner == Main.myPlayer)
             {
-                Vector2 floor = Owner.Bottom + new Vector2(Owner.direction * 88f,0);
-                Projectile.NewProjectile(Projectile.GetSource_FromThis(), floor-Vector2.UnitY*160,Vector2.Zero,
-                    ModContent.ProjectileType<OperatorAreaPulse>(),Projectile.damage,Projectile.knockBack,Projectile.owner,1);
+                Vector2 floor = (Owner.gravDir > 0 ? Owner.Bottom : Owner.Top) + Vector2.UnitX * (Owner.direction * 88f);
+                Projectile.NewProjectile(Projectile.GetSource_FromThis(), floor - Vector2.UnitY * (160 * Owner.gravDir),
+                    Vector2.Zero, ModContent.ProjectileType<OperatorAreaPulse>(), Projectile.damage,
+                    Projectile.knockBack, Projectile.owner, 1, Owner.gravDir);
             }
             if (Projectile.owner == Main.myPlayer)
             {
-                // Offensive recovery is per swing, even on a miss. The return cut is not a second use.
-                var skills = Owner.GetModPlayer<WeaponPlayer>();
-                if (!IsReturn && skills.Skill == 0 && skills.CurrentSkill?.ChargeType == SkillChargeType.Attack)
-                    skills.OffensiveRecovery();
                 if (Humus || Move != ScytheMove.Reap)
                 {
                     int type = Humus ? ModContent.ProjectileType<HumusEdge>() : ModContent.ProjectileType<PlumaEdge>();

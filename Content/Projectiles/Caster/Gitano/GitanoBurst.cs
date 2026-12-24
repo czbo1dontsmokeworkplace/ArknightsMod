@@ -44,7 +44,7 @@ public sealed class GitanoBurst : ModProjectile
         if (panel) Projectile.timeLeft = Windup + Lifetime;
         if (!panel && Projectile.owner == Main.myPlayer)
             Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, Vector2.Zero,
-                ModContent.ProjectileType<SpreadAfterfield>(), Math.Max(1, (int)(Projectile.damage * .28f)),
+                ModContent.ProjectileType<SpreadAfterfield>(), DelayedArts.AfterfieldDamage(Projectile, .28f),
                 Projectile.knockBack, Projectile.owner, 1f);
     }
 

@@ -147,7 +147,7 @@ RhodesHomeUI: {
 	AiCancel: Cancel
 	AiMessage: Write a message and press Enter
 	AiSend: Send
-	AiNext: New topic
+	AiNext: Talk about something else
 	AiForget: Remove key
 	AiForgotten: Local key removed.
 	AiReadFailed: Could not read the stored key. Enter it again.

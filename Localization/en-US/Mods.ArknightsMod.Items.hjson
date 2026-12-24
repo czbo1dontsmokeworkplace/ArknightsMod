@@ -84,8 +84,8 @@ BagpipeSpear: {
 	DisplayName: Siege Lance [Bagpipe]
 	Tooltip:
 		'''
-		Thrusts forward, detonating a vanilla grenade on the enemy on hit
-		The first hit of a charge explodes, dealing additional area damage
+		Left-click to thrust and trigger a small gun burst on hit
+		Right-click to charge for 6× damage. The first hit also triggers an explosion
 		'''
 }
 
@@ -1763,7 +1763,7 @@ SilverAshWeapon: {
 	Tooltip:
 		'''
 		Thrust within six tiles or point the cane at more distant targets
-		Tenzin dives at enemies near the cursor
+		Cane attacks gain 12% damage from SilverAsh's talent. Tenzin dives at enemies near the cursor
 		'''
 }
 

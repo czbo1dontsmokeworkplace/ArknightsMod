@@ -30,6 +30,9 @@ internal static class IsharmlaHumanAnimation
         if (boss.Transition > 0)
             return Run(49, 64, 85 - boss.Transition, 85);
 
+        if (boss.Stage == TideStage.Leviathan && boss.NPC.velocity.LengthSquared() >= 14 * 14)
+            return Loop(55, 59, boss.Timer, 4);
+
         if (boss.Dashing)
             return MainDashFrame(boss.StepBeat - Isharmla.SoloDashStart - trailAge);
 

@@ -41,8 +41,8 @@ public sealed class BeeswaxStaff : PhalanxStaff
     public override int Tier => 0;
     protected override int[] EliteDamage => [198, 204, 210];
     public override void AddRecipes() => CreateRecipe()
-     .AddIngredient<global::ArknightsMod.Content.Items.Material.IntegratedDevice>(1)
-     .AddIngredient<global::ArknightsMod.Content.Items.Material.Oriron>(2).AddIngredient(ItemID.AmberStaff)
+     .AddIngredient<global::ArknightsMod.Content.Items.Material.OptimizedDevice>(1)
+     .AddIngredient<global::ArknightsMod.Content.Items.Material.OrironCluster>(2).AddIngredient(ItemID.AmberStaff)
         .AddIngredient(ItemID.Amber, 6).AddIngredient(ItemID.SandBlock, 80).AddIngredient(ItemID.Bone, 30)
         .AddTile(ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>()).Register();
 }
@@ -62,8 +62,8 @@ public sealed class CarnelianStaff : PhalanxStaff
     public override int Tier => 1;
     protected override int[] EliteDamage => [500, 515, 530];
     public override void AddRecipes() => CreateRecipe()
-     .AddIngredient<global::ArknightsMod.Content.Items.Material.RMA7024>(1)
-     .AddIngredient<global::ArknightsMod.Content.Items.Material.IntegratedDevice>(2).AddIngredient<BeeswaxStaff>()
+     .AddIngredient<global::ArknightsMod.Content.Items.Material.BipolarNanoflake>(1)
+     .AddIngredient<global::ArknightsMod.Content.Items.Material.OptimizedDevice>(2).AddIngredient<BeeswaxStaff>()
         .AddIngredient(ItemID.HallowedBar, 12).AddIngredient(ItemID.SoulofMight, 8).AddIngredient(ItemID.Ruby, 8)
         .AddTile(ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>()).Register();
 }
@@ -74,7 +74,7 @@ public sealed class LinStaff : PhalanxStaff
     protected override int[] EliteDamage => [650, 670, 690];
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.D32Steel>(1)
-     .AddIngredient<global::ArknightsMod.Content.Items.Material.CuttingFluidSolution>(2).AddIngredient<CarnelianStaff>()
-        .AddIngredient(ItemID.Ectoplasm, 12).AddIngredient(ItemID.Glass, 100).AddIngredient(ItemID.CrystalShard, 25)
+     .AddIngredient<global::ArknightsMod.Content.Items.Material.CuttingFluidSolution>(2).AddIngredient<BeeswaxStaff>()
+        .AddIngredient(ItemID.FragmentNebula, 12).AddIngredient(ItemID.Glass, 100).AddIngredient(ItemID.CrystalShard, 25)
         .AddTile(ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>()).Register();
 }

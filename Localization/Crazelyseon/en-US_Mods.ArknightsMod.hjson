@@ -1,8 +1,16 @@
 NPCs: {
 	Crazelyseon: {
 		DisplayName: Crazelyseon, the Boundless Echo
-		BossChecklistIntegration.SpawnInfo: Use the Echo Beacon on the surface in Hardmode.
+		BossChecklistIntegration.SpawnInfo: Use the Echo Beacon on the surface after defeating Moon Lord. Approach a cyan stabilizer to break the shield.
 	}
+}
+
+EchoField: {
+	Shield: Approach a cyan stabilizer
+	Open: Stabilized for {0}s
+	Exposed: Nursery · Double damage taken
+	Reform: Space reforming
+	Cooldown: Recharging  {0}s
 }
 
 Items: {
@@ -10,7 +18,9 @@ Items: {
 		DisplayName: Echo Beacon
 		Tooltip:
 			'''
-			Summons Crazelyseon at the surface in Hardmode.
+			Summons Crazelyseon on the surface after Moon Lord.
+			Approach a lit stabilizer to clear nearby nurseries and expose the boss for 12 seconds.
+			Nurseries drain life, slow attacks and double damage from Crazelyseon.
 			Reusable.
 			'''
 	}

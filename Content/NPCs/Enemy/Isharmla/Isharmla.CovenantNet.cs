@@ -8,18 +8,13 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
 public sealed partial class Isharmla
 {
-    internal const int CovenantStyleStart = 240, NetsPerPhase = 5, Groups = 3;
-    internal const int FirstTell = 6, TellStep = 18; // 12 ticks x 1.5
-    // The wait starts at the fifth tell, not the first. Round 38 x 1.75 up to a full tick.
-    private const int WaitAfterTells = 67;
-    private const int FirstStrike = FirstTell + (NetsPerPhase - 1) * TellStep + WaitAfterTells;
-    // The DoG wall's 30 / .35 charge and 3 * .88^t flash give nine damaging ticks.
-    internal const int BeamDuration = 20, CovenantTail = BeamDuration - 9;
+    internal const int CovenantStyleStart = 240, NetsPerPhase = 4, Groups = 3;
+    internal const int FirstTell = 6, TellStep = 14;
+    internal const int BeamDuration = 204, CovenantTail = 18, WaterRise = 6;
     private int lastCovenantCue = -1, lastWarning = -1;
     internal static int Tell(int n) => FirstTell + n * TellStep;
-    // Round absolute firing times, alternating 11 and 10 ticks for the 7 x 1.5 cadence.
-    internal static int Fire(int n) => FirstStrike + (21 * n + 1) / 2;
-    internal static readonly int PhaseTicks = Fire(NetsPerPhase - 1) + BeamDuration + 10;
+    internal static int Fire(int n) => Tell(n) + 62;
+    internal static readonly int PhaseTicks = Fire(NetsPerPhase - 1) + BeamDuration + 14;
     internal static readonly int CovenantNetTicks = Groups * PhaseTicks;
 
     private void RunCovenantNet(Player player)
@@ -51,7 +46,7 @@ public sealed partial class Isharmla
         }
         if (!Authority) return;
 
-        // One short sidestep per group. All five banks reference this world point,
+        // One short sidestep per group. All four banks reference this world point,
         // even if the target moves, dies or another player becomes the nearest.
         if (net == 0)
         {
@@ -60,65 +55,27 @@ public sealed partial class Isharmla
             PhraseAnchor = player.Center + Vector2.UnitX * (138 * side);
             NPC.netUpdate = true;
         }
-        Vector2 center = PhraseAnchor;
-        Vector2 worldMax = new(Main.maxTilesX * 16f - 32f, Main.maxTilesY * 16f - 32f);
-        int delay = Fire(net) - Tell(net);
-        // The first pair crosses the player's original position even when tilted.
-        // Keep all offsets perpendicular to their beams so the gap works at any angle.
-        float mirror = ((Encounter + group + (last ? 1 : 0)) & 1) == 0 ? 1 : -1;
-        float lean = group switch { 0 => 7f, 1 => -13f, _ => 18f };
-        if (net == 0)
-        {
-            Pair(90f + lean, 138f * MathF.Cos(MathHelper.ToRadians(lean)));
-            return;
-        }
+        // Parallel streams give a continuous, slanted safe route. On the
+        // final reprise the streams fall vertically and are more closely spaced.
+        float slope = last ? 0f : (group == 1 ? -.38f : group == 2 ? .44f : .28f);
+        if ((Encounter & 1) == 0) slope = -slope;
+        float offset = (last ? 202 : 226) + net * (last ? 174 : 211);
+        for (int sign = -1; sign <= 1; sign += 2)
+            RainLane(PhraseAnchor, slope, sign * offset, last ? TideDamage.Surge : TideDamage.Blast, Fire(net) - Tell(net),
+                last ? 118 : 110, BeamDuration, CovenantStyleStart + cue);
+    }
 
-        // Each group has a different silhouette. A counter-current follows each
-        // bank, then two wider pairs close the sequence without tracking the player.
-        switch (group, net)
-        {
-            // Breaking waves from opposite sides, ending in a diagonal crossing.
-            case (0, 1): Bank(34, -440, -192, 340); break;
-            case (0, 2): Bank(-29, 470, 210, -360); break;
-            case (0, 3): Pair(73, 372); Pair(-67, 505); break;
-            case (0, 4): Pair(39, 164); Pair(-43, 180); break;
-
-            // Shallow alternating waves, then a narrow oblique channel.
-            case (1, 1): Bank(12, -385, -154, 305); break;
-            case (1, 2): Bank(-8, 405, 148, -286); break;
-            case (1, 3): Pair(48, 275); Pair(-34, 400); break;
-            case (1, 4): Pair(61, 181); Pair(55, 480); break;
-
-            // A split fan folds back from the outer lanes toward the opening.
-            case (2, 1): Bank(58, -510, -240, 410); break;
-            case (2, 2): Bank(-51, 515, 230, -420); break;
-            case (2, 3): Pair(22, 320); Pair(-16, 290); break;
-            case (2, 4): Pair(28, 153); Pair(-24, 162); break;
-        }
-
-        void Pair(float angle, float gap)
-        {
-            Beam(angle, -gap);
-            Beam(angle, gap);
-        }
-
-        void Bank(float angle, float a, float b, float c)
-        {
-            Beam(angle - 3, a);
-            Beam(angle, b);
-            Beam(angle + 4, c);
-        }
-
-        void Beam(float degrees, float offset)
-        {
-            Vector2 axis = MathHelper.ToRadians(degrees * mirror).ToRotationVector2();
-            Vector2 origin = center + new Vector2(-axis.Y, axis.X) * offset;
-            float from = -2100f, to = 2100f;
-            if (!Clip(origin.X, axis.X, worldMax.X, ref from, ref to) ||
-                !Clip(origin.Y, axis.Y, worldMax.Y, ref from, ref to) || to - from < 12f) return;
-            SpawnShot(TideShot.Lattice, origin + axis * from, axis, last ? 158 : 145, delay,
-                to - from, 27f, BeamDuration, style: CovenantStyleStart + cue, target: center);
-        }
+    internal void RainLane(Vector2 center, float slope, float offset, int damage, int delay,
+        float width, int duration, int style = 0)
+    {
+        if (!Authority) return;
+        Vector2 axis = new Vector2(slope, 1).SafeNormalize(Vector2.UnitY);
+        Vector2 origin = center + new Vector2(axis.Y, -axis.X) * offset;
+        float from = -2200, to = 2200;
+        if (!Clip(origin.X, axis.X, Main.maxTilesX * 16f - 32f, ref from, ref to) ||
+            !Clip(origin.Y, axis.Y, Main.maxTilesY * 16f - 32f, ref from, ref to) || to - from < width) return;
+        SpawnShot(TideShot.Lattice, origin + axis * from, axis, damage, delay,
+            to - from, width, duration, style: style, target: center);
     }
 
     internal void DrawRefuge()
@@ -136,7 +93,7 @@ public sealed partial class Isharmla
         if (Main.dedServ || !CovenantNetActive || cue <= lastCovenantCue) return;
         lastCovenantCue = cue;
         int phase = cue / NetsPerPhase % Groups;
-        SoundEngine.PlaySound(SoundID.Item122 with { Pitch = -.29f + phase * .19f, Volume = .65f, MaxInstances = 3 },
+        SoundEngine.PlaySound(SoundID.Splash with { Pitch = -.29f + phase * .19f, Volume = .65f, MaxInstances = 3 },
             Main.LocalPlayer.Center);
         IsharmlaVisuals.Shake(phase == 2 ? 2.8f : 1.7f);
     }

@@ -13,7 +13,7 @@ public sealed partial class Crazelyseon : ModNPC
 {
     internal enum Move { Arrival, Crosscut, Slingshot, Collapse, Rebirth, Parallax, EventHorizon, Reversal, Score, Death, OrbitPass, RelayPass, Retreat, Convergence, Skyfall,
         Fracture, MirrorPass, InwardSpiral, Palindrome, Eclipse,
-        CrescentDive, Shuttle, Orrery, Blossom, Trellis, Pollinate, Sundew, Corolla, Graft, Duet }
+        CrescentDive, Shuttle, Orrery, Blossom, Trellis, Pollinate, Sundew, Corolla, Graft, Duet, StarfallLoom, BinaryRift, Redshift }
     internal Move Attack => (Move)(int)NPC.ai[0];
     internal int Tick => (int)NPC.ai[1];
     internal int Phase => 1 + (int)NPC.ai[2];
@@ -46,20 +46,21 @@ public sealed partial class Crazelyseon : ModNPC
     public override void SetDefaults()
     {
         NPC.width = NPC.height = 80;
-        NPC.damage = 62;
-        NPC.defense = 20;
-        NPC.lifeMax = 29800;
+        NPC.damage = 100;
+        NPC.dontTakeDamage = true;
+        NPC.defense = 64;
+        NPC.lifeMax = 250_000;
         NPC.boss = true;
         NPC.noGravity = NPC.noTileCollide = true;
         NPC.knockBackResist = 0;
-        NPC.value = Item.buyPrice(gold: 9);
+        NPC.value = Item.buyPrice(gold: 36);
         NPC.HitSound = SoundID.NPCHit5;
         NPC.DeathSound = SoundID.NPCDeath14;
         if (!Main.dedServ) Music = MusicID.Boss3;
     }
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
     {
-        NPC.lifeMax = (int)(NPC.lifeMax * .78f * balance * bossAdjustment);
+        NPC.lifeMax = (int)(NPC.lifeMax * .8f * balance * bossAdjustment);
     }
     public override void SendExtraAI(BinaryWriter writer)
     {
@@ -72,6 +73,7 @@ public sealed partial class Crazelyseon : ModNPC
         writer.WriteVector2(remainingMove);
         writer.WriteVector2(remainingShade);
         writer.WriteVector2(logicalVelocity);
+        WriteField(writer);
     }
     public override void ReceiveExtraAI(BinaryReader reader)
     {
@@ -84,6 +86,7 @@ public sealed partial class Crazelyseon : ModNPC
         remainingMove = reader.ReadVector2();
         remainingShade = reader.ReadVector2();
         logicalVelocity = reader.ReadVector2();
+        ReadField(reader);
     }
     // Four authored attack ticks span five game updates. Carry the unspent
     // part of each movement segment so bodies and contact hitboxes move every
@@ -129,6 +132,7 @@ public sealed partial class Crazelyseon : ModNPC
         ShadeLast = shade;
         if (ShadePresent) ShadeSpin = MathHelper.WrapAngle(ShadeSpin + sawSpeed);
         if (!Ready || deadTicks != 0 || Attack == Move.Death) return;
+        UpdateField();
         EmitSoot();
         if (!Main.dedServ && (Attack != Move.Arrival || Tick > 20))
             Lighting.AddLight(NPC.Center, .15f + ChargeGlow * .2f, .08f, .27f);
@@ -174,7 +178,7 @@ public sealed partial class Crazelyseon : ModNPC
         if (!Ready)
         {
             if (!Authority) return;
-            if (!Main.hardMode || !player.ZoneOverworldHeight ||
+            if (!NPC.downedMoonlord || !player.ZoneOverworldHeight ||
                 NPC.FindFirstNPC(Type) != NPC.whoAmI)
             {
                 NPC.active = false;
@@ -182,6 +186,7 @@ public sealed partial class Crazelyseon : ModNPC
                 return;
             }
             serial = ++nextSerial;
+            PlaceDevices(player.Center);
             anchor = player.Center;
             NPC.Center = anchor - new Vector2(0, 275);
             NPC.netUpdate = true;
@@ -189,12 +194,13 @@ public sealed partial class Crazelyseon : ModNPC
         // A player returning during the escape timer gets a fresh tell.
         if (Authority && reengage && Attack is not (Move.Arrival or Move.Rebirth))
         {
+            if (IsBloomingFold) blinkClock = 48;
             Set(Attack, player);
             swapped = false;
         }
         if (Authority && Phase < 5 && Attack is not (Move.Arrival or Move.Rebirth or Move.Death) && NPC.life <= PhaseFloor)
         {
-            ResetShots();
+            ResetShots(keepSoil: true);
             NPC.ai[2]++;
             NPC.ai[3] = 0;
             Set(Move.Rebirth, player);
@@ -202,9 +208,12 @@ public sealed partial class Crazelyseon : ModNPC
         }
         BeginShade();
         int t = Tick;
-        NPC.dontTakeDamage = Attack == Move.Arrival && t < 55 || Attack is Move.Rebirth or Move.Death;
+        if (CanStabilize) blinkClock--;
         switch (Attack)
         {
+            case Move.StarfallLoom or Move.BinaryRift or Move.Redshift:
+                RunBloomingFold(player);
+                break;
             case Move.Duet:
                 RunDuet(player);
                 break;
@@ -263,8 +272,11 @@ public sealed partial class Crazelyseon : ModNPC
         if (!swapped)
         {
             UpdateShade(player);
-            if (Attack != Move.Duet) ScoreLayers(player);
-            RimVolley(player);
+            if (!IsBloomingFold)
+            {
+                if (Attack != Move.Duet) ScoreLayers(player);
+                RimVolley(player);
+            }
         }
         NPC.rotation = BodyRotation(NPC.rotation, NPC.velocity.X, NPC.damage > 0);
         if (!swapped) NPC.ai[1]++;
@@ -280,6 +292,16 @@ public sealed partial class Crazelyseon : ModNPC
     private void FinishAt(int time, Player player)
     {
         if (!Authority || Tick < time) return;
+        // Finish the full score before starting the next timed fold.
+        if (!IsBloomingFold)
+        {
+            if (Attack is Move.Arrival or Move.Rebirth) blinkClock = 48;
+            // The clock is decremented before RunBloomingFold samples the
+            // destination at 36. Even an overlong score must hit that frame.
+            blinkClock = Math.Max(37, blinkClock);
+            Set((foldCount % 3) switch { 0 => Move.StarfallLoom, 1 => Move.BinaryRift, _ => Move.Redshift }, player);
+            return;
+        }
         if (ShadePresent && Phase >= 3 && duetPhase != Phase)
         {
             duetPhase = Phase;
@@ -414,12 +436,27 @@ public sealed partial class Crazelyseon : ModNPC
         for (int i = 0; i < count; i++)
             Spawn(HazardKind.Shard, NPC.Center, (angle + (i - (count - 1) * .5f) * separation).ToRotationVector2() * speed, warning);
     }
+    // Before the hostile-projectile multiplier. Nursery exposure still doubles
+    // the final hit, so reserve the top band for attacks with distinct tells.
+    internal static int ShotDamage(HazardKind kind, int phase)
+    {
+        int growth = (phase - 1) * 3;
+        return kind switch
+        {
+            HazardKind.Nursery => 0,
+            HazardKind.Perimeter or HazardKind.Breach => (42 + growth) * 2 / 3,
+            HazardKind.Shard or HazardKind.Wavelet or HazardKind.Seed => 36 + growth,
+            HazardKind.Mine or HazardKind.Seam or HazardKind.ConvergenceKnot or
+                HazardKind.SkyfallKnot or HazardKind.FinaleInfall => 48 + growth,
+            _ => 42 + growth
+        };
+    }
+
     internal void Spawn(HazardKind kind, Vector2 center, Vector2 velocity, float parameter, float turn = 0f)
     {
         if (!Authority) return;
-        int damage = (Main.masterMode ? 17 : Main.expertMode ? 20 : 27) + (Phase - 1) * 2;
+        int damage = ShotDamage(kind, Phase);
         bool rim = kind is HazardKind.Perimeter or HazardKind.Breach;
-        if (rim) damage = Math.Max(1, damage * 2 / 3);
         int active = 0, occupied = 0;
         foreach (Projectile p in Main.ActiveProjectiles)
         {
@@ -438,8 +475,9 @@ public sealed partial class Crazelyseon : ModNPC
             hazard.Projectile.netUpdate = true;
         }
     }
-    private void ResetShots()
+    private void ResetShots(bool keepSoil = false)
     {
+        ResetField(keepSoil);
         foreach (Projectile projectile in Main.ActiveProjectiles)
             if (projectile.ModProjectile is CrazelyseonHazard h && h.BossSerial == serial) projectile.Kill();
     }
@@ -490,6 +528,6 @@ public sealed partial class Crazelyseon : ModNPC
     }
     public override bool? CanFallThroughPlatforms() => true;
     public override void OnKill() { ResetShots(); CrazelyseonWorld.MarkDowned(); }
-    public override void BossLoot(ref string name, ref int potionType) => potionType = ItemID.GreaterHealingPotion;
+    public override void BossLoot(ref string name, ref int potionType) => potionType = ItemID.SuperHealingPotion;
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) => false;
 }

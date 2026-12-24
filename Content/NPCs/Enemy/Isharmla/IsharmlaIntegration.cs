@@ -15,6 +15,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
 public sealed class IsharmlaWorld : ModSystem
 {
+    internal const float Progression = 20.05f;
     public static bool Downed;
     public override void OnWorldLoad() => Downed = false;
     public override void OnWorldUnload() => Downed = false;
@@ -32,7 +33,7 @@ public sealed class IsharmlaWorld : ModSystem
     public override void PostSetupContent()
     {
         if (!ModLoader.TryGetMod("BossChecklist", out Mod checklist)) return;
-        checklist.Call("LogBoss", Mod, "Isharmla", 17.8f, (Func<bool>)(() => Downed),
+        checklist.Call("LogBoss", Mod, "Isharmla", Progression, (Func<bool>)(() => Downed),
             new List<int> { ModContent.NPCType<Isharmla>(), ModContent.NPCType<IsharmlaDragon>() },
             new Dictionary<string, object> {
                 ["displayName"] = Language.GetText("Mods.ArknightsMod.NPCs.Isharmla.BossChecklistIntegration.EntryName"),

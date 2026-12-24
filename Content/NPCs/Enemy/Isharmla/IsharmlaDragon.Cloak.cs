@@ -141,7 +141,7 @@ public sealed partial class IsharmlaDragon
             chosenStop = stop;
             chosenVelocity = velocity;
         }
-        if (chosen == null || !IsharmlaBoomerang.Spawn(this, boss, chosenOrigin, chosenVelocity, hand, number / 10, number % 10, final ? 118 : 102))
+        if (chosen == null || !IsharmlaBoomerang.Spawn(this, boss, chosenOrigin, chosenVelocity, hand, number / 10, number % 10, final ? TideDamage.Shot : TideDamage.Volley))
             return false;
         cloakSectionLast[chosen.Order] = LocalTimer;
         cloakSectionUses[chosen.Order]++;

@@ -21,7 +21,7 @@ public sealed partial class IsharmlaDragon
         if (beat == 17) IsharmlaPresentation.Cue(1, Muzzle);
         if (!Authority) return;
         Vector2 center = Aim;
-        int damage = final ? 113 : 94;
+        int damage = final ? TideDamage.Volley : TideDamage.Spray;
         void Cast(Vector2 at, Vector2 dir, float speed, int tell = 30, TideShot kind = TideShot.Harpoon)
         {
             if (!IsharmlaAbyss.OnStage(at)) return;

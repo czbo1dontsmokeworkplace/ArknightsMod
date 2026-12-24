@@ -31,9 +31,7 @@ public class SchwarzBow : CrossbowWeaponBase
         Recipe recipe = CreateRecipe()
             .AddIngredient<global::ArknightsMod.Content.Items.Material.D32Steel>(1)
             .AddIngredient<global::ArknightsMod.Content.Items.Material.OrironBlock>(2);
-        recipe.AddIngredient<global::ArknightsMod.Content.Items.Weapons.Sniper.Branches.ProvenceCrossbow>();
         recipe.AddIngredient(ItemID.ChlorophyteBar, 15);
-        recipe.AddIngredient(ItemID.BeetleHusk, 8);
         recipe.AddIngredient(ItemID.SniperScope);
         recipe.AddTile(ModContent.TileType<FactoryTile>());
         recipe.Register();

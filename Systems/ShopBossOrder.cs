@@ -19,7 +19,9 @@ internal sealed class ShopBossOrder
         ["Terraria/SkeletronPrime"] = LastMech, ["Terraria/Plantera"] = Plantera, ["Terraria/Golem"] = Golem,
         ["Terraria/DukeFishron"] = Fishron, ["Terraria/HallowBoss"] = 15, ["Terraria/DD2Betsy"] = 16,
         ["Terraria/CultistBoss"] = 17, ["Terraria/MoonLordCore"] = 18,
-        ["ArknightsMod/Isharmla"] = 17.8f, ["ArknightsMod/Crownslayer"] = 5.5f,
+        ["ArknightsMod/Crazelyseon"] = Content.NPCs.Enemy.Crazelyseon.CrazelyseonWorld.Progression,
+        ["ArknightsMod/Isharmla"] = Content.NPCs.Enemy.Isharmla.IsharmlaWorld.Progression,
+        ["ArknightsMod/Crownslayer"] = 5.5f,
         ["ArknightsMod/Pompeii"] = 3, ["ArknightsMod/TheFirstToTalk"] = 3.5f, ["ArknightsMod/WBoss"] = 6.5f,
         ["ArknightsMod/FaustAndMephisto"] = 6.9f, ["ArknightsMod/FrostNova"] = 10,
         ["ArknightsMod/AACT"] = 10.5f, ["ArknightsMod/Evolution"] = 11.5f, ["ArknightsMod/MaterialistAntagonizer"] = 12.5f

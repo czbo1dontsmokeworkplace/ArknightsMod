@@ -1,4 +1,3 @@
-using ArknightsMod.Content.Items.Material;
 using ArknightsMod.Content.Projectiles.Charged;
 using ArknightsMod.Content.Projectiles.Guard.Talulah;
 using ArknightsMod.Content.Tiles.Infrastructure;
@@ -75,7 +74,6 @@ public sealed class TalulahSword : ExpansionWeaponBase
         .AddIngredient(ItemID.BrokenHeroSword)
         .AddIngredient(ItemID.BeetleHusk, 8)
         .AddIngredient(ItemID.HellstoneBar, 16)
-        .AddIngredient<KetonColloid>(2)
         .AddTile(ModContent.TileType<FactoryTile>())
         .Register();
 }

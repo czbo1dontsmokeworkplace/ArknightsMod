@@ -22,7 +22,6 @@ public sealed class LeiziStaff : ChainCasterStaff
     public override void AddRecipes()
     {
         CreateRecipe()
-            .AddIngredient<PuddingStaff>()
             .AddIngredient<global::ArknightsMod.Content.Items.Material.RMA7024>(1)
             .AddIngredient<global::ArknightsMod.Content.Items.Material.CoagulatingGel>(2)
             .AddIngredient(ItemID.ThunderStaff)

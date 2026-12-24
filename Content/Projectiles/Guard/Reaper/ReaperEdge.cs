@@ -18,6 +18,10 @@ public abstract class ReaperEdge : ModProjectile
     {
         Projectile.width = Projectile.height = 18;
         Projectile.friendly = true;
+        // The cutting edge starts at the tip of the scythe, which can
+        // already be inside a platform. Let the full arc travel its course.
+        Projectile.tileCollide = false;
+        Projectile.ownerHitCheck = true;
         Projectile.ignoreWater = true;
         Projectile.penetrate = -1;
         Projectile.timeLeft = Flight;
@@ -51,12 +55,15 @@ public abstract class ReaperEdge : ModProjectile
             float t = i / 24f;
             var dir = (angle + (t * 2 - 1) * side * 1.15f).ToRotationVector2();
             Vector2 point = center + dir * radius;
-            float width = (.12f + MathF.Sin(t * MathHelper.Pi)) * 12;
+            float width = (.12f + MathF.Sin(t * MathHelper.Pi)) * (humus ? 15 : 18);
+            if (!humus) edge = Color.Lerp(new Color(193, 233, 255), new Color(255, 203, 233), t);
             Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, last - Main.screenPosition, new Rectangle(0,0,1,1),
                 (humus ? new Color(85,23,19) : new Color(23,20,32)) * opacity, (point-last).ToRotation(),
                 new Vector2(0,.5f), new Vector2(Vector2.Distance(point,last)+1,width), 0);
             OperatorStroke.Line(last,point,edge,width*.67f,opacity*.74f);
-            OperatorStroke.Line(last+dir*3,point+dir*3,Color.White,width*.25f,opacity);
+            OperatorStroke.Line(last+dir*4,point+dir*4,Color.White,width*.30f,opacity);
+            if (!humus)
+                OperatorStroke.Line(last-dir*7,point-dir*7,edge,width*.14f,opacity*.76f);
             last = point;
         }
     }

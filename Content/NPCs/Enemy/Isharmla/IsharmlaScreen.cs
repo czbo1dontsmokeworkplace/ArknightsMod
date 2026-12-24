@@ -99,13 +99,23 @@ public sealed class IsharmlaScreen : ModSystem
         if (present && !filter.IsActive()) Filters.Scene.Activate(Key, focus);
     }
 
+    internal static float SeaLipY => Main.screenPosition.Y + Main.screenHeight * (.5f + .38f / Main.GameViewMatrix.Zoom.Y);
+
     // A hidden boss can be outside the viewport. Its NPC draw hook may be culled.
     public override void PostDrawTiles()
     {
-        if (Main.dedServ || blackout <= 0f || IsharmlaWorld.ActiveBoss() is not { CovenantNetActive: true } boss) return;
+        if (Main.dedServ || Main.LocalPlayer.dead ||
+            IsharmlaWorld.ActiveBoss() is not { Initialized: true } boss ||
+            Main.LocalPlayer.DistanceSQ(boss.NPC.Center) > 5800 * 5800) return;
         Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
             DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-        boss.DrawRefuge();
+        Vector2 extent = new Vector2(Main.screenWidth, Main.screenHeight) / Main.GameViewMatrix.Zoom;
+        Vector2 center = Main.screenPosition + new Vector2(Main.screenWidth, Main.screenHeight) * .5f;
+        float height = extent.Y * .24f;
+        float alpha = boss.Stage == TideStage.Finale ? 1 - IsharmlaRules.Smooth(boss.Timer / (float)IsharmlaRules.FinaleTime) : 1;
+        IsharmlaVisuals.DrawField(new Vector2(center.X, SeaLipY + height * .18f),
+            new Vector2(extent.X + 32, height), 0, Color.White * alpha, "SeaLip");
+        if (boss.CovenantNetActive) boss.DrawRefuge();
         Main.spriteBatch.End();
     }
 

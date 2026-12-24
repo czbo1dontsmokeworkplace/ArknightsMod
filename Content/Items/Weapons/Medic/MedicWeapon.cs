@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ArknightsMod.Content.Items.Material;
 using ArknightsMod.Content.Projectiles.Medic.Arts;
 using ArknightsMod.Content.OperatorSupport;
 using ArknightsMod.Players;
@@ -171,6 +172,11 @@ public abstract class MedicWeapon : ExpansionWeaponBase
             case 1:
                 recipe.AddIngredient(ItemID.LesserHealingPotion, 8).AddIngredient(ItemID.JungleSpores, 6).AddTile(TileID.Anvils);
                 break;
+            case 2 when this is Sussurro.SussurroStaff:
+                recipe.AddIngredient<RMA7012>().AddIngredient<Device>(2)
+                    .AddIngredient(ItemID.FrostStaff).AddIngredient(ItemID.HealingPotion, 100)
+                    .AddRecipeGroup(OperatorWeaponRecipeGroups.AnyVanillaTombstone, 2).AddTile(TileID.Anvils);
+                break;
             case 2:
                 recipe.AddRecipeGroup(OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 10).AddIngredient(ItemID.PixieDust, 12).AddTile(TileID.Anvils);
                 break;
@@ -182,6 +188,11 @@ public abstract class MedicWeapon : ExpansionWeaponBase
                 break;
             case 5:
                 recipe.AddIngredient(ItemID.Ectoplasm, 8).AddIngredient(ItemID.SpectreBar, 8).AddTile(TileID.MythrilAnvil);
+                break;
+            case 6 when this is Shining.ShiningStaff:
+                recipe.AddIngredient<BipolarNanoflake>().AddIngredient<OrironBlock>(2)
+                    .AddIngredient(ItemID.SpectreStaff).AddIngredient(ItemID.SpectreBar, 16)
+                    .AddIngredient(ItemID.CrystalShard, 20).AddTile(TileID.LunarCraftingStation);
                 break;
             case 6:
                 recipe.AddIngredient(ItemID.FragmentNebula, 10).AddIngredient(ItemID.FragmentStardust, 10).AddTile(TileID.LunarCraftingStation);

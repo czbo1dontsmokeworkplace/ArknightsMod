@@ -1,4 +1,3 @@
-using ArknightsMod.Content.Items.Weapons.Caster.CoreCasters;
 using System;
 using ArknightsMod.Common.VisualEffects;
 using Microsoft.Xna.Framework;
@@ -32,12 +31,6 @@ public sealed class NecrassGammaBlast : NecrassAttack
         Projectile.ignoreWater = true;
         Projectile.usesLocalNPCImmunity = true;
         Projectile.localNPCHitCooldown = -1;
-    }
-
-    public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
-    {
-        base.ModifyHitNPC(target, ref modifiers);
-        modifiers.FinalDamage *= CoreCasterCadence.DirectHit(null);
     }
 
     public override void OnSpawn(IEntitySource source)

@@ -42,7 +42,7 @@ public sealed class LeonhardtDetonation : ModProjectile
         Projectile.Center = center;
         if (Projectile.owner == Main.myPlayer)
             Projectile.NewProjectile(Projectile.GetSource_FromThis(), center, Vector2.Zero,
-                ModContent.ProjectileType<SpreadAfterfield>(), Math.Max(1, (int)(Projectile.damage * .28f)),
+                ModContent.ProjectileType<SpreadAfterfield>(), DelayedArts.AfterfieldDamage(Projectile, .28f),
                 Projectile.knockBack, Projectile.owner, 2f, panel ? 1f : 0f);
     }
 

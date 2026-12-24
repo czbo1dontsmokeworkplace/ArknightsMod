@@ -86,6 +86,7 @@ public sealed class LeiziThunderbringerBlade : LiberatorWeapon
 internal static class LiberatorRules
 {
     internal const int MaxStance=40*60;
+    internal const int ReturnHit=32; // Mlynar S2, second contact in the 90 tick cycle.
     internal static int Cadence(LiberatorKind k,int m)=>(k,m) switch {
         (LiberatorKind.Tequila,1)=>48,(LiberatorKind.Tequila,2)=>72,
         (LiberatorKind.Mlynar,2)=>90,(LiberatorKind.Mlynar,_)=>72,

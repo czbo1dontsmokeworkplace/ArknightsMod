@@ -51,7 +51,6 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Wisadel
         public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) => false;
 		public override void AddRecipes() {
 			Recipe recipe = CreateRecipe()
-				.AddIngredient<global::ArknightsMod.Content.Weapons1219.GreyyBeacon>()
 				.AddIngredient<global::ArknightsMod.Content.Items.Material.CrystallineElectronicUnit>(1)
 				.AddIngredient<global::ArknightsMod.Content.Items.Material.OptimizedDevice>(2)
 				.AddIngredient(ItemID.GrenadeLauncher)

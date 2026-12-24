@@ -1,5 +1,4 @@
 using ArknightsMod.Content.Items.Weapons.Vanguard;
-using ArknightsMod.Content.Items.Weapons.Vanguard.Fang;
 using Terraria;
 using Terraria.ID;
 
@@ -11,7 +10,10 @@ public class HongdouLance : VanguardSpearWeapon
     public override VanguardSpearKind Kind => VanguardSpearKind.Vigna;
     protected override int Rarity => ItemRarityID.Green;
     protected override int[] EliteDamage => [16, 19, 22];
-    public override void AddRecipes() => CreateRecipe().AddIngredient<FangSpear>()
-        .AddRecipeGroup(OperatorWeaponRecipeGroups.GoldOrPlatinumBar, 8).AddIngredient(ItemID.Ruby, 2)
+    public override void AddRecipes() => CreateRecipe()
+        .AddIngredient<global::ArknightsMod.Content.Items.Material.OrironCluster>()
+        .AddIngredient<global::ArknightsMod.Content.Items.Material.Device>(2)
+        .AddIngredient(ItemID.SoulofNight, 5)
+        .AddIngredient(ItemID.Ichor, 3)
         .AddTile(TileID.Anvils).Register();
 }

@@ -26,18 +26,14 @@ Items: {
 		DisplayName: 归溟之唤
 		Tooltip:
 			'''
-			击败拜月教邪教徒后，在海洋召唤伊莎玛拉
+			击败月球领主后，在海洋召唤伊莎玛拉
 			使用后不消耗
 			'''
 	}
 
 	AbyssalSpine: {
 		DisplayName: 溟海裁刃
-		Tooltip:
-			'''
-			挥舞鳞骨大剑，射出贯穿前方敌人的回旋切盘
-			制作天顶剑所需的材料之一
-			'''
+		Tooltip: 挥舞鳞骨大剑，射出贯穿前方敌人的回旋切盘
 	}
 
 	HeavensDeluge: {
@@ -122,7 +118,7 @@ Buffs: {
 IsharmlaText: {
 	UnlimitedFlight: 允许无限飞行
 	Bestiary: 歌声仍从海面传来。你终于明白，海水之下的庞然躯体也在随之呼吸。
-	SpawnInfo: 击败拜月教邪教徒后，在海洋使用「归溟之唤」。
+	SpawnInfo: 击败月球领主后，在海洋使用「归溟之唤」。
 	Stage1: 第一乐章 · 无风之歌
 	Stage2: 第二乐章 · 深海来客
 	Stage3: 第三乐章 · 天海合唱

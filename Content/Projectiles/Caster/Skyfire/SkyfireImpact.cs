@@ -39,7 +39,7 @@ public sealed class SkyfireImpact : ModProjectile
         Projectile.Center = center;
         if (Projectile.owner == Main.myPlayer)
             Projectile.NewProjectile(Projectile.GetSource_FromThis(), center, Vector2.Zero,
-                ModContent.ProjectileType<SpreadAfterfield>(), Math.Max(1, (int)(Projectile.damage * .30f)),
+                ModContent.ProjectileType<SpreadAfterfield>(), DelayedArts.AfterfieldDamage(Projectile, .30f),
                 Projectile.knockBack, Projectile.owner, 3f, Skyfall ? 0f : 2f);
     }
 

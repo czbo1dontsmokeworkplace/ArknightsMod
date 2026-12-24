@@ -190,7 +190,7 @@ public sealed class BladeSigil : BladeAttack
     public override void AI()
     {
         if (!Owner.active || Owner.dead || ++Age > Duration ||
-            (Kind == Rune.Requiem && Owner.HeldItem.ModItem is not Khravengger) ||
+            (Kind == Rune.Requiem && Owner.HeldItem.ModItem is not Hrafn.Hrafn) ||
             (Kind == Rune.Dusk && Owner.HeldItem.ModItem is not ForgeScathe))
         {
             Projectile.Kill();
@@ -273,7 +273,7 @@ public sealed class BladeSigil : BladeAttack
             case Rune.Phantom: RimeArt.Phantom(c, Axis, Age, seed); break;
             case Rune.Winter: RimeArt.Winter(c, Axis, Age, seed); break;
             case Rune.Requiem: RimeArt.Requiem(c, Axis, Age, seed); break;
-            case Rune.Infusion when Owner.HeldItem.ModItem is Khravengger:
+            case Rune.Infusion when Owner.HeldItem.ModItem is Hrafn.Hrafn:
                 BladeArt.Infusion(c, Vector2.UnitX * Owner.direction, Age);
                 break;
         }

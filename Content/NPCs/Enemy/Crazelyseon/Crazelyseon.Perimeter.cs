@@ -16,7 +16,7 @@ public sealed partial class Crazelyseon
         if (!Authority || Attack is Move.Arrival or Move.Rebirth or Move.Death or Move.Collapse or Move.EventHorizon)
             return;
 
-        int interval = 76 - Phase * 3;
+        int interval = 66 - Phase * 3;
         int elapsed = Tick - 3;
         if (elapsed < 0 || elapsed % interval != 0) return;
         int remaining = (Attack == Move.Duet ? DuetDuration : CurrentScore.Length) - Tick;
@@ -63,7 +63,7 @@ internal readonly struct RimField
         tilt = h.Projectile.velocity.ToRotation();
         sign = Math.Sign(h.Turn);
         path = (RimPath)(int)Math.Abs(h.Turn);
-        lanes = h.Parent.Phase >= 3 ? 4 : 3;
+        lanes = h.Parent.Phase >= 3 ? 5 : 4;
         Count = path switch
         {
             RimPath.Petals => 6 * lanes * 5,

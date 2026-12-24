@@ -63,7 +63,7 @@ public sealed partial class Isharmla
             float offset = i * spacing + latticeOffset;
             if (Math.Abs(offset - gap) < CurtainGap) continue;
             SpawnShot(shot, anchor - axis * lead + laneAxis * offset, axis * speed,
-                fierce ? 114 : 97, delay, width: 84, duration: duration, style: IsharmlaHazard.VoiceCurtainStyle);
+                fierce ? TideDamage.Volley : TideDamage.Spray, delay, width: 84, duration: duration, style: IsharmlaHazard.VoiceCurtainStyle);
         }
     }
 
@@ -76,7 +76,7 @@ public sealed partial class Isharmla
         Vector2 lead = IsharmlaRules.BoundedAim(player.Center + player.velocity * 5);
         if (Vector2.DistanceSquared(at, lead) < 360 * 360) return;
         SpawnShot(TideShot.HomingRay, at, (lead - at).SafeNormalize(Vector2.UnitY) * 7.4f,
-            fierce ? 120 : 100, 34, duration: 98, style: player.whoAmI);
+            fierce ? TideDamage.Shot : TideDamage.Volley, 34, duration: 98, style: player.whoAmI);
     }
 
     private void RunTrialScore(Player player, int time, int phrase, bool fierce, Vector2 anchor, Vector2 emitter)
@@ -110,7 +110,7 @@ public sealed partial class Isharmla
                     for (int i = 0; i < count; i++)
                         SpawnShot(TideShot.ChorusWave, emitter,
                             (i * MathHelper.TwoPi / count + time * .007f).ToRotationVector2() * 4.8f,
-                            fierce ? 120 : 100, 30, width: 70, duration: 175);
+                            fierce ? TideDamage.Shot : TideDamage.Volley, 30, width: 70, duration: 175);
                     IsharmlaPresentation.Cue(5, emitter);
                 }
                 break;

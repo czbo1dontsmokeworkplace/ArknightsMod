@@ -80,8 +80,11 @@ public abstract class Scattergun : ExpansionWeaponBase
             {
                 Projectile shot = Main.projectile[id];
                 shot.CritChance = player.GetWeaponCrit(Item);
-                // Leave the vanilla steel nail visible. Only Executor uses a tracer.
-                if (Tier == 0) ConfigureNailImmunity(shot);
+                if (Tier == 0)
+                {
+                    ConfigureNailImmunity(shot);
+                    shot.GetGlobalProjectile<ArcherWake>().Mark(shot, ArcherWake.PineconeTracer);
+                }
                 else if (Tier == 1) shot.GetGlobalProjectile<ArcherWake>().Mark(shot, ArcherWake.ExecutorTracer);
             }
         }
@@ -109,8 +112,8 @@ public sealed class PineconeNailgun : Scattergun
     public override int Tier => 0;
     protected override int[] EliteDamage => [6, 7, 8];
     public override void AddRecipes() => CreateRecipe()
-     .AddIngredient<global::ArknightsMod.Content.Items.Material.Polyketon>(1)
-     .AddIngredient<global::ArknightsMod.Content.Items.Material.OrironShard>(2).AddIngredient(ItemID.Boomstick)
+     .AddIngredient<global::ArknightsMod.Content.Items.Material.Aketon>(1)
+     .AddIngredient<global::ArknightsMod.Content.Items.Material.Oriron>(2).AddIngredient(ItemID.Boomstick)
         .AddRecipeGroup(OperatorWeaponRecipeGroups.IronOrLeadBar, 8).AddIngredient(ItemID.Wire, 12)
         .AddTile(ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>()).Register();
 }
@@ -119,8 +122,8 @@ public sealed class ExecutorShotgun : Scattergun
     public override int Tier => 1;
     protected override int[] EliteDamage => [3, 4, 5];
     public override void AddRecipes() => CreateRecipe()
-     .AddIngredient<global::ArknightsMod.Content.Items.Material.Grindstone>(1)
-     .AddIngredient<global::ArknightsMod.Content.Items.Material.Device>(2).AddIngredient<PineconeNailgun>()
+     .AddIngredient<global::ArknightsMod.Content.Items.Material.GrindstonePentahydrate>(1)
+     .AddIngredient<global::ArknightsMod.Content.Items.Material.IntegratedDevice>(2).AddIngredient<PineconeNailgun>()
         .AddIngredient(ItemID.Shotgun).AddRecipeGroup(OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 12)
         .AddIngredient(ItemID.SoulofNight, 8)
         .AddTile(ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>()).Register();

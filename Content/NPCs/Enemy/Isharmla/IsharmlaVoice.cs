@@ -93,6 +93,10 @@ public sealed partial class IsharmlaHazard
     internal static bool VoiceShot(TideShot kind) => kind is TideShot.Canticle or TideShot.Note
         or TideShot.CharmNote or TideShot.EchoSinger or TideShot.ChorusWave;
     private const float ChorusDepth = 43f;
+    // Only the two waves displaced by a breaching leviathan are full-sized
+    // crests. The smaller traveling waves use the supplied bone fish.
+    internal const float BreachWaveWidth = 240f;
+    private bool BoneFish => Kind == TideShot.ChorusWave && Width < BreachWaveWidth;
 
     private bool ChorusCollision(Rectangle box)
     {
@@ -101,6 +105,8 @@ public sealed partial class IsharmlaHazard
         float centerCross = Vector2.Dot(off, cross), centerAlong = Vector2.Dot(off, axis);
         float reachCross = (Math.Abs(cross.X) * box.Width + Math.Abs(cross.Y) * box.Height) * .5f;
         float reachAlong = (Math.Abs(axis.X) * box.Width + Math.Abs(axis.Y) * box.Height) * .5f;
+        if (BoneFish)
+            return Math.Abs(centerCross) <= 12f + reachCross && Math.Abs(centerAlong) <= 15f + reachAlong;
         float half = Width * .41f;
         if (Math.Abs(centerCross) > half + reachCross) return false;
         float lo = MathHelper.Clamp((centerCross - reachCross) / half, -1, 1);
@@ -122,6 +128,17 @@ public sealed partial class IsharmlaHazard
         Color hue = Armed ? new Color(239, 221, 255) : new Color(185, 185, 255);
         Vector2 size = wave ? new Vector2(ChorusDepth, Width) : Kind == TideShot.EchoSinger ? new Vector2(52, 60) : new Vector2(30, 34);
         float angle = wave ? axis.ToRotation() : MathF.Sin(Age * .045f) * .11f;
+        if (BoneFish)
+        {
+            Texture2D bone = IsharmlaVisuals.Art("BoneSeaDrifter");
+            Vector2 at = Projectile.Center - Main.screenPosition, origin = bone.Size() * .5f;
+            Vector2 extent = new Vector2(41, 35) / bone.Size() * scale;
+            angle += MathF.Sin(Age * .24f) * .065f;
+            IsharmlaVisuals.Orb(Projectile.Center, new Vector2(28, 25), IsharmlaVisuals.ShotBlue * (fade * .58f));
+            Main.spriteBatch.Draw(bone, at, null, Color.White * fade, angle, origin, extent,
+                SpriteEffects.FlipHorizontally, 0);
+            return;
+        }
         if (wave)
         {
             if (live >= 0)
@@ -137,10 +154,16 @@ public sealed partial class IsharmlaHazard
             return;
         }
 
-        Texture2D note = IsharmlaVisuals.VanillaShotArt(CombatTexture);
+        Texture2D fish = IsharmlaVisuals.Art("TideRay");
         Vector2 screen = Projectile.Center - Main.screenPosition;
-        Vector2 scaled = new Vector2(scale * (Kind == TideShot.EchoSinger ? 1.8f : 1.13f));
-        IsharmlaVisuals.DrawShotRim(note, note.Bounds, screen, note.Size() * .5f, angle, scaled, fade * .88f);
-        Main.spriteBatch.Draw(note, screen, null, Color.White * fade, angle, note.Size() * .5f, scaled, SpriteEffects.None, 0);
+        Vector2 scaled = new Vector2(1.42f, .96f) * (scale * (Kind == TideShot.EchoSinger ? .83f : .49f));
+        angle = axis.ToRotation() + .08f * MathF.Sin(Age * .31f);
+        IsharmlaVisuals.Orb(Projectile.Center, new Vector2(23 + 6 * pulse), IsharmlaVisuals.ShotBlue * (.54f * fade));
+        for (int i = 4; i > 0; i--)
+            Main.spriteBatch.Draw(fish, screen - axis * (6 * i), null, IsharmlaVisuals.ShotIce * (fade * (.32f - .06f * i)),
+                angle, fish.Size() * .5f, scaled * (1 - i * .12f), SpriteEffects.None, 0);
+        IsharmlaVisuals.DrawShotRim(fish, fish.Bounds, screen, fish.Size() * .5f, angle, scaled, fade * .88f);
+        Main.spriteBatch.Draw(fish, screen, null, new Color(181, 242, 255) * fade, angle,
+            fish.Size() * .5f, scaled, SpriteEffects.None, 0);
     }
 }

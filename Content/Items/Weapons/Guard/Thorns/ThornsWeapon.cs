@@ -24,8 +24,10 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Thorns
     public class ThornsWeapon : UpgradeWeaponBase
 	{
         public override void AddRecipes() => CreateRecipe()
-            .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Guard.SilverAsh.SilverAshWeapon>()
-            .AddIngredient(ItemID.FragmentSolar, 12).AddIngredient(ItemID.VialofVenom, 10)
+            .AddIngredient<global::ArknightsMod.Content.Items.Material.PolymerizationPreparation>()
+            .AddIngredient<global::ArknightsMod.Content.Items.Material.OrironBlock>(2)
+            .AddIngredient(ItemID.TerraBlade)
+            .AddIngredient(ItemID.VialofVenom, 10)
             .AddTile(TileID.LunarCraftingStation).Register();
 		private int skillcs = 0;
 

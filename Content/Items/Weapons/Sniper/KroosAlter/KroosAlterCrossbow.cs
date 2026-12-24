@@ -30,21 +30,12 @@ public class KroosAlterCrossbow : CrossbowWeaponBase
         SetCrossbowDefaults();
     }
 
-    public override void AddRecipes() {
-        // Both pre-hardmode crossbows feed the same next-stage weapon.
-        foreach (int crossbow in new[] {
-            ModContent.ItemType<global::ArknightsMod.Content.Items.Weapons.Sniper.Kroos.KroosCrossbow>(),
-            ModContent.ItemType<global::ArknightsMod.Content.Items.Weapons.Sniper.Adnachiel.AdnachielCrossbow>() })
-        {
-            CreateRecipe()
-                .AddIngredient<global::ArknightsMod.Content.Items.Material.OrironCluster>(1)
-                .AddIngredient<global::ArknightsMod.Content.Items.Material.Polyketon>(2)
-                .AddIngredient(crossbow)
-                .AddRecipeGroup(global::ArknightsMod.Content.Items.Weapons.OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 8)
-                .AddIngredient(ItemID.SoulofLight, 15)
-                .AddIngredient(ItemID.CrystalShard, 5)
-                .AddTile(ModContent.TileType<FactoryTile>())
-                .Register();
-        }
-    }
+    public override void AddRecipes() => CreateRecipe()
+        .AddIngredient<global::ArknightsMod.Content.Items.Material.OrironBlock>()
+        .AddIngredient<global::ArknightsMod.Content.Items.Material.Aketon>(2)
+        .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Sniper.Jessica.JessicaGun>()
+        .AddRecipeGroup(OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 8)
+        .AddIngredient(ItemID.SoulofLight, 15)
+        .AddIngredient(ItemID.CrystalShard, 5)
+        .AddTile(ModContent.TileType<FactoryTile>()).Register();
 }

@@ -8,7 +8,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
 public sealed partial class Isharmla
 {
-    internal IsharmlaHazard SpawnShot(TideShot kind, Vector2 position, Vector2 velocity, int damage = 85, int delay = 24,
+    internal IsharmlaHazard SpawnShot(TideShot kind, Vector2 position, Vector2 velocity, int damage = TideDamage.Spray, int delay = 24,
         float length = 900, float width = 36, int duration = 60, int style = 0, Vector2 target = default)
     {
         if (!Authority || Cleaning) return null;
@@ -42,7 +42,7 @@ public sealed partial class Isharmla
         {
             float angle = count == 1 ? 0 : MathHelper.Lerp(-spread * .5f, spread * .5f, i / (float)(count - 1));
             TideShot shot = style == 1 && i == count / 2 ? TideShot.TideRay : TideShot.Harpoon;
-            SpawnShot(shot, origin, direction.RotatedBy(angle) * speed, 105, Math.Max(18, delay), duration: 180, style: style);
+            SpawnShot(shot, origin, direction.RotatedBy(angle) * speed, TideDamage.Volley, Math.Max(18, delay), duration: 180, style: style);
         }
     }
     internal void SingVolley(Vector2 origin, Vector2 axis, int count, float spread, float speed, int delay)
@@ -51,14 +51,14 @@ public sealed partial class Isharmla
         for (int i = 0; i < count; i++)
         {
             float angle = count == 1 ? 0 : MathHelper.Lerp(-spread * .5f, spread * .5f, i / (float)(count - 1));
-            SpawnShot(TideShot.Canticle, origin, axis.RotatedBy(angle) * speed, 104, Math.Max(18, delay), duration: 150);
+            SpawnShot(TideShot.Canticle, origin, axis.RotatedBy(angle) * speed, TideDamage.Volley, Math.Max(18, delay), duration: 150);
         }
     }
     internal void BubbleRing(Vector2 origin, int count, float speed, float rotation)
     {
         for (int i = 0; i < count; i++)
             SpawnShot(TideShot.FoamArc, origin, (rotation + i * MathHelper.TwoPi / count).ToRotationVector2() * speed,
-                95, 22, duration: 190, style: i % 2);
+                TideDamage.Spray, 22, duration: 190, style: i % 2);
     }
     internal void SpawnSeaborn(int kind, Vector2 origin, Vector2 velocity)
     {
@@ -66,7 +66,7 @@ public sealed partial class Isharmla
         int count = 0;
         foreach (NPC n in Main.ActiveNPCs)
             if (n.ModNPC is IsharmlaSeaborn s && s.OwnerIndex == NPC.whoAmI && s.Encounter == Encounter) count++;
-        if (count >= 4) return;
+        if (count >= 12) return;
         int slot = Terraria.NPC.NewNPC(NPC.GetSource_FromAI(), (int)origin.X, (int)origin.Y, ModContent.NPCType<IsharmlaSeaborn>());
         if (slot >= Main.maxNPCs) return;
         ((IsharmlaSeaborn)Main.npc[slot].ModNPC).Bind(this, kind, origin, velocity); Main.npc[slot].netUpdate = true;
@@ -184,7 +184,7 @@ public sealed partial class Isharmla
         Vector2 from = IsharmlaRules.BoundedAim(dragon.NPC.Center + axis * 1190 + closedSide * 215);
         Vector2 to = IsharmlaRules.BoundedAim(dragon.NPC.Center - axis * 220 + closedSide * 215);
         if (Vector2.Dot(from - to, axis) > 520)
-            IsharmlaShadow.Spawn(this, from, to, 32, Stage == TideStage.LastTide ? 110 : 90);
+            IsharmlaShadow.Spawn(this, from, to, 32, Stage == TideStage.LastTide ? TideDamage.Volley : TideDamage.Spray);
     }
 
     private void CastPortalAnswer(IsharmlaDragon dragon)
@@ -199,9 +199,9 @@ public sealed partial class Isharmla
             Vector2 exit = IsharmlaRules.BoundedAim(leading - open * (245 + i * 165));
             Vector2 entrance = IsharmlaRules.BoundedAim(dragon.PortalExit - open * (150 + i * 110) - axis * 180);
             if (i < 2 && Vector2.DistanceSquared(entrance, exit) >= 480 * 480)
-                SpawnShot(TideShot.PortalLance, entrance, axis * 13, 106, delay: 52 + i * 7, duration: 98, target: exit);
+                SpawnShot(TideShot.PortalLance, entrance, axis * 13, TideDamage.Volley, delay: 52 + i * 7, duration: 98, target: exit);
             else if (i == 2)
-                SpawnShot(TideShot.ChorusWave, exit, axis * 10, 106, delay: 73, width: 82, duration: 112);
+                SpawnShot(TideShot.ChorusWave, exit, axis * 10, TideDamage.Volley, delay: 73, width: 82, duration: 112);
         }
     }
 
@@ -217,7 +217,7 @@ public sealed partial class Isharmla
                 for (int lane = -4; lane <= 4; lane++)
                     if (Math.Abs(lane) > 1) SpawnShot(TideShot.Canticle,
                         Aim + new Vector2(side * 850, lane * 105).RotatedBy(rotation),
-                        new Vector2(-side * 8, lane * .32f).RotatedBy(rotation), 90, 60,
+                        new Vector2(-side * 8, lane * .32f).RotatedBy(rotation), TideDamage.Spray, 60,
                         duration: 215, style: side > 0 ? 1 : 0);
             IsharmlaPresentation.Cue(1, NPC.Center);
         }

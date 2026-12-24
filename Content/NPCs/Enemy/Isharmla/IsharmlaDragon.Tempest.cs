@@ -20,7 +20,7 @@ public sealed partial class IsharmlaDragon
         Vector2 at = player.Center;
         at.X = MathHelper.Clamp(at.X, 970, Main.maxTilesX * 16 - 970);
         at.Y = MathHelper.Clamp(at.Y, 930, Main.maxTilesY * 16 - 930);
-        int damage = final ? 158 : 115;
+        int damage = final ? TideDamage.Surge : TideDamage.Shot;
         if (t == 14)
             boss.SpawnShot(TideShot.StormVeil, at, Vector2.UnitY, 0, 1, 680, 1120, 407, AttackSide);
         if (t is 44 or 90)
@@ -33,7 +33,7 @@ public sealed partial class IsharmlaDragon
         if (t is 117 or 238)
         {
             Vector2 mark = IsharmlaRules.BoundedAim(player.Center + Vector2.Clamp(player.velocity * 9f, new(-118f), new(118f)));
-            IsharmlaDepthCells.Spawn(boss, mark, final ? 149 : 123);
+            IsharmlaDepthCells.Spawn(boss, mark, final ? TideDamage.Surge : TideDamage.Shot);
         }
         if (t == 140)
         {
@@ -41,14 +41,14 @@ public sealed partial class IsharmlaDragon
                 boss.SpawnShot(TideShot.SeaFunnel, at + new Vector2(i * 440, 540),
                     -Vector2.UnitY, damage, 49, final ? 1030 : 920, 116, 98, i);
         }
-        if (t is 294 or 354)
+        if (t is 254 or 312 or 370)
         {
-            int gap = t == 294 ? 0 : AttackSide;
+            int gap = t == 312 ? AttackSide : 0;
             for (int i = -2; i <= 2; i++)
             {
                 if (i == gap) continue;
                 boss.SpawnShot(TideShot.SurgeColumn, at + new Vector2(i * 280, 690), -Vector2.UnitY,
-                    damage, final ? 44 : 49, final ? 1510 : 1380, 82, 49, i + 2);
+                    damage, final ? 44 : 49, final ? 1510 : 1380, 116, 62, i + 2);
             }
         }
     }

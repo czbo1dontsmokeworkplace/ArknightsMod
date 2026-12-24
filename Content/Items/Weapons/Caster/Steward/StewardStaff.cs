@@ -154,9 +154,6 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Steward
 			Projectile.rotation = Projectile.velocity.ToRotation();
 		}
 
-        public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
-            => modifiers.FinalDamage *= CoreCasterCadence.DirectHit(CoreCasterKind.Steward, Projectile.ai[0] == 1 ? 1.90f : 1f);
-
         public override bool PreDraw(ref Color lightColor) {
 			CoreCasterVisuals.Bolt(Projectile, CoreCasterKind.Steward, (int)Projectile.ai[0]);
 			return false;

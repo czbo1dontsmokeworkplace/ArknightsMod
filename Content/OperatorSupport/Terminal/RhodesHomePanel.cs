@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ArknightsMod.Common.Configs;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -109,10 +110,22 @@ public sealed partial class RhodesHomePanel : ModSystem
             var back = Main.instance?.GraphicsDevice?.PresentationParameters;
             float sw = (back?.BackBufferWidth ?? Main.screenWidth) / Math.Max(.01f, Main.UIScale);
             float sh = (back?.BackBufferHeight ?? Main.screenHeight) / Math.Max(.01f, Main.UIScale);
+            return Arrange(sw, sh);
+        }
+
+        internal static Layout Arrange(float sw, float sh)
+        {
             int height = talking == 0 ? H : 244;
             float sc = Math.Min(1f, Math.Min(Math.Max(1, sw - 24) / W, Math.Max(1, sh - 32) / height));
-            var rect = new Rectangle((int)(sw - W * sc) / 2, talking == 0 ?
-                (int)(sh - height * sc) / 2 : (int)(sh - height * sc - 16), (int)(W * sc), (int)(height * sc));
+            int y = (int)(sh - height * sc) / 2;
+            if (talking != 0)
+            {
+                // Vanilla chat starts at UI y=100. Keep the entire panel accessible on short screens.
+                y = ModContent.GetInstance<RhodesVoiceConfig>().DialoguePosition == RhodesDialoguePosition.Bottom
+                    ? (int)(sh - height * sc - 16)
+                    : Math.Min(100, y);
+            }
+            var rect = new Rectangle((int)(sw - W * sc) / 2, y, (int)(W * sc), (int)(height * sc));
             return new Layout(rect, sc, (int)sw, (int)sh);
         }
 

@@ -48,6 +48,7 @@ public sealed partial class IsharmlaHazard : ModProjectile
         if (Kind == TideShot.Shark) { Projectile.width = 34; Projectile.height = 18; }
         if (Kind == TideShot.Tornado) { Projectile.width = 64; Projectile.height = 260; }
         if (Kind is TideShot.Note or TideShot.CharmNote) { Projectile.width = 18; Projectile.height = 22; }
+        if (Kind == TideShot.ReefSpine) Projectile.width = Projectile.height = 30;
         if (Kind == TideShot.StormSpark) Projectile.width = Projectile.height = 22;
         if (Kind == TideShot.Canticle) { Projectile.width = 14; Projectile.height = 18; }
         if (Kind == TideShot.FoamArc) Projectile.width = Projectile.height = 16;
@@ -75,15 +76,15 @@ public sealed partial class IsharmlaHazard : ModProjectile
         Main.npc[OwnerIndex].ModNPC is Isharmla b && b.Encounter == Encounter ? b : null;
     private bool Ray => IsharmlaRules.IsLineShot(Kind);
     private bool Area => Kind is TideShot.Bomb or TideShot.MistField;
-    private bool CovenantLaser => Kind == TideShot.Lattice &&
+    private bool TimedDeluge => Kind == TideShot.Lattice &&
         Style >= Isharmla.CovenantStyleStart && Style < Isharmla.CovenantStyleStart + Isharmla.Groups * Isharmla.NetsPerPhase;
-    internal bool IsWarningRail => Ray && Age < Delay + (CovenantLaser ? 0 : 6);
+    internal bool IsWarningRail => Ray && Age < Delay + 6;
     internal float RetirementOpacity => Age < Delay
         ? .3f + .45f * IsharmlaRules.Smooth(Age / (float)Math.Max(1, Delay))
         : Ray || Area || Modern
-            ? MathHelper.Clamp((Delay + Duration - Age) / (float)(CovenantLaser ? Isharmla.CovenantTail : 18), 0f, 1f)
+            ? MathHelper.Clamp((Delay + Duration - Age) / (float)(TimedDeluge ? Isharmla.CovenantTail : 18), 0f, 1f)
             : 1f;
-    private bool Armed => CovenantLaser ? Age >= Delay && Age < Delay + Duration - Isharmla.CovenantTail
+    private bool Armed => Kind == TideShot.Lattice ? Age >= Delay + Isharmla.WaterRise && Age < Delay + Duration - Isharmla.CovenantTail
         : Tempest ? TempestArmed(Age - Delay) : Age >= Delay + (Ray ? 6 : 0) && (!(Ray || Area || Modern) || Age < Delay + Duration - 12) &&
         (Kind != TideShot.TideSeed || Age >= Delay + 76) && !ReefCutterRest &&
         (Kind != TideShot.PortalLance || HasAim && !Emerging) &&
@@ -110,7 +111,7 @@ public sealed partial class IsharmlaHazard : ModProjectile
     {
         var boss = Boss;
         if (boss == null) { if (Main.netMode != NetmodeID.MultiplayerClient) Projectile.Kill(); return; }
-        if (CovenantLaser)
+        if (TimedDeluge)
         {
             // Keep the full wall on the boss clock, including late projectile packets.
             int cue = Style - Isharmla.CovenantStyleStart;
@@ -118,9 +119,16 @@ public sealed partial class IsharmlaHazard : ModProjectile
                 Isharmla.Tell(cue % Isharmla.NetsPerPhase));
             if (!boss.CovenantNetActive || Age >= Delay + Duration) { Projectile.Kill(); return; }
             if (Age == Delay) boss.PlayCovenantIgnition(Style);
+            DelugeSpray();
             return;
         }
         Age++;
+        if (Kind == TideShot.Lattice)
+        {
+            if (Age >= Delay + Duration) { Projectile.Kill(); return; }
+            DelugeSpray();
+            return;
+        }
         RecordArtPath();
         if (Modern) { ModernAI(boss); return; }
         if (!Main.dedServ) IsharmlaVisuals.HazardParticles(this);

@@ -6,17 +6,23 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
+// Hostile projectile spawn values. Terraria applies x2 / x4 / x6 on hit.
+// Child shots inherit their parent's damage. Zero is reserved for visual telegraphs.
+internal static class TideDamage
+{
+    internal const int Spray = 48, Volley = 54, Shot = 60, Blast = 65, Surge = 70;
+    internal const int FinalBreath = 100;
+}
+
 internal static class IsharmlaDurability
 {
-    internal const int DragonBaseLife = 192000;
+    // Only the first 20% of the singer is fought separately. From LastTide
+    // she follows the dragon's HP. Normal direct HP budget: 20,000 + 260,000.
+    internal const int HumanBaseLife = 100_000;
+    internal const int DragonBaseLife = 260_000;
 
-    // Clear the vanilla four-part health totals even before counting the humanoid or armor.
-    internal static int ScaleDragonLife(int alreadyScaled, float balance, float bossAdjustment)
-    {
-        int minimum = Main.masterMode ? 316000 : 242000;
-        return Math.Max((int)(alreadyScaled * .78f * balance * bossAdjustment),
-            (int)(minimum * Math.Max(1f, balance) * Math.Max(1f, bossAdjustment)));
-    }
+    internal static int ScaleLife(int alreadyScaled, float balance, float bossAdjustment) =>
+        (int)(alreadyScaled * .8f * balance * bossAdjustment);
 
     internal static float DamageTaken(float speed, int segmentOrder)
     {
@@ -32,19 +38,7 @@ public sealed class IsharmlaProgression : ModSystem
 {
     private int heldMoonLordCountdown;
 
-    public override void PostAddRecipes()
-    {
-        int blade = ModContent.ItemType<AbyssalSpine>();
-        for (int i = 0; i < Recipe.numRecipes; i++)
-        {
-            Recipe recipe = Main.recipe[i];
-            if (recipe.Mod == null && recipe.createItem.type == ItemID.Zenith && !recipe.HasIngredient(blade))
-                recipe.AddIngredient(blade);
-        }
-    }
-
-    // The final Pillar starts Moon Lord's existing timer. Keep that timer alive while
-    // the ocean encounter is active so the intended order is playable on a fresh world.
+    // On repeat Lunar Events, avoid spawning another Moon Lord during this fight.
     // Never create a timer, cancel an invasion, or pause another boss already alive.
     public override void PreUpdateNPCs()
     {

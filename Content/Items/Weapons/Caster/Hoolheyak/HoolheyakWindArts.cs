@@ -177,14 +177,12 @@ public sealed class HoolheyakWindArts : ExpansionWeaponBase
     }
 
     public override void AddRecipes() => CreateRecipe()
-        .AddIngredient<global::ArknightsMod.Content.Items.Material.IntegratedDevice>(1)
-        .AddIngredient<global::ArknightsMod.Content.Items.Material.Polyester>(2)
-        .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Caster.CoreCasters.NightmareStaff>()
-        .AddIngredient(ItemID.SpectreBar, 10)
+        .AddIngredient<global::ArknightsMod.Content.Items.Material.CrystallineElectronicUnit>()
+        .AddIngredient<global::ArknightsMod.Content.Items.Material.PolyesterLump>(2)
+        .AddIngredient(ItemID.CrystalStorm)
         .AddIngredient(ItemID.CloudinaBottle)
         .AddIngredient(ItemID.Feather, 15)
         .AddIngredient(ItemID.SoulofFlight, 15)
         .AddCondition(Condition.DownedGolem)
-        .AddTile(ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>())
-        .Register();
+        .AddTile(ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>()).Register();
 }

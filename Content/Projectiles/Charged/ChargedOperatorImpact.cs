@@ -65,7 +65,7 @@ public sealed class ChargedOperatorImpact : ModProjectile
     }
 }
 
-// Firewatch staggers three guided strikes. Nearl keeps the persistent Blazing Sun.
+// Firewatch staggers three vertical strikes. Nearl keeps the persistent Blazing Sun.
 public sealed class ChargedOperatorField : ModProjectile
 {
     public override string Texture => "Terraria/Images/MagicPixel";
@@ -74,8 +74,9 @@ public sealed class ChargedOperatorField : ModProjectile
     private int Flight => 32 + Slot * 4;
     private int Launch => Slot * 9;
     private float Fall => Math.Clamp((age - Launch) / (float)Flight, 0f, 1f);
-    private Vector2 Tip => Projectile.Center + new Vector2((Slot - 1) * 152f, -660f) * (1f - Fall * Fall);
-    private Vector2 Axis => new Vector2((1 - Slot) * 152f, 660f).SafeNormalize(Vector2.UnitY);
+    // Constant acceleration from rest. The missile, exhaust and hit all share the marked column.
+    private Vector2 Tip => Projectile.Center - Vector2.UnitY * (660f * (1f - Fall * Fall));
+    private static Vector2 Axis => Vector2.UnitY;
     private ChargedOperatorKind Kind => (ChargedOperatorKind)(int)Projectile.ai[0];
     public override void SetDefaults()
     {
@@ -96,9 +97,18 @@ public sealed class ChargedOperatorField : ModProjectile
         if (!owner.active || owner.dead) { Projectile.Kill(); return; }
         if (Projectile.ai[1] == 2)
         {
+            // The first mark is fixed on spawn. Later marks may follow the enemy until launch.
             int target = (int)Projectile.ai[2] / 3 - 1;
-            if (Main.npc.IndexInRange(target) && Main.npc[target].CanBeChasedBy() && age <= Launch + Flight - 4)
-                Projectile.Center = Main.npc[target].Center;
+            if (age <= Launch && Main.npc.IndexInRange(target))
+            {
+                if (Main.npc[target].CanBeChasedBy())
+                    Projectile.Center = Main.npc[target].Center;
+                if (age == Launch && Projectile.owner == Main.myPlayer)
+                {
+                    Projectile.ai[2] = Slot; // Sync the final mark without a live target.
+                    Projectile.netUpdate = true;
+                }
+            }
             if (age < Launch) return;
             if (!Main.dedServ && ChargedOperatorVfx.Visible(Tip))
             {

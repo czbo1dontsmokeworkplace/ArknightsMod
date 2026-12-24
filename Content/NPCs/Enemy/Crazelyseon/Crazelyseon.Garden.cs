@@ -110,15 +110,31 @@ public sealed partial class Crazelyseon
 // Exposure ends on leaving a living flower. Overlaps never multiply the penalty.
 public sealed class NurseryExposure : ModPlayer
 {
+    internal bool Exposed { get; private set; }
+    public override void ResetEffects() => Exposed = false;
     public override void PostUpdateEquips()
     {
-        if (!NPC.AnyNPCs(ModContent.NPCType<Crazelyseon>())) return;
+        int id = NPC.FindFirstNPC(ModContent.NPCType<Crazelyseon>());
+        if (id < 0 || Main.npc[id].ModNPC is not Crazelyseon boss || !boss.CanStabilize) return;
+        Exposed = boss.InSoil(Player.Hitbox) || InTemporaryBloom();
+        if (Exposed) Player.GetAttackSpeed(DamageClass.Generic) *= .5f;
+    }
+
+    public override void UpdateBadLifeRegen()
+    {
+        if (!Exposed) return;
+        Player.lifeRegenTime = 0;
+        Player.lifeRegen = Math.Min(0, Player.lifeRegen) - 100;
+    }
+
+    private bool InTemporaryBloom()
+    {
         foreach (Projectile p in Main.ActiveProjectiles)
         {
             if (p.ModProjectile is not CrazelyseonHazard { Kind: HazardKind.Nursery, Live: true, Parent: not null } h ||
                 !h.InBloom(Player.Hitbox)) continue;
-            Player.GetAttackSpeed(DamageClass.Generic) *= .80f;
-            return;
+            return true;
         }
+        return false;
     }
 }

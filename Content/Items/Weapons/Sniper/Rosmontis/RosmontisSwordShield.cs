@@ -1,4 +1,3 @@
-using ArknightsMod.Content.Items.Material;
 using ArknightsMod.Content.Projectiles.Sniper.Rosmontis;
 using ArknightsMod.Content.Tiles.Infrastructure;
 using ArknightsMod.Players;
@@ -41,7 +40,6 @@ public class RosmontisSwordShield : UpgradeWeaponBase
 	public override void AddRecipes() => CreateRecipe()
 		.AddIngredient<global::ArknightsMod.Content.Weapons1219.GreyyBeacon>()
 		.AddIngredient(ItemID.HallowedBar, 12)
-		.AddIngredient<IntegratedDevice>(2)
 		.AddTile(ModContent.TileType<FactoryTile>())
 		.Register();
 

@@ -1,7 +1,6 @@
 using System;
 using ArknightsMod.Players;
 using ArknightsMod.Content.Items.Weapons;
-using ArknightsMod.Content.Items.Material;
 using ArknightsMod.Content.Tiles.Infrastructure;
 using ArknightsMod.Content.OperatorSupport;
 using Microsoft.Xna.Framework;
@@ -148,49 +147,49 @@ public abstract class FieldWeapon : ExpansionWeaponBase
         Projectile.NewProjectile(src,p.MountedCenter,delta,ModContent.ProjectileType<FieldCast>(),
             Math.Max(1,(int)MathF.Round(damage*scale)),Item.knockBack,p.whoAmI,Family,mode,rank);
     }
-    protected void Assemble(int previous,int material,int count,int devices)
+    protected void Assemble(int previous,int material,int count)
         => CreateRecipe().AddIngredient(previous).AddIngredient(material,count)
-            .AddIngredient<IntegratedDevice>(devices).AddTile<FactoryTile>().Register();
+            .AddTile<FactoryTile>().Register();
 }
 public sealed class GreyyBeacon : FieldWeapon
 {
     internal override int Family=>0;
     protected override int[] EliteDamage=>[34,42,49];
-    public override void AddRecipes()=>Assemble(ItemID.Grenade,ItemID.Wire,16,2);
+    public override void AddRecipes()=>Assemble(ItemID.Grenade,ItemID.Wire,16);
 }
 public sealed class RobinSnare : FieldWeapon
 {
     internal override int Family=>1;
     protected override int[] EliteDamage=>[33,39,45];
-    public override void AddRecipes()=>Assemble(ItemID.Chain,ItemID.Wire,15,2);
+    public override void AddRecipes()=>Assemble(ItemID.Chain,ItemID.Wire,15);
 }
 public sealed class WulfenCharge : FieldWeapon
 {
     internal override int Family=>2;
     protected override int[] EliteDamage=>[57,69,83];
-    public override void AddRecipes()=>Assemble(ModContent.ItemType<RobinSnare>(),ItemID.HallowedBar,12,3);
+    public override void AddRecipes()=>Assemble(ModContent.ItemType<RobinSnare>(),ItemID.HallowedBar,12);
 }
 public sealed class DorothyResonator : FieldWeapon
 {
     internal override int Family=>3;
     protected override int[] EliteDamage=>[88,102,120];
-    public override void AddRecipes()=>Assemble(ModContent.ItemType<WulfenCharge>(),ItemID.ShroomiteBar,12,5);
+    public override void AddRecipes()=>Assemble(ModContent.ItemType<WulfenCharge>(),ItemID.ShroomiteBar,12);
 }
 public sealed class ContrailLauncher : FieldWeapon
 {
     internal override int Family=>4;
     protected override int[] EliteDamage=>[36,43,52];
-    public override void AddRecipes()=>Assemble(ItemID.FlintlockPistol,ItemID.Feather,10,2);
+    public override void AddRecipes()=>Assemble(ItemID.FlintlockPistol,ItemID.Feather,10);
 }
 public sealed class TippiSprayer : FieldWeapon
 {
     internal override int Family=>5;
     protected override int[] EliteDamage=>[57,69,80];
-    public override void AddRecipes()=>Assemble(ModContent.ItemType<ContrailLauncher>(),ItemID.SoulofFlight,18,3);
+    public override void AddRecipes()=>Assemble(ModContent.ItemType<ContrailLauncher>(),ItemID.SoulofFlight,18);
 }
 public sealed class AngelinaGravityStaff : FieldWeapon
 {
     internal override int Family=>6;
     protected override int[] EliteDamage=>[83,98,119];
-    public override void AddRecipes()=>Assemble(ModContent.ItemType<TippiSprayer>(),ItemID.FragmentVortex,14,5);
+    public override void AddRecipes()=>Assemble(ModContent.ItemType<TippiSprayer>(),ItemID.FragmentVortex,14);
 }

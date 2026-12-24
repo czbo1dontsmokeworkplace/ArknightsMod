@@ -1,37 +1,75 @@
 RhodesVoiceConfig: {
 	DisplayName: Rhodes Island · Operator voices and chat
 
+	DialoguePosition: {
+		Label: "[i:GPS] NPC dialogue position"
+		Tooltip: Top aligns with vanilla NPC dialogue. Bottom keeps the original landship layout.
+	}
+
+	DialogueArt: {
+		Label: "[i:ArknightsMod/AmiyaHead] NPC dialogue image"
+		Tooltip: Operator portraits use Elite 2 art. Operators without an Elite 2 portrait keep their Terraria sprite.
+	}
+
 	EnableDeepSeekChat: {
-		Label: Show DeepSeek chat
+		Label: "[i:ArknightsMod/OperatorDispatcher] Show DeepSeek chat"
 		Tooltip: Right-click an operator on the landship in single player and choose AI chat to enter your own DeepSeek API key. Hiding this option leaves offline dialogue available.
 	}
 
 	EnableOperatorVoice: {
-		Label: Play Japanese operator voices
+		Label: "[i:Megaphone] Play Japanese operator voices"
 		Tooltip: Play Japanese voices during direct interactions on the landship. Chinese subtitles remain visible when disabled.
 	}
+}
+
+RhodesDialoguePosition: {
+	Top: {
+		Label: Top
+		Tooltip: ""
+	}
+
+	Bottom: {
+		Label: Bottom
+		Tooltip: ""
+	}
+
+	Tooltip: ""
+}
+
+RhodesDialogueArt: {
+	Sprite: {
+		Label: Terraria sprite
+		Tooltip: ""
+	}
+
+	Portrait: {
+		Label: Operator portrait
+		Tooltip: ""
+	}
+
+	Tooltip: ""
 }
 
 EvolutionCinematicConfig: {
 	DisplayName: Essence of Evolution: Cinematics
 
 	ReducedEffects: {
-		Label: Reduced transition effects
+		Label: "[i:Sunglasses] Reduced transition effects"
 		Tooltip: Reduces decorative motes and bloom and disables cinematic shake and exposure filters. Attacks, warnings and damage are unchanged.
 	}
 
 	ScreenShake: {
-		Label: Boss combat screen shake
+		Label: "[i:Explosives] Boss combat screen shake"
 		Tooltip: Controls local screen shake without moving your character. The terminal explosion camera has its own setting.
 	}
 
 	ScreenFilters: {
-		Label: Transition exposure filters
+		Label: "[i:Goggles] Transition exposure filters"
 		Tooltip: Brief dimming, a soft white flash and quick recovery. Reduced effects also disables this filter.
 	}
 
 	DeathCamera: {
-		Label: Terminal explosion camera
+		Label: "[i:ArknightsMod/SceneCamera] Terminal explosion camera"
 		Tooltip: Smoothly focuses your view on the boss during its final explosion, then returns to your character's current position after the aftershock. Does not move your character or change zoom.
 	}
 }
@@ -40,67 +78,67 @@ MusicConfig: {
 	DisplayName: Music Config
 
 	EnableArknightsSpaceDaytime: {
-		Label: Enable Arknights Space Daytime
+		Label: "[i:MusicBoxSpace] Enable Arknights Space Daytime"
 		Tooltip: ""
 	}
 
 	EnableArknightsSpaceNighttimeLow: {
-		Label: Enable Arknights Space Nighttime Low
+		Label: "[i:MusicBoxOWSpace] Enable Arknights Space Nighttime Low"
 		Tooltip: ""
 	}
 
 	EnableArknightsSpaceNighttimeHigh: {
-		Label: Enable Arknights Space Nighttime High
+		Label: "[i:MusicBoxEerie] Enable Arknights Space Nighttime High"
 		Tooltip: ""
 	}
 
 	EnableArknightsForestDaytime: {
-		Label: Enable Arknights Forest Daytime
+		Label: "[i:MusicBoxOverworldDay] Enable Arknights Forest Daytime"
 		Tooltip: ""
 	}
 
 	EnableArknightsForestNighttime: {
-		Label: Enable Arknights Forest Nighttime
+		Label: "[i:MusicBoxNight] Enable Arknights Forest Nighttime"
 		Tooltip: ""
 	}
 
 	EnableArknightsOceanDaytime: {
-		Label: Enable Arknights Ocean Daytime
+		Label: "[i:MusicBoxOcean] Enable Arknights Ocean Daytime"
 		Tooltip: ""
 	}
 
 	EnableArknightsOceanNighttime: {
-		Label: Enable Arknights Ocean Nighttime
+		Label: "[i:MusicBoxOWOcean] Enable Arknights Ocean Nighttime"
 		Tooltip: ""
 	}
 
 	EnableArknightsHallowedOceanDaytime: {
-		Label: Enable Arknights Hallowed Ocean Daytime
+		Label: "[i:MusicBoxTheHallow] Enable Arknights Hallowed Ocean Daytime"
 		Tooltip: ""
 	}
 
 	EnableArknightsHallowedOceanNighttime: {
-		Label: Enable Arknights Hallowed Ocean Nighttime
+		Label: "[i:MusicBoxOWHallow] Enable Arknights Hallowed Ocean Nighttime"
 		Tooltip: ""
 	}
 
 	EnableArknightsCorruptedOceanDaytime: {
-		Label: Enable Arknights Corrupted Ocean Daytime
+		Label: "[i:MusicBoxCorruption] Enable Arknights Corrupted Ocean Daytime"
 		Tooltip: ""
 	}
 
 	EnableArknightsCorruptedOceanNighttime: {
-		Label: Enable Arknights Corrupted Ocean Nighttime
+		Label: "[i:MusicBoxOWCorruption] Enable Arknights Corrupted Ocean Nighttime"
 		Tooltip: ""
 	}
 
 	EnableArknightsCrimsonOceanDaytime: {
-		Label: Enable Arknights Crimson Ocean Daytime
+		Label: "[i:MusicBoxCrimson] Enable Arknights Crimson Ocean Daytime"
 		Tooltip: ""
 	}
 
 	EnableArknightsCrimsonOceanNighttime: {
-		Label: Enable Arknights Crimson Ocean Nighttime
+		Label: "[i:MusicBoxOWCrimson] Enable Arknights Crimson Ocean Nighttime"
 		Tooltip: ""
 	}
 }
@@ -109,112 +147,112 @@ Dropconfig: {
 	DisplayName: Loot Drop Chances and Quantities
 
 	DropOriginiumSlugPercent: {
-		Label: Originium Slug Orirock Cube chance (%)
+		Label: "[i:ArknightsMod/OrirockCube] Originium Slug Orirock Cube chance (%)"
 		Tooltip: Chance to drop this item; 0% never drops, 100% always drops. Quantity is configured separately. Luck has no effect; changes apply when saved.
 	}
 
 	DropOriginiumSlugMaxStack: {
-		Label: Originium Slug Orirock Cube drop quantity
+		Label: "[i:ArknightsMod/OrirockCube] Originium Slug Orirock Cube drop quantity"
 		Tooltip: Fixed quantity after a successful chance roll; this value does not change the chance. Set to 0 to disable. Changes apply when saved.
 	}
 
 	DropLSPercent: {
-		Label: Shorthorn Leporibeast Round Meat chance (%)
+		Label: "[i:ArknightsMod/RAMeat] Shorthorn Leporibeast Round Meat chance (%)"
 		Tooltip: Chance to drop this item; 0% never drops, 100% always drops. Quantity is configured separately. Luck has no effect; changes apply when saved.
 	}
 
 	DropLSMaxStack: {
-		Label: Shorthorn Leporibeast Round Meat drop quantity
+		Label: "[i:ArknightsMod/RAMeat] Shorthorn Leporibeast Round Meat drop quantity"
 		Tooltip: Fixed quantity after a successful chance roll; this value does not change the chance. Set to 0 to disable. Changes apply when saved.
 	}
 
 	DropOriginiumSlugAlphaPercent: {
-		Label: Originium Slug Alpha Orirock Cube chance (%)
+		Label: "[i:ArknightsMod/OrirockCube] Originium Slug Alpha Orirock Cube chance (%)"
 		Tooltip: Chance to drop this item; 0% never drops, 100% always drops. Quantity is configured separately. Luck has no effect; changes apply when saved.
 	}
 
 	DropOriginiumSlugAlphaMaxStack: {
-		Label: Originium Slug Alpha Orirock Cube drop quantity
+		Label: "[i:ArknightsMod/OrirockCube] Originium Slug Alpha Orirock Cube drop quantity"
 		Tooltip: Fixed quantity after a successful chance roll; this value does not change the chance. Set to 0 to disable. Changes apply when saved.
 	}
 
 	DropOriginiumSlugBetaPercent: {
-		Label: Originium Slug Beta Orirock Cube chance (%)
+		Label: "[i:ArknightsMod/OrirockCube] Originium Slug Beta Orirock Cube chance (%)"
 		Tooltip: Chance to drop this item; 0% never drops, 100% always drops. Quantity is configured separately. Luck has no effect; changes apply when saved.
 	}
 
 	DropOriginiumSlugBetaMaxStack: {
-		Label: Originium Slug Beta Orirock Cube drop quantity
+		Label: "[i:ArknightsMod/OrirockCube] Originium Slug Beta Orirock Cube drop quantity"
 		Tooltip: Fixed quantity after a successful chance roll; this value does not change the chance. Set to 0 to disable. Changes apply when saved.
 	}
 
 	DropSoldier1Percent: {
-		Label: Soldier Damaged Device chance (%)
+		Label: "[i:ArknightsMod/DamagedDevice] Soldier Damaged Device chance (%)"
 		Tooltip: Chance to drop this item; 0% never drops, 100% always drops. Quantity is configured separately. Luck has no effect; changes apply when saved.
 	}
 
 	DropSoldier1MaxStack: {
-		Label: Soldier Damaged Device drop quantity
+		Label: "[i:ArknightsMod/DamagedDevice] Soldier Damaged Device drop quantity"
 		Tooltip: Fixed quantity after a successful chance roll; this value does not change the chance. Set to 0 to disable. Changes apply when saved.
 	}
 
 	DropSoldier2Percent: {
-		Label: Soldier Diketon chance (%)
+		Label: "[i:ArknightsMod/Diketon] Soldier Diketon chance (%)"
 		Tooltip: Chance to drop this item; 0% never drops, 100% always drops. Quantity is configured separately. Luck has no effect; changes apply when saved.
 	}
 
 	DropSoldier2MaxStack: {
-		Label: Soldier Diketon drop quantity
+		Label: "[i:ArknightsMod/Diketon] Soldier Diketon drop quantity"
 		Tooltip: Fixed quantity after a successful chance roll; this value does not change the chance. Set to 0 to disable. Changes apply when saved.
 	}
 
 	DropAcidOgSlug1Percent: {
-		Label: Acid Originium Slug Polyester chance (%)
+		Label: "[i:ArknightsMod/Polyester] Acid Originium Slug Polyester chance (%)"
 		Tooltip: Chance to drop this item; 0% never drops, 100% always drops. Quantity is configured separately. Luck has no effect; changes apply when saved.
 	}
 
 	DropAcidOgSlug1MaxStack: {
-		Label: Acid Originium Slug Polyester drop quantity
+		Label: "[i:ArknightsMod/Polyester] Acid Originium Slug Polyester drop quantity"
 		Tooltip: Fixed quantity after a successful chance roll; this value does not change the chance. Set to 0 to disable. Changes apply when saved.
 	}
 
 	DropAcidOgSlug2Percent: {
-		Label: Acid Originium Slug Loxic Kohl chance (%)
+		Label: "[i:ArknightsMod/LoxicKohl] Acid Originium Slug Loxic Kohl chance (%)"
 		Tooltip: Chance to drop this item; 0% never drops, 100% always drops. Quantity is configured separately. Luck has no effect; changes apply when saved.
 	}
 
 	DropAcidOgSlug2MaxStack: {
-		Label: Acid Originium Slug Loxic Kohl drop quantity
+		Label: "[i:ArknightsMod/LoxicKohl] Acid Originium Slug Loxic Kohl drop quantity"
 		Tooltip: Fixed quantity after a successful chance roll; this value does not change the chance. Set to 0 to disable. Changes apply when saved.
 	}
 
 	DropDrone1Percent: {
-		Label: Drone Oriron Shard chance (%)
+		Label: "[i:ArknightsMod/OrironShard] Drone Oriron Shard chance (%)"
 		Tooltip: Drone and Drone II share this chance. Chance to drop this item; 0% never drops, 100% always drops. Quantity is configured separately. Luck has no effect; changes apply when saved.
 	}
 
 	DropDrone1MaxStack: {
-		Label: Drone Oriron Shard drop quantity
+		Label: "[i:ArknightsMod/OrironShard] Drone Oriron Shard drop quantity"
 		Tooltip: Fixed quantity after a successful chance roll; this value does not change the chance. Set to 0 to disable. Changes apply when saved.
 	}
 
 	DropDroneII1MaxStack: {
-		Label: Drone II Oriron Shard drop quantity
+		Label: "[i:ArknightsMod/OrironShard] Drone II Oriron Shard drop quantity"
 		Tooltip: Fixed quantity after a successful chance roll; this value does not change the chance. Set to 0 to disable. Changes apply when saved.
 	}
 
 	DropDrone2Percent: {
-		Label: Drone Ester chance (%)
+		Label: "[i:ArknightsMod/Ester] Drone Ester chance (%)"
 		Tooltip: Drone and Drone II share this chance. Chance to drop this item; 0% never drops, 100% always drops. Quantity is configured separately. Luck has no effect; changes apply when saved.
 	}
 
 	DropDrone2MaxStack: {
-		Label: Drone Ester drop quantity
+		Label: "[i:ArknightsMod/Ester] Drone Ester drop quantity"
 		Tooltip: Fixed quantity after a successful chance roll; this value does not change the chance. Set to 0 to disable. Changes apply when saved.
 	}
 
 	DropDroneII2MaxStack: {
-		Label: Drone II Ester drop quantity
+		Label: "[i:ArknightsMod/Ester] Drone II Ester drop quantity"
 		Tooltip: Fixed quantity after a successful chance roll; this value does not change the chance. Set to 0 to disable. Changes apply when saved.
 	}
 }
@@ -223,27 +261,27 @@ MonsterConfig: {
 	DisplayName: Monster Config
 
 	EnableOriginiumSlug: {
-		Label: Enable Originium Slug
+		Label: "[i:ArknightsMod/OriginiumSlugBanner] Enable Originium Slug"
 		Tooltip: ""
 	}
 
 	EnableOriginiumSlugAlpha: {
-		Label: Enable Originium Slug Alpha
+		Label: "[i:ArknightsMod/OriginiumSlugAlphaBanner] Enable Originium Slug Alpha"
 		Tooltip: ""
 	}
 
 	EnableOriginiumSlugBeta: {
-		Label: Enable Originium Slug Beta
+		Label: "[i:ArknightsMod/OriginiumSlugBetaBanner] Enable Originium Slug Beta"
 		Tooltip: ""
 	}
 
 	EnableAcidOgSlug: {
-		Label: Enable Acid Og Slug
+		Label: "[i:ArknightsMod/AcidOgSlugBanner] Enable Acid Og Slug"
 		Tooltip: ""
 	}
 
 	EnableSoldier: {
-		Label: Enable Soldier
+		Label: "[i:IronHelmet] Enable Soldier"
 		Tooltip: ""
 	}
 }
@@ -255,7 +293,7 @@ WeaponStatOverrideConfig: {
 			When enabled, values in Common/WeaponStatOverride.cs override each weapon's defaults.
 			Disable this to use the values declared by each weapon instead.
 			'''
-		Label: Enable Unified Weapon Stats
+		Label: "[i:DPSMeter] Enable Unified Weapon Stats"
 	}
 
 	DisplayName: Weapon Stat Override Config
@@ -265,7 +303,7 @@ DebugConfig: {
 	DisplayName: Debug Config
 
 	AutoUpgradeNeoArmor: {
-		Label: Auto-upgrade NeoArmor
+		Label: "[i:Toolbox] Auto-upgrade NeoArmor"
 		Tooltip: Marks newly acquired NeoArmor as upgraded in debug builds.
 	}
 }
@@ -274,7 +312,7 @@ SkillChargeConfig: {
 	DisplayName: Skill Charge Config
 
 	DoubleSPRegenSpeed: {
-		Label: 技力恢复二倍速
+		Label: "[i:ManaCrystal] 技力恢复二倍速"
 		Tooltip:
 			'''
 			开启后，所有干员武器的技力条恢复速度整体 x2（自然回复/受击回复/攻击回复/饰品加速）。
@@ -283,7 +321,7 @@ SkillChargeConfig: {
 	}
 
 	DoubleSkillDurationConsumption: {
-		Label: 技能持续时间技力消耗二倍速
+		Label: "[i:Stopwatch] 技能持续时间技力消耗二倍速"
 		Tooltip: 开启后，技能开启期间"消耗"技力的速度整体 x2，表现为技能的持续时间缩短为原来的一半。
 	}
 }
@@ -292,12 +330,12 @@ MaterialistVisualConfig: {
 	DisplayName: Materialist Antagonizer visuals
 
 	ReducedEffects: {
-		Label: Reduced decorative effects
+		Label: "[i:ArknightsMod/DroneCommandCore] Reduced decorative effects"
 		Tooltip: Reduces particles and background decoration while preserving every attack warning
 	}
 
 	ScreenShake: {
-		Label: Screen shake
+		Label: "[i:Explosives] Screen shake"
 		Tooltip: Enables mild shake on shield breaks, phase changes and explosions
 	}
 }
@@ -306,7 +344,7 @@ ArtsTyrantVisualConfig: {
 	DisplayName: Arts Tyrant visuals
 
 	ReducedEffects: {
-		Label: Reduced effects
+		Label: "[i:ArknightsMod/ArtsTyrant] Reduced effects"
 		Tooltip: Reduces glow and ice fragments while preserving trajectories and the damage cue
 	}
 }

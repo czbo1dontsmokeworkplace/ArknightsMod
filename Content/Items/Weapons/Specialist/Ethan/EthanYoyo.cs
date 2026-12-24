@@ -56,12 +56,12 @@ public sealed class EthanYoyo : ExpansionWeaponBase
         if (player.altFunctionUse == 2) return true;
         if (player.whoAmI == Main.myPlayer)
             Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero, ModContent.ProjectileType<EthanOrbit>(),
-                damage * 3, knockback, player.whoAmI, velocity.SafeNormalize(Vector2.UnitX * player.direction).ToRotation());
+                damage, knockback, player.whoAmI, velocity.SafeNormalize(Vector2.UnitX * player.direction).ToRotation());
         return false;
     }
     public override void AddRecipes() => CreateRecipe()
-     .AddIngredient<global::ArknightsMod.Content.Items.Material.Sugar>(1)
-     .AddIngredient<global::ArknightsMod.Content.Items.Material.SugarSubstitute>(2).AddIngredient(ItemID.WoodYoyo)
+     .AddIngredient<global::ArknightsMod.Content.Items.Material.SugarPack>(1)
+     .AddIngredient<global::ArknightsMod.Content.Items.Material.Sugar>(2).AddIngredient(ItemID.WoodYoyo)
         .AddIngredient(ItemID.JungleSpores, 12)
         .AddIngredient(ItemID.GreenDye)
         .AddTile(ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>()).Register();

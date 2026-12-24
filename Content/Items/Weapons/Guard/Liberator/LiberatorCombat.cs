@@ -55,6 +55,7 @@ public sealed class LiberatorHeld : ModProjectile
     public override string Texture=>"Terraria/Images/Projectile_1";
     internal LiberatorKind Kind=>(LiberatorKind)(int)Projectile.ai[0];
     internal int RemoteMode=>(int)Projectile.ai[2];
+    private int lastMode=-1, elapsed;
     public override void SetDefaults(){
         Projectile.width=12;Projectile.height=12;Projectile.timeLeft=2;
         Projectile.tileCollide=false;Projectile.ignoreWater=true;Projectile.netImportant=true;
@@ -70,16 +71,23 @@ public sealed class LiberatorHeld : ModProjectile
         Projectile.timeLeft=2;
         if(p.whoAmI==Main.myPlayer && RemoteMode!=p.GetModPlayer<LiberatorPlayer>().Mode)
         { Projectile.ai[2]=p.GetModPlayer<LiberatorPlayer>().Mode; Projectile.netUpdate=true; }
-        if(RemoteMode!=0 && !LiberatorSlash.Exists(p))
+        // Local visual clock for draw and sheath. Remote players already receive mode in ai[2].
+        if(lastMode!=RemoteMode)
         {
-            float ready=p.direction<0?MathHelper.Pi+.48f:-.48f;
+            elapsed=lastMode<0 && RemoteMode==0 ? 12 : 0;
+            lastMode=RemoteMode;
+        }
+        else if(elapsed<30)elapsed++;
+        if((RemoteMode!=0 || Kind!=LiberatorKind.Leizi && elapsed<12) && !LiberatorSlash.Exists(p))
+        {
+            float ready=LiberatorArt.ReadyArm(p,Kind,RemoteMode,elapsed);
             p.SetCompositeArmFront(true,Player.CompositeArmStretchAmount.Full,ready*p.gravDir-MathHelper.PiOver2);
         }
     }
     public override bool PreDraw(ref Color light)
     {
         Player p=Main.player[Projectile.owner];var st=p.GetModPlayer<LiberatorPlayer>();
-        if(!LiberatorSlash.Exists(p))LiberatorArt.Held(p,Kind,p.whoAmI==Main.myPlayer?st.Mode:RemoteMode,light);
+        if(!LiberatorSlash.Exists(p))LiberatorArt.Held(p,Kind,RemoteMode,elapsed,light);
         if(p.whoAmI==Main.myPlayer)LiberatorArt.Readout(p,Kind,st);
         return false;
     }
@@ -115,7 +123,7 @@ public sealed class LiberatorSlash : ModProjectile
         p.SetCompositeArmFront(true,Player.CompositeArmStretchAmount.Full,LiberatorArt.ArmDirection(p,Kind,Mode,Age,aim)*p.gravDir-MathHelper.PiOver2);
         Projectile.Center=p.MountedCenter;
         int first=LiberatorRules.Contact(Kind,Mode);
-        bool second=Kind==LiberatorKind.Mlynar&&Mode==2&&Age==32;
+        bool second=Kind==LiberatorKind.Mlynar&&Mode==2&&Age==LiberatorRules.ReturnHit;
         if(Projectile.owner==Main.myPlayer&&(Age==first||second))Strike(p,st,aim,second);
         if(Age==first||second)LiberatorArt.SwingSound(Kind,Mode,Projectile.Center,second);
     }

@@ -8,12 +8,11 @@ using Terraria.ModLoader;
 namespace ArknightsMod.Content.Items.Weapons.Endfield.Arsenal;
 
 public sealed class ForgeScathe : FieldBlade { }
-public sealed class Khravengger : FieldBlade { }
 
 public abstract class FieldBlade : ModItem
 {
     public override string LocalizationCategory => "Items.FieldBlades";
-    internal bool Frost => this is Khravengger;
+    internal bool Frost => this is Hrafn.Hrafn;
     public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
     public override void SetDefaults()
     {
@@ -38,6 +37,7 @@ public abstract class FieldBlade : ModItem
     public override bool PreDrawInInventory(Microsoft.Xna.Framework.Graphics.SpriteBatch batch, Vector2 position,
         Rectangle frame, Color drawColor, Color itemColor, Vector2 origin, float scale)
     {
+        if (Frost) return true; // Hrafn already points up and right in the inventory.
         var tex = Terraria.GameContent.TextureAssets.Item[Type].Value;
         batch.Draw(tex, position, frame, drawColor, -MathHelper.PiOver4, origin, scale * 1.22f,
             Microsoft.Xna.Framework.Graphics.SpriteEffects.None, 0f);
@@ -179,7 +179,7 @@ public sealed class BladePlayer : ModPlayer
     {
         if (Player.whoAmI != Main.myPlayer || Player.dead) return;
         fire.Tick(Player, Player.HeldItem.ModItem is ForgeScathe);
-        bool cold = Player.HeldItem.ModItem is Khravengger;
+        bool cold = Player.HeldItem.ModItem is Hrafn.Hrafn;
         ice.Tick(Player, cold);
         // A fresh press during a swing imbues that same swing. Idle uses go through Shoot.
         if (cold && Main.mouseRight && !rightHeld && Player.itemAnimation > 0 &&

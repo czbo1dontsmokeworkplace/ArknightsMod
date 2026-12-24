@@ -99,7 +99,7 @@ public sealed partial class IsharmlaDragon
                 if (Authority)
                 {
                     Projectile.NewProjectile(NPC.GetSource_FromAI(), Muzzle, Vector2.Zero,
-                        ModContent.ProjectileType<IsharmlaFinalBreathRay>(), 168, 0, Main.myPlayer, NPC.whoAmI, Serial);
+                        ModContent.ProjectileType<IsharmlaFinalBreathRay>(), TideDamage.FinalBreath, 0, Main.myPlayer, NPC.whoAmI, Serial);
                     NPC.netUpdate = true;
                 }
                 IsharmlaPresentation.Impact(Muzzle, 2.7f);
@@ -262,9 +262,9 @@ public sealed partial class IsharmlaDragon
 public sealed class IsharmlaFinalBreathRay : ModProjectile
 {
     internal const float Reach = 2740f;
-    // Increase the visible discharge, preserving the advertised collision corridor.
-    internal const float VisualMultiplier = 4f;
-    internal const float HitWidth = 92f;
+    // Increase the visible discharge, with the advertised collision corridor.
+    internal const float VisualMultiplier = 4.3f;
+    internal const float HitWidth = 116f;
     public override string Texture => "ArknightsMod/Assets/null";
     private SlotId roarSlot;
     private bool audioAttempted;

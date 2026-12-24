@@ -74,7 +74,7 @@ public sealed class EthanOrbit : ModProjectile
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         EthanCombat.Hit(Projectile, target);
-        if (Projectile.owner == Main.myPlayer) EthanSpinningYoyo.Pulse(Projectile, Projectile.damage / 3);
+        if (Projectile.owner == Main.myPlayer) EthanSpinningYoyo.Pulse(Projectile, Projectile.damage);
     }
     public override bool PreDraw(ref Color light)
     {

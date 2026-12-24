@@ -54,14 +54,14 @@ public sealed partial class IsharmlaDragon : ModNPC
     }
     public override void SetDefaults()
     {
-        NPC.width = IsharmlaRules.DragonHitbox(180); NPC.height = IsharmlaRules.DragonHitbox(160); NPC.lifeMax = IsharmlaDurability.DragonBaseLife; NPC.defense = 32; NPC.damage = 72;
+        NPC.width = IsharmlaRules.DragonHitbox(180); NPC.height = IsharmlaRules.DragonHitbox(160); NPC.lifeMax = IsharmlaDurability.DragonBaseLife; NPC.defense = 32; NPC.damage = 150;
         NPC.boss = NPC.noGravity = NPC.noTileCollide = NPC.netAlways = true;
         NPC.aiStyle = -1; NPC.knockBackResist = 0; NPC.npcSlots = 10; NPC.value = 0;
         NPC.HitSound = SoundID.NPCHit4; NPC.DeathSound = SoundID.NPCDeath14;
         NPC.BossBar = ModContent.GetInstance<IsharmlaBossBar>();
     }
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment) =>
-        NPC.lifeMax = IsharmlaDurability.ScaleDragonLife(NPC.lifeMax, balance, bossAdjustment);
+        NPC.lifeMax = IsharmlaDurability.ScaleLife(NPC.lifeMax, balance, bossAdjustment);
     internal void Bind(Isharmla boss)
     {
         OwnerIndex = boss.NPC.whoAmI; Encounter = boss.Encounter; Start = NPC.Center;
@@ -234,7 +234,7 @@ public sealed class IsharmlaSegment : ModNPC
     public override void SetStaticDefaults() => NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers { Hide = true });
     public override void SetDefaults()
     {
-        NPC.width = IsharmlaRules.DragonHitbox(120); NPC.height = IsharmlaRules.DragonHitbox(106); NPC.lifeMax = IsharmlaDurability.DragonBaseLife; NPC.defense = 32; NPC.damage = 58;
+        NPC.width = IsharmlaRules.DragonHitbox(120); NPC.height = IsharmlaRules.DragonHitbox(106); NPC.lifeMax = IsharmlaDurability.DragonBaseLife; NPC.defense = 32; NPC.damage = 120;
         NPC.noGravity = NPC.noTileCollide = NPC.netAlways = true; NPC.aiStyle = -1; NPC.knockBackResist = 0;
         NPC.npcSlots = 0; NPC.dontCountMe = true; NPC.HitSound = SoundID.NPCHit4;
     }
@@ -313,7 +313,7 @@ public sealed class IsharmlaSegment : ModNPC
             return;
         }
         NPC.realLife = HeadIndex; NPC.timeLeft = 1800; NPC.dontTakeDamage = head.NPC.dontTakeDamage;
-        NPC.damage = Math.Max(0, head.NPC.damage - 12);
+        NPC.damage = head.NPC.damage * 4 / 5;
         NPC.life = Math.Max(1, head.NPC.life); NPC.lifeMax = head.NPC.lifeMax;
         Follow(head);
         if (head.Boss is { CovenantNetActive: true })
@@ -351,7 +351,7 @@ public sealed class IsharmlaSegment : ModNPC
             if (head.Authority && above && head.Dying == 0 && head.Pattern == 0 && head.LocalTimer is >= 90 and < 380 && boss.Transition == 0)
                 for (int i = -3; i <= 3; i++)
                     if (i != 0) boss.SpawnShot(TideShot.FoamArc, at, new Vector2(i * 2, -6 - Math.Abs(i)),
-                        90, 48, duration: 145, style: 2);
+                        TideDamage.Spray, 48, duration: 145, style: 2);
         }
         aboveWater = above; waterKnown = true;
     }

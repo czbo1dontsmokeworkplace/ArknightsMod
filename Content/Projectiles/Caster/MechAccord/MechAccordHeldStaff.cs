@@ -156,7 +156,8 @@ public class MechAccordHeldStaff : ModProjectile
             float offset = n.Distance(aim);
             bool pointed = offset < (Kind == UnitKind.Goldenglow ? 225 : 337.5f);
             if (!autonomous && !pointed) continue;
-            float score = pointed ? offset : 400 + n.Distance(player.Center);
+            float score = autonomous && Kind == UnitKind.Goldenglow ? n.DistanceSQ(player.Center)
+                : pointed ? offset : 400 + n.Distance(player.Center);
             if (score < best) { best = score; result = n; }
         }
         return result;

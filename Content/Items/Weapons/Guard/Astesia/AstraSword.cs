@@ -141,7 +141,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Astesia
 
 		public override void AddRecipes() {
 			CreateRecipe()
-				.AddIngredient<MousseGlove>()
 				.AddIngredient<global::ArknightsMod.Content.Items.Material.PolyesterLump>(1)
 				.AddIngredient<global::ArknightsMod.Content.Items.Material.OrironCluster>(2)
 				.AddIngredient(ItemID.Starfury)

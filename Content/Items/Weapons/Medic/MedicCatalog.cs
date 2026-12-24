@@ -28,10 +28,10 @@ public static class MedicCatalog
     [
         new("AnselStaff", MedicBranch.Physician, 0, 0, 96, 6.2f, .13f, new(244, 150, 180), new(255, 235, 226)),
         new("MyrrhStaff", MedicBranch.Physician, 1, 1, 90, 6.5f, .135f, new(231, 172, 84), new(255, 241, 195), 0),
-        new("SussurroStaff", MedicBranch.Physician, 2, 2, 84, 6.8f, .14f, new(58, 202, 130), new(222, 255, 219), 1),
+        new("SussurroStaff", MedicBranch.Physician, 2, 2, 84, 6.8f, .14f, new(58, 202, 130), new(222, 255, 219), -1),
         new("SilenceStaff", MedicBranch.Physician, 3, 3, 80, 7f, .14f, new(241, 153, 75), new(255, 247, 220), 2),
         new("TuyeStaff", MedicBranch.Physician, 4, 5, 78, 7.2f, .145f, new(219, 179, 96), new(205, 250, 247), 3),
-        new("ShiningStaff", MedicBranch.Physician, 5, 6, 72, 7.3f, .15f, new(161, 189, 234), new(255, 255, 247), 4),
+        new("ShiningStaff", MedicBranch.Physician, 5, 6, 72, 7.3f, .15f, new(161, 189, 234), new(255, 255, 247), -1),
         new("PurestreamStaff", MedicBranch.Therapist, 1, 1, 96, 5.6f, .10f, new(82, 198, 217), new(226, 255, 244), 22),
         new("CeylonStaff", MedicBranch.Therapist, 2, 2, 90, 5.8f, .105f, new(102, 184, 230), new(241, 247, 255), 6),
         new("WhisperainStaff", MedicBranch.Therapist, 4, 5, 84, 6.1f, .11f, new(136, 172, 219), new(234, 242, 255), 23),

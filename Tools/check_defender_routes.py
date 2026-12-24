@@ -30,7 +30,14 @@ for name, node in nodes.items():
         check(parent in nodes, f"unknown parent for {name}")
         check(nodes[parent]["tier"] < node["tier"], f"non-progressing or cyclic edge: {parent} -> {name}")
 check(nodes["AshlockLauncher"]["parents"] == ["FirewhistleLauncher"], "Ashlock must upgrade Firewhistle")
-check(nodes["HornGrenadeLauncher"]["parents"] == ["AshlockLauncher"], "Horn must upgrade Ashlock")
+# The revised weapon material sheet supplies complete recipes for these seven shields.
+for name in ["NoirShield", "BeagleWeapon", "CardiWeapon", "CuoraWeapon", "DN_Weapon", "HornGrenadeLauncher", "NianWeapon"]:
+    check(not nodes[name]["parents"], f"unexpected precursor in the material sheet recipe for {name}")
+recipes = read("Content/Items/Weapons/Defender/DefenderRecipes.cs")
+horn = recipes.split('node.Name == "HornGrenadeLauncher"', 1)[1].split("}", 1)[0]
+for ingredient in ["<D32Steel>()", "<OrironBlock>(2)", "(ItemID.ObsidianShield)", "(ItemID.GrenadeLauncher)",
+                   "(ItemID.ChlorophyteBar, 15)", "(ItemID.LavaBucket, 2)", "(ItemID.IllegalGunParts)"]:
+    check("AddIngredient" + ingredient in horn, f"Horn ingredient missing: {ingredient}")
 fortress = [nodes[n] for n in ["FirewhistleLauncher", "AshlockLauncher", "HornGrenadeLauncher"]]
 check([n["tier"] for n in fortress] == [2, 3, 4], "Fortress stages must differ")
 check(all(a["damage"] / a["interval"] < b["damage"] / b["interval"] for a, b in zip(fortress, fortress[1:])),

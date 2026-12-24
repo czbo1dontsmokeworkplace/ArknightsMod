@@ -1,4 +1,5 @@
 using System;
+using ArknightsMod.Common.Configs;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -40,11 +41,27 @@ public sealed partial class RhodesHomePanel
         Speak(home, 42);
     }
 
-    private static void StandingArt(int id, Rectangle box)
+    // Use the exact form's portrait, not Identity (which can be shared by alters).
+    private static string DialoguePortrait(int id)
     {
-        if (id is 61 or 62)
+        const string folder = "ArknightsMod/Assets/RhodesPortraits/Elite2/";
+        if (id == RhodesHomePlayer.Amiya) return folder + "Amiya";
+        if (!OperatorCatalog.TryGet(id, out var profile)) return null;
+        return folder + profile.NameKey[(profile.NameKey.LastIndexOf('.') + 1)..];
+    }
+
+    private static void DrawDialogueArt(int id, Rectangle box, RhodesDialogueArt style)
+    {
+        if (style == RhodesDialogueArt.Portrait && DialoguePortrait(id) is string portrait &&
+            ModContent.RequestIfExists<Texture2D>(portrait, out var head, AssetRequestMode.ImmediateLoad))
         {
-            int type = id == 61 ? ModContent.NPCType<global::ArknightsMod.Content.NPCs.Friendly.Kaltsit>()
+            Texture2D image = head.Value;
+            Main.spriteBatch.Draw(image, OperatorCatalog.FitPortrait(image.Width, image.Height, box), Color.White);
+            return;
+        }
+        if (id is RhodesHomePlayer.Kaltsit or RhodesHomePlayer.Closure)
+        {
+            int type = id == RhodesHomePlayer.Kaltsit ? ModContent.NPCType<global::ArknightsMod.Content.NPCs.Friendly.Kaltsit>()
                 : ModContent.NPCType<global::ArknightsMod.Content.NPCs.Friendly.Closure>();
             Main.instance.LoadNPC(type);
             Texture2D sprite = TextureAssets.Npc[type].Value;
@@ -52,7 +69,7 @@ public sealed partial class RhodesHomePanel
             Main.spriteBatch.Draw(sprite, OperatorCatalog.FitPortrait(src.Width, src.Height, box), src, Color.White);
             return;
         }
-        string path = id == -1 ? "ArknightsMod/Content/Items/Armor/Caster/Amiya/AmiyaDefault"
+        string path = id == RhodesHomePlayer.Amiya ? "ArknightsMod/Content/Items/Armor/Caster/Amiya/AmiyaDefault"
             : OperatorCatalog.TryGet(id, out var profile) ? profile.AppearancePath : null;
         if (path != null && ModContent.RequestIfExists<Texture2D>(path, out var art, AssetRequestMode.ImmediateLoad))
         {
@@ -72,11 +89,12 @@ public sealed partial class RhodesHomePanel
         f.Label(19, 7, 151, RhodesHomePlayer.Name(id), .94f, White);
         f.Label(175, 9, 365, home.Context(id), .74f, White);
         f.Label(548, 9, 158, Text(home.Trust(id) >= 3 ? "Favored" : "Trust", home.Trust(id)), .72f, White);
-        bool chatEnabled = ModContent.GetInstance<Common.Configs.RhodesVoiceConfig>().EnableDeepSeekChat;
+        var settings = ModContent.GetInstance<RhodesVoiceConfig>();
+        bool chatEnabled = settings.EnableDeepSeekChat;
         if (!chatEnabled && chatPage != ChatPage.Off) { ClearBranch(); line = home.Dialogue(id); }
         int portraitHeight = chatEnabled ? 141 : 185;
         Fill(l.Box(15, 43, 137, portraitHeight), Paper);
-        StandingArt(id, l.Box(21, 49, 125, portraitHeight - 12));
+        DrawDialogueArt(id, l.Box(21, 49, 125, portraitHeight - 12), settings.DialogueArt);
         if (chatPage != ChatPage.Off)
         {
             ChatPanel(f, home);

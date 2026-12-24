@@ -82,7 +82,6 @@ public sealed class LeonhardtStaff : ExpansionWeaponBase
         .AddIngredient(ItemID.HallowedBar, 12)
         .AddIngredient(ItemID.CrystalShard, 20)
         .AddIngredient(ItemID.SoulofLight, 8)
-        .AddIngredient<global::ArknightsMod.Content.Items.Material.OrironCluster>()
         .AddTile(ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>())
         .Register();
 }

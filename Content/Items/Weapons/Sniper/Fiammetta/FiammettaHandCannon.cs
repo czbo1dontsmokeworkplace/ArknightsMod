@@ -219,19 +219,13 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Fiammetta
 				SoundEngine.PlaySound(SkillActiveSound, player.Center);
 		}
 
-		public override void AddRecipes()
-		{
-			CreateRecipe()
-				.AddIngredient<global::ArknightsMod.Content.Items.Material.CrystallineElectronicUnit>(1)
-				.AddIngredient<global::ArknightsMod.Content.Items.Material.GrindstonePentahydrate>(2)
-				.AddIngredient<MeteoriteCannon>()
-				.AddIngredient(ItemID.ShroomiteBar, 16)
-				.AddIngredient(ItemID.FragmentVortex, 12)
-				.AddIngredient(ItemID.FragmentSolar, 12)
-				.AddIngredient(ItemID.RocketI, 50)
-				.AddTile(ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>())
-				.Register();
-		}
+		public override void AddRecipes() => CreateRecipe()
+			.AddIngredient<global::ArknightsMod.Content.Items.Material.CrystallineElectronicUnit>()
+			.AddIngredient<global::ArknightsMod.Content.Items.Material.GrindstonePentahydrate>(2)
+			.AddIngredient(ItemID.GrenadeLauncher)
+			.AddIngredient(ItemID.ShroomiteBar, 16)
+			.AddIngredient(ItemID.RocketI, 50)
+			.AddTile(ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>()).Register();
 
 	}
 }

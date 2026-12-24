@@ -30,6 +30,10 @@ public sealed class DelayedArts : ModProjectile
             damage,kb,player.whoAmI,kind);
         if(Main.projectile.IndexInRange(id))Main.projectile[id].CritChance=player.GetWeaponCrit(player.HeldItem);
     }
+    // ai[2] is set only by the delayed normal cast. Independent skill bursts use their own damage.
+    internal static int AfterfieldDamage(Projectile burst, float ratio)
+        => Math.Max(1, (int)((burst.ai[2] > 0 ? burst.ai[2] : burst.damage) * ratio));
+
     public override void OnKill(int timeLeft)
     {
         if(timeLeft>0 || !Main.player[Projectile.owner].active) return;
@@ -38,9 +42,11 @@ public sealed class DelayedArts : ModProjectile
             SoundEngine.PlaySound(kind==1?Terraria.ID.SoundID.Item27:Terraria.ID.SoundID.DD2_ExplosiveTrapExplode,Projectile.Center);
         if(Projectile.owner!=Main.myPlayer)return;
         int type=kind switch {1=>ModContent.ProjectileType<GitanoBurst>(),2=>ModContent.ProjectileType<LeonhardtDetonation>(),_=>ModContent.ProjectileType<SkyfireImpact>()};
-        float mult=kind switch {1=>.7f,2=>1.65f,_=>1.4f};
-        int id=Projectile.NewProjectile(Projectile.GetSource_Death(),Projectile.Center,Vector2.Zero,type,
-            Math.Max(1,(int)(Projectile.damage*mult)),Projectile.knockBack,Projectile.owner,kind==2?1:0);
+        // The burst uses the shot damage. Only its afterfield keeps the old scaling and rounding.
+        float fieldScale = kind switch { 1 => .7f, 2 => 1.65f, _ => 1.4f };
+        int fieldBase = Math.Max(1, (int)(Projectile.damage * fieldScale));
+        int id = Projectile.NewProjectile(Projectile.GetSource_Death(), Projectile.Center, Vector2.Zero, type,
+            Projectile.damage, Projectile.knockBack, Projectile.owner, kind == 2 ? 1 : 0, ai2: fieldBase);
         if(Main.projectile.IndexInRange(id))Main.projectile[id].CritChance=Projectile.CritChance;
     }
     public override bool PreDraw(ref Color lightColor)

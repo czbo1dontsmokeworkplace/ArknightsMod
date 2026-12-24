@@ -24,9 +24,7 @@ public sealed partial class IsharmlaHazard
     public int CombatTexture => Kind switch
     {
         TideShot.Harpoon or TideShot.ReefCutter or TideShot.TideSeed or TideShot.TideRay or TideShot.HomingRay or TideShot.PortalLance or TideShot.StormVeil or TideShot.StormBolt or TideShot.SeaFunnel or TideShot.SurgeColumn or TideShot.Stillwater => -1,
-        TideShot.Canticle or TideShot.Note or TideShot.CharmNote or TideShot.EchoSinger =>
-            Kind == TideShot.EchoSinger ? ProjectileID.TiedEighthNote
-                : ProjectileID.QuarterNote + (Projectile.identity & int.MaxValue) % 3,
+        TideShot.Canticle or TideShot.Note or TideShot.CharmNote or TideShot.EchoSinger or TideShot.ReefSpine => -1,
         TideShot.ChorusWave => ProjectileID.HallowBossLastingRainbow,
         TideShot.FoamArc or TideShot.Pearl or TideShot.Bubble => ProjectileID.Bubble,
         TideShot.Current or TideShot.Typhoon => ProjectileID.Typhoon,
@@ -86,7 +84,9 @@ public sealed partial class IsharmlaHazard
         if (trail && shotHistoryCount > 0)
         {
             Vector2 newer = Projectile.Center;
-            float remaining = Kind == TideShot.TideSeed ? 68f : 110f;
+            bool harpoon = Kind is TideShot.Harpoon or TideShot.PortalLance or TideShot.ReefCutter;
+            Color wake = harpoon ? new Color(255, 213, 129) : tint;
+            float remaining = harpoon ? 155f : Kind == TideShot.TideSeed ? 68f : 110f;
             for (int i = 1; i <= shotHistoryCount && remaining > 0; i += 2)
             {
                 Vector2 older = shotHistory[(shotHistoryWrite + ShotHistorySize - i) % ShotHistorySize];
@@ -95,9 +95,9 @@ public sealed partial class IsharmlaHazard
                 if (gap < 2.5f) continue;
                 float weight = (1 - (i - 1f) / ShotHistorySize) * Math.Min(1, gap / 10f);
                 Vector2 end = Vector2.Lerp(newer, older, Math.Min(1, remaining / gap));
-                IsharmlaVisuals.Line(newer, end, tint * (opacity * weight * .27f), 1 + tailWidth * weight);
-                IsharmlaVisuals.Line(newer, end, Color.Lerp(tint, Color.White, .48f) * (opacity * weight * .36f),
-                    1 + tailWidth * .24f * weight);
+                IsharmlaVisuals.Line(newer, end, wake * (opacity * weight * (harpoon ? .48f : .27f)), 1 + tailWidth * weight);
+                IsharmlaVisuals.Line(newer, end, Color.Lerp(wake, Color.White, .48f) * (opacity * weight * (harpoon ? .78f : .36f)),
+                    1 + tailWidth * (harpoon ? .34f : .24f) * weight);
                 remaining -= gap;
                 newer = older;
             }
@@ -114,7 +114,7 @@ public sealed partial class IsharmlaHazard
 
     private void DrawHorizontalVolleyGuide()
     {
-        if (Age >= Delay || Kind is not (TideShot.Harpoon or TideShot.TideRay or TideShot.ChorusWave or TideShot.Canticle) ||
+        if (Age >= Delay || Kind is not (TideShot.Harpoon or TideShot.TideRay or TideShot.Canticle) ||
             Kind == TideShot.Canticle && HasAim ||
             RotorShard || DecorativeCurrent ||
             (Style is not (DragonVolleyStyle or DragonVolleyStyle + 1) &&
@@ -142,27 +142,6 @@ public sealed partial class IsharmlaHazard
                lo.Y < middle.Y + half.Y && hi.Y > middle.Y - half.Y;
     }
 
-    private void DrawCovenantLaser(float warning)
-    {
-        Vector2 from = Projectile.Center, axis = Direction.SafeNormalize(Vector2.UnitY);
-        Vector2 end = from + axis * Length;
-        float beat = Age - Delay;
-        bool tell = beat < 0;
-        float flash = tell ? 1 : 3f * MathF.Pow(.88f, beat);
-        float light = tell ? .78f + .21f * warning : MathF.Min(1, flash) * MathF.Min(1, flash);
-        float thickness = tell ? 2.4f + 1.4f * warning : Width * (1f + .17f * (flash - 1f));
-        if (tell)
-        {
-            IsharmlaVisuals.DrawWarningSprite(IsharmlaVisuals.Glow, from - Main.screenPosition, new Rectangle(31, 0, 1, 64),
-                new Color(4, 53, 199, 0), light * .78f, axis.ToRotation(), new Vector2(0, 32),
-                new Vector2(Length, thickness * 6.4f / 64f));
-            IsharmlaVisuals.Line(from, end, new Color(6, 49, 116, 72) * light, thickness);
-            IsharmlaVisuals.Line(from, end, IsharmlaVisuals.WarningColor(new Color(83, 148, 224, 76), light), thickness * .43f);
-            return;
-        }
-        IsharmlaTidalBeam.Draw(Main.spriteBatch, from - Main.screenPosition, axis, Length, thickness, light, Age);
-    }
-
     public void DrawCombatArt()
     {
         DrawHorizontalVolleyGuide();
@@ -184,7 +163,15 @@ public sealed partial class IsharmlaHazard
         }
         float warning = IsharmlaRules.Smooth(Age / (float)Math.Max(1, Delay));
         float fade = Age < Delay ? .3f + warning * .45f : Math.Min(1, Math.Max(0, (Delay + Duration - Age) / 18f));
-        if (CovenantLaser) { DrawCovenantLaser(warning); return; }
+        if (Kind == TideShot.Lattice) { DrawDeluge(warning); return; }
+        if (Kind == TideShot.ReefSpine)
+        {
+            Texture2D spine = IsharmlaVisuals.Art("ReefSpine");
+            IsharmlaVisuals.Orb(center, new Vector2(27), IsharmlaVisuals.Gold * (fade * .48f));
+            Main.spriteBatch.Draw(spine, center - Main.screenPosition, null, Color.White * fade,
+                Age * .14f, spine.Size() * .5f, 1, SpriteEffects.None, 0);
+            return;
+        }
         if (VoiceShot(Kind)) { DrawVoice(fade, warning); return; }
         if (Kind == TideShot.ReefCutter) { DrawReefCutter(warning, fade); return; }
         Color tint = Style % 2 == 0 ? new Color(115, 235, 255) : new Color(175, 155, 255);
@@ -207,7 +194,7 @@ public sealed partial class IsharmlaHazard
             else
             {
                 float energy = Armed ? Math.Max(.77f, fade) : fade * .70f;
-                IsharmlaVisuals.LuminousBeam(Projectile.Center, axis, Length, Width * (Kind == TideShot.Lattice ? 2.2f : 1.8f),
+                IsharmlaVisuals.LuminousBeam(Projectile.Center, axis, Length, Width * 1.8f,
                     energy, Kind == TideShot.Breath ? "Disintegration" : "OceanLaser");
             }
             IsharmlaVisuals.DrawField(Projectile.Center, new Vector2(Width * 2.5f), Age * .02f, tint * fade, "Halo");

@@ -52,15 +52,13 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Haze
 			Item.noMelee = true;
 		}
     
-		public override void AddRecipes()
-        {
-            Recipe recipe = CreateRecipe()
-                .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Caster.Steward.StewardStaff>()
-                .AddRecipeGroup(OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 10)
-                .AddIngredient(ItemID.SoulofNight, 8).AddCondition(Condition.Hardmode);
-            recipe.AddTile(TileID.MythrilAnvil);
-            recipe.Register();
-        }
+		public override void AddRecipes() => CreateRecipe()
+			.AddIngredient<global::ArknightsMod.Content.Items.Material.RMA7012>()
+			.AddIngredient<global::ArknightsMod.Content.Items.Material.OrirockCube>(2)
+			.AddIngredient(ItemID.DemonScythe)
+			.AddIngredient(ItemID.Book)
+			.AddCondition(Condition.Hardmode)
+			.AddTile(TileID.MythrilAnvil).Register();
 
         public override bool AltFunctionUse(Player player) => true;
 

@@ -57,6 +57,7 @@ public sealed class OperatorAreaPulse : ModProjectile
 {
     public override string Texture=>"Terraria/Images/MagicPixel";
     private bool Feather=>Projectile.ai[0]==1;
+    private float Gravity => Projectile.ai[1] < 0 ? -1 : 1;
     public override void SetDefaults()
     {
         Projectile.width=160;Projectile.height=320;Projectile.timeLeft=26;
@@ -69,21 +70,21 @@ public sealed class OperatorAreaPulse : ModProjectile
         if(Main.dedServ||Projectile.timeLeft!=26)return;
         if(Feather)
             for(int i=0;i<42;i++){
-                var at=Projectile.Bottom+new Vector2(Main.rand.NextFloat(-78,78),-4);
-                var dust=Dust.NewDustPerfect(at,DustID.Smoke,new Vector2(Main.rand.NextFloat(-1,1),-Main.rand.NextFloat(4,17)),10,Color.Black,1.5f);
+                var at=Projectile.Center+new Vector2(Main.rand.NextFloat(-78,78),156*Gravity);
+                var dust=Dust.NewDustPerfect(at,DustID.Smoke,new Vector2(Main.rand.NextFloat(-1,1),-Gravity*Main.rand.NextFloat(4,17)),10,Color.Black,1.5f);
                 dust.noGravity=true;
             }
     }
     public override bool PreDraw(ref Color lightColor){
-        Paint(Projectile.Center,1-Projectile.timeLeft/26f,true);
+        Paint(Projectile.Center,1-Projectile.timeLeft/26f,true,Gravity);
         return false;
     }
-    internal static void Paint(Vector2 c,float t,bool feather){
+    internal static void Paint(Vector2 c,float t,bool feather,float gravity=1){
         float fade=Math.Clamp(1-t,0,1);
         Vector2 size=feather?new(160,320):new(640,480);
-        var bl=c+new Vector2(-size.X,size.Y)*.5f;
+        var bl=c+new Vector2(-size.X,size.Y*gravity)*.5f;
         Color tint=feather?new(236,219,255):new(175,135,255);
-        Vector2 dx=new(size.X,0),dy=new(0,-size.Y);
+        Vector2 dx=new(size.X,0),dy=new(0,-size.Y*gravity);
         Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value,c-Main.screenPosition,new Rectangle(0,0,1,1),new Color(18,8,25)*(.34f*fade),0,new Vector2(.5f),size,SpriteEffects.None);
         for(int i=0;i<2;i++){
             OperatorStroke.Line(bl+dy*i,bl+dy*i+dx,tint,3,fade);

@@ -42,7 +42,7 @@ internal static class EndfieldRecipes
                     .AddIngredient(ItemID.Seashell, 3).AddIngredient(ItemID.Amethyst, 5)
                     .AddTile(TileID.MythrilAnvil);
                 break;
-            case Arsenal.Khravengger:
+            case Hrafn.Hrafn:
                 recipe.AddIngredient(ItemID.ChlorophyteBar, 12).AddIngredient(ItemID.FrostCore)
                     .AddIngredient(ItemID.IceBlock, 40).AddTile(TileID.MythrilAnvil);
                 break;

@@ -18,7 +18,7 @@ public sealed partial class Crazelyseon
         Score score = CurrentScore;
         int t = Tick;
         // Avoid telegraphs that get cut off before they can reach the player.
-        int beat = 86 - Phase * 3 + Variation % 3 * 5;
+        int beat = 76 - Phase * 3 + Variation % 3 * 5;
         int age = t - (8 + Variation * 2);
         if (age < 0 || age % beat != 0 || age / beat >= Phase + 2) return;
         int wave = age / beat;

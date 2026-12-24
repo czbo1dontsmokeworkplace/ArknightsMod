@@ -119,7 +119,6 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.Closure
 		}
 
 		public override void AddRecipes() => CreateRecipe()
-			.AddIngredient<global::ArknightsMod.Content.Items.Material.Device>()
 			.AddIngredient(ItemID.Lens, 2)
 			.AddRecipeGroup(RecipeGroupID.IronBar, 8)
 			.AddTile(TileID.Anvils)

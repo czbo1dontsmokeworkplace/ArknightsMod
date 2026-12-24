@@ -56,8 +56,12 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Typhon
         public override bool AltFunctionUse(Player player) => true;
         public override Vector2? HoldoutOffset() => new(-8, 0);
         public override bool CanConsumeAmmo(Item ammo, Player player) => consuming || player.GetModPlayer<WeaponPlayer>() is {SkillActive:true,Skill:2} && player.altFunctionUse != 2;
-        public override void AddRecipes() => CreateRecipe().AddIngredient<global::ArknightsMod.Content.Items.Weapons.Sniper.Archers.ArchettoBow>()
-            .AddIngredient(ItemID.FragmentVortex, 14).AddIngredient(ItemID.ShroomiteBar, 12).AddTile(TileID.LunarCraftingStation).Register();
+        public override void AddRecipes() => CreateRecipe()
+            .AddIngredient<global::ArknightsMod.Content.Items.Material.PolymerizationPreparation>()
+            .AddIngredient<global::ArknightsMod.Content.Items.Material.RefinedSolvent>(2)
+            .AddIngredient(ItemID.ChlorophyteShotbow)
+            .AddIngredient(ItemID.ShroomiteBar, 12)
+            .AddTile(TileID.LunarCraftingStation).Register();
         public override void HoldItem(Player player)
         {
             base.HoldItem(player);

@@ -10,6 +10,7 @@ namespace ArknightsMod.Content.Projectiles;
 
 public sealed class ArcherWake : GlobalProjectile
 {
+    internal const byte PineconeTracer = 4;
     internal const byte ExecutorTracer = 5;
     public override bool InstancePerEntity=>true;
     private byte style;
@@ -26,6 +27,11 @@ public sealed class ArcherWake : GlobalProjectile
         style=reader.ReadByte();origin=new(reader.ReadSingle(),reader.ReadSingle());
     }
     public override void PostDraw(Projectile projectile,Color lightColor){
+        if (style == PineconeTracer)
+        {
+            Scatterguns.ScatterVisuals.PineconeTrail(projectile, origin);
+            return;
+        }
         if(style==ExecutorTracer)
         {
             var v=projectile.velocity;
@@ -85,7 +91,7 @@ public sealed class ArcherWake : GlobalProjectile
     }
     public override void OnHitNPC(Projectile projectile,NPC target,NPC.HitInfo hit,int damageDone){
         if(style==1)EmeraldVolley.Break(projectile,target);
-        if(style>=2) OperatorStroke.Flash(target.Center,Color.Orange,24);
+        if(style>=2 && style!=PineconeTracer) OperatorStroke.Flash(target.Center,Color.Orange,24);
     }
 }
 

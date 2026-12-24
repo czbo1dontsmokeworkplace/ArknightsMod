@@ -23,10 +23,10 @@ public sealed partial class IsharmlaDragon
             if (t == 45)
             {
                 int side = target.X < 1250f ? 1 : target.X > Main.maxTilesX * 16f - 1250f ? -1 : AttackSide;
-                IsharmlaNetherBlade.SpawnBank(boss, target, new Vector2(-side, 0f), final ? 141 : 112, final);
+                IsharmlaNetherBlade.SpawnBank(boss, target, new Vector2(-side, 0f), final ? TideDamage.Blast : TideDamage.Volley, final);
             }
             if (t == 222)
-                IsharmlaNetherBlade.SpawnBank(boss, target, Vector2.UnitY, final ? 144 : 115, final);
+                IsharmlaNetherBlade.SpawnBank(boss, target, Vector2.UnitY, final ? TideDamage.Surge : TideDamage.Shot, final);
             if (t is 45 or 222) IsharmlaPresentation.Cue(5, Muzzle);
             return;
         }
@@ -34,17 +34,17 @@ public sealed partial class IsharmlaDragon
         {
             if (t is 32 or 180 or 312)
             {
-                int damage = (int)MathF.Round((final ? 129 : 105) * .75f);
+                int damage = final ? TideDamage.Volley : TideDamage.Spray;
                 IsharmlaRisingAbyss.Spawn(boss, target, damage, final);
                 IsharmlaPresentation.Cue(5, target);
             }
             return;
         }
         if (t is 69 or 208 or 353)
-            IsharmlaWaterSlug.Spawn(this, Muzzle, target, final ? 139 : 113);
+            IsharmlaWaterSlug.Spawn(this, Muzzle, target, final ? TideDamage.Blast : TideDamage.Shot);
         if (t is 34 or 189 or 306)
         {
-            IsharmlaDepthCells.Spawn(boss, target, final ? 149 : 123);
+            IsharmlaDepthCells.Spawn(boss, target, final ? TideDamage.Surge : TideDamage.Shot);
             IsharmlaPresentation.Cue(5, Muzzle);
         }
         if (t is 105 or 245)
@@ -55,7 +55,7 @@ public sealed partial class IsharmlaDragon
             {
                 Vector2 mark = IsharmlaRules.BoundedAim(target + new Vector2(lane * 82f, lane * 165f));
                 Vector2 origin = IsharmlaRules.BoundedAim(mark + new Vector2(side * (890f + MathF.Abs(lane) * 55f), lane * 48f));
-                IsharmlaTorpedoFish.Spawn(boss, origin, mark, final ? 145 : 116);
+                IsharmlaTorpedoFish.Spawn(boss, origin, mark, final ? TideDamage.Surge : TideDamage.Shot);
             }
             IsharmlaPresentation.Cue(2, Muzzle);
         }
@@ -80,7 +80,7 @@ public sealed partial class Isharmla
         NPC.velocity = Cast >= lockAt ? Vector2.Zero : NPC.velocity * .69f;
         Gesture = IsharmlaRules.Smooth((Cast - lockAt) / (float)IsharmlaUnholyWave.ChargeTicks);
         if (Cast != lockAt) return;
-        IsharmlaUnholyWave.Spawn(this, NPC.Center, Intercept(p, 9f), fierce ? 126 : 96);
+        IsharmlaUnholyWave.Spawn(this, NPC.Center, Intercept(p, 9f), fierce ? TideDamage.Blast : TideDamage.Spray);
         IsharmlaPresentation.Cue(1, NPC.Center);
         if (Authority) NPC.netUpdate = true;
     }
@@ -91,7 +91,7 @@ public sealed partial class Isharmla
         Hover(Intercept(p, 7) + new Vector2(side * 430f, -180f + MathF.Sin(Cast * .02f) * 150f), .12f, 24f);
         if (Cast is not (41 or 159)) return;
         Vector2 target = Intercept(p, 8f);
-        IsharmlaRiptideBottle.SpawnVolley(this, NPC.Center, target, fierce ? 124 : 104, fierce ? 6 : 5);
+        IsharmlaRiptideBottle.SpawnVolley(this, NPC.Center, target, fierce ? TideDamage.Shot : TideDamage.Volley, fierce ? 6 : 5);
         IsharmlaPresentation.Cue(1, NPC.Center);
     }
 }

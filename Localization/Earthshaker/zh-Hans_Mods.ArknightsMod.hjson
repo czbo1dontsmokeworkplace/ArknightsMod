@@ -1,4 +1,4 @@
-BranchTraits.Earthshaker: 撼地者：  左键蓄力猛击地面，形成火柱，右键旋转投出重锤，砸中敌人或地形后爆破并回手
+BranchTraits.Earthshaker: 撼地者：  左键落锤造成178%伤害，蓄满后追加火柱。右键投锤直击造成133.3%伤害，撞击后爆炸并回手
 
 Items: {
 	OddaHammer: {

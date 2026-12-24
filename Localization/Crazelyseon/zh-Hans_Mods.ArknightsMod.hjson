@@ -1,8 +1,16 @@
 NPCs: {
 	Crazelyseon: {
 		DisplayName: 无垠回荡克雷松
-		BossChecklistIntegration.SpawnInfo: 进入困难模式后，在地表使用「回荡信标」。
+		BossChecklistIntegration.SpawnInfo: 击败月球领主后，在地表使用「回荡信标」。靠近青色空间稳定设施可解除无敌。
 	}
+}
+
+EchoField: {
+	Shield: 靠近青色装置解除无敌
+	Open: 空间稳定  {0} 秒
+	Exposed: 苗圃侵蚀 · 受到双倍伤害
+	Reform: 空间重构
+	Cooldown: 装置充能  {0} 秒
 }
 
 Items: {
@@ -10,7 +18,9 @@ Items: {
 		DisplayName: 回荡信标
 		Tooltip:
 			'''
-			困难模式下在地表使用，召唤无垠回荡克雷松
+			击败月球领主后在地表使用，召唤无垠回荡克雷松
+			靠近亮起的空间稳定设施，净化附近苗圃并使克雷松显形 12 秒
+			苗圃会降低攻速、持续侵蚀生命，并使克雷松的攻击造成双倍伤害
 			可重复使用
 			'''
 	}

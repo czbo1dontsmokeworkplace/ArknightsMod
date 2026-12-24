@@ -18,17 +18,16 @@ internal static class BladeArt
     internal static void DrawBlade(Player owner, Vector2 axis, int move, float t)
     {
         bool ice = move >= 11;
-        var sprite = ModContent.Request<Texture2D>("ArknightsMod/Content/Items/Weapons/Endfield/Arsenal/" +
-            (ice ? "Khravengger" : "ForgeScathe"), ReLogic.Content.AssetRequestMode.ImmediateLoad).Value;
-        Vector2 pivot = new(sprite.Width * (ice ? .16f : .11f), sprite.Height * .5f);
+        var sprite = ModContent.Request<Texture2D>(ice ? "ArknightsMod/Content/Items/Weapons/Endfield/Hrafn/Hrafn" :
+            "ArknightsMod/Content/Items/Weapons/Endfield/Arsenal/ForgeScathe",
+            ReLogic.Content.AssetRequestMode.ImmediateLoad).Value;
         var flip = axis.X < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
+        Vector2 pivot = new(sprite.Width * .11f, sprite.Height * .5f);
         float fade = Sat((1 - t) * 9);
         BladePose pose = BladeMotion.Pose(axis, move, t);
         for (int i = ice ? 1 : 3; i >= 0; i--)
         {
             var p = i == 0 ? pose : BladeMotion.Pose(axis, move, t - i * (ice ? .064f : .037f));
-            float size = (p.Length - 14) / (sprite.Width - pivot.X);
-            Vector2 scale = new(size, MathHelper.Clamp(size, 1.05f, ice ? 2.05f : 1.67f));
             Vector2 grip = owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full,
                 p.Angle * owner.gravDir - MathHelper.PiOver2) - Main.screenPosition;
             Color color = Color.White * fade;
@@ -37,8 +36,25 @@ internal static class BladeArt
                 color = (ice ? Cyan : Sun) * (.27f * Sat((pose.Tip - p.Tip).Length() / 38) * fade / i);
                 color.A = 0;
             }
+            if (ice)
+            {
+                DrawHrafn(sprite, grip, p.Angle, p.Length - 14, color, axis.X < 0);
+                continue;
+            }
+            float size = (p.Length - 14) / (sprite.Width - pivot.X);
+            Vector2 scale = new(size, MathHelper.Clamp(size, 1.05f, 1.67f));
             Main.EntitySpriteDraw(sprite, grip, null, color, p.Angle, pivot, scale, flip);
         }
+    }
+
+    internal static void DrawHrafn(Texture2D sprite, Vector2 grip, float angle, float reach, Color tint, bool flip)
+    {
+        // The hilt is 12 px in from the lower left of the 78 px diagonal sprite.
+        // Mirror the pivot too, keeping the tip on the same ray as the swept hitbox.
+        Vector2 pivot = new(12, flip ? 12 : sprite.Height - 12);
+        Vector2 blade = new(sprite.Width - 13, (flip ? 1 : -1) * (sprite.Height - 13));
+        Main.EntitySpriteDraw(sprite, grip, null, tint, angle - blade.ToRotation(), pivot,
+            reach / blade.Length(), flip ? SpriteEffects.FlipVertically : SpriteEffects.None);
     }
 
     internal static void Sweep(Vector2 root, Vector2 axis, int move, float t, int seed)

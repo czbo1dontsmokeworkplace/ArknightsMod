@@ -29,9 +29,13 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
     public class SilverAshWeapon : UpgradeWeaponBase
 	{
         public override void AddRecipes() => CreateRecipe()
-            .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Guard.BladeRoutes.LapplandSwords>()
-            .AddIngredient(ItemID.ChlorophyteBar, 12).AddIngredient(ItemID.Ectoplasm, 8).AddIngredient(ItemID.Feather, 10)
-            .AddCondition(Condition.DownedPlantera).AddTile(TileID.MythrilAnvil).Register();
+            .AddIngredient<global::ArknightsMod.Content.Items.Material.D32Steel>()
+            .AddIngredient<global::ArknightsMod.Content.Items.Material.WhiteHorseKohl>(2)
+            .AddIngredient(ItemID.TrueExcalibur)
+            .AddIngredient(ItemID.Feather, 3)
+            .AddIngredient(ItemID.SnowBlock, 20)
+            .AddCondition(Condition.DownedPlantera)
+            .AddTile(TileID.MythrilAnvil).Register();
 		public override bool MeleePrefix() => true;
         public override void SetDefaults()
         {

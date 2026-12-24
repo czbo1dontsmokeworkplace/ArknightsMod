@@ -141,7 +141,13 @@ public sealed partial class CrazelyseonHazard : ModProjectile
     }
     // Velocity stays in pixels per encounter tick for prediction, rendering and networking.
     public override bool ShouldUpdatePosition() => false;
-    public override bool? CanDamage() => Live && Parent != null ? null : false;
+    // Bloom damage is continuous and handled by NurseryExposure, so a
+    // flower does not also deal a projectile hit or consume boss immunity.
+    public override bool? CanDamage() => Kind != HazardKind.Nursery && Live && Parent != null ? null : false;
+    public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers)
+    {
+        if (target.GetModPlayer<NurseryExposure>().Exposed) modifiers.FinalDamage *= 2;
+    }
     public override bool? CanCutTiles() => false;
     internal const float BloomRadius = 74, ThornWidth = 24;
     internal bool InBloom(Rectangle target) => Vector2.DistanceSquared(Projectile.Center,

@@ -28,7 +28,7 @@ public sealed partial class IsharmlaDragon
         if (beat is 28 or 172) IsharmlaPresentation.Cue(pattern == TideMotion.RiftRelay ? 6 : 5, Muzzle);
         if (!Authority) return;
 
-        int damage = final ? 127 : 102;
+        int damage = final ? TideDamage.Blast : TideDamage.Volley;
         int direction = AttackSide;
         switch (pattern)
         {
@@ -126,7 +126,7 @@ public sealed partial class Isharmla
         {
             Vector2 start = focus + new Vector2(side * (430 - 34 * step), (step - 1.5f) * 165);
             if (!IsharmlaAbyss.OnStage(start)) continue;
-            SpawnShot(TideShot.ChorusWave, start, new Vector2(-side * 9.5f, 0), fierce ? 106 : 89,
+            SpawnShot(TideShot.ChorusWave, start, new Vector2(-side * 9.5f, 0), fierce ? TideDamage.Volley : TideDamage.Spray,
                 35 + step * 8, width: 60, duration: 79, style: step % 2);
         }
     }
@@ -146,7 +146,7 @@ public sealed partial class Isharmla
             SingVolley(at, new Vector2(-side, .12f).SafeNormalize(Vector2.UnitX), 5, .60f, 7, 37);
         Vector2 answer = focus + new Vector2(-side * 430, 280);
         if (IsharmlaAbyss.OnStage(answer))
-            SpawnShot(TideShot.ChorusWave, answer, new Vector2(side * 9f, -.8f), fierce ? 108 : 91,
+            SpawnShot(TideShot.ChorusWave, answer, new Vector2(side * 9f, -.8f), fierce ? TideDamage.Volley : TideDamage.Spray,
                 delay: 64, width: 75, duration: 83);
     }
 
@@ -186,7 +186,7 @@ public sealed partial class Isharmla
         {
             float tilt = MathHelper.Lerp(-spread * .5f, spread * .5f, i / (float)(count - 1));
             SpawnShot(TideShot.Canticle, at, axis.RotatedBy(tilt) * speed,
-                Stage == TideStage.LastTide ? 110 : 92, delay, duration: duration);
+                Stage == TideStage.LastTide ? TideDamage.Volley : TideDamage.Spray, delay, duration: duration);
         }
     }
 }

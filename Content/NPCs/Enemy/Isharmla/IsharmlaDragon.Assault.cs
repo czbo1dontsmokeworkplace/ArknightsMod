@@ -34,7 +34,7 @@ public sealed partial class IsharmlaDragon
                 // their announced spokes. They expire before the body pass can arm.
                 for (int i = -2; i <= 2; i++)
                     boss.SpawnShot(TideShot.TideSeed, Muzzle, axis.RotatedBy(i * .27f) * 5f,
-                        final ? 133 : 112, 26, duration: 146, style: IsharmlaHazard.DragonVolleyStyle);
+                        final ? TideDamage.Blast : TideDamage.Volley, 26, duration: 146, style: IsharmlaHazard.DragonVolleyStyle);
             }
             else if (t % 32 == 0)
                 boss.Score(Muzzle, (Aim - Muzzle).SafeNormalize(Direction), 5, .6f, 12, 1, 32);

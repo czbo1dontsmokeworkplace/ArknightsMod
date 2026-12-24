@@ -49,7 +49,7 @@ public sealed partial class Isharmla
                 Vector2 start = IsharmlaRules.BoundedAim(focus + new Vector2(-side * 610, cross ? -330 : 375));
                 Vector2 end = PassEnd(start, focus, side);
                 int warning = SoloDashStart - SoloDashLock + (cross ? 0 : fierce ? 17 : 28);
-                IsharmlaShadow.Spawn(this, start, end, warning, fierce ? 112 : 88);
+                IsharmlaShadow.Spawn(this, start, end, warning, fierce ? TideDamage.Shot : TideDamage.Spray);
                 NPC.netUpdate = true;
             }
             IsharmlaPresentation.Cue(0, NPC.Center);

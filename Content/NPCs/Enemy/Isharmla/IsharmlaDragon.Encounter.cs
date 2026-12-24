@@ -49,7 +49,7 @@ public sealed partial class IsharmlaDragon
         NPC.life = Math.Max(Math.Max(1, floor), NPC.life);
         NPC.dontTakeDamage = boss.Transition > 0 || !IsharmlaRules.DragonVulnerable(boss.Stage) ||
             floor > 0 && NPC.life <= floor || Visibility < .65f;
-        NPC.damage = boss.Stage == TideStage.LastTide ? 104 : 88;
+        NPC.damage = boss.Stage == TideStage.LastTide ? NPC.defDamage * 6 / 5 : NPC.defDamage;
         ContactActive = false; Charge = 0;
         if (boss.Stage == TideStage.LastTide && NPC.life <= 1)
         {
@@ -81,7 +81,10 @@ public sealed partial class IsharmlaDragon
         { PortalOpen = false; SelectPattern(final); }
         switch ((TideMotion)Pattern)
         {
-            case TideMotion.Breach: TidalPass(boss, p, final, false); break;
+            case TideMotion.Breach:
+                if (final) TidalPass(boss, p, true, false);
+                else SurfaceDuet(boss, p);
+                break;
             case TideMotion.Broadside: TidalPass(boss, p, final, false); break;
             case TideMotion.Spiral: CoilAssault(boss, p, final); break;
             case TideMotion.Gate: GateAssault(boss, p, final); break;
@@ -95,7 +98,7 @@ public sealed partial class IsharmlaDragon
             case TideMotion.ReefTurn or TideMotion.RiftRelay or TideMotion.Counterflow or TideMotion.PearlCarillon:
                 AbyssalAssault(boss, final); break;
         }
-        AddDragonPressure(boss, p, final);
+        if (final || Pattern != (int)TideMotion.Breach) AddDragonPressure(boss, p, final);
         ContainMovement();
         if (ContactActive && Pattern is >= 0 and <= 4)
         {
@@ -136,7 +139,7 @@ public sealed partial class IsharmlaDragon
         if (reset)
         {
             int opener = final ? 5 : Boss.Stage == TideStage.Leviathan ? 0 : 1;
-            int followUp = final ? (int)TideMotion.TideScissors : Boss.Stage == TideStage.Leviathan ? 8 : 9;
+            int followUp = final ? (int)TideMotion.Tempest : Boss.Stage == TideStage.Leviathan ? 8 : 9;
             int index = Array.IndexOf(patternBag, opener, 0, count);
             (patternBag[0], patternBag[index]) = (patternBag[index], patternBag[0]);
             int followIndex = Array.IndexOf(patternBag, followUp, 1, count - 1);
@@ -236,10 +239,10 @@ public sealed partial class IsharmlaDragon
             waterCooldown = 75;
             Vector2 point = new(NPC.Center.X, boss.Anchor.Y);
             if (!Main.dedServ) { TidalParticles.Splash(point, !above, 1.5f); IsharmlaPresentation.Impact(point, 1.1f); }
-            if (Pattern == 0 && LocalTimer > 90 && LocalTimer < 230)
+            if (boss.Stage == TideStage.LastTide && Pattern == 0 && LocalTimer > 90 && LocalTimer < 230)
                 for (int i = -6; i <= 6; i++)
                     if (i != 0) boss.SpawnShot(TideShot.FoamArc, point, new Vector2(i * 1.5f, -8 - Math.Abs(i) * .4f),
-                        95, 38, duration: 170, style: 2);
+                        TideDamage.Spray, 38, duration: 170, style: 2);
         }
         wasAbove = above;
     }

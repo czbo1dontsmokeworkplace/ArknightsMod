@@ -50,7 +50,7 @@ public sealed partial class Isharmla : ModNPC
     }
     public override void SetDefaults()
     {
-        NPC.width = IsharmlaHumanShield.HurtWidth; NPC.height = IsharmlaHumanShield.HurtHeight; NPC.lifeMax = 42000; NPC.defense = 26; NPC.damage = 52;
+        NPC.width = IsharmlaHumanShield.HurtWidth; NPC.height = IsharmlaHumanShield.HurtHeight; NPC.lifeMax = IsharmlaDurability.HumanBaseLife; NPC.defense = 26; NPC.damage = 120;
         NPC.boss = NPC.noGravity = NPC.noTileCollide = NPC.netAlways = true;
         NPC.aiStyle = -1; NPC.knockBackResist = 0; NPC.npcSlots = 12; NPC.value = Item.buyPrice(gold: 45);
         NPC.HitSound = SoundID.NPCHit5; NPC.DeathSound = SoundID.NPCDeath7;
@@ -63,7 +63,7 @@ public sealed partial class Isharmla : ModNPC
         }
     }
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment) =>
-        NPC.lifeMax = (int)(NPC.lifeMax * .7f * balance * bossAdjustment);
+        NPC.lifeMax = IsharmlaDurability.ScaleLife(NPC.lifeMax, balance, bossAdjustment);
     public override void SetBestiary(BestiaryDatabase database, BestiaryEntry entry)
     {
         entry.Info.Add(BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Ocean);
@@ -72,6 +72,12 @@ public sealed partial class Isharmla : ModNPC
     public override void OnSpawn(IEntitySource source)
     {
         if (!Authority) return;
+        // Multiplayer boss requests reach the server without going through the item's CanUseItem.
+        if (!NPC.downedMoonlord || NPC.AnyNPCs(NPCID.MoonLordCore))
+        {
+            IsharmlaWorld.Deactivate(NPC);
+            return;
+        }
         Encounter = ++nextEncounter; NPC.TargetClosest();
         Player p = Main.player[NPC.target];
         Anchor = new Vector2(MathHelper.Clamp(p.Center.X, 380, Main.maxTilesX * 16 - 380), FindSeaLevel(p));
@@ -121,7 +127,7 @@ public sealed partial class Isharmla : ModNPC
         RunEncounterAI();
         if (!Main.dedServ && NPC.active)
         {
-            // 首次激光网结束后切歌，两只 Boss 共用本体同步过来的阶段。
+            // 首次天洪结束后切歌，两只 Boss 共用本体同步过来的阶段。
             Music = Stage is TideStage.LastTide or TideStage.LastNet or TideStage.Finale ? stage2Music : stage1Music;
             if (Dragon is { } dragon) dragon.Music = Music;
         }
@@ -169,18 +175,20 @@ public sealed partial class Isharmla : ModNPC
         int floor = IsharmlaRules.HumanFloor(NPC.lifeMax, Stage);
         NPC.life = Math.Max(floor, NPC.life);
         NPC.dontTakeDamage = Transition > 0 || !IsharmlaRules.HumanVulnerable(Stage) || NPC.life <= floor;
-        NPC.damage = Stage == TideStage.LastSong ? 64 : 52;
+        NPC.damage = Stage == TideStage.LastSong ? NPC.defDamage * 5 / 4 : NPC.defDamage;
         NPC.rotation = 0; NPC.spriteDirection = p.Center.X >= NPC.Center.X ? 1 : -1;
         if (Transition > 0) { RunTransition(p); return; }
         switch (Stage)
         {
             case TideStage.Cantor:
-                if (Timer >= 0) CastSpells(p, false);
+                ShoreSong(p);
                 if (Authority && NPC.life <= floor && Timer >= 120) ChangeStage(TideStage.Leviathan, IsharmlaRules.ArrivalWarning, p);
                 break;
             case TideStage.Leviathan:
-                Hover(LeviathanPerch(p), .06f, 20);
-                if (Authority && Timer >= 180 && Dragon is { } first && first.NPC.life <= IsharmlaRules.DragonFloor(first.NPC.lifeMax, Stage))
+                if (Dragon is { Pattern: (int)TideMotion.Breach } surfacing)
+                    FlyingSong(p, surfacing);
+                else Hover(LeviathanPerch(p), .06f, 20);
+                if (Authority && Timer >= 320 && Dragon is { } first && first.NPC.life <= IsharmlaRules.DragonFloor(first.NPC.lifeMax, Stage))
                     ChangeStage(TideStage.Covenant, 150, p);
                 break;
             case TideStage.Covenant:

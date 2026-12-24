@@ -91,11 +91,10 @@ public abstract class CoreCasterStaff : ExpansionWeaponBase
         bool active = state.IsActive(this);
         Vector2 aim = velocity.SafeNormalize(Vector2.UnitX * player.direction);
         int mode = active ? skills.Skill + 1 : 0;
-        float ignition = 0;
         if (Kind == CoreCasterKind.Eyjafjalla && skills.CurrentSkill?.Key.Item == Name && skills.Skill == 1 && skills.StockCount > 0)
         {
             skills.DelStockCount();
-            ignition = 2.65f + CoreCasterRules.Rank(skills) * .05f;
+            float ignition = 2.65f + CoreCasterRules.Rank(skills) * .05f;
             damage = (int)(damage * ignition); mode = 2;
         }
         if (Kind == CoreCasterKind.Absinthe)
@@ -128,10 +127,8 @@ public abstract class CoreCasterStaff : ExpansionWeaponBase
         {
             // Spawn velocity is already in sub-update units on both the owner and remote clients.
             if (Kind == CoreCasterKind.Absinthe) speed *= .5f;
-            // Positive ai2 is a target ID. Ignition has no locked target, so it carries its proc multiplier instead.
-            float targetOrProc = ignition > 0 ? -ignition : (target?.whoAmI + 1 ?? 0);
             Projectile projectile = CoreCasterRules.Spawn(source, start, speed,
-                type, hit, knockback, player.whoAmI, (int)Kind, mode, targetOrProc, player.GetWeaponCrit(Item));
+                type, hit, knockback, player.whoAmI, (int)Kind, mode, target?.whoAmI + 1 ?? 0, player.GetWeaponCrit(Item));
             if (projectile?.ModProjectile is CoreCasterBolt bolt)
                 bolt.SetFlightAim(target?.Center ?? start + (Main.MouseWorld - start).SafeNormalize(aim)
                     * Math.Min(1100, Vector2.Distance(start, Main.MouseWorld)));

@@ -7,7 +7,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 public enum TideStage { Cantor = 1, Leviathan, Covenant, LastSong, LastTide, Finale, LastNet }
 public enum TideShot { Pearl, Seeker, Column, RainCloud, Rain, Wave, Breath, Gate, Lattice, Mine, Bubble, Typhoon, Tornado, Shark,
     Note, CharmNote, StormSpark, Bomb, MistField,
-    Canticle, EchoSinger, WakeMark, FoamArc, Current, TideHeart, Harpoon, TideSeed, TideRay, PortalLance, StormVeil, StormBolt, SeaFunnel, SurgeColumn, HomingRay, ChorusWave, Stillwater, ReefCutter }
+    Canticle, EchoSinger, WakeMark, FoamArc, Current, TideHeart, Harpoon, TideSeed, TideRay, PortalLance, StormVeil, StormBolt, SeaFunnel, SurgeColumn, HomingRay, ChorusWave, Stillwater, ReefCutter, ReefSpine }
 
 public enum TideMotion { Breach, Broadside, Spiral, Gate, Undertow, AtomicBreath, TideScissors, Tempest, CloakedBarrage, FanBurst,
     ReefTurn, RiftRelay, Counterflow, PearlCarillon, NetherCurrent, PelagicHunt, SoulFanBurst, AbyssalRise,
@@ -48,7 +48,9 @@ public static class IsharmlaRules
     internal const float TangentRadius = 96f * DragonScale;
     internal const float GateFade = 200f * DragonScale;
     internal const float GateClearance = 300f * DragonScale;
-    public static readonly Vector2 DragonMuzzleOffset = new Vector2(125, 20) * DragonSizeFactor;
+    // Mouth center (360, 306) in the 384 x 396 head atlas, relative to
+    // HeadOrigin (220, 220). All tells and damage use this same socket.
+    public static readonly Vector2 DragonMuzzleOffset = new Vector2(140, 86).RotatedBy(-HeadArtAngle);
     internal static bool MirrorDragon(Vector2 facing, bool previous) =>
         facing.X < -.16f || facing.X <= .16f && previous;
     internal static Vector2 DragonReflection(Vector2 local, bool mirrored) => new(local.X, mirrored ? -local.Y : local.Y);

@@ -1,4 +1,4 @@
-using System;
+using ArknightsMod.Content.Items.Material;
 using System.Linq;
 using Terraria;
 using Terraria.ID;
@@ -33,16 +33,25 @@ public sealed class DefenderRecipes : ModSystem
         if (node.Parents.Length == 1) r.AddIngredient(weapon.Mod.Find<ModItem>(node.Parents[0]).Type);
         else if (node.Parents.Length > 1) r.AddRecipeGroup(Group(node));
         int tile = node.Tier >= 3 ? TileID.MythrilAnvil : node.Tier == 0 ? TileID.WorkBenches : TileID.Anvils;
-        if (node.Tier == 0) r.AddRecipeGroup(RecipeGroupID.IronBar, 5).AddRecipeGroup(RecipeGroupID.Wood, 10);
-        else if (node.Tier == 1) {
-            r.AddRecipeGroup(RecipeGroupID.IronBar, 8);
-            if (node.Name == "CardiWeapon") r.AddIngredient(ItemID.LifeCrystal);
-            else r.AddIngredient(ItemID.Topaz, 2);
-        }
+        if (node.Name == "NoirShield")
+            r.AddIngredient<OrironShard>(2).AddIngredient(ItemID.IronBar, 5).AddIngredient(ItemID.LeadBar, 5);
+        else if (node.Name == "CardiWeapon")
+            r.AddIngredient<Device>().AddIngredient<OrironShard>(2)
+                .AddRecipeGroup(RecipeGroupID.IronBar, 5).AddRecipeGroup(RecipeGroupID.Wood, 10);
+        else if (node.Name == "BeagleWeapon")
+            r.AddIngredient<OrirockCube>().AddIngredient<Diketon>(2)
+                .AddRecipeGroup(RecipeGroupID.IronBar, 8).AddRecipeGroup(RecipeGroupID.Wood, 15);
         else if (node.Tier == 2) {
             switch (node.Name) {
-                case "CuoraWeapon": r.AddIngredient(ItemID.BatBat).AddRecipeGroup(RecipeGroupID.IronBar, 8); break;
-                case "DN_Weapon": r.AddRecipeGroup(OperatorWeaponRecipeGroups.AnyVanillaMeteorPhaseblade).AddIngredient(ItemID.HellstoneBar, 8); break;
+                case "CuoraWeapon":
+                    r.AddIngredient<Grindstone>().AddIngredient<OrirockCube>(2)
+                        .AddIngredient(ItemID.BatBat).AddRecipeGroup(RecipeGroupID.IronBar, 8);
+                    break;
+                case "DN_Weapon":
+                    r.AddIngredient<OrirockCluster>().AddIngredient<Polyester>(2)
+                        .AddRecipeGroup(OperatorWeaponRecipeGroups.AnyVanillaMeteorPhaseblade)
+                        .AddIngredient(ItemID.HellstoneBar, 8);
+                    break;
                 case "FirewhistleLauncher":
                     r.AddIngredient(ItemID.Grenade, 30).AddIngredient(ItemID.HellstoneBar, 12).AddIngredient(ItemID.IllegalGunParts); break;
                 case "LutonHammer": r.AddIngredient(ItemID.HellstoneBar, 10).AddIngredient(ItemID.Bone, 20); break;
@@ -56,17 +65,21 @@ public sealed class DefenderRecipes : ModSystem
             if (node.Branch == "SentinelProtector") r.AddIngredient(ItemID.Handgun).AddIngredient(ItemID.CrystalShard, 12);
             else r.AddIngredient(node.Name == "AuroraAxe" ? ItemID.IceBlock : ItemID.CrystalShard, node.Name == "AuroraAxe" ? 50 : 10);
         }
+        else if (node.Name == "HornGrenadeLauncher") {
+            r.AddIngredient<D32Steel>().AddIngredient<OrironBlock>(2)
+                .AddIngredient(ItemID.ObsidianShield).AddIngredient(ItemID.GrenadeLauncher)
+                .AddIngredient(ItemID.ChlorophyteBar, 15).AddIngredient(ItemID.LavaBucket, 2)
+                .AddIngredient(ItemID.IllegalGunParts);
+            tile = ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>();
+        }
+        else if (node.Name == "NianWeapon") {
+            r.AddIngredient<PolymerizationPreparation>().AddIngredient<IncandescentAlloyBlock>(2)
+                .AddIngredient(ItemID.ObsidianShield).AddIngredient(ItemID.ChlorophyteBar, 12)
+                .AddIngredient(ItemID.LavaBucket);
+        }
         else {
             r.AddIngredient(ItemID.ChlorophyteBar, 18).AddIngredient(ItemID.Ectoplasm, 8);
-            if (node.Name == "HornGrenadeLauncher") {
-                r.AddIngredient<global::ArknightsMod.Content.Items.Material.D32Steel>()
-                    .AddIngredient<global::ArknightsMod.Content.Items.Material.OrironBlock>(2)
-                    .AddIngredient(ItemID.ObsidianShield).AddIngredient(ItemID.GrenadeLauncher)
-                    .AddIngredient(ItemID.IllegalGunParts);
-                tile = ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>();
-            }
-            else if (node.Name == "NianWeapon") r.AddIngredient<global::ArknightsMod.Content.Items.Material.PolymerizationPreparation>();
-            else if (node.Name == "HoshigumaBlazingBlade") r.AddIngredient(ItemID.BeetleHusk, 8);
+            if (node.Name == "HoshigumaBlazingBlade") r.AddIngredient(ItemID.BeetleHusk, 8);
             else if (node.Branch == "SentinelProtector") r.AddIngredient(ItemID.SoulofSight, 8);
             else if (node.Branch == "PrimalProtector") r.AddIngredient(ItemID.SoulofFright, 8);
             else if (node.Branch == "Duelist") r.AddIngredient(ItemID.SoulofMight, 8);

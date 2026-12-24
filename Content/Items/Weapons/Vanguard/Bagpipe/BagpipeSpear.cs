@@ -31,7 +31,9 @@ public class BagpipeSpear : VanguardSpearWeapon
             Language.GetTextValue("Mods.ArknightsMod.Items.BagpipeSpear.MountTooltip")));
     }
 
-    public override void AddRecipes() => CreateRecipe().AddIngredient<WildManeLance>()
-        .AddIngredient(ItemID.BeetleHusk, 6).AddIngredient(ItemID.ChlorophyteBar, 12)
-        .AddIngredient(ItemID.ExplosivePowder, 20).AddTile(TileID.MythrilAnvil).Register();
+    public override void AddRecipes() => CreateRecipe()
+        .AddIngredient<global::ArknightsMod.Content.Items.Material.PolymerizationPreparation>()
+        .AddIngredient<global::ArknightsMod.Content.Items.Material.OrirockConcentration>(2)
+        .AddIngredient(ItemID.JoustingLance)
+        .AddTile(TileID.MythrilAnvil).Register();
 }

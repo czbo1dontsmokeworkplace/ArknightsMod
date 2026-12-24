@@ -1,3 +1,4 @@
+using System;
 using ArknightsMod.Content;
 using ArknightsMod.Content.Projectiles.Guard.Reaper;
 using ArknightsMod.Players;
@@ -24,7 +25,7 @@ public abstract class ReaperWeapon : ExpansionWeaponBase
         Item.noUseGraphic = Item.noMelee = Item.autoReuse = true;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.shootSpeed = 1f;
-        Item.shoot = ModContent.ProjectileType<ReaperSwing>();
+        Item.shoot = ReaperSwing.SwingType(Item);
     }
 
     public override bool AltFunctionUse(Player player) => true;
@@ -48,8 +49,16 @@ public abstract class ReaperWeapon : ExpansionWeaponBase
         float power = reaper.BeginAttack();
         var move = power > 1f ? ScytheMove.Charged : reaper.Active ? ScytheMove.Reap : ScytheMove.Cut;
         Vector2 aim = velocity.SafeNormalize(Vector2.UnitX * player.direction);
-        Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero, type, (int)(damage * power),
-            knockback, player.whoAmI, aim.ToRotation(), player.itemAnimationMax, ReaperSwing.Encode(Item, move));
+        if (this is LaPlumaScythe && move == ScytheMove.Reap)
+            aim = Vector2.UnitX * (aim.X == 0 ? player.direction : Math.Sign(aim.X));
+        int swing = Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero, ReaperSwing.SwingType(Item),
+            (int)(damage * power), knockback, player.whoAmI, aim.ToRotation(), player.itemAnimationMax, (int)move);
+        // Award SP once per accepted use. Do not wait for a particular frame
+        // of a held projectile, or count the second cut and travelling edges.
+        var skills = player.GetModPlayer<WeaponPlayer>();
+        if (Main.projectile.IndexInRange(swing) && skills.Skill == 0 &&
+            skills.CurrentSkill?.ChargeType == global::ArknightsMod.Systems.Gameplay.Skill.SkillChargeType.Attack)
+            skills.OffensiveRecovery();
         return false;
     }
 

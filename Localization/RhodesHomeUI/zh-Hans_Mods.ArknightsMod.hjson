@@ -147,7 +147,7 @@ RhodesHomeUI: {
 	AiCancel: 取消请求
 	AiMessage: 输入想说的话，按回车发送
 	AiSend: 发送
-	AiNext: 换个话题
+	AiNext: 聊点别的
 	AiForget: 清除密钥
 	AiForgotten: 本机密钥已清除。
 	AiReadFailed: 无法读取本机密钥，请重新输入。
@@ -162,7 +162,7 @@ RhodesHomeUI: {
 	AiUnavailable: 此密钥无法使用 DeepSeek Flash。
 	AiInvalid: 请求未被接受，请检查模组版本。
 	AiNetwork: 暂时无法连接 DeepSeek。
-	AiFormat: 返回内容无法显示，请换个话题。
+	AiFormat: 这条回复无法显示，我们聊点别的吧。
 	AiFallback: （当前为预设对话）
 	Thinking: 正在等待 DeepSeek 回复……
 	AskWatch: 值班还顺利吗？

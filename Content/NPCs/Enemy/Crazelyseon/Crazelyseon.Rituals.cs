@@ -21,6 +21,7 @@ public sealed partial class Crazelyseon
         {
             int age = Attack switch
             {
+                _ when IsBloomingFold => FoldAt - blinkClock,
                 _ when IsGarden && Tick < GardenBeat * 2 => Math.Max(0, Tick - 1) % GardenBeat,
                 Move.MirrorPass => Math.Max(0, Tick - 1) % MirrorPeriod,
                 Move.Eclipse => Tick - 262,

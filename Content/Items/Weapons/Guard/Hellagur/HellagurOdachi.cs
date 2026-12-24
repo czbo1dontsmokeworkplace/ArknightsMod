@@ -1,7 +1,6 @@
 using System;
 using ArknightsMod.Content;
 using ArknightsMod.Content.Items.Weapons;
-using ArknightsMod.Content.Items.Weapons.Guard.Utage;
 using ArknightsMod.Content.Projectiles.BasePROJ;
 using ArknightsMod.Content.Projectiles.Guard.Hellagur;
 using Microsoft.Xna.Framework;
@@ -114,7 +113,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Hellagur
 			CreateRecipe()
 				.AddIngredient<global::ArknightsMod.Content.Items.Material.BipolarNanoflake>(1)
 				.AddIngredient<global::ArknightsMod.Content.Items.Material.PolyesterLump>(2)
-				.AddIngredient<UtageKatana>()
 				.AddIngredient(ItemID.BrokenHeroSword)
 				.AddIngredient(ItemID.ChlorophyteBar, 18)
 				.AddIngredient(ItemID.SoulofNight, 12)

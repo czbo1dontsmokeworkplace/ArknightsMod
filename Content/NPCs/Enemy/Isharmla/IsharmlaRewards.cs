@@ -65,12 +65,13 @@ public sealed class CallOfTheTides : TideItem
         Item.scale = .62f; // Hold up the same compact pearl used by the TideSeed projectile.
         Item.useTime = Item.useAnimation = 45; Item.useStyle = ItemUseStyleID.HoldUp; Item.consumable = false;
     }
-    internal static bool MeetsSummonConditions(bool ocean, bool cultistDefeated, bool encounterActive, bool moonLordActive)
-        => ocean && cultistDefeated && !encounterActive && !moonLordActive;
-    public override bool CanUseItem(Player player) => MeetsSummonConditions(player.ZoneBeach, NPC.downedAncientCultist,
+    internal static bool MeetsSummonConditions(bool ocean, bool moonLordDefeated, bool encounterActive, bool moonLordActive)
+        => ocean && moonLordDefeated && !encounterActive && !moonLordActive;
+    public override bool CanUseItem(Player player) => MeetsSummonConditions(player.ZoneBeach, NPC.downedMoonlord,
         NPC.AnyNPCs(ModContent.NPCType<Isharmla>()), NPC.AnyNPCs(NPCID.MoonLordCore));
     public override bool? UseItem(Player player)
     {
+        if (!CanUseItem(player)) return false;
         if (player.whoAmI != Main.myPlayer) return true;
         SoundEngine.PlaySound(SoundID.Item29, player.Center);
         if (Main.netMode == NetmodeID.MultiplayerClient)
@@ -80,7 +81,7 @@ public sealed class CallOfTheTides : TideItem
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.FragmentSolar, 5).AddIngredient(ItemID.FragmentVortex, 5)
         .AddIngredient(ItemID.FragmentNebula, 5).AddIngredient(ItemID.FragmentStardust, 5)
-        .AddTile(TileID.LunarCraftingStation).AddCondition(Condition.DownedCultist).Register();
+        .AddTile(TileID.LunarCraftingStation).AddCondition(Condition.DownedMoonLord).Register();
 }
 
 public sealed class AbyssalSpine : TideItem

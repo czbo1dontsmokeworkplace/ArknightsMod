@@ -1,4 +1,4 @@
-BranchTraits.Earthshaker: Earthshaker:  Charge a ground slam with left click to erupt flame pillars; right click throws a spinning hammer that explodes on impact and returns
+BranchTraits.Earthshaker: Earthshaker:  Left-click to slam for 178% damage. Fully charge to add fire pillars. Right-click to throw for 133.3% direct damage. The hammer explodes on impact and returns
 
 Items: {
 	OddaHammer: {

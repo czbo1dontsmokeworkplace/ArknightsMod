@@ -171,7 +171,7 @@ public sealed class IsharmlaPresentation : ModSystem
         float opacity = DragonHeadOpacity(dragon);
         if (opacity < .001f) return;
         Color tint = Color.Lerp(Color.White, new Color(169, 222, 244), dragon.Charge * .22f) * opacity;
-        float breath = dragon.HeadBreathPose;
+        float breath = .78f + .22f * dragon.HeadBreathPose;
         if (breath > .001f)
             DrawHeadLayer(batch, dragon, screen, "HeadBreath", HeadOrigin, 0f, Color.White * (opacity * breath));
         DrawHeadLayer(batch, dragon, screen, "HeadJaw", JawHinge, dragon.HeadJawPose, tint);

@@ -94,7 +94,7 @@ public sealed partial class IsharmlaDragon
                 SweepDirection = Direction.SafeNormalize(Vector2.UnitX);
                 MirrorHead = IsharmlaRules.MirrorDragon(Direction, MirrorHead);
                 Start = predicted + HeadSocket(IsharmlaRules.DragonMuzzleOffset);
-                if (!fanUsesSouls) IsharmlaFanPulse.Spawn(this, Start, SweepDirection, final ? 133 : 111);
+                if (!fanUsesSouls) IsharmlaFanPulse.Spawn(this, Start, SweepDirection, final ? TideDamage.Blast : TideDamage.Shot);
                 NPC.netUpdate = true;
             }
             if (SweepDirection.LengthSquared() > .5f)
@@ -163,7 +163,7 @@ public sealed partial class IsharmlaDragon
             float lateral = (i - (SoulsPerSalvo - 1) * .5f) * 11f + (fraction - .5f) * 15f;
             float skew = MathHelper.Lerp(-.64f, .64f, (i + fraction) / (SoulsPerSalvo - 1f + 1f));
             Vector2 heading = axis.RotatedBy(skew + MathF.Sin(wave * 1.4f) * .079f);
-            IsharmlaBlueSouls.Emit(boss, Muzzle + side * lateral + axis * 14f, heading, final ? 123 : 103);
+            IsharmlaBlueSouls.Emit(boss, Muzzle + side * lateral + axis * 14f, heading, final ? TideDamage.Shot : TideDamage.Volley);
         }
     }
 

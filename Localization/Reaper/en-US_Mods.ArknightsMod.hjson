@@ -14,7 +14,7 @@ Skills: {
 	HumusScythe: {
 		1: {
 			Label: Solid Waste Cutting
-			Desc: Melee hits recover SP. At full SP, the next attack cycle deals 160%-260% damage and doubles its life steal.
+			Desc: Each swing cycle restores SP once. At full SP, the next attack cycle deals 160%-260% damage and doubles its life steal.
 		}
 
 		2: {
@@ -26,14 +26,17 @@ Skills: {
 	LaPlumaScythe: {
 		1: {
 			Label: High-Speed Cutting
-			Desc: Melee hits recover SP. At full SP, the next cycle strikes twice for 130%-165% damage per strike.
+			Desc: Each swing cycle restores SP once. At full SP, the next cycle strikes twice for 130%-165% damage per strike.
 		}
 
 		2: {
 			Label: Reap
-			Desc: For 25 seconds, gain 50%-100% attack speed and 10%-50% attack damage. Melee cuts deal another 30% damage to enemies below half life.
+			Desc: For 25 seconds, gain 50%-100% attack speed and 10%-50% attack damage. Melee cuts deal another 30% damage to enemies below half life. Each slam erupts in a 10 × 20 tile area.
 		}
 	}
 }
 
-Projectiles.ReaperSwing.DisplayName: Reaping Cut
+Projectiles: {
+	HumusSwing.DisplayName: Cutting Sweep
+	ReaperSwing.DisplayName: Reaping Cut
+}

@@ -110,8 +110,8 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Shirayuki
 		}
 		public override void AddRecipes() {
 			Recipe recipe = CreateRecipe()
-				.AddIngredient<global::ArknightsMod.Content.Items.Material.OrirockCube>(1)
-				.AddIngredient<global::ArknightsMod.Content.Items.Material.Diketon>(2)
+				.AddIngredient<global::ArknightsMod.Content.Items.Material.OrirockCluster>(1)
+				.AddIngredient<global::ArknightsMod.Content.Items.Material.Polyketon>(2)
 				.AddIngredient(ItemID.Shuriken, 50)
 				.AddRecipeGroup(OperatorWeaponRecipeGroups.IronOrLeadBar, 5);
 			recipe.AddTile(ModContent.TileType<FactoryTile>());

@@ -137,7 +137,7 @@ public abstract class PPWeapon : ExpansionWeaponBase
     }
     public override void AddRecipes()
     {
-        Recipe r=CreateRecipe().AddIngredient(Previous).AddIngredient<IntegratedDevice>(Route is 2 or 5?5:3)
+        Recipe r=CreateRecipe().AddIngredient(Previous)
           .AddIngredient(TierMaterial,Route is 2 or 5?15:12).AddTile<FactoryTile>();
         r.Register();
     }

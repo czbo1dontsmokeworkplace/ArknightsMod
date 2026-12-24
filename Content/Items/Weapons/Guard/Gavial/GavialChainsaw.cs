@@ -1,4 +1,4 @@
-using ArknightsMod.Content.Items.Weapons.Guard.Blaze;
+using ArknightsMod.Content.Items.Weapons.Guard.Specter;
 using ArknightsMod.Content.Projectiles.Guard.Gavial;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
@@ -69,7 +69,7 @@ public sealed class GavialChainsaw : ExpansionWeaponBase
     public override void AddRecipes() => CreateRecipe()
         .AddIngredient<global::ArknightsMod.Content.Items.Material.BipolarNanoflake>(1)
         .AddIngredient<global::ArknightsMod.Content.Items.Material.PolymerizedGel>(2)
-        .AddIngredient<BlazeGreatsword>()
+        .AddIngredient<SpecterBoneSaw>()
         .AddIngredient(ItemID.ButchersChainsaw)
         .AddIngredient(ItemID.ChlorophyteBar, 18)
         .AddIngredient(ItemID.BeetleHusk, 8)

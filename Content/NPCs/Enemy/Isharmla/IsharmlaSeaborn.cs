@@ -17,11 +17,11 @@ public sealed class IsharmlaSeaborn : ModNPC
     internal Isharmla Boss => OwnerIndex >= 0 && OwnerIndex < Main.maxNPCs && Main.npc[OwnerIndex].active &&
         Main.npc[OwnerIndex].ModNPC is Isharmla b && b.Encounter == Encounter ? b : null;
     internal void Bind(Isharmla b, int kind, Vector2 origin, Vector2 velocity)
-    { OwnerIndex = b.NPC.whoAmI; Encounter = b.Encounter; Kind = kind; Origin = origin; Launch = velocity; }
+    { OwnerIndex = b.NPC.whoAmI; Encounter = b.Encounter; Kind = kind; Origin = origin; Launch = velocity; NPC.Center = origin; }
     public override void SetStaticDefaults() => NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers { Hide = true });
     public override void SetDefaults()
     {
-        NPC.width = 42; NPC.height = 54; NPC.lifeMax = 760; NPC.defense = 14; NPC.damage = 40;
+        NPC.width = 42; NPC.height = 54; NPC.lifeMax = 760; NPC.defense = 14; NPC.damage = 72;
         NPC.aiStyle = -1; NPC.noGravity = true; NPC.noTileCollide = true; NPC.knockBackResist = .2f; NPC.npcSlots = 0;
         NPC.HitSound = SoundID.NPCHit13; NPC.DeathSound = SoundID.NPCDeath19; NPC.netAlways = true;
     }
@@ -31,11 +31,21 @@ public sealed class IsharmlaSeaborn : ModNPC
     public override void AI()
     {
         var boss = Boss;
-        if (boss == null || Age > 750)
+        if (boss == null || Age > (Kind == 2 ? 334 : 750))
         { if (Main.netMode != NetmodeID.MultiplayerClient) IsharmlaWorld.Deactivate(NPC); return; }
-        Age++; NPC.timeLeft = 1800; Player p = Main.player[boss.NPC.target];
+        NPC.timeLeft = 1800;
+        if (!Main.player.IndexInRange(boss.NPC.target) || !Isharmla.IsCombatTarget(Main.player[boss.NPC.target])) return;
+        Age++;
+        Player p = Main.player[boss.NPC.target];
         if (!Main.dedServ && Age == 1 && Kind == 0) TidalParticles.Splash(Origin, false, .42f);
-        if (Kind == 0 && Age <= 120)
+        if (Kind == 2)
+        {
+            NPC.Center = Origin + new Vector2(Launch.X * Age,
+                Launch.Y * (112 * MathF.Sin(Age * .041f) + 63 * MathF.Sin(Age * .022f)));
+            NPC.velocity = Vector2.Zero;
+            NPC.spriteDirection = Math.Sign(Launch.X);
+        }
+        else if (Kind == 0 && Age <= 120)
         {
             float angle = Age * .13f * Math.Sign(Launch.X == 0 ? 1 : Launch.X);
             NPC.Center = Origin + new Vector2(MathF.Cos(angle) * 80, -Age * 3.4f + MathF.Sin(angle) * 35);
@@ -43,11 +53,16 @@ public sealed class IsharmlaSeaborn : ModNPC
         }
         else if (Kind == 1)
         {
-            if (Age < 55) { NPC.velocity = new Vector2(Launch.X * .9f, Launch.Y + Age * .35f); }
+            if (Age < 24) { NPC.velocity = new Vector2(Launch.X * .9f, Launch.Y + Age * .35f); }
             else
             {
                 NPC.noTileCollide = false; NPC.noGravity = false;
-                NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, Math.Sign(p.Center.X - NPC.Center.X) * 5, .04f);
+                NPC.spriteDirection = p.Center.X < NPC.Center.X ? -1 : 1;
+                float walk = Math.Abs(p.Center.X - NPC.Center.X) > 265 ? NPC.spriteDirection * 3 : 0;
+                NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, walk, .07f);
+                if (Age % 132 == 102)
+                    boss.SpawnShot(TideShot.ReefSpine, NPC.Center, (p.Center - NPC.Center)
+                        .SafeNormalize(-Vector2.UnitY) * 8.3f, TideDamage.Spray, 20, duration: 162);
                 if (NPC.collideY && Age % 65 == 0) NPC.velocity.Y = -9;
             }
         }
@@ -69,7 +84,18 @@ public sealed class IsharmlaSeaborn : ModNPC
     { OwnerIndex = r.ReadInt32(); Encounter = r.ReadInt32(); Kind = r.ReadInt32(); Age = r.ReadInt32(); Origin = r.ReadVector2(); Launch = r.ReadVector2(); }
     public override bool PreDraw(SpriteBatch batch, Vector2 screenPos, Color drawColor)
     {
-        batch.Draw(IsharmlaVisuals.Art("SeabornAtlas"), NPC.Center - screenPos, Sprite, Kind == 1 ? IsharmlaVisuals.Gold : Color.White,
-            NPC.rotation, Sprite.Size() * .5f, Kind == 1 ? .14f : .18f, SpriteEffects.None, 0); return false;
+        if (Kind is 1 or 2)
+        {
+            bool turret = Kind == 1;
+            Texture2D texture = IsharmlaVisuals.Art(turret ? "ReefTurret" : "ReefShoal");
+            int height = turret ? 36 : 56;
+            Rectangle frame = new(0, Age / 6 % (texture.Height / height) * height, texture.Width, height);
+            Vector2 pos = turret ? NPC.Bottom - Vector2.UnitY * 20 : NPC.Center;
+            batch.Draw(texture, pos - screenPos, frame, Color.White, NPC.rotation, frame.Size() * .5f,
+                turret ? 1.2f : .88f, NPC.spriteDirection < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+            return false;
+        }
+        batch.Draw(IsharmlaVisuals.Art("SeabornAtlas"), NPC.Center - screenPos, Sprite, Color.White,
+            NPC.rotation, Sprite.Size() * .5f, .18f, SpriteEffects.None, 0); return false;
     }
 }

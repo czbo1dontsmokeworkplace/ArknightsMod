@@ -24,6 +24,14 @@ public sealed partial class IsharmlaDragon
     {
         int t = LocalTimer;
         if (!Authority || !PressureBeat(Pattern, t) || (Serial + t / 30) % 3 == 0) return;
+        // In the last tide replace the dense side batteries with downpours.
+        // Skip special attacks whose movement or safe lanes are already locked.
+        if (final && Pattern is not (1 or 3 or 5 or 7 or 8) && t <= 60)
+        {
+            for (int lane = -3; lane <= 3; lane++)
+                if (lane != 0) boss.RainLane(p.Center, 0, lane * 236, TideDamage.Blast, 56, 112, 196);
+            return;
+        }
         // Freeze a whole firing bank around a snapshot. The narrow homing component
         // belongs to the existing authored attacks, never to these side currents.
         Vector2 center = IsharmlaAbyss.ScoreCenter(IsharmlaRules.BoundedAim(
@@ -38,7 +46,7 @@ public sealed partial class IsharmlaDragon
         axis = axis.RotatedBy(slant);
         Vector2 normal = new(-axis.Y, axis.X);
         int safe = ((t / 50) % 3 - 1);
-        int count = final ? 8 : 7, damage = final ? 123 : 99;
+        int count = final ? 4 : 6, damage = final ? TideDamage.Shot : TideDamage.Volley;
         for (int lane = -count; lane <= count; lane++)
         {
             float offset = lane * 72f;

@@ -170,7 +170,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 
 		public override void AddRecipes() {
 			Recipe recipe = CreateRecipe()
-				.AddIngredient<IreneSaber>()
 				.AddIngredient<global::ArknightsMod.Content.Items.Material.PolymerizationPreparation>(1)
 				.AddIngredient<global::ArknightsMod.Content.Items.Material.WhiteHorseKohl>(2)
 				.AddIngredient(ItemID.TrueNightsEdge)

@@ -128,9 +128,13 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Blaze
 
 		public override void AddRecipes() {
 			CreateRecipe()
+					.AddIngredient<global::ArknightsMod.Content.Items.Material.CrystallineElectronicUnit>()
+					.AddIngredient<global::ArknightsMod.Content.Items.Material.OrironBlock>(2)
 					.AddIngredient(ModContent.ItemType<SpecterBoneSaw>())
 					.AddIngredient(ItemID.HallowedBar, 10)
 					.AddIngredient(ItemID.SoulofFright)
+					.AddIngredient(ItemID.SoulofMight)
+					.AddIngredient(ItemID.SoulofSight)
 					.AddTile(ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>())
 					.Register();
 		}

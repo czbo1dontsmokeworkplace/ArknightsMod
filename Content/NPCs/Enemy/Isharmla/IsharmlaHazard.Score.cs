@@ -81,6 +81,15 @@ public sealed partial class IsharmlaHazard
             return;
         }
         if (time < 0) return;
+        if (Kind == TideShot.ReefSpine)
+        {
+            Direction.Y = Math.Min(12, Direction.Y + .094f);
+            Vector2 v = Collision.TileCollision(Projectile.position, Direction, Projectile.width, Projectile.height);
+            Projectile.position += v;
+            if (v.X != Direction.X) Direction.X *= -.94f;
+            if (v.Y != Direction.Y) Direction.Y *= -.91f;
+            return;
+        }
         if (RotorShard) { Projectile.Center += Direction; return; }
         if(Kind==TideShot.Harpoon) {
             // Carry the authored heading; gain speed only once the clearly visible charge releases.

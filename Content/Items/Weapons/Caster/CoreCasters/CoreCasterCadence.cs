@@ -41,14 +41,7 @@ internal static class CoreCasterCadence
         _ => new(null, 48, 15, 72, 1.14f, 9)
     };
 
-    // Combine the former 3 hits/26 ticks or 2 hits/5 ticks AFTER defense. Never multiply a servant,
-    // a lasting wind field or a skill splash. A stored proc only replaced one hit in the original volley.
-    internal static float DirectHit(CoreCasterKind? kind, float proc = 1f, int targets = 1)
-    {
-        float hits = Profile(kind).Duration * (kind.HasValue ? 3f / 26 : 2f / 5);
-        return 1f + (hits - 1f) / (proc * targets);
-    }
-
+    // Cadence sets timing and mana only. Direct hits use the damage passed to Shoot.
     internal static void Apply(Item item)
     {
         Pose pose = For(item.ModItem);

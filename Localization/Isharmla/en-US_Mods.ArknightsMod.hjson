@@ -26,18 +26,14 @@ Items: {
 		DisplayName: Call of the Tides
 		Tooltip:
 			'''
-			Summons Isharmla at the Ocean after defeating the Lunatic Cultist
+			Summons Isharmla at the Ocean after defeating the Moon Lord
 			Not consumed
 			'''
 	}
 
 	AbyssalSpine: {
 		DisplayName: Abyssal Greatsword
-		Tooltip:
-			'''
-			Swings a greatsword of sea-dragon plate and launches a piercing cutter disk
-			An ingredient in the Zenith
-			'''
+		Tooltip: Swings a greatsword of sea-dragon plate and launches a piercing cutter disk
 	}
 
 	HeavensDeluge: {
@@ -122,7 +118,7 @@ Buffs: {
 IsharmlaText: {
 	UnlimitedFlight: Unlimited flight enabled
 	Bestiary: The song still rises from the sea. At last you realize that the immense body beneath the waves breathes in time with it.
-	SpawnInfo: After defeating the Lunatic Cultist, use the Call of the Tides at the Ocean.
+	SpawnInfo: After defeating the Moon Lord, use the Call of the Tides at the Ocean.
 	Stage1: I · SONG WITHOUT WIND
 	Stage2: II · VISITOR FROM THE DEEP
 	Stage3: III · COVENANT OF SEA AND SKY
