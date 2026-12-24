@@ -19,6 +19,7 @@ public sealed partial class FieldOperator : ModProjectile
     private readonly OperatorMotion motion = new();
     private readonly OperatorFollowSteering followSteering = new();
     private readonly OperatorWeaponRuntime weapon = new();
+    internal OperatorWeaponRuntime Combat => weapon;
     private Player visual;
     private ulong lastVisualUpdate = ulong.MaxValue;
     private int targetIndex = -1, enemyRefresh, direction = 1;

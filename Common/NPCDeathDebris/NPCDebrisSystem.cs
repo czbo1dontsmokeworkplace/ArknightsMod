@@ -1,4 +1,5 @@
 using ArknightsMod.Content.NPCs.Enemy.OF.Pmp;
+using ArknightsMod.Content.NPCs.Enemy.FurnaceFinale;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -13,7 +14,9 @@ namespace ArknightsMod.Common.NPCDeathDebris
     {
         public override void OnKill(NPC npc)
         {
-            if (npc.ModNPC is Pompeii)
+            // Furnace's Finale draws a rig and scaled atlas cells. Cutting the raw
+            // textures would throw the bestiary portrait and full-size post sheet.
+            if (npc.ModNPC is Pompeii or FurnaceAmiya or PastGuidepost)
                 return;
 
             TrySpawnDynamicDebris(npc, npc.boss, 0);

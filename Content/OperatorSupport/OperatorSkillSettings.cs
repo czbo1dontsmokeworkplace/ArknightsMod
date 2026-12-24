@@ -17,12 +17,50 @@ namespace ArknightsMod.Content.OperatorSupport;
 
 public enum OperatorAttackInput { Left, Right }
 
-/// <summary>Character-owned skill choices. Zero delegates selection to the operator AI.</summary>
+/// <summary>Character-owned skill choices. Zero uses the recommended skill or automatic weapon mode.</summary>
 public sealed class OperatorSkillSettings : ModPlayer
 {
     public const int MaxSkillOptions = 5;
     private readonly Dictionary<int, int> choices = new();
     private readonly HashSet<int> rightAttack = new();
+    private readonly HashSet<int> manualSkills = new();
+
+    // Mode switches and Magallan's always-on modules have no cast or SP cost.
+    internal static bool CanCommand(int id) => id is not (27 or 43 or 49) && AvailableMask(id) != 0;
+
+    public static bool IsManual(Player owner, int id) => owner != null &&
+        owner.TryGetModPlayer<OperatorSkillSettings>(out var settings) && settings.manualSkills.Contains(id);
+
+    public static bool SetManual(Player owner, int id, bool manual)
+    {
+        if (owner == null || !CanCommand(id) || !owner.TryGetModPlayer<OperatorSkillSettings>(out var settings))
+            return false;
+        if (manual) settings.manualSkills.Add(id);
+        else settings.manualSkills.Remove(id);
+        return true;
+    }
+
+    internal static int DefaultSkill(int id)
+    {
+        if (SquadArts.Mask(id) != 0) return id == 25 ? 2 : 1;
+        if (!OperatorCatalog.TryGet(id, out var profile) || id is 27 or 43) return 0;
+        int fallback = 0;
+        for (int slot = 1; slot <= 3; slot++)
+        {
+            var data = NativeSkill(id, slot);
+            if (data == null) continue;
+            if (fallback == 0) fallback = slot;
+            if (data.ChargeType != SkillChargeType.None &&
+                (profile.Defender || data.ChargeType != SkillChargeType.Hurt)) return slot;
+        }
+        return fallback;
+    }
+
+    internal static int Selected(Player owner, int id)
+    {
+        int choice = Preference(owner, id);
+        return choice > 0 ? choice : DefaultSkill(id);
+    }
 
     // This is an explicit list of independent native combat actions. AltFunctionUse alone
     // also advertises deployables, modes and utility. Defender guard and Vanguard tactics are separate.
@@ -84,6 +122,8 @@ public sealed class OperatorSkillSettings : ModPlayer
 
     public static int AvailableMask(int id)
     {
+        if (!OperatorCatalog.TryGet(id, out _)) return 0;
+        if (SquadArts.Mask(id) != 0) return SquadArts.Mask(id);
         if (LegacyWeapon<OblivionisSword>(id)) return 0b11111;
         if (LegacyWeapon<WisadelCannon>(id)) return 0b11;
         int mask = 0;
@@ -95,6 +135,7 @@ public sealed class OperatorSkillSettings : ModPlayer
 
     public static string SkillName(int id, int skill)
     {
+        if (SquadArts.Find(id, skill) is { } art) return OperatorSkillPanel.Text(art.Key);
         if (skill is >= 1 and <= MaxSkillOptions && LegacyWeapon<OblivionisSword>(id))
             return Language.GetTextValue("Mods.ArknightsMod.OperatorLegacySkills.Oblivionis" + skill);
         if (skill is 1 or 2 && LegacyWeapon<WisadelCannon>(id))
@@ -112,6 +153,7 @@ public sealed class OperatorSkillSettings : ModPlayer
 
     public override void SaveData(TagCompound tag)
     {
+        if (manualSkills.Count > 0) tag["operatorManualSkills"] = new List<int>(manualSkills);
         if (rightAttack.Count > 0) tag["operatorRightAttack"] = new List<int>(rightAttack);
         if (choices.Count == 0) return;
         var saved = new List<TagCompound>(choices.Count);
@@ -124,6 +166,9 @@ public sealed class OperatorSkillSettings : ModPlayer
     {
         choices.Clear();
         rightAttack.Clear();
+        manualSkills.Clear();
+        foreach (int id in tag.GetList<int>("operatorManualSkills"))
+            if (CanCommand(id)) manualSkills.Add(id);
         foreach (int id in tag.GetList<int>("operatorRightAttack"))
             if (id > 0) rightAttack.Add(id);
         foreach (var entry in tag.GetList<TagCompound>("operatorSkillChoices"))

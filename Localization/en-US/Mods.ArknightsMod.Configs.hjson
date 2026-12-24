@@ -8,7 +8,7 @@ RhodesVoiceConfig: {
 
 	DialogueArt: {
 		Label: "[i:ArknightsMod/AmiyaHead] NPC dialogue image"
-		Tooltip: Operator portraits use Elite 2 art. Operators without an Elite 2 portrait keep their Terraria sprite.
+		Tooltip: Portrait mode shows pixel portraits for Kal'tsit, Closure and Amiya. Other operators use Elite 2 portraits when available, or their Terraria sprites.
 	}
 
 	EnableDeepSeekChat: {

@@ -1,6 +1,35 @@
 OperatorSkills.FallbackName: 技能 {0}
 
 OperatorSkillPanel: {
+	CastSubtitle: 先选技能，再决定由干员自动释放或由你手动下令。
+	DefaultSkill: S{0} · 默认
+	AutoCast: 自动释放
+	ManualCast: 手动释放
+	ManualShort: S{0} 手
+	CastShort: S{0} 自
+	CastNow: 释放技能
+	AutoCastHint: 干员在满足充能、目标和开火条件时自动释放技能。
+	CastHint: 就绪后右键战斗头像或点击释放。等待合适目标和出手时机，4 秒内未触发则取消指令。
+	NotOnField: 未就位
+	Switching: 待切换
+	Casting: 生效中
+	Pending: 待释放
+	Ready: 已就绪
+	Charging: 充能 {0}%
+	FangRally: 冲锋号令
+	FangRallyDesc: 攻击速度提高 35%，持续 {0} 秒，结束后冷却 {1} 秒。
+	OrchidSwift: 迅捷打击
+	OrchidSwiftDesc: 攻击速度提高 45%，持续 {0} 秒，结束后冷却 {1} 秒。
+	TexasRain: 剑雨
+	TexasRainDesc: 尝试击晕周围敌人 1 秒，攻击伤害提高 30%，持续 {0} 秒，结束后冷却 {1} 秒。
+	TexasAlterRain: 剑雨滂沱
+	TexasAlterRainDesc: 尝试击晕周围敌人 1 秒，攻击伤害提高 30%，持续 {0} 秒，结束后冷却 {1} 秒。
+	Sundial: 日晷
+	SundialDesc: 攻击伤害提高 35%，持续 {0} 秒，结束后冷却 {1} 秒。
+	WolfSpirit: 狼魂
+	WolfSpiritDesc: 攻击伤害提高 40%，剑气造成法术伤害并可追加攻击另一名敌人。持续 {0} 秒，结束后冷却 {1} 秒。
+	MidnightArts: 武器附魔
+	MidnightArtsDesc: 攻击伤害提高 35%，剑气造成法术伤害，持续 {0} 秒，结束后冷却 {1} 秒。
 	FireOrderTitle: 开火指令
 	DefenderOrderTitle: 重装方针
 	DefenderDefense: 防御

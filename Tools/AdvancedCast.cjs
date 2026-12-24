@@ -1,4 +1,5 @@
 // Offline export from the supplied local library. Usage: node Tools/AdvancedCast.cjs <library>
+// Only Furnace's Finale: node Tools/AdvancedCast.cjs <library> --furnace <extracted ZIP root>
 // Run from the mod root. No JS/Spine runtime is needed by the game.
 const fs=require("node:fs"), path=require("node:path"), root=process.argv[2];
 const lib=path.join(root,"技术资料/node_modules"), S=require(path.join(lib,"@pixi-spine/runtime-3.8")), B=require(path.join(lib,"@pixi-spine/base"));
@@ -6,7 +7,7 @@ const dst=process.argv[3]==="--trials" ? "../ArknightsLostAndFound/Assets/Advanc
 fs.mkdirSync(dst,{recursive:true});
 // The front rigs use several different names for the emitter. Keep it in the same
 // coordinate system as the deformed mesh, including IK and animation constraints.
-const sockets={Closure:"F_Muzzle_B",Entelechia:"F_Weapon_Ae",Blaze:"F_Weapon_3_43",
+const sockets={FurnaceAmiya:"Muzzle",Closure:"F_Muzzle_B",Entelechia:"F_Weapon_Ae",Blaze:"F_Weapon_3_43",
  Gavial:"F_Fx",Ulpianus:"F_Weapon",TexasAlter:"F_Weapon_A",Carnelian:"F_Weapon",
  Nian:"F_Weapon",Mudrock:"F_Hammer",Chen:"F_Red Weapon",Lin:"F_R_Handweapon",Bagpipe:"F_Weapon_III"};
 function socket(sk,name){
@@ -22,7 +23,7 @@ function atlas(dir,base) {
     if(!line.includes(":")){r={};regions.set(line.trim(),r);continue}
     if(!r)continue;
     let [k,v]=line.trim().split(":"),[a,b]=v.split(",").map(Number)
-    if(k=="rotate")r.rot=v.trim()=="true"||a==90
+    if(k=="rotate")r.rot=v.trim()=="true"?90:v.trim()=="false"?0:a;
     if(k=="xy"){r.x=a;r.y=b}
     if(k=="size"){r.width=a;r.height=b}
     if(k=="orig"){r.originalWidth=a;r.originalHeight=b}
@@ -30,12 +31,34 @@ function atlas(dir,base) {
   }
   return regions;
 }
+// The enemy atlas uses hashed filenames and has no operator card. Only export
+// this rig when explicitly requested, without rebaking the normal roster.
+function bakeFurnace(source){
+ if(!source)throw Error("Expected the extracted Furnace's Finale ZIP root");
+ const dir=path.join(source,"F/refs/arts/enm_art_19.ab");
+ const files=fs.readdirSync(dir);
+ function file(ext){
+  const matches=files.filter(x=>x.startsWith("enemy_2092_skzamy")&&x.endsWith(ext));
+  if(matches.length!==1)throw Error("Expected one skzamy "+ext+" in "+dir);
+  return matches[0];
+ }
+ const regions=atlas(dir,file(".atlas").slice(0,-6));
+ const tex=fs.readFileSync(path.join(dir,file(".png")));
+ const data=new S.SkeletonBinary(new S.AtlasAttachmentLoader({findRegion:n=>regions.get(n.trim())})).readSkeletonData(fs.readFileSync(path.join(dir,file(".skel"))));
+ const clips=data.animations.filter(a=>a.duration>0).map(a=>a.name).join(" ");
+ exportRig("FurnaceAmiya",clips,data,tex,"A_Idle");
+ fs.writeFileSync(path.join(dst,"FurnaceAmiya.png"),tex);
+}
 function bake(base,name,clips){
  const folder=path.join(root,"F/chararts",base+".ab/Spine"),dir=path.join(folder,fs.readdirSync(folder).find(x=>x.startsWith("Front_")));
- const regions=atlas(dir,base),tex=fs.readFileSync(path.join(dir,base+".png")),W=tex.readUInt32BE(16),H=tex.readUInt32BE(20);
+ const regions=atlas(dir,base),tex=fs.readFileSync(path.join(dir,base+".png"));
  fs.writeFileSync(path.join(dst,name+".png"),tex);
  const data=new S.SkeletonBinary(new S.AtlasAttachmentLoader({findRegion:n=>regions.get(n.trim())})).readSkeletonData(fs.readFileSync(path.join(dir,base+".skel")));
  const idleArt=JSON.parse(fs.readFileSync(path.join(dir,"actions.json"),"utf8")).actions.find(a=>a.name=="Idle"); fs.copyFileSync(path.join(dir,idleArt.png),path.join(dst,name+"Card.png"));
+ exportRig(name,clips,data,tex,"Idle");
+}
+function exportRig(name,clips,data,tex,idleLabel){
+ const W=tex.readUInt32BE(16),H=tex.readUInt32BE(20);
  const keys=new Map(),shapes=[],anim=[];
  function frame(a,t){
   let sk=new S.Skeleton(data);
@@ -57,7 +80,15 @@ function bake(base,name,clips){
     bottom=Math.max(bottom,y);top=Math.min(top,y);left=Math.min(left,x);right=Math.max(right,x);
     verts.push(x,y,Math.round(255*s.color.a*p.color.a));
     let u=uv[i]*r.width,w=uv[i+1]*r.height;
-    coords.push((r.x+(r.rot?w:u))/W,(r.y+(r.rot?r.width-u:w))/H)
+    // The packed enemy uses trimmed mesh UVs and all four atlas orientations.
+    if(name==="FurnaceAmiya" && p instanceof S.MeshAttachment){
+     u=uv[i]*r.originalWidth-r.offsetX;
+     w=uv[i+1]*r.originalHeight-(r.originalHeight-r.height-r.offsetY);
+    }
+    if(r.rot===90) [u,w]=[w,r.width-u];
+    else if(name==="FurnaceAmiya" && r.rot===180) [u,w]=[r.width-u,r.height-w];
+    else if(name==="FurnaceAmiya" && r.rot===270) [u,w]=[r.height-w,u];
+    coords.push((r.x+u)/W,(r.y+w)/H);
    }
   }
   let key=order.join(","),shape=keys.get(key);
@@ -65,7 +96,7 @@ function bake(base,name,clips){
   if(!verts.length)return null; if(!verts.every(Number.isFinite))throw Error(a.name+" "+t);
   return {verts,shape,bottom,top,left,right,pin:socket(sk,name)};
  }
- const idle=frame(data.findAnimation("Idle"),0);
+ const idle=frame(data.findAnimation(idleLabel),0);
  console.log(name, idle.left,idle.top,idle.right,idle.bottom);
  for(let label of clips.split(" ")){
    let a=data.findAnimation(label),n=Math.max(1,Math.round(a.duration*30)),frames=[];
@@ -97,6 +128,10 @@ function bake(base,name,clips){
  }
  console.log(name,shapes.length,anim.length,o);
  fs.writeFileSync(path.join(dst,name+".mesh"),b.subarray(0,o));
+}
+if(process.argv[3]==="--furnace"){
+ bakeFurnace(process.argv[4]);
+ process.exit(0);
 }
 // Trials use the same front rigs as the terminal. Rosmontis is already in its roster.
 if(process.argv[3]==="--trials"){

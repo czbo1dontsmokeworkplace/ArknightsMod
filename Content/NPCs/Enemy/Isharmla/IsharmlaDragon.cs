@@ -230,7 +230,7 @@ public sealed class IsharmlaSegment : ModNPC
     private IsharmlaNativeWake nativeWake;
     private bool mirrored;
     public Vector2 RearJoint => NPC.Center + IsharmlaRules.DragonReflection(Back - Origin, mirrored)
-        .RotatedBy(NPC.rotation) * IsharmlaRules.DragonScale;
+        .RotatedBy(NPC.rotation) * IsharmlaRules.SegmentScale(Order);
     public override void SetStaticDefaults() => NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers { Hide = true });
     public override void SetDefaults()
     {
@@ -273,14 +273,14 @@ public sealed class IsharmlaSegment : ModNPC
         if (!rim)
         {
             IsharmlaVisuals.DrawDragonPart(batch, art, pose.Center, origin, pose.Angle,
-                IsharmlaRules.DragonScale, boss.Stage, pose.Visibility, screen, pose.Mirrored);
+                IsharmlaRules.SegmentScale(order), boss.Stage, pose.Visibility, screen, pose.Mirrored);
             return;
         }
         Texture2D contour = IsharmlaDragonRim.Mask(IsharmlaVisuals.Art(art));
         Color color = IsharmlaDragonRim.Tint(head, order, pose.Visibility);
         batch.Draw(contour, pose.Center - screen, null, color, pose.Angle,
             IsharmlaRules.SpriteOrigin(origin + new Vector2(IsharmlaDragonRim.Pad), contour.Height, pose.Mirrored),
-            IsharmlaRules.DragonScale, pose.Mirrored ? SpriteEffects.FlipVertically : SpriteEffects.None, 0f);
+            IsharmlaRules.SegmentScale(order), pose.Mirrored ? SpriteEffects.FlipVertically : SpriteEffects.None, 0f);
     }
     public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => false;
     public override bool CheckActive() => false;
@@ -365,13 +365,13 @@ public sealed class IsharmlaSegment : ModNPC
         Texture2D rim = IsharmlaDragonRim.Mask(IsharmlaVisuals.Art(Art));
         batch.Draw(rim, NPC.Center - screenPos, null, tint, NPC.rotation,
             IsharmlaRules.SpriteOrigin(Origin + new Vector2(IsharmlaDragonRim.Pad), rim.Height, mirrored),
-            IsharmlaRules.DragonScale, mirrored ? SpriteEffects.FlipVertically : SpriteEffects.None, 0f);
+            IsharmlaRules.SegmentScale(Order), mirrored ? SpriteEffects.FlipVertically : SpriteEffects.None, 0f);
     }
 
     internal void DrawPart(SpriteBatch batch, Vector2 screenPos)
     {
         if (Head is not { } head || head.Boss is not { } boss || head.Dying >= BurstAt(Order) || Visibility <= .001f) return;
-        IsharmlaVisuals.DrawDragonPart(batch, Art, NPC.Center, Origin, NPC.rotation, IsharmlaRules.DragonScale, boss.Stage, Visibility, screenPos, mirrored);
+        IsharmlaVisuals.DrawDragonPart(batch, Art, NPC.Center, Origin, NPC.rotation, IsharmlaRules.SegmentScale(Order), boss.Stage, Visibility, screenPos, mirrored);
         float pulse = head.SegmentCharge(Order);
         if (pulse > 0) IsharmlaVisuals.Orb(NPC.Center, new Vector2(22 + pulse * 18, 15 + pulse * 10), IsharmlaVisuals.Crest * (pulse * .65f));
     }

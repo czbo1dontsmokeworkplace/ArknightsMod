@@ -91,15 +91,41 @@ namespace ArknightsMod.Players
 		public int SP;
 		internal void DrainSP(int points) {
 			if (points <= 0 || Div <= 0 || SkillChargeMax <= 0) return;
-			long total = Math.Max(0, StockCount) * (long)SkillChargeMax + Math.Max(0, SkillCharge);
+			long total = Math.Max(0, StoredCharges) * (long)SkillChargeMax + Math.Max(0, SkillCharge);
 			total = Math.Max(0, total - (long)points * Div);
-			StockCount = (int)(total / SkillChargeMax);
+			StoredCharges = (int)(total / SkillChargeMax);
 			SkillCharge = (int)(total % SkillChargeMax);
 			int maxStock = CurrentSkill?.CurrentLevelData.MaxStack
 				?? (Skill >= 0 && Skill < StockMax.Count ? StockMax[Skill] : 0);
-			SP = maxStock > 0 && StockCount >= maxStock ? SkillChargeMax / Div : SkillCharge / Div;
+			SP = maxStock > 0 && StoredCharges >= maxStock ? SkillChargeMax / Div : SkillCharge / Div;
 		}
 		public int StockCount;
+        // Only a manually controlled squad actor reserves charges. The native weapon still
+        // reads StockCount, while recharge and the stock cap include reserved charges.
+        private int reservedCharges;
+        private bool reserveNewCharges;
+        internal int StoredCharges {
+            get => StockCount + reservedCharges;
+            private set {
+                reservedCharges = reserveNewCharges ? value : 0;
+                StockCount = value - reservedCharges;
+            }
+        }
+        internal bool HoldingOperatorSkill => reserveNewCharges;
+        internal void HoldCustomOperatorCharge() {
+            if (!reserveNewCharges || StoredCharges > 0) return;
+            StoredCharges = 1;
+            SkillCharge = 0;
+        }
+        internal bool AwaitingOperatorSpend { get; private set; }
+        internal void ReserveOperatorCharges(bool manual, bool release = false) {
+            AwaitingOperatorSpend = manual && release;
+            bool hold = manual && !release;
+            if (reserveNewCharges == hold && (!hold || StockCount == 0)) return;
+            int total = StoredCharges;
+            reserveNewCharges = hold;
+            StoredCharges = total;
+        }
 		public int Div;
 		public int Skill;
 		public bool SummonMode;
@@ -219,12 +245,12 @@ namespace ArknightsMod.Players
 			if (!Player.dead && !SkillActive && CurrentSkill != null && !CurrentSkill.UsesCustomCharge
 				&& SkillChargeMax > 0 && Div > 0) {
 				int maxStack = CurrentSkill.CurrentLevelData.MaxStack;
-				if (StockCount < maxStack && SkillCharge >= SkillChargeMax) {
-					int gained = Math.Min(SkillCharge / SkillChargeMax, maxStack - StockCount);
-					StockCount += gained;
-					SkillCharge = StockCount >= maxStack ? 0 : SkillCharge % SkillChargeMax;
+				if (StoredCharges < maxStack && SkillCharge >= SkillChargeMax) {
+					int gained = Math.Min(SkillCharge / SkillChargeMax, maxStack - StoredCharges);
+					StoredCharges += gained;
+					SkillCharge = StoredCharges >= maxStack ? 0 : SkillCharge % SkillChargeMax;
 				}
-				SP = StockCount >= maxStack ? GetEffectiveSkillSP(CurrentSkill.CurrentLevelData.MaxSP)
+				SP = StoredCharges >= maxStack ? GetEffectiveSkillSP(CurrentSkill.CurrentLevelData.MaxSP)
 					: SkillCharge / Div;
 			}
 
@@ -279,19 +305,19 @@ namespace ArknightsMod.Players
 			if (giveCharge) {
 				if (initSP == maxSP) {
 					SkillCharge = 0;
-					StockCount = 1;
-					SP = StockCount == data.MaxStack ? maxSP : 0;
+					StoredCharges = 1;
+					SP = StoredCharges == data.MaxStack ? maxSP : 0;
 				}
 				else {
 					SkillCharge = initSP * Div;
-					StockCount = 0;
+					StoredCharges = 0;
 					SP = initSP;
 				}
 			}
 			else {
 				SkillCharge = 0;
 				SP = 0;
-				StockCount = 0;
+				StoredCharges = 0;
 			}
 
 			SkillChargeMax = data.MaxSP * Div;
@@ -307,7 +333,7 @@ namespace ArknightsMod.Players
 			if (!Player.dead && Skill == 2 && Player.HeldItem.ModItem is SurtrLaevatain
 				&& Player.HasBuff<Content.Buffs.SurtrLaevatainS3Buff>()) {
 				skillActive = true;
-				SkillCharge = SP = StockCount = 0;
+				SkillCharge = SP = StoredCharges = 0;
 			}
 		}
 
@@ -336,7 +362,7 @@ namespace ArknightsMod.Players
 			SkillActive = false;
 			SkillTimer = 0;
 			SP = 0;
-			StockCount = 0;
+			StoredCharges = 0;
 			Div = 1;
 			SummonMode = false;
 		}
@@ -356,7 +382,7 @@ namespace ArknightsMod.Players
 				return;
 
 			SkillLevelData data = CurrentSkill.CurrentLevelData;
-			StockCount = data.MaxStack;
+			StoredCharges = data.MaxStack;
 			SkillCharge = 0;
 			SP = GetEffectiveSkillSP(data.MaxSP);
 			chargeOpen = true;
@@ -384,7 +410,7 @@ namespace ArknightsMod.Players
 
 			int maxStock = CurrentSkill?.CurrentLevelData.MaxStack
 				?? (Skill >= 0 && Skill < StockMax.Count ? StockMax[Skill] : 0);
-			if (maxStock <= 0 || StockCount >= maxStock) {
+			if (maxStock <= 0 || StoredCharges >= maxStock) {
 				emergencyChargeFraction = 0f;
 				return;
 			}
@@ -398,13 +424,13 @@ namespace ArknightsMod.Players
 			SkillCharge += gain;
 			if (SkillCharge >= SkillChargeMax) {
 				SkillCharge = 0;
-				StockCount++;
+				StoredCharges++;
 				emergencyChargeFraction = 0f;
 			}
 
 			int maxSP = GetEffectiveSkillSP(CurrentSkill?.CurrentLevelData.MaxSP
 				?? (Skill >= 0 && Skill < MaxSP.Count ? MaxSP[Skill] ?? 0 : 0));
-			SP = StockCount >= maxStock ? maxSP : SkillCharge / Math.Max(1, Div);
+			SP = StoredCharges >= maxStock ? maxSP : SkillCharge / Math.Max(1, Div);
 		}
 
 		/// <summary>
@@ -421,7 +447,7 @@ namespace ArknightsMod.Players
 				return false;
 
 			SkillLevelData data = CurrentSkill.CurrentLevelData;
-			return data.MaxSP > 0 && data.MaxStack > 0 && StockCount >= 0 && StockCount < data.MaxStack;
+			return data.MaxSP > 0 && data.MaxStack > 0 && StoredCharges >= 0 && StoredCharges < data.MaxStack;
 		}
 
 		/// <summary>
@@ -434,13 +460,13 @@ namespace ArknightsMod.Players
 				return false;
 
 			SkillLevelData data = CurrentSkill.CurrentLevelData;
-			long availableCharge = ((long)data.MaxStack - StockCount) * SkillChargeMax - Math.Max(0, SkillCharge);
+			long availableCharge = ((long)data.MaxStack - StoredCharges) * SkillChargeMax - Math.Max(0, SkillCharge);
 			long acceptedCharge = Math.Min((long)points * Div, availableCharge);
 			long charge = Math.Max(0, SkillCharge) + (long)points * Div;
-			int gainedStock = (int)Math.Min(charge / SkillChargeMax, data.MaxStack - StockCount);
-			StockCount += gainedStock;
-			SkillCharge = StockCount >= data.MaxStack ? 0 : (int)(charge % SkillChargeMax);
-			SP = StockCount >= data.MaxStack ? GetEffectiveSkillSP(data.MaxSP) : SkillCharge / Div;
+			int gainedStock = (int)Math.Min(charge / SkillChargeMax, data.MaxStack - StoredCharges);
+			StoredCharges += gainedStock;
+			SkillCharge = StoredCharges >= data.MaxStack ? 0 : (int)(charge % SkillChargeMax);
+			SP = StoredCharges >= data.MaxStack ? GetEffectiveSkillSP(data.MaxSP) : SkillCharge / Div;
 			if (acceptedCharge > 0 && !Main.dedServ && Main.netMode != Terraria.ID.NetmodeID.Server) {
 				string amount = (acceptedCharge / (double)Div).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 				CombatText.NewText(Player.Hitbox.Modified(0, -24, 0, 0),
@@ -477,13 +503,13 @@ namespace ArknightsMod.Players
 				SP = initSP;
 				SkillChargeMax = MaxSP[Skill] != null ? (int)MaxSP[Skill] * Div : 0;
 				SkillTimer = 0;
-				StockCount = 0;
+				StoredCharges = 0;
 				SkillActive = false;
 
 				if (initSP == maxSP) {
 					SkillCharge = 0;
-					StockCount++;
-					SP = StockCount == StockMax[Skill] ? maxSP : 0;
+					StoredCharges++;
+					SP = StoredCharges == StockMax[Skill] ? maxSP : 0;
 				}
 
 				SummonMode = false;
@@ -592,7 +618,7 @@ namespace ArknightsMod.Players
 					InitSkill(true, switchInitialSpBonus);
 					ark.chargeReady[Skill] = false;
 				}
-				else if (ark.chargeReady[Skill] && StockCount == 0) {
+				else if (ark.chargeReady[Skill] && StoredCharges == 0) {
 					ark.chargeReady[Skill] = false;
 
 					// 脱战/复活补回“初始技力下限”时，数值条、库存和内部 tick 必须一起更新。
@@ -602,7 +628,7 @@ namespace ArknightsMod.Players
 						SkillLevelData level = data.CurrentLevelData;
 						if (level.InitSP >= GetEffectiveSkillSP(level.MaxSP)) {
 							SkillCharge = 0;
-							StockCount = Math.Min(level.MaxStack, 1);
+							StoredCharges = Math.Min(level.MaxStack, 1);
 							SP = GetEffectiveSkillSP(level.MaxSP);
 						}
 						else {
@@ -692,7 +718,7 @@ namespace ArknightsMod.Players
 			if (CurrentSkill != null)
 			{
 				SkillLevelData data = CurrentSkill.CurrentLevelData;
-				if (!SkillActive && StockCount < data.MaxStack)
+				if (!SkillActive && StoredCharges < data.MaxStack)
 				{
 					// 受击回复类型 Div=1，SkillCharge 和 SP 一一对应；倍率大于 1 时用 >= 而非 ==
 					// 判满，避免（比如 MaxSP 为奇数时）两点两点跳过精确等于 SkillChargeMax 那一格。
@@ -702,7 +728,7 @@ namespace ArknightsMod.Players
 					if (SkillCharge >= SkillChargeMax)
 					{
 						SkillCharge=0;
-						SP = ++StockCount == data.MaxStack ? GetEffectiveSkillSP(data.MaxSP) : 0;
+						SP = ++StoredCharges == data.MaxStack ? GetEffectiveSkillSP(data.MaxSP) : 0;
 					}
 				}
 			}
@@ -723,12 +749,12 @@ namespace ArknightsMod.Players
 			int gain = GlobalSPRegenSpeedMultiplier;
 			if (CurrentSkill != null) {
 				SkillLevelData data = CurrentSkill.CurrentLevelData;
-				if (!SkillActive && StockCount < data.MaxStack) {
+				if (!SkillActive && StoredCharges < data.MaxStack) {
 					SkillCharge += gain;
 
 					if (SkillCharge >= SkillChargeMax) {
 						SkillCharge = 0;
-						SP = ++StockCount == data.MaxStack ? GetEffectiveSkillSP(data.MaxSP) : 0;
+						SP = ++StoredCharges == data.MaxStack ? GetEffectiveSkillSP(data.MaxSP) : 0;
 					}
 					else {
 						SP = SkillCharge / Div;
@@ -737,13 +763,13 @@ namespace ArknightsMod.Players
 			}
 			else {
 				// 旧版自动充能逻辑
-				if (!SkillActive && StockCount < StockMax[Skill]) {
+				if (!SkillActive && StoredCharges < StockMax[Skill]) {
 					SkillCharge += gain;
 
 					if (SkillCharge >= SkillChargeMax) {
 						SkillCharge = 0;
-						StockCount += 1;
-						SP = StockCount == StockMax[Skill] ? GetEffectiveSkillSP((int)MaxSP[Skill]) : 0;
+						StoredCharges += 1;
+						SP = StoredCharges == StockMax[Skill] ? GetEffectiveSkillSP((int)MaxSP[Skill]) : 0;
 					}
 					else {
 						SP = SkillCharge / Div;
@@ -770,7 +796,7 @@ namespace ArknightsMod.Players
 			int maxStock = CurrentSkill?.CurrentLevelData.MaxStack ?? StockMax[Skill];
 			int maxSp = GetEffectiveSkillSP(CurrentSkill?.CurrentLevelData.MaxSP ?? MaxSP[Skill] ?? 0);
 			double extraCharge = Math.Max(0d, (double)SPRegenMultiplier - 1d) * GlobalSPRegenSpeedMultiplier;
-			if (maxStock <= 0 || StockCount >= maxStock || extraCharge <= 0d) {
+			if (maxStock <= 0 || StoredCharges >= maxStock || extraCharge <= 0d) {
 				AccessoriesChargeFraction = 0d;
 				return;
 			}
@@ -788,11 +814,11 @@ namespace ArknightsMod.Players
 
 			AccessoriesChargeFraction = Math.Max(0d, AccessoriesChargeFraction - gain);
 			long charge = (long)SkillCharge + gain;
-			int gainedStock = (int)Math.Min(charge / SkillChargeMax, maxStock - StockCount);
-			StockCount += gainedStock;
-			SkillCharge = StockCount >= maxStock ? 0 : (int)(charge % SkillChargeMax);
-			SP = StockCount >= maxStock ? maxSp : SkillCharge / Div;
-			if (StockCount >= maxStock)
+			int gainedStock = (int)Math.Min(charge / SkillChargeMax, maxStock - StoredCharges);
+			StoredCharges += gainedStock;
+			SkillCharge = StoredCharges >= maxStock ? 0 : (int)(charge % SkillChargeMax);
+			SP = StoredCharges >= maxStock ? maxSp : SkillCharge / Div;
+			if (StoredCharges >= maxStock)
 				AccessoriesChargeFraction = 0d;
 		}
 		//===============================================================================
@@ -806,19 +832,19 @@ namespace ArknightsMod.Players
 
 			if (CurrentSkill != null) {
 				SkillLevelData data = CurrentSkill.CurrentLevelData;
-				if (!SkillActive && StockCount < data.MaxStack) {
+				if (!SkillActive && StoredCharges < data.MaxStack) {
 					SkillCharge += gain;
 					SP += gain;
 				}
 
 				if (SkillCharge >= SkillChargeMax) {
 					SkillCharge = 0;
-					SP = ++StockCount == data.MaxStack ? GetEffectiveSkillSP(data.MaxSP) : 0;
+					SP = ++StoredCharges == data.MaxStack ? GetEffectiveSkillSP(data.MaxSP) : 0;
 				}
 			}
 			else {
 				// 旧版攻击恢复逻辑
-				if (!SkillActive && StockCount < StockMax[Skill]) {
+				if (!SkillActive && StoredCharges < StockMax[Skill]) {
 					SkillCharge += gain;
 					if (SkillCharge != 0)
 						SP += gain;
@@ -826,8 +852,8 @@ namespace ArknightsMod.Players
 
 				if (SkillCharge >= SkillChargeMax) {
 					SkillCharge = 0;
-					StockCount += 1;
-					SP = StockCount == StockMax[Skill] ? GetEffectiveSkillSP((int)MaxSP[Skill]) : 0;
+					StoredCharges += 1;
+					SP = StoredCharges == StockMax[Skill] ? GetEffectiveSkillSP((int)MaxSP[Skill]) : 0;
 				}
 			}
 		}
@@ -869,6 +895,7 @@ namespace ArknightsMod.Players
 
 
 		public void DelStockCount() {
+            if (reserveNewCharges && StockCount == 0) return;
 			if (CurrentSkill != null) {
 				if (StockCount-- == CurrentSkill.CurrentLevelData.MaxStack)
 					SP = 0;
@@ -879,6 +906,9 @@ namespace ArknightsMod.Players
 				StockCount -= 1;
 			}
 			chargeOpen = true;
+            // A delayed projectile can consume the stock outside ItemCheck. Close the
+            // command immediately so a second shot cannot consume another charge.
+            if (AwaitingOperatorSpend) ReserveOperatorCharges(true);
 			// 消耗了一层库存即代表该技能已被实际使用：清除"初始就绪"标记，
 			// 否则下方 ResetEffects 的 `else if (ark.chargeReady[Skill] && StockCount == 0)`
 			// 会在技能结束后（单层技能 StockCount 立刻归零）把 InitSP 预灌进 SkillCharge，

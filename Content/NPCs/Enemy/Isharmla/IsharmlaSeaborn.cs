@@ -8,17 +8,43 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
-public sealed class IsharmlaSeaborn : ModNPC
+public class IsharmlaSeaborn : ModNPC
 {
     public int OwnerIndex = -1, Encounter, Kind, Age;
     public Vector2 Origin, Launch;
-    public static readonly Rectangle Sprite = new(332, 472, 355, 405);
-    public override string Texture => Isharmla.Root + "SeabornAtlas";
+    // Keep the registered NPC texture and its frame identical to the visible creature.
+    public override string Texture => Isharmla.Root + "ReefShoal";
+    protected virtual int FrameCount => 16;
+    internal const int FlightTicks = 164;
+    internal static Vector2 FlightOffset(Vector2 quadrant, int age)
+    {
+        // The school follows a snapshot, never the player's live position. Mirror the
+        // whole path, including the ripple, so neither half crosses the centre lanes.
+        float u = Math.Clamp(age / (float)FlightTicks, 0, 1);
+        float turn = u * MathHelper.PiOver2;
+        float ripple = 31f * MathF.Sin(u * 5.5f * MathHelper.Pi) * MathF.Sin(u * MathHelper.Pi);
+        return quadrant * new Vector2(638 - 550 * MathF.Sin(turn) + ripple * MathF.Sin(turn),
+            90 + 318 * (1f - MathF.Cos(turn)) + ripple * MathF.Cos(turn));
+    }
+
+    private Vector2 FlightPosition(int age) => Origin + FlightOffset(Launch, age) - FlightOffset(Launch, 0);
+
     internal Isharmla Boss => OwnerIndex >= 0 && OwnerIndex < Main.maxNPCs && Main.npc[OwnerIndex].active &&
         Main.npc[OwnerIndex].ModNPC is Isharmla b && b.Encounter == Encounter ? b : null;
     internal void Bind(Isharmla b, int kind, Vector2 origin, Vector2 velocity)
     { OwnerIndex = b.NPC.whoAmI; Encounter = b.Encounter; Kind = kind; Origin = origin; Launch = velocity; NPC.Center = origin; }
-    public override void SetStaticDefaults() => NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers { Hide = true });
+    public override void SetStaticDefaults()
+    {
+        Main.npcFrameCount[Type] = FrameCount;
+        NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers { Hide = true });
+    }
+
+    public override void FindFrame(int frameHeight)
+    {
+        NPC.frame = new Rectangle(0, Age / 6 % FrameCount * frameHeight, FrameWidth, frameHeight);
+    }
+
+    protected virtual int FrameWidth => 84;
     public override void SetDefaults()
     {
         NPC.width = 42; NPC.height = 54; NPC.lifeMax = 760; NPC.defense = 14; NPC.damage = 72;
@@ -27,11 +53,11 @@ public sealed class IsharmlaSeaborn : ModNPC
     }
     public override bool CheckActive() => false;
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
-    { cooldownSlot = ImmunityCooldownID.Bosses; return Boss != null && Age > (Kind == 0 ? 120 : 65); }
+    { cooldownSlot = ImmunityCooldownID.Bosses; return Boss != null && Age > (Kind == 0 ? 120 : Kind == 2 ? 38 : 65) && (Kind != 2 || Age < FlightTicks - 14); }
     public override void AI()
     {
         var boss = Boss;
-        if (boss == null || Age > (Kind == 2 ? 334 : 750))
+        if (boss == null || Age > (Kind == 2 ? FlightTicks : 480))
         { if (Main.netMode != NetmodeID.MultiplayerClient) IsharmlaWorld.Deactivate(NPC); return; }
         NPC.timeLeft = 1800;
         if (!Main.player.IndexInRange(boss.NPC.target) || !Isharmla.IsCombatTarget(Main.player[boss.NPC.target])) return;
@@ -40,17 +66,16 @@ public sealed class IsharmlaSeaborn : ModNPC
         if (!Main.dedServ && Age == 1 && Kind == 0) TidalParticles.Splash(Origin, false, .42f);
         if (Kind == 2)
         {
-            NPC.Center = Origin + new Vector2(Launch.X * Age,
-                Launch.Y * (112 * MathF.Sin(Age * .041f) + 63 * MathF.Sin(Age * .022f)));
+            NPC.Center = FlightPosition(Age);
+            Vector2 tangent = FlightPosition(Age + 1) - FlightPosition(Age - 1);
             NPC.velocity = Vector2.Zero;
-            NPC.spriteDirection = Math.Sign(Launch.X);
+            // Keep the same handedness while the tangent passes through vertical.
+            NPC.spriteDirection = Launch.X > 0 ? -1 : 1;
+            NPC.rotation = (tangent * NPC.spriteDirection).ToRotation();
+            NPC.Opacity = IsharmlaRules.Envelope(Age, 0, FlightTicks, 14);
         }
-        else if (Kind == 0 && Age <= 120)
-        {
-            float angle = Age * .13f * Math.Sign(Launch.X == 0 ? 1 : Launch.X);
-            NPC.Center = Origin + new Vector2(MathF.Cos(angle) * 80, -Age * 3.4f + MathF.Sin(angle) * 35);
-            NPC.velocity = Vector2.Zero;
-        }
+        else if (this is IsharmlaReefDiver diver)
+            diver.Skim(boss, p);
         else if (Kind == 1)
         {
             if (Age < 24) { NPC.velocity = new Vector2(Launch.X * .9f, Launch.Y + Age * .35f); }
@@ -66,15 +91,7 @@ public sealed class IsharmlaSeaborn : ModNPC
                 if (NPC.collideY && Age % 65 == 0) NPC.velocity.Y = -9;
             }
         }
-        else
-        {
-            int cycle = (Age - 120) % 130;
-            Vector2 destination = p.Center + new Vector2(Math.Sign(Origin.X - p.Center.X) * 240, -170);
-            if (cycle < 65) NPC.velocity = Vector2.Lerp(NPC.velocity, (destination - NPC.Center).SafeNormalize(Vector2.UnitY) * 7, .05f);
-            else if (cycle == 65) NPC.velocity = (p.Center - NPC.Center).SafeNormalize(Vector2.UnitY) * 13;
-            else NPC.velocity *= .985f;
-        }
-        NPC.rotation = NPC.velocity.X * .015f;
+        if (Kind == 1) NPC.rotation = NPC.velocity.X * .015f;
         if (!Main.dedServ && Age % 6 == 0)
             TidalParticles.Emit(TideParticle.Bubble, NPC.Center, -NPC.velocity * .1f, new Vector2(4), IsharmlaVisuals.Cyan, 45);
     }
@@ -84,18 +101,51 @@ public sealed class IsharmlaSeaborn : ModNPC
     { OwnerIndex = r.ReadInt32(); Encounter = r.ReadInt32(); Kind = r.ReadInt32(); Age = r.ReadInt32(); Origin = r.ReadVector2(); Launch = r.ReadVector2(); }
     public override bool PreDraw(SpriteBatch batch, Vector2 screenPos, Color drawColor)
     {
-        if (Kind is 1 or 2)
+        bool turret = Kind == 1;
+        Texture2D texture = Terraria.GameContent.TextureAssets.Npc[Type].Value;
+        Vector2 pos = turret ? NPC.Bottom - Vector2.UnitY * 20 : NPC.Center;
+        batch.Draw(texture, pos - screenPos, NPC.frame, Color.White * NPC.Opacity,
+            NPC.rotation, NPC.frame.Size() * .5f, turret ? 1.2f : .88f,
+            NPC.spriteDirection < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+        return false;
+    }
+}
+
+// A separate NPC type lets vanilla and automatic gore mods see the turret's own
+// 56 x 36 frame instead of the aerial creature or the original 1024 x 1024 atlas.
+public sealed class IsharmlaReefTurret : IsharmlaSeaborn
+{
+    public override string Texture => Isharmla.Root + "ReefTurret";
+    protected override int FrameCount => 22;
+    protected override int FrameWidth => 56;
+}
+
+// The diver replaces the former jellyfish. All three supplied layers use the
+// same canvas, including the transparent margins around the luminous organ.
+public sealed partial class IsharmlaReefDiver : IsharmlaSeaborn
+{
+    public override string Texture => Isharmla.Root + "ReefDiver";
+    protected override int FrameCount => 1;
+    protected override int FrameWidth => 74;
+
+    internal float ChargeGlow => Grounded ? 0f : IsharmlaRules.Envelope((int)NPC.ai[1], 1, 42, 6);
+
+    public override bool PreDraw(SpriteBatch batch, Vector2 screenPos, Color drawColor)
+    {
+        float charge = ChargeGlow;
+        var body = Terraria.GameContent.TextureAssets.Npc[Type].Value;
+        var flip = NPC.spriteDirection < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+        Vector2 at = NPC.Center - screenPos, pivot = body.Size() * .5f;
+        batch.Draw(body, at, null, Color.White * (NPC.Opacity * (1f - charge)),
+            NPC.rotation, pivot, 1f, flip, 0f);
+        if (charge > 0f)
         {
-            bool turret = Kind == 1;
-            Texture2D texture = IsharmlaVisuals.Art(turret ? "ReefTurret" : "ReefShoal");
-            int height = turret ? 36 : 56;
-            Rectangle frame = new(0, Age / 6 % (texture.Height / height) * height, texture.Width, height);
-            Vector2 pos = turret ? NPC.Bottom - Vector2.UnitY * 20 : NPC.Center;
-            batch.Draw(texture, pos - screenPos, frame, Color.White, NPC.rotation, frame.Size() * .5f,
-                turret ? 1.2f : .88f, NPC.spriteDirection < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
-            return false;
+            batch.Draw(IsharmlaVisuals.Art("ReefDiverCharged"), at, null, Color.White * (NPC.Opacity * charge),
+                NPC.rotation, pivot, 1f, flip, 0f);
+            float flash = .30f + .18f * MathF.Sin(Age * .43f);
+            batch.Draw(IsharmlaVisuals.Art("ReefDiverGlow"), at, null,
+                new Color(255, 217, 166, 0) * (NPC.Opacity * charge * flash), NPC.rotation, pivot, 1f, flip, 0f);
         }
-        batch.Draw(IsharmlaVisuals.Art("SeabornAtlas"), NPC.Center - screenPos, Sprite, Color.White,
-            NPC.rotation, Sprite.Size() * .5f, .18f, SpriteEffects.None, 0); return false;
+        return false;
     }
 }

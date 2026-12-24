@@ -54,7 +54,7 @@ public sealed partial class IsharmlaDragon
             }
             else
                 open = ContactActive ? .27f + Charge * .1f : Charge * .21f;
-            lower += Math.Clamp(open, 0f, .6f);
+            lower += Math.Clamp(open * .80f, 0f, .46f);
         }
 
         HeadJawPose = MathHelper.Lerp(HeadJawPose, lower, lower < HeadJawPose ? .31f : .23f);

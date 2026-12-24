@@ -50,12 +50,18 @@ public sealed partial class Isharmla
             PhraseSide = NPC.Center.X < p.Center.X ? 1 : -1;
             NPC.netUpdate = true;
         }
-        // The following school samples one curve at successively later
-        // times. No network links to recycled NPC indices are needed.
-        if (Cast <= 80 && Cast % 16 == 0)
+        // Send complete quartets. The second rank uses the same four paths
+        // and anchor, trailing the leaders instead of re-aiming at the player.
+        if (Cast is 0 or 24 && SeabornCount() <= 8)
         {
-            Vector2 start = PhraseAnchor + new Vector2(-PhraseSide * 538, -125);
-            SpawnSeaborn(2, start, new Vector2(PhraseSide * 4.2f, cycle % 2 == 0 ? 1 : -1));
+            Vector2 anchor = PhraseAnchor;
+            anchor.X = Math.Clamp(anchor.X, 710f, Main.maxTilesX * 16f - 710f);
+            for (int x = -1; x <= 1; x += 2)
+                for (int y = -1; y <= 1; y += 2)
+                {
+                    Vector2 side = new(x, y);
+                    SpawnSeaborn(2, anchor + IsharmlaSeaborn.FlightOffset(side, 0), side);
+                }
         }
         if (Cast is 26 or 178)
         {

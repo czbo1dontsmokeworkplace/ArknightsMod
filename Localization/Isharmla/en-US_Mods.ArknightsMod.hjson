@@ -7,6 +7,9 @@ NPCs: {
 	IsharmlaDragon.DisplayName: Isharmla, Body of the Deep
 	IsharmlaSegment.DisplayName: Body of the Deep
 	IsharmlaSeaborn.DisplayName: Tideborn Seaborn
+	IsharmlaReefDiver.DisplayName: Skimming Sea Drifter
+	IsharmlaReefBrood.DisplayName: Broodling of Death
+	IsharmlaReefTurret.DisplayName: Tideborn Seaborn
 	IsharmlaDrifter.DisplayName: Bone-Sea Drifter
 }
 

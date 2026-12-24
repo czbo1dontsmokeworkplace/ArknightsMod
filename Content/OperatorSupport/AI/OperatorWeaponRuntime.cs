@@ -15,6 +15,9 @@ using ArknightsMod.Content.Items.Weapons.Specialist.Rope;
 using ArknightsMod.Content.Items.Weapons.Sniper.Exusiai;
 using ArknightsMod.Content.Projectiles.Sniper.Exusiai;
 using ArknightsMod.Content.Projectiles.Vanguard.StandardBearers;
+using ArknightsMod.Content.Items.Weapons.Guard.Blaze;
+using ArknightsMod.Content.Items.Weapons.Guard.Chen;
+using ArknightsMod.Content.Items.Weapons.Guard.Entelechia;
 using ArknightsMod.Content.Items.Weapons.Guard.Oblivionis;
 using ArknightsMod.Content.Items.Weapons.Sniper.Wisadel;
 using ArknightsMod.Content.Projectiles.Sniper.Wisadel;
@@ -40,7 +43,7 @@ namespace ArknightsMod.Content.OperatorSupport;
 /// weapon in its own Player state. ItemCheck and the native projectile update run in a local,
 /// exception-safe input scope. No synthetic Player identities are sent over the network.
 /// </summary>
-internal sealed class OperatorWeaponRuntime : IDisposable
+internal sealed partial class OperatorWeaponRuntime : IDisposable
 {
     private static readonly Dictionary<int, OperatorWeaponRuntime> BySlot = new();
     private static readonly Dictionary<int, int> AmmoTypes = new();
@@ -414,6 +417,7 @@ internal sealed class OperatorWeaponRuntime : IDisposable
             // The same mod's player extensions maintain live skill timers, stance, and magazine
             // state. Never run a full Player.Update: it would simulate a second controllable
             // player (tile interactions, pickup, damage, camera, and save data).
+            BeginSkillFrame(owner, profile, nativeSkills, sentry);
             foreach (ModPlayer state in fighter.ModPlayers)
                 if (state.Mod == ownMod) state.ResetEffects();
             foreach (ModPlayer state in fighter.ModPlayers)
@@ -448,6 +452,7 @@ internal sealed class OperatorWeaponRuntime : IDisposable
             foreach (ModPlayer state in fighter.ModPlayers)
                 if (state.Mod == ownMod && state is not OperatorSquad)
                     state.PostUpdate();
+            FinishSkillFrame(nativeSkills);
         }
         catch (Exception ex)
         {
@@ -592,10 +597,16 @@ internal sealed class OperatorWeaponRuntime : IDisposable
 
     private void ConfigureSkill(Player owner, OperatorProfile profile, Item held, bool moment, bool deploying)
     {
+        if (SquadArts.Mask(profile.Id) != 0)
+        {
+            UpdateSquadArt(owner, profile, moment && !deploying);
+            return;
+        }
         if (held.ModItem is not UpgradeWeaponBase native) return;
         var skills = fighter.GetModPlayer<WeaponPlayer>();
         int preference = OperatorSkillSettings.Preference(owner, profile.Id);
-        int selected = preference - 1;
+        int selected = (preference == 0 && !Main.projectile[actorIndex].sentry
+            ? OperatorSkillSettings.DefaultSkill(profile.Id) : preference) - 1;
         // The advanced roster favours signature skills in Auto. Never override a fixed selection.
         if (preference == 0 && Main.projectile[actorIndex].ModProjectile is FieldOperator { Presentation: not null }
             && skills.SkillData.Length > 2 && skills.SkillData[2] != null)
@@ -612,7 +623,8 @@ internal sealed class OperatorWeaponRuntime : IDisposable
                     selected = i;
         }
         if (selected < 0) return;
-        if (lastPreference != preference && (!skills.SkillActive || skills.CurrentSkill?.IsPermanent == true) || held.ModItem is MagallanController)
+        if ((lastPreference != preference || skills.Skill != selected) &&
+            (!skills.SkillActive || skills.CurrentSkill?.IsPermanent == true))
         {
             if (skills.Skill != selected &&
                 skills.TrySelectSkill(native, selected, force: true) && lastPreference < 0)
@@ -620,18 +632,42 @@ internal sealed class OperatorWeaponRuntime : IDisposable
             lastPreference = preference;
         }
 
+        if (skills.Skill != selected) return;
         var data = skills.CurrentSkill;
+        if (manual && commandTicks == 0) return;
         if (OperatorMedicalSupport.IsImmediateRecoverySkill(held, skills.Skill))
             moment = OperatorMedicalSupport.CanRecover(owner);
-        if (!moment || deploying || data == null || skills.SkillActive || skills.SkillRecoveryBlocked || skillRetry > 0)
+        if (!moment || deploying || data == null || skills.SkillActive || skills.SkillRecoveryBlocked || !NativeReady(skills))
             return;
-        bool ready = skills.StockCount > 0 || data.UsesCustomCharge &&
-            (skills.SkillChargeMax > 0 && skills.SkillCharge >= skills.SkillChargeMax);
-        if (!ready) return;
+        // Some channelled weapons read the key only in CanUseItem. Holding fire
+        // reopens their animation before the next key pulse, or keeps a blocking
+        // holdout alive. Give these attacks a release edge and wait for an idle tick.
+        bool releaseChannel = held.ModItem switch
+        {
+            ChenSword_Item or BlazeGreatsword => skills.Skill == 2,
+            EntelechiaScythe => skills.Skill != 0,
+            FiammettaHandCannon => true,
+            _ => false
+        };
+        if (releaseChannel && (skillRetry > 0 || fighter.itemAnimation > 0 || fighter.itemTime > 0))
+        {
+            primary = fighter.controlUseItem = fighter.channel = Main.mouseLeft = false;
+            fighter.releaseUseItem = true;
+            return;
+        }
+        if (skillRetry > 0) return;
+        if (manual && !skills.AwaitingOperatorSpend)
+        {
+            skills.ReserveOperatorCharges(true, release: true);
+            issued = true;
+        }
+        // Next-hit skills consume the authorized charge on their own, sometimes from
+        // the projectile AI. Pressing the skill key can cancel the very shot we need.
+        if (data.AutoTrigger || held.ModItem is global::ArknightsMod.Content.Items.Weapons.Caster.Steward.StewardStaff) return;
         // Rope's first skill is consumed by the next whip. The double hook, like
         // Ebenholz's volley, needs a fresh press after the native animation ends.
         if (held.ModItem is RopeClaw && skills.Skill == 0) return;
-        bool waitForIdle = held.ModItem is RopeClaw ||
+        bool waitForIdle = !held.channel && !guard || held.ModItem is RopeClaw ||
             profile.Id == AdvancedOperatorDispatcher.Ebenholz &&
             Main.projectile[actorIndex].ModProjectile is FieldOperator { Presentation: not null };
         if (waitForIdle && (fighter.itemAnimation > 0 || fighter.itemTime > 0))
@@ -641,7 +677,15 @@ internal sealed class OperatorWeaponRuntime : IDisposable
             return;
         }
         skillPulse = true;
-        if (fighter.itemAnimation <= 0) fighter.releaseUseItem = true;
+        if (fighter.itemAnimation <= 0)
+        {
+            fighter.releaseUseItem = true;
+            if (!guard && (!held.channel || releaseChannel))
+            {
+                fighter.altFunctionUse = 0;
+                fighter.controlUseTile = right = false;
+            }
+        }
         skillRetry = 8;
         fighter.controlUseItem = true;
     }
@@ -983,6 +1027,7 @@ public sealed class OperatorNativeCombatProjectile : GlobalProjectile
             projectile.owner = player.whoAmI;
         else if (from.Entity is Projectile parent && OperatorWeaponRuntime.IsWeaponProjectile(parent))
             projectile.owner = parent.owner;
+        OperatorWeaponRuntime.ApplySquadShot(projectile);
     }
 
     public override void OnHitNPC(Projectile projectile, NPC target, NPC.HitInfo hit, int damageDone)

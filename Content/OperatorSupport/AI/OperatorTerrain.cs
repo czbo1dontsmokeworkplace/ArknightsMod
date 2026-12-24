@@ -36,6 +36,33 @@ internal static class OperatorTerrain
         return Clear(standing, width, height);
     }
 
+    // Pass only the support we are standing on. Testing the entire column with
+    // fallThrough=true misses every lower wooden platform, including the destination.
+    internal static bool TryDrop(Vector2 from, int width, int height, int gravity, float distance, out Vector2 landing)
+    {
+        landing = from;
+        if (distance < 14f || !TrySupport(from, width, height, gravity, 1.25f, out _)) return false;
+        Vector2 first = Move(from, new Vector2(0, 3f * gravity), width, height, gravity, true, false, out _);
+        if (first.Y * gravity < 2.95f) return false; // solid or mixed footing
+        float limit = Math.Clamp(distance + 40f, 40f, 480f);
+        Vector2 probe = from + first;
+        while ((probe.Y - from.Y) * gravity < limit)
+        {
+            if (!Clear(probe, width, height)) return false;
+            // Small steps also check the actual path for lava, not just the landing.
+            Vector2 step = Move(probe, new Vector2(0, gravity * 8f), width, height, gravity, false, false, out _);
+            probe += step;
+            if (step.Y * gravity < 7.99f)
+            {
+                float drop = (probe.Y - from.Y) * gravity;
+                if (drop < 8f || drop > limit || !Clear(probe, width, height)) return false;
+                landing = probe;
+                return true;
+            }
+        }
+        return false;
+    }
+
     private const float Contact = .76f;
 
     internal static Vector2 Move(Vector2 position, Vector2 velocity, int width, int height, int gravity,

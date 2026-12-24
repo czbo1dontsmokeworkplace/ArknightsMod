@@ -1,6 +1,35 @@
 OperatorSkills.FallbackName: Skill {0}
 
 OperatorSkillPanel: {
+	CastSubtitle: Choose a skill and when to cast it.
+	DefaultSkill: S{0} · Default
+	AutoCast: Auto cast
+	ManualCast: Manual cast
+	ManualShort: S{0} M
+	CastShort: S{0} A
+	CastNow: Cast skill
+	AutoCastHint: Cast when charged and combat conditions are met.
+	CastHint: Right-click the portrait or click Cast when ready. Orders expire after 4 seconds if conditions are unmet.
+	NotOnField: Off field
+	Switching: Switching
+	Casting: Active
+	Pending: Queued
+	Ready: Ready
+	Charging: "{0}%"
+	FangRally: Charge
+	FangRallyDesc: Gain 35% attack speed for {0}s. Cooldown {1}s after use.
+	OrchidSwift: Swift Strike
+	OrchidSwiftDesc: Gain 45% attack speed for {0}s. Cooldown {1}s after use.
+	TexasRain: Sword Rain
+	TexasRainDesc: Attempt to stun nearby enemies for 1s. Gain 30% damage for {0}s. Cooldown {1}s.
+	TexasAlterRain: Torrential Sword Rain
+	TexasAlterRainDesc: Attempt to stun nearby enemies for 1s. Gain 30% damage for {0}s. Cooldown {1}s.
+	Sundial: Sundial
+	SundialDesc: Gain 35% damage for {0}s. Cooldown {1}s.
+	WolfSpirit: Wolf Spirit
+	WolfSpiritDesc: Gain 40% damage for {0}s. Blades deal Arts damage and can strike a second enemy. Cooldown {1}s.
+	MidnightArts: Enchant Weapon
+	MidnightArtsDesc: Gain 35% damage and Arts projectiles for {0}s. Cooldown {1}s.
 	FireOrderTitle: Fire order
 	DefenderOrderTitle: Defender stance
 	DefenderDefense: Defense

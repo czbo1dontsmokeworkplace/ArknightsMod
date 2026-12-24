@@ -516,11 +516,9 @@ public sealed partial class OperatorTerminalPanel : ModSystem
             if (staged)
             {
                 bool hasSkill = OperatorSkillSettings.AvailableMask(profile.Id) != 0;
-                int choice = OperatorSkillSettings.Preference(player, profile.Id);
                 var skill = layout.SkillButton(i);
                 RhodesUI.Button(skill, skillHover == i);
-                string shortMode = choice == 0 ? OperatorSkillPanel.Text("AutoShort") :
-                    OperatorSkillPanel.Text("FixedShort", choice);
+                string shortMode = OperatorSkillPanel.ModeLabel(player, profile.Id);
                 string caption = hasSkill ? OperatorSkillPanel.Text("SkillButton", shortMode) :
                     OperatorSkillPanel.Text("SettingsShort");
                 Label(layout, caption, sx + 3, sy + 96, .63f, Ink, 76, center: true);

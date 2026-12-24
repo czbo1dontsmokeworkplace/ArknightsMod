@@ -60,14 +60,25 @@ public sealed partial class Isharmla
             SpawnShot(TideShot.FoamArc, origin, (rotation + i * MathHelper.TwoPi / count).ToRotationVector2() * speed,
                 TideDamage.Spray, 22, duration: 190, style: i % 2);
     }
-    internal void SpawnSeaborn(int kind, Vector2 origin, Vector2 velocity)
+    private int SeabornCount()
     {
-        if (!Authority) return;
         int count = 0;
         foreach (NPC n in Main.ActiveNPCs)
-            if (n.ModNPC is IsharmlaSeaborn s && s.OwnerIndex == NPC.whoAmI && s.Encounter == Encounter) count++;
-        if (count >= 12) return;
-        int slot = Terraria.NPC.NewNPC(NPC.GetSource_FromAI(), (int)origin.X, (int)origin.Y, ModContent.NPCType<IsharmlaSeaborn>());
+            if (n.ModNPC is IsharmlaSeaborn s && s is not IsharmlaReefBrood &&
+                s.OwnerIndex == NPC.whoAmI && s.Encounter == Encounter) count++;
+        return count;
+    }
+
+    internal void SpawnSeaborn(int kind, Vector2 origin, Vector2 velocity)
+    {
+        if (!Authority || SeabornCount() >= 12) return;
+        int type = kind switch
+        {
+            0 => ModContent.NPCType<IsharmlaReefDiver>(),
+            1 => ModContent.NPCType<IsharmlaReefTurret>(),
+            _ => ModContent.NPCType<IsharmlaSeaborn>()
+        };
+        int slot = Terraria.NPC.NewNPC(NPC.GetSource_FromAI(), (int)origin.X, (int)origin.Y, type);
         if (slot >= Main.maxNPCs) return;
         ((IsharmlaSeaborn)Main.npc[slot].ModNPC).Bind(this, kind, origin, velocity); Main.npc[slot].netUpdate = true;
     }

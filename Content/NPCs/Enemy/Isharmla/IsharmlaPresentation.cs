@@ -155,8 +155,8 @@ public sealed class IsharmlaPresentation : ModSystem
 
     // Authored 384x396 canvas shared by the skull, lower jaw and breath.
     private const float HeadPartScale = IsharmlaRules.DragonScale;
-    private static readonly Vector2 HeadOrigin = new(220f, 220f);
-    private static readonly Vector2 JawHinge = new(68f, 310f);
+    private static Vector2 HeadOrigin => IsharmlaRules.HeadOrigin;
+    private static Vector2 JawHinge => IsharmlaRules.JawHinge;
 
     internal static void DrawDragonHeadRim(SpriteBatch batch, IsharmlaDragon dragon, Vector2 screen)
     {
@@ -172,8 +172,12 @@ public sealed class IsharmlaPresentation : ModSystem
         if (opacity < .001f) return;
         Color tint = Color.Lerp(Color.White, new Color(169, 222, 244), dragon.Charge * .22f) * opacity;
         float breath = .78f + .22f * dragon.HeadBreathPose;
-        if (breath > .001f)
-            DrawHeadLayer(batch, dragon, screen, "HeadBreath", HeadOrigin, 0f, Color.White * (opacity * breath));
+        // The throat follows half of the lower jaw's travel. Leave the top layer
+        // fixed under the teeth so the joint stays filled throughout the opening.
+        if (dragon.HeadJawPose > .05f)
+            DrawHeadLayer(batch, dragon, screen, "HeadBreath", JawHinge, dragon.HeadJawPose * .55f,
+                Color.White * (opacity * breath * IsharmlaRules.Smooth((dragon.HeadJawPose - .05f) / .22f)));
+        DrawHeadLayer(batch, dragon, screen, "HeadBreath", HeadOrigin, 0f, Color.White * (opacity * breath));
         DrawHeadLayer(batch, dragon, screen, "HeadJaw", JawHinge, dragon.HeadJawPose, tint);
         DrawHeadLayer(batch, dragon, screen, "HeadCore", HeadOrigin, 0f, tint);
         if (dragon.Charge > .1f)

@@ -20,7 +20,31 @@ internal sealed class OperatorMotion
     private int terrainJumpHold, terrainJumpCooldown, gapProbeDelay, gapProbeSign, gapProbeGravity;
     private Vector2 gapProbeOrigin;
     private bool gapProbeResult;
+    private int dropRetry, dropTravel;
+    private float dropLandingY, dropColumn;
+    private bool approachingDrop;
 
+    // Look for a nearby exit when our formation slot is over a solid block or lava.
+    private bool FindDrop(Projectile body, int gravity, float depth, float delta)
+    {
+        int side = delta < 0 ? -1 : 1;
+        for (int i = 1; i <= 8; i++)
+        {
+            Vector2 at = body.position + new Vector2(side * ((i + 1) / 2) * (i % 2 == 1 ? 20 : -20), 0);
+            if (!OperatorTerrain.TryDrop(at, body.width, body.height, gravity, depth, out _)) continue;
+            bool clear = true;
+            for (int x = 8; x < Math.Abs(at.X - body.position.X); x += 8)
+            {
+                Vector2 probe = body.position + new Vector2(Math.Sign(at.X - body.position.X) * x, 0);
+                if (!OperatorTerrain.TrySupport(probe, body.width, body.height, gravity, 2, out _))
+                { clear = false; break; }
+            }
+            if (!clear) continue;
+            dropColumn = at.X;
+            return true;
+        }
+        return false;
+    }
 
     private bool dodgeJump;
     private int dashTicks, dashCooldown, dashDirection;
@@ -41,7 +65,8 @@ internal sealed class OperatorMotion
         if (movement.gravDir != gravity)
         {
             movement.jump = 0;
-            groundedMemory = 0;
+            groundedMemory = dropTravel = dropRetry = 0;
+            approachingDrop = false;
         }
         bool grounded = Grounded(body, gravity);
         if (gapProbeDelay > 0) gapProbeDelay--;
@@ -85,19 +110,47 @@ internal sealed class OperatorMotion
             direction = Math.Abs(delta) < 13f ? 0 : Math.Sign(delta);
         }
         if (Evading) direction = dodgeSign;
+        // Only follow an owner who actually descended. An enemy below our
+        // platform must not pull a guard down through it.
+        float ownerDepth = (owner.Center.Y - body.Center.Y) * gravity;
+        bool descend = ownerDepth >= 14f && (settlingFormation || rise <= -12f || ownerDepth >= 80f);
+        if (dropRetry > 0) dropRetry--;
+        if (dropTravel > 0 && (--dropTravel == 0 || grounded || (dropLandingY - body.position.Y) * gravity < -.5f))
+            dropTravel = 0;
+        if (!descend || !grounded || Evading) approachingDrop = false;
+        bool fallDown = false;
+        if (grounded && descend && !Evading && (dropRetry == 0 || approachingDrop))
+        {
+            if (OperatorTerrain.TryDrop(body.position, body.width, body.height, gravity, ownerDepth, out var landing))
+            {
+                fallDown = true;
+                dropTravel = 150;
+                dropLandingY = landing.Y;
+                dropColumn = body.position.X;
+                approachingDrop = false;
+                dropRetry = 0;
+                terrainJumpHold = formationStep = dashTicks = movement.jump = 0;
+            }
+            else if (!approachingDrop || dropRetry == 0 || Math.Abs(body.position.X - dropColumn) < 2f)
+            {
+                approachingDrop = FindDrop(body, gravity, ownerDepth, delta);
+                dropRetry = approachingDrop ? 90 : 12;
+            }
+        }
+        bool followingDrop = dropTravel > 0 || approachingDrop;
+        if (followingDrop)
+        {
+            delta = dropColumn - body.position.X;
+            direction = Math.Abs(delta) < 1f ? 0 : Math.Sign(delta);
+            rise = 0;
+        }
         bool blocked = direction != 0 && Collision.SolidCollision(
             body.position + new Vector2(direction * (MathF.Abs(body.velocity.X) + 5f), gravity > 0 ? 0f : 5f),
             body.width, body.height - 5);
-        // A target under a stair is not a reason to abandon the platform under our owner.
-        bool ownerIsBelow = (owner.Center.Y - body.Center.Y) * gravity > 28f;
-        bool fallDown = grounded && ownerIsBelow && rise < -32f && Math.Abs(delta) < 62f && !Evading
-            && OperatorTerrain.TrySupport(body.position, body.width, body.height, gravity, 102f, out var lower,
-                throughPlatforms: true)
-            && (lower.Y - body.position.Y) * gravity >= 18f;
         bool seekUp = rise > 22f && Math.Abs(delta) < Math.Max(96f, rise * .85f);
         bool hasHeadroom = !Collision.SolidCollision(body.position - new Vector2(0, gravity * 5f), body.width, body.height);
         bool edge = false, leap = false;
-        if (grounded && direction != 0 && !blocked && !fallDown && Math.Abs(delta) > 16f)
+        if (grounded && direction != 0 && !blocked && !followingDrop && Math.Abs(delta) > 16f)
         {
             float velocity = MathF.Abs(body.velocity.X);
             float lookAhead = body.width * .55f + 6f + velocity * 1.8f;
@@ -128,17 +181,23 @@ internal sealed class OperatorMotion
             speedChange = Math.Max(speedChange, speed * .30f);
         body.velocity.X = MoveTowards(body.velocity.X, intended, speedChange);
 
+        if (followingDrop)
+        {
+            body.velocity.X = Math.Clamp(delta, -Math.Min(3f, speed), Math.Min(3f, speed));
+            dashTicks = 0;
+        }
         bool terrainJump = !edgeStop && (leap || (blocked && terrainJumpCooldown == 0));
-        bool mustJump = !fallDown && !edgeStop && (seekUp || terrainJump || terrainJumpHold > 0 || (Evading && dodgeJump));
+        bool mustJump = !followingDrop && !edgeStop && (seekUp || terrainJump || terrainJumpHold > 0 || (Evading && dodgeJump));
         if (fallDown)
-            body.velocity.Y = Math.Max(1.25f, body.velocity.Y * gravity) * gravity;
+            body.velocity.Y = Math.Max(3f, body.velocity.Y * gravity) * gravity;
 
         movement.velocity = body.velocity;
         if (grounded && !fallDown) movement.velocity.Y = 0f;
         movement.direction = direction != 0 ? direction : owner.direction;
         movement.controlLeft = direction < 0;
         movement.controlRight = direction > 0;
-        movement.controlDown = movement.controlUp = false;
+        movement.controlDown = fallDown;
+        movement.controlUp = false;
         bool dive = (body.velocity.Y * gravity > -.25f || Evading && dodgeJump);
         bool canJump = hasHeadroom;
         const int dodgePressWindow = 19;
@@ -188,7 +247,7 @@ internal sealed class OperatorMotion
             Player.jumpSpeed = oldSpeed;
         }
         body.velocity = movement.velocity;
-        ApplyDash(body, owner, delta, rise, speed, grounded, gravity, holdingThreatLine || edge || terrainJumpHold > 0);
+        if (!followingDrop) ApplyDash(body, owner, delta, rise, speed, grounded, gravity, holdingThreatLine || edge || terrainJumpHold > 0);
         float preCollisionX = body.velocity.X;
         Vector2 collided = OperatorTerrain.Move(body.position, body.velocity, body.width, body.height, gravity,
             fallDown, followStairs: grounded && !startJump, out bool stairContact);
@@ -387,7 +446,8 @@ internal sealed class OperatorMotion
     {
         groundedMemory = dodgeTicks = BlockTicks = terrainJumpHold = terrainJumpCooldown = formationStep = 0;
         recall.Reset();
-        dashTicks = gapProbeDelay = 0;
+        dashTicks = gapProbeDelay = dropTravel = dropRetry = 0;
+        approachingDrop = false;
         nextRead = 3;
         Flying = false;
         if (movement != null)

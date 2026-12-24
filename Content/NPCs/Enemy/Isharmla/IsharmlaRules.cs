@@ -48,9 +48,14 @@ public static class IsharmlaRules
     internal const float TangentRadius = 96f * DragonScale;
     internal const float GateFade = 200f * DragonScale;
     internal const float GateClearance = 300f * DragonScale;
-    // Mouth center (360, 306) in the 384 x 396 head atlas, relative to
-    // HeadOrigin (220, 220). All tells and damage use this same socket.
-    public static readonly Vector2 DragonMuzzleOffset = new Vector2(140, 86).RotatedBy(-HeadArtAngle);
+    // Coordinates in the shared 384 x 396 head canvas. The beam, its warning,
+    // and its hit test use the same mouth point even on a headless server.
+    internal static readonly Vector2 HeadOrigin = new(202f, 204f);
+    internal static readonly Vector2 JawHinge = new(178f, 314f);
+    public static readonly Vector2 DragonMuzzleOffset =
+        (new Vector2(352f, 321f) - HeadOrigin).RotatedBy(-HeadArtAngle) * DragonScale;
+    internal static float SegmentScale(int order) =>
+        DragonScale * (order == 0 ? 1.10f : order == 1 ? 1.055f : 1f);
     internal static bool MirrorDragon(Vector2 facing, bool previous) =>
         facing.X < -.16f || facing.X <= .16f && previous;
     internal static Vector2 DragonReflection(Vector2 local, bool mirrored) => new(local.X, mirrored ? -local.Y : local.Y);

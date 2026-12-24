@@ -8,7 +8,7 @@ RhodesVoiceConfig: {
 
 	DialogueArt: {
 		Label: "[i:ArknightsMod/AmiyaHead] NPC 对话形象"
-		Tooltip: 干员头像使用精英化二的头像。没有精英化二的干员仍显示泰拉小人。
+		Tooltip: 选择干员头像时，凯尔希、可露希尔和阿米娅显示像素头像。其他干员沿用精英化二头像，缺少头像时显示泰拉小人。
 	}
 
 	EnableDeepSeekChat: {

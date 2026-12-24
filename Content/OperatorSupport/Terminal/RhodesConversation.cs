@@ -52,6 +52,25 @@ public sealed partial class RhodesHomePanel
 
     private static void DrawDialogueArt(int id, Rectangle box, RhodesDialogueArt style)
     {
+        // Keep the supplied 200x200 canvases intact. Only trim transparent margins at draw time.
+        if (style == RhodesDialogueArt.Portrait)
+        {
+            (string name, Rectangle source) = id switch
+            {
+                RhodesHomePlayer.Kaltsit => ("Kaltsit", new Rectangle(52, 42, 96, 106)),
+                RhodesHomePlayer.Closure => ("Closure", new Rectangle(50, 48, 98, 100)),
+                RhodesHomePlayer.Amiya => ("Amiya", new Rectangle(52, 0, 124, 148)),
+                _ => (null, default(Rectangle))
+            };
+            if (name != null && ModContent.RequestIfExists<Texture2D>(
+                "ArknightsMod/Assets/RhodesPortraits/Pixel/" + name, out var pixel, AssetRequestMode.ImmediateLoad))
+            {
+                Rectangle dest = OperatorCatalog.FitPortrait(source.Width, source.Height, box);
+                dest.Y = box.Bottom - dest.Height - 1;
+                Main.spriteBatch.Draw(pixel.Value, dest, source, Color.White);
+                return;
+            }
+        }
         if (style == RhodesDialogueArt.Portrait && DialoguePortrait(id) is string portrait &&
             ModContent.RequestIfExists<Texture2D>(portrait, out var head, AssetRequestMode.ImmediateLoad))
         {

@@ -1,0 +1,32 @@
+NPCs: {
+	FurnaceAmiya: {
+		DisplayName: “阿米娅”，炉芯终曲
+		Bestiary: 她从炉火旁走来，将记忆封进一道道黑色的墙。等到最后一粒余烬落地，故事会走向谁的结局？
+		BossChecklistIntegration.SpawnInfo: 击败石巨人后，于夜晚在开阔地面或平台上使用炉芯残页。击碎三座昔日道标可打断弹射，使阿米娅短暂易伤。
+	}
+
+	PastGuidepost.DisplayName: 昔日道标
+}
+
+Items: {
+	FurnaceInvocation: {
+		DisplayName: 炉芯残页
+		Tooltip:
+			'''
+			击败石巨人后，仅可于夜晚在开阔地面或平台上召唤“阿米娅”，炉芯终曲
+			击碎道标可阻止反击，全部击碎可使阿米娅短暂易伤
+			使用后不会消耗
+			'''
+	}
+
+	EmberBookmark: {
+		DisplayName: 余烬书签
+		Tooltip:
+			'''
+			所有伤害提高6%
+			静止时额外获得8点防御
+			'''
+	}
+}
+
+Projectiles.FinaleCast.DisplayName: 黑冠余威

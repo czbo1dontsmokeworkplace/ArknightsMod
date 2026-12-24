@@ -102,13 +102,13 @@ public sealed class OperatorSkillPanel : ModSystem
         return new Rectangle((width - cell * count) / 2 + rank * cell + 3, PortraitTop(width, count), 48, 53);
     }
 
-    private readonly record struct ConfigLayout(Rectangle Bounds, float Scale, int Skills, int TacticCount, bool Ammo, bool Input, bool Medic)
+    private readonly record struct ConfigLayout(Rectangle Bounds, float Scale, int Skills, int TacticCount, bool Ammo, bool Input, bool Medic, bool CanCast)
     {
         internal const int Width = 378;
         internal int FireOrderTop => 59;
         internal int SkillsTop => Medic ? 187 + (PhantomLink.Enabled ? 32 : 0) : 118;
         internal int AfterSkills => SkillsTop + (Skills == 0 ? 0 : Skills > 4 ? 152 : 77);
-        internal int TacticsTop => AfterSkills;
+        internal int TacticsTop => AfterSkills + (CanCast ? 38 : 0);
         internal int TacticRows => (TacticCount + 2) / 3;
         internal int AfterTactics => TacticsTop + (TacticCount == 0 ? 0 : 28 + TacticRows * 32);
         internal int InputTop => AfterTactics;
@@ -150,7 +150,8 @@ public sealed class OperatorSkillPanel : ModSystem
         int sw = (int)(Main.screenWidth / Main.UIScale);
         int sh = (int)(Main.screenHeight / Main.UIScale);
         var dimensions = new ConfigLayout(default, 1f, OptionCount(id),
-            TacticCount(id), OperatorAmmoLoadout.CanConfigure(id), OperatorSkillSettings.HasAttackInput(id), OperatorMedicalSupport.Supports(id));
+            TacticCount(id), OperatorAmmoLoadout.CanConfigure(id), OperatorSkillSettings.HasAttackInput(id), OperatorMedicalSupport.Supports(id),
+            !EditingSentry && OperatorSkillSettings.CanCommand(id));
         int height = dimensions.Height;
         float scale = Math.Min(1f, Math.Min(Math.Max(1, sw - 24) / (float)ConfigLayout.Width,
             Math.Max(1, sh - 24) / (float)height));
@@ -173,7 +174,7 @@ public sealed class OperatorSkillPanel : ModSystem
     {
         int mask = OperatorSkillSettings.AvailableMask(id);
         if (mask == 0) return 0;
-        int count = 1;
+        int count = !EditingSentry && OperatorSkillSettings.CanCommand(id) ? 0 : 1;
         for (int skill = 1; skill <= OperatorSkillSettings.MaxSkillOptions; skill++)
             if ((mask & (1 << (skill - 1))) != 0) count++;
         return count;
@@ -237,16 +238,37 @@ public sealed class OperatorSkillPanel : ModSystem
             RhodesUI.Slot(box, true, hover || selected == id);
             Rectangle icon = new(box.X + 4, box.Y + 2, box.Width - 8, 37);
             OperatorCatalog.DrawPortrait(Main.spriteBatch, id, icon, Color.White);
-            int pref = OperatorSkillSettings.Preference(Main.LocalPlayer, id);
-            int mask = OperatorSkillSettings.AvailableMask(id);
-            string mode = mask == 0 ? Text("SettingsShort") :
-                pref == 0 ? Text("AutoShort") : Text("FixedShort", pref);
+            Player owner = Main.LocalPlayer;
+            bool canCast = OperatorSkillSettings.CanCommand(id);
+            var runtime = canCast ? OperatorWeaponRuntime.Deployed(owner, id) : null;
+            var state = runtime?.Status() ?? default;
+            string mode = ModeLabel(owner, id);
             Fill(new Rectangle(box.X + 1, box.Bottom - 14, box.Width - 2, 13), new Color(27, 34, 42, 220));
             Label(mode, new Rectangle(box.X + 2, box.Bottom - 15, box.Width - 4, 13), .60f, LightBlue);
+            if (state.Skill > 0)
+            {
+                Color bar = state.Active ? Color.Orange : state.Pending ? Color.Gold : state.Ready ? Color.SpringGreen : LightBlue;
+                Fill(new Rectangle(box.X + 2, box.Bottom - 3, box.Width - 4, 2), Color.Black);
+                int width = (int)((box.Width - 4) * state.Progress);
+                if (width > 0) Fill(new Rectangle(box.X + 2, box.Bottom - 3, width, 2), bar);
+            }
             if (!hover) continue;
             Capture();
             string name = Language.GetTextValue(profile.NameKey);
-            Main.instance.MouseText(Text(mask == 0 ? "SettingsHover" : "PortraitHover", name, mode));
+            string tip = Text(OperatorSkillSettings.AvailableMask(id) == 0 ? "SettingsHover" : "PortraitHover", name, mode);
+            if (canCast)
+            {
+                bool manual = OperatorSkillSettings.IsManual(owner, id);
+                int skill = OperatorSkillSettings.Selected(owner, id);
+                tip += "\n" + OperatorSkillSettings.SkillName(id, skill) + " · " + CastState(state, skill, false);
+                if (manual) tip += "\n" + Text("CastHint");
+                if (manual && Main.mouseRight && Main.mouseRightRelease)
+                {
+                    Main.mouseRightRelease = false;
+                    if (runtime?.Command(owner) == true) SoundEngine.PlaySound(SoundID.MenuTick);
+                }
+            }
+            Main.instance.MouseText(tip);
             if (Main.mouseLeft && Main.mouseLeftRelease) Open(id, false);
         }
 
@@ -276,12 +298,13 @@ public sealed class OperatorSkillPanel : ModSystem
         RhodesUI.Frame(box, layout.Close, hoverClose);
         Label(Text(layout.Skills == 0 ? "SettingsTitle" : "Title", Language.GetTextValue(profile.NameKey)),
             layout.Box(15, 11, ConfigLayout.Width - 63, 22), layout.Scale, White, false);
-        Label(Text(layout.Skills == 0 ? "SettingsSubtitle" : "Subtitle"), layout.Box(15, 36, ConfigLayout.Width - 30, 18),
+        Label(Text(layout.Skills == 0 ? "SettingsSubtitle" : layout.CanCast ? "CastSubtitle" : "Subtitle"), layout.Box(15, 36, ConfigLayout.Width - 30, 18),
             .69f * layout.Scale, White, false);
 
         if (layout.Medic) DrawMedicPolicy(layout, player, profile, mouse, left);
         else DrawFireOrder(layout, player, profile, mouse, left);
         if (layout.Skills != 0) DrawSkills(layout, player, profile, mouse, left);
+        if (layout.CanCast) DrawCastBar(layout, player, profile.Id, mouse, left);
         if (layout.TacticCount != 0) DrawTactics(layout, player, profile, mouse, left);
         if (layout.Input) DrawAttackInput(layout, player, profile, mouse, left);
         if (layout.Ammo) DrawAmmo(layout, player, profile, mouse, left);
@@ -370,14 +393,69 @@ public sealed class OperatorSkillPanel : ModSystem
         }
     }
 
+    internal static string ModeLabel(Player owner, int id)
+    {
+        if (OperatorSkillSettings.CanCommand(id))
+            return Text(OperatorSkillSettings.IsManual(owner, id) ? "ManualShort" : "CastShort",
+                OperatorSkillSettings.Selected(owner, id));
+        if (OperatorSkillSettings.AvailableMask(id) == 0) return Text("SettingsShort");
+        int choice = OperatorSkillSettings.Preference(owner, id);
+        return choice == 0 ? Text("AutoShort") : Text("FixedShort", choice);
+    }
+
+    private static string CastState(SquadSkillStatus state, int slot, bool command)
+    {
+        if (state.Skill == 0) return Text("NotOnField");
+        if (state.Skill != slot) return Text("Switching");
+        if (state.Active) return Text("Casting");
+        if (state.Pending) return Text("Pending");
+        if (state.Ready) return Text(command ? "CastNow" : "Ready");
+        return Text("Charging", (int)(100 * state.Progress));
+    }
+
+    private static void DrawCastBar(ConfigLayout layout, Player player, int id, Point mouse, bool left)
+    {
+        var runtime = OperatorWeaponRuntime.Deployed(player, id);
+        var state = runtime?.Status() ?? default;
+        int slot = OperatorSkillSettings.Selected(player, id);
+        bool manual = OperatorSkillSettings.IsManual(player, id);
+        for (int i = 0; i < 3; i++)
+        {
+            var box = layout.Box(13 + i * 117, layout.AfterSkills + 2, 112, 29);
+            bool hovered = box.Contains(mouse);
+            bool chosen = i == (manual ? 1 : 0);
+            bool enabled = i != 2 || manual && state.Ready && !state.Pending && state.Skill == slot;
+            string label = i == 2 ? CastState(state, slot, manual) : Text(i == 0 ? "AutoCast" : "ManualCast");
+            DrawButton(box, chosen, hovered && enabled);
+            Label(label, Padding(box, 4, 5, 19, layout.Scale), .72f * layout.Scale,
+                chosen ? LightBlue : i == 2 && enabled ? Color.SpringGreen : White);
+            if (!hovered) continue;
+            Main.instance.MouseText(Text(i == 0 || i == 2 && !manual ? "AutoCastHint" : "CastHint"));
+            if (!left || chosen || !enabled) continue;
+            Main.mouseLeftRelease = false;
+            if (i == 2)
+            {
+                if (runtime?.Command(player) != true) continue;
+            }
+            else
+            {
+                if (!OperatorSkillSettings.SetManual(player, id, i == 1)) continue;
+                runtime?.CancelCommand();
+            }
+            SoundEngine.PlaySound(SoundID.MenuTick);
+        }
+    }
+
     private static void DrawSkills(ConfigLayout layout, Player player, OperatorProfile profile, Point mouse, bool left)
     {
         Span<int> options = stackalloc int[OperatorSkillSettings.MaxSkillOptions + 1];
-        int count = 1, mask = OperatorSkillSettings.AvailableMask(profile.Id);
+        int count = layout.CanCast ? 0 : 1, mask = OperatorSkillSettings.AvailableMask(profile.Id);
         options[0] = 0;
         for (int id = 1; id <= OperatorSkillSettings.MaxSkillOptions; id++)
             if ((mask & (1 << (id - 1))) != 0) options[count++] = id;
-        int pref = OperatorSkillSettings.Preference(player, profile.Id);
+        int recommended = layout.CanCast ? OperatorSkillSettings.DefaultSkill(profile.Id) : 0;
+        int pref = layout.CanCast ? OperatorSkillSettings.Selected(player, profile.Id) :
+            OperatorSkillSettings.Preference(player, profile.Id);
         for (int i = 0; i < count; i++)
         {
             int option = options[i];
@@ -386,22 +464,28 @@ public sealed class OperatorSkillPanel : ModSystem
             bool chosen = pref == option;
             DrawButton(choice, chosen, hover);
             string name = option == 0 ? Text("Automatic") : OperatorSkillSettings.SkillName(profile.Id, option);
-            Label(option == 0 ? Text("AutoShort") : Text("FixedShort", option),
+            Label(option == 0 ? Text("AutoShort") : Text(option == recommended ? "DefaultSkill" : "FixedShort", option),
                 Padding(choice, 3, 5, 14, layout.Scale), .68f * layout.Scale, chosen ? LightBlue : White);
             Texture2D icon = option == 0 ? null : OperatorSkillSettings.NativeSkill(profile.Id, option)?.Icon?.Value;
-            if (icon != null)
+            var art = SquadArts.Find(profile.Id, option);
+            if (icon != null || art != null)
             {
                 int w = Math.Max(1, (int)(28 * layout.Scale)), h = Math.Max(1, (int)(26 * layout.Scale));
                 Rectangle iconBox = new(choice.Center.X - w / 2, choice.Y + (int)(20 * layout.Scale), w, h);
-                Main.spriteBatch.Draw(icon, OperatorCatalog.FitPortrait(icon.Width, icon.Height, iconBox), Color.White);
+                if (icon != null) Main.spriteBatch.Draw(icon, OperatorCatalog.FitPortrait(icon.Width, icon.Height, iconBox), Color.White);
+                else OperatorCatalog.DrawPortrait(Main.spriteBatch, profile.Id, iconBox, Color.White);
             }
-            Label(name, Padding(choice, 3, icon != null ? 47 : 34, 17, layout.Scale), .68f * layout.Scale, White);
+            Label(name, Padding(choice, 3, icon != null || art != null ? 47 : 34, 17, layout.Scale), .68f * layout.Scale, White);
             if (!hover) continue;
-            Main.instance.MouseText(option == 0 ? Text("AutoHover") : Text("FixedHover", name));
-            if (!left) continue;
+            Main.instance.MouseText(art != null ? name + "\n" + Text(art.Key + "Desc", art.Duration / 60, art.Recovery / 60)
+                : option == 0 ? Text("AutoHover") : Text("FixedHover", name));
+            if (!left || chosen) continue;
             Main.mouseLeftRelease = false;
             if (OperatorSkillSettings.SetPreference(player, profile.Id, option))
+            {
+                if (layout.CanCast) OperatorWeaponRuntime.Deployed(player, profile.Id)?.CancelCommand();
                 SoundEngine.PlaySound(SoundID.MenuTick);
+            }
         }
     }
 

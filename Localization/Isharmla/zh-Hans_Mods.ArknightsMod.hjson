@@ -7,6 +7,9 @@ NPCs: {
 	IsharmlaDragon.DisplayName: 伊莎玛拉，溟海之躯
 	IsharmlaSegment.DisplayName: 溟海之躯
 	IsharmlaSeaborn.DisplayName: 潮生海嗣
+	IsharmlaReefDiver.DisplayName: 掠海漂移体
+	IsharmlaReefBrood.DisplayName: 注亡拟嗣
+	IsharmlaReefTurret.DisplayName: 潮生海嗣
 	IsharmlaDrifter.DisplayName: 骨海漂流体
 }
 

@@ -263,7 +263,7 @@ public sealed class IsharmlaFinalBreathRay : ModProjectile
 {
     internal const float Reach = 2740f;
     // Increase the visible discharge, with the advertised collision corridor.
-    internal const float VisualMultiplier = 4.3f;
+    internal const float VisualMultiplier = 4.65f;
     internal const float HitWidth = 116f;
     public override string Texture => "ArknightsMod/Assets/null";
     private SlotId roarSlot;

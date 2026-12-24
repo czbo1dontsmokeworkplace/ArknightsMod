@@ -138,6 +138,11 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Blaze
 			}
 
 			ExtensionWarmupTicks = ExtensionWarmupMaxTicks;
+			// This weapon's separate warmup can reach the cap without a public SP stock.
+			if (weaponPlayer.HoldingOperatorSkill) {
+				weaponPlayer.HoldCustomOperatorCharge();
+				return;
+			}
 			ExtensionDeployed = true;
 			if (weaponPlayer.StockCount > 0)
 				weaponPlayer.DelStockCount();
@@ -175,10 +180,12 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Blaze
 			PowerStrikeCharge++;
 			if (weaponPlayer.CurrentSkill?.ChargeType == SkillChargeType.Attack)
 				weaponPlayer.OffensiveRecovery();
+			if (PowerStrikeCharge == PowerStrikeAttackCost)
+				weaponPlayer.HoldCustomOperatorCharge();
 		}
 
 		public bool TryConsumePowerStrike(WeaponPlayer weaponPlayer) {
-			if (weaponPlayer.Skill != 0)
+			if (weaponPlayer.Skill != 0 || weaponPlayer.HoldingOperatorSkill)
 				return false;
 
 			bool sharedReady = weaponPlayer.CurrentSkill != null

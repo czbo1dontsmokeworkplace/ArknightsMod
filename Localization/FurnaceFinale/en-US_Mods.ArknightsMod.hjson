@@ -1,0 +1,32 @@
+NPCs: {
+	FurnaceAmiya: {
+		DisplayName: "'Amiya', Furnace's Finale"
+		Bestiary: She left the fireside to seal her memories behind dark walls. Whose ending will we see when the last ember falls?
+		BossChecklistIntegration.SpawnInfo: After defeating Golem, use a Furnace Fragment at night on open ground or a platform. Break all three guideposts to interrupt the relay and briefly expose Amiya.
+	}
+
+	PastGuidepost.DisplayName: Guidepost of the Past
+}
+
+Items: {
+	FurnaceInvocation: {
+		DisplayName: Furnace Fragment
+		Tooltip:
+			'''
+			Summons 'Amiya', Furnace's Finale on open ground or a platform at night after defeating Golem
+			Break guideposts to prevent volleys and shatter all three to briefly expose Amiya
+			Not consumable
+			'''
+	}
+
+	EmberBookmark: {
+		DisplayName: Ember Bookmark
+		Tooltip:
+			'''
+			6% increased damage
+			Grants 8 additional defense while standing still
+			'''
+	}
+}
+
+Projectiles.FinaleCast.DisplayName: Black Crown
