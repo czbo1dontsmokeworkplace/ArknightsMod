@@ -72,8 +72,7 @@ public sealed partial class Isharmla : ModNPC
     public override void OnSpawn(IEntitySource source)
     {
         if (!Authority) return;
-        // Multiplayer boss requests reach the server without going through the item's CanUseItem.
-        if (!NPC.downedMoonlord || NPC.AnyNPCs(NPCID.MoonLordCore))
+        if (NPC.AnyNPCs(NPCID.MoonLordCore))
         {
             IsharmlaWorld.Deactivate(NPC);
             return;
