@@ -201,4 +201,13 @@ SetName: {
 	AstesiaBody: 星极的上衣
 	AstesiaHead: 星极的头盔
 	AstesiaLegs: 星极的下装
+	TalulahBody: 塔露拉的上衣
+	TalulahHead: 塔露拉的头盔
+	TalulahLegs: 塔露拉的下装
+	PramanixBody: 初雪的上衣
+	PramanixHead: 初雪的头盔
+	PramanixLegs: 初雪的下装
+	DuskBody: 夕的上衣
+	DuskHead: 夕的头盔
+	DuskLegs: 夕的下装
 }

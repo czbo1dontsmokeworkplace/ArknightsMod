@@ -201,4 +201,13 @@ SetName: {
 	AstesiaBody: Astesia's Chestplate
 	AstesiaHead: Astesia's Helmet
 	AstesiaLegs: Astesia's Greaves
+	TalulahBody: Talulah Body（套装）
+	TalulahHead: Talulah Head（套装）
+	TalulahLegs: Talulah Legs（套装）
+	PramanixBody: Pramanix Body（套装）
+	PramanixHead: Pramanix Head（套装）
+	PramanixLegs: Pramanix Legs（套装）
+	DuskBody: Dusk Body（套装）
+	DuskHead: Dusk Head（套装）
+	DuskLegs: Dusk Legs（套装）
 }

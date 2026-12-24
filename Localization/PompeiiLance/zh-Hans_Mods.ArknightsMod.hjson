@@ -3,6 +3,32 @@ Items: {
 		DisplayName: 火山之矛
 		Tooltip: 掷出燃烧的长矛，击中敌人或地形时在落点连续爆炸
 	}
+
+	TalulahBody: {
+		DisplayName: 塔露拉的上衣
+		// Tooltip: ""
+	}
+
+	// TalulahBodySet.Tooltip: ""
+
+	TalulahDefault: {
+		DisplayName: 塔露拉的服饰（常规）
+		Tooltip: 右键点击可打开
+	}
+
+	TalulahHead: {
+		DisplayName: 塔露拉的头套
+		// Tooltip: ""
+	}
+
+	// TalulahHeadSet.Tooltip: ""
+
+	TalulahLegs: {
+		DisplayName: 塔露拉的下装
+		// Tooltip: ""
+	}
+
+	// TalulahLegsSet.Tooltip: ""
 }
 
 Projectiles: {

@@ -57,6 +57,58 @@ Items: {
 			随身携带可收纳材料并直接合成
 			'''
 	}
+
+	PramanixBody: {
+		DisplayName: 初雪的上衣
+		// Tooltip: ""
+	}
+
+	// PramanixBodySet.Tooltip: ""
+
+	PramanixDefault: {
+		DisplayName: 初雪的服饰（常规）
+		Tooltip: 右键点击可打开
+	}
+
+	PramanixHead: {
+		DisplayName: 初雪的头套
+		// Tooltip: ""
+	}
+
+	// PramanixHeadSet.Tooltip: ""
+
+	PramanixLegs: {
+		DisplayName: 初雪的下装
+		// Tooltip: ""
+	}
+
+	// PramanixLegsSet.Tooltip: ""
+
+	DuskBody: {
+		DisplayName: 夕的上衣
+		// Tooltip: ""
+	}
+
+	// DuskBodySet.Tooltip: ""
+
+	DuskDefault: {
+		DisplayName: 夕的服饰（常规）
+		Tooltip: 右键点击可打开
+	}
+
+	DuskHead: {
+		DisplayName: 夕的头套
+		// Tooltip: ""
+	}
+
+	// DuskHeadSet.Tooltip: ""
+
+	DuskLegs: {
+		DisplayName: 夕的下装
+		// Tooltip: ""
+	}
+
+	// DuskLegsSet.Tooltip: ""
 }
 
 OperatorTerminal: {
