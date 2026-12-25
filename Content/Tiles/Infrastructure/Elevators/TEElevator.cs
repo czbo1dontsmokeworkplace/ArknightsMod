@@ -97,6 +97,8 @@ namespace ArknightsMod.Content.Tiles
 		public int RenderBaseFrameX = 0;
 		public int RenderBaseFrameY = 0;
 		private readonly Dictionary<int, float> _riderOffsetY = new Dictionary<int, float>();
+		// 电梯运行途中碰到、但不应被带走的玩家（例如正站在某层平台上等电梯的人）。离开轿厢范围后移除。
+		private readonly HashSet<int> _bystanders = new HashSet<int>();
 		private int _postArriveLockTicks = 0;
 		private readonly Dictionary<Point16, PlatformSnapshot> _suppressedPlatforms = new Dictionary<Point16, PlatformSnapshot>();
 
@@ -170,7 +172,7 @@ namespace ArknightsMod.Content.Tiles
 				if ((uint)requestingPlayerWhoAmI >= Main.maxPlayers)
 					return;
 				Player requestingPlayer = Main.player[requestingPlayerWhoAmI];
-				if (!IsPlayerInElevatorRange(requestingPlayer, te))
+				if (!IsPlayerInElevatorRange(requestingPlayer, te) && !IsPlayerNearFloor(requestingPlayer, te, floorBottomY))
 					return;
 			}
 
@@ -347,18 +349,87 @@ namespace ArknightsMod.Content.Tiles
 			return best;
 		}
 
-		public bool MoveToNearestFloorForPlayer(Player player)
+		// 呼叫到按钮所在的楼层：以按钮底行为准，不看玩家站位。
+		public bool MoveToFloorOfButton(int buttonBottomY)
 		{
-			if (player == null)
-				return false;
 			ScanFloors();
-			if (FloorBottomYs.Count == 0)
-				return false;
-			int floorBottomY = FindNearestFloorBottomY(player.Bottom.Y);
+			int floorBottomY = FindNearestFloorBottomY(buttonBottomY * 16f);
 			if (floorBottomY < 0)
 				return false;
 			RequestMoveToFloor(ID, floorBottomY);
 			return true;
+		}
+
+		private const int ButtonWallMarginTiles = 12;
+		private const int ButtonSearchRadiusX = 40;
+
+		// 查找按钮所属的电梯：只认按钮所在那一列井道，绝不按直线距离去找别列的电梯。
+		public static bool TryFindElevatorForButton(int buttonLeftX, int buttonBottomY, out TEElevator result)
+		{
+			result = null;
+			EnsureEntitiesNearColumn(buttonLeftX);
+
+			int bestGap = int.MaxValue;
+			int bestDy = int.MaxValue;
+			foreach (var kv in ByID)
+			{
+				if (kv.Value is not TEElevator te)
+					continue;
+				int gap = Math.Max(0, Math.Max(te.Position.X - (buttonLeftX + 1), buttonLeftX - (te.Position.X + ElevatorWidth - 1)));
+				if (gap > ButtonSearchRadiusX)
+					continue;
+
+				te.ScanFloors();
+				bool inShaft = te.DebugLastLeftWallX >= 0 && te.DebugLastRightWallX >= 0
+					? buttonLeftX >= te.DebugLastLeftWallX - ButtonWallMarginTiles && buttonLeftX <= te.DebugLastRightWallX + ButtonWallMarginTiles
+					: gap <= ButtonWallMarginTiles;
+				if (!inShaft)
+					continue;
+
+				int dy = Math.Abs(te.GetStandingSurfaceBottomY() - buttonBottomY);
+				if (gap > bestGap || (gap == bestGap && dy >= bestDy))
+					continue;
+				bestGap = gap;
+				bestDy = dy;
+				result = te;
+			}
+			return result != null;
+		}
+
+		// 复制/粘贴建筑只会带走物块，不会带走 TE，这样的电梯看得见却用不了。这里为它们补建 TE。
+		private static void EnsureEntitiesNearColumn(int centerX)
+		{
+			ushort elevatorType = (ushort)ModContent.TileType<ElevatorTile>();
+			int minX = Math.Max(0, centerX - ButtonSearchRadiusX);
+			int maxX = Math.Min(Main.maxTilesX - 1, centerX + ButtonSearchRadiusX);
+			for (int x = minX; x <= maxX; x++)
+			{
+				for (int y = 0; y < Main.maxTilesY; y++)
+				{
+					Tile t = Main.tile[x, y];
+					if (t.HasTile && t.TileType == elevatorType && TileObjectData.IsTopLeft(x, y))
+						EnsureEntityAt(x, y);
+				}
+			}
+		}
+
+		private static void EnsureEntityAt(int topLeftX, int topLeftY)
+		{
+			if (!IsElevatorBodyAt(topLeftX, topLeftY))
+				return;
+			// 附近已有 TE（含移动中坐标尚未同步完的）就不重复创建。
+			foreach (var kv in ByID)
+			{
+				if (kv.Value is TEElevator te
+					&& Math.Abs(te.Position.X - topLeftX) < ElevatorWidth
+					&& Math.Abs(te.Position.Y - topLeftY) <= 8)
+					return;
+			}
+
+			if (Main.netMode == NetmodeID.MultiplayerClient)
+				NetMessage.SendData(MessageID.TileEntityPlacement, -1, -1, null, topLeftX, topLeftY, ModContent.TileEntityType<TEElevator>());
+			else
+				ModContent.GetInstance<TEElevator>().Place(topLeftX, topLeftY);
 		}
 
 		public static bool IsPlayerInsideCabin(Player player, TEElevator te)
@@ -436,6 +507,11 @@ namespace ArknightsMod.Content.Tiles
 						continue;
 
 					int id = ModContent.GetInstance<TEElevator>().Find(topLeft.X, topLeft.Y);
+					if (id < 0 && Main.netMode != NetmodeID.MultiplayerClient)
+					{
+						EnsureEntityAt(topLeft.X, topLeft.Y);
+						id = ModContent.GetInstance<TEElevator>().Find(topLeft.X, topLeft.Y);
+					}
 					if (id < 0 || !TileEntity.ByID.TryGetValue(id, out TileEntity entity) || entity is not TEElevator te)
 						continue;
 
@@ -492,6 +568,18 @@ namespace ArknightsMod.Content.Tiles
 
 			te.ScanFloors();
 			return te.IsPointInsideShaft(player.Center.X, player.Bottom.Y);
+		}
+
+		// 按钮可能装在井壁外侧：站在目标楼层的井口附近也允许呼叫。
+		private static bool IsPlayerNearFloor(Player player, TEElevator te, int floorBottomY)
+		{
+			if (player == null || !player.active || te.DebugLastLeftWallX < 0 || te.DebugLastRightWallX < 0)
+				return false;
+			const int reachTiles = 16;
+			float px = player.Center.X / 16f;
+			return px >= te.DebugLastLeftWallX - ButtonWallMarginTiles - reachTiles
+				&& px <= te.DebugLastRightWallX + ButtonWallMarginTiles + reachTiles
+				&& Math.Abs(player.Bottom.Y / 16f - floorBottomY) <= reachTiles;
 		}
 
 		public static bool TryFindElevatorForPlayer(Player player, out TEElevator result, out int topLeftX, out int topLeftY)
@@ -682,7 +770,7 @@ namespace ArknightsMod.Content.Tiles
 				_speedPxPerTick = 0f;
 				_pixelCarry = 0f;
 				_lastVisualTopLeftYpx = Position.Y * 16f;
-				_riderOffsetY.Clear();
+				CaptureRidersAtStart();
 				_postArriveLockTicks = 0;
 				_lastMoveFailReason = "";
 				DebugLog($"[Elevator] StartMove pos=({Position.X},{Position.Y}) targetTopY={_desiredTopY} targetBottomY={TargetFloorBottomY} dir={_moveDir}");
@@ -784,6 +872,77 @@ namespace ArknightsMod.Content.Tiles
 			_lastVisualTopLeftYpx = newVisualTopLeftYpx;
 		}
 
+		private const float RiderFeetTolerancePx = 4f;
+
+		// 启动瞬间就在轿厢内或轿厢顶上的玩家才是乘客。
+		private void CaptureRidersAtStart()
+		{
+			_riderOffsetY.Clear();
+			_bystanders.Clear();
+			float topYpx = Position.Y * 16f;
+			Rectangle elevatorRect = new Rectangle(Position.X * 16, Position.Y * 16, ElevatorWidth * 16, 7 * 16);
+			for (int p = 0; p < Main.maxPlayers; p++)
+			{
+				Player plr = Main.player[p];
+				if (plr == null || !plr.active || plr.dead)
+					continue;
+				Rectangle hitbox = plr.Hitbox;
+				hitbox.Inflate(2, 2);
+				if (!hitbox.Intersects(elevatorRect))
+					continue;
+				if (plr.Bottom.Y > elevatorRect.Bottom + RiderFeetTolerancePx)
+					_bystanders.Add(p);
+				else
+					_riderOffsetY[p] = plr.position.Y - topYpx;
+			}
+		}
+
+		// 玩家脚下是否有电梯以外的支撑（含被电梯临时移除的平台）。
+		private bool IsStandingOutsideElevator(Player plr)
+		{
+			if (plr.velocity.Y != 0f)
+				return false;
+			ushort elevatorType = (ushort)ModContent.TileType<ElevatorTile>();
+			int ty = (int)((plr.Bottom.Y + 1f) / 16f);
+			int minX = (int)(plr.position.X / 16f);
+			int maxX = (int)((plr.position.X + plr.width - 1f) / 16f);
+			for (int tx = minX; tx <= maxX; tx++)
+			{
+				if (_suppressedPlatforms.ContainsKey(new Point16(tx, ty)))
+					return true;
+				Tile t = Framing.GetTileSafely(tx, ty);
+				if (!t.HasTile || t.IsActuated || t.TileType == elevatorType)
+					continue;
+				if (Main.tileSolid[t.TileType] || (Main.tileSolidTop[t.TileType] && t.TileFrameY == 0))
+					return true;
+			}
+			return false;
+		}
+
+		// 电梯穿过楼层时会临时移除平台，这期间替平台托住站在上面的玩家；按住下键仍可主动落下。
+		private void HoldOnSuppressedPlatform(Player plr)
+		{
+			if (_suppressedPlatforms.Count == 0 || plr.controlDown || plr.gravDir < 0f || plr.velocity.Y < 0f)
+				return;
+			float feet = plr.position.Y + plr.height;
+			int ty = (int)(feet / 16f);
+			float platformTop = ty * 16f;
+			// 只托住本帧从平台上方落下来的玩家，避免把正从下面经过的人吸上去。
+			if (feet - plr.velocity.Y > platformTop + 1f)
+				return;
+			int minX = (int)(plr.position.X / 16f);
+			int maxX = (int)((plr.position.X + plr.width - 1f) / 16f);
+			for (int tx = minX; tx <= maxX; tx++)
+			{
+				if (!_suppressedPlatforms.ContainsKey(new Point16(tx, ty)))
+					continue;
+				plr.position.Y = platformTop - plr.height;
+				plr.velocity.Y = 0f;
+				plr.fallStart = (int)(plr.position.Y / 16f);
+				return;
+			}
+		}
+
 		private void UpdateRidersAndCarry(int topLeftX, int topLeftY, float yOffset, float visualTopLeftYpx, bool snapToBottomSurface)
 		{
 			Rectangle elevatorRect = new Rectangle(topLeftX * 16, (int)(topLeftY * 16 + yOffset), 4 * 16, 7 * 16);
@@ -794,6 +953,7 @@ namespace ArknightsMod.Content.Tiles
 				if (plr == null || !plr.active || plr.dead)
 				{
 					_riderOffsetY.Remove(p);
+					_bystanders.Remove(p);
 					continue;
 				}
 				Rectangle hitbox = plr.Hitbox;
@@ -802,10 +962,19 @@ namespace ArknightsMod.Content.Tiles
 				if (!inElevator)
 				{
 					_riderOffsetY.Remove(p);
+					_bystanders.Remove(p);
+					HoldOnSuppressedPlatform(plr);
 					continue;
 				}
 				if (!_riderOffsetY.TryGetValue(p, out float offY))
 				{
+					// 途中才碰到的玩家：站在楼层上的，或轿厢从头顶压下来的，都不算乘客，让轿厢直接穿过。
+					if (_bystanders.Contains(p) || plr.Bottom.Y > elevatorRect.Bottom + RiderFeetTolerancePx || IsStandingOutsideElevator(plr))
+					{
+						_bystanders.Add(p);
+						HoldOnSuppressedPlatform(plr);
+						continue;
+					}
 					offY = plr.position.Y - visualTopLeftYpx;
 					_riderOffsetY[p] = offY;
 				}
@@ -1667,8 +1836,8 @@ namespace ArknightsMod.Content.Tiles
 		private static void CollectButtonFloorCandidates(int leftWallX, int rightWallX, int topCapY, int bottomCapY, List<int> outFloors)
 		{
 			// 允许按钮放在井壁两侧和井口附近，给建筑留出余量。
-			int minX = Math.Max(0, leftWallX - 12);
-			int maxX = Math.Min(Main.maxTilesX - 1, rightWallX + 12);
+			int minX = Math.Max(0, leftWallX - ButtonWallMarginTiles);
+			int maxX = Math.Min(Main.maxTilesX - 1, rightWallX + ButtonWallMarginTiles);
 
 			int minY = Math.Max(0, topCapY + 1);
 			int maxY = Math.Min(Main.maxTilesY - 1, bottomCapY - 1);

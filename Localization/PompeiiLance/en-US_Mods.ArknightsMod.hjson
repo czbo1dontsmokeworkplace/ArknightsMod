@@ -3,6 +3,32 @@ Items: {
 		DisplayName: Vulcanite Lance
 		Tooltip: Throws a burning javelin that erupts repeatedly where it strikes an enemy or terrain
 	}
+
+	TalulahBody: {
+		DisplayName: Talulah Body
+		Tooltip: ""
+	}
+
+	TalulahBodySet.Tooltip: ""
+
+	TalulahDefault: {
+		DisplayName: Talulah Default
+		Tooltip: ""
+	}
+
+	TalulahHead: {
+		DisplayName: Talulah Head
+		Tooltip: ""
+	}
+
+	TalulahHeadSet.Tooltip: ""
+
+	TalulahLegs: {
+		DisplayName: Talulah Legs
+		Tooltip: ""
+	}
+
+	TalulahLegsSet.Tooltip: ""
 }
 
 Projectiles: {

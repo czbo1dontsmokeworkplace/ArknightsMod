@@ -21,6 +21,58 @@ Items: {
 			Carry to collect and craft with stored materials
 			'''
 	}
+
+	PramanixBody: {
+		DisplayName: Pramanix Body
+		Tooltip: ""
+	}
+
+	PramanixBodySet.Tooltip: ""
+
+	PramanixDefault: {
+		DisplayName: Pramanix Default
+		Tooltip: ""
+	}
+
+	PramanixHead: {
+		DisplayName: Pramanix Head
+		Tooltip: ""
+	}
+
+	PramanixHeadSet.Tooltip: ""
+
+	PramanixLegs: {
+		DisplayName: Pramanix Legs
+		Tooltip: ""
+	}
+
+	PramanixLegsSet.Tooltip: ""
+
+	DuskBody: {
+		DisplayName: Dusk Body
+		Tooltip: ""
+	}
+
+	DuskBodySet.Tooltip: ""
+
+	DuskDefault: {
+		DisplayName: Dusk Default
+		Tooltip: ""
+	}
+
+	DuskHead: {
+		DisplayName: Dusk Head
+		Tooltip: ""
+	}
+
+	DuskHeadSet.Tooltip: ""
+
+	DuskLegs: {
+		DisplayName: Dusk Legs
+		Tooltip: ""
+	}
+
+	DuskLegsSet.Tooltip: ""
 }
 
 OperatorTerminal: {
