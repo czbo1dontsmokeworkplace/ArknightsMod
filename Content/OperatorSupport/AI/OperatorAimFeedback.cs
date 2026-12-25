@@ -22,14 +22,13 @@ internal sealed class OperatorAimFeedback
     private ulong lastFireTick;
     internal int Misses => misses;
     internal float MeasuredSpeed => speed;
-    internal float LeadWeight => Math.Clamp((misses - 2) * .34f, 0f, 1f);
 
     internal void Update(NPC current, bool clear)
     {
         if (!ReferenceEquals(current, target) || current?.type != type)
         {
             pending.Clear(); last = null; target = current; type = current?.type ?? -1;
-            misses = 0;
+            misses = 0; speed = 0f;
         }
         if (current == null || !clear)
         {

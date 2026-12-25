@@ -7,14 +7,10 @@ using Terraria.ModLoader;
 namespace ArknightsMod.Content.Projectiles.Sniper.Exusiai;
 
 // The cosmetic belongs to the player, not the weapon's holdout or any armor set.
-// One state machine merges skill, functional accessory and vanity accessory sources.
 public sealed class VectorWingPlayer : ModPlayer
 {
-    public bool EquippedVisual;
     private VectorWingMotion wings;
     public VectorWingPose Pose => wings?.Pose ?? default;
-
-    public override void ResetEffects() => EquippedVisual = false;
 
     private Projectile FindVectorHoldout()
     {
@@ -34,7 +30,7 @@ public sealed class VectorWingPlayer : ModPlayer
         var gun = Player.HeldItem.ModItem as ExusiaiVector;
         bool local = Player.whoAmI == Main.myPlayer;
         Projectile holdout = gun != null && !local ? FindVectorHoldout() : null;
-        bool enabled = EquippedVisual || gun != null && (local ? gun.Mode(Player) > 0 : holdout?.ai[2] > 0);
+        bool enabled = gun != null && (local ? gun.Mode(Player) > 0 : holdout?.ai[2] > 0);
         if (!enabled && wings == null) return;
 
         // While the Vector is held, take facing from the same aim as its holdout
@@ -51,8 +47,8 @@ public sealed class VectorWingPlayer : ModPlayer
         if (!enabled && Pose.Presence <= .001f) wings = null;
     }
 
-    public override void UpdateDead() { EquippedVisual = false; wings = null; }
-    public override void PlayerDisconnect() { EquippedVisual = false; wings = null; }
+    public override void UpdateDead() => wings = null;
+    public override void PlayerDisconnect() => wings = null;
 }
 
 public sealed class VectorWingLayer : PlayerDrawLayer

@@ -19,9 +19,6 @@ internal sealed class OperatorThreatSense : ModPlayer
     private Vector2 previousOwner;
     private NPC watched;
 
-    private static bool Alive(NPC n) => n is { active: true, friendly: false, dontTakeDamage: false } &&
-        n.CanBeChasedBy();
-
     internal NPC Watch()
     {
         if (!Player.active || Player.dead) return watched = null;
@@ -29,7 +26,7 @@ internal sealed class OperatorThreatSense : ModPlayer
             ? CaveRange : SurfaceRange;
         radius = MathF.Max(radius, OperatorTargeting.ViewRadius());
         ulong now = Main.GameUpdateCount;
-        bool valid = Alive(watched) && Vector2.DistanceSquared(watched.Center, Player.Center) <= radius * radius;
+        bool valid = FieldOperator.IsHostile(watched) && Vector2.DistanceSquared(watched.Center, Player.Center) <= radius * radius;
         if (now < nextScan && Vector2.DistanceSquared(previousOwner, Player.Center) < 120f * 120f &&
             (valid || watched == null)) return valid ? watched : null;
         previousOwner = Player.Center;
@@ -38,7 +35,7 @@ internal sealed class OperatorThreatSense : ModPlayer
         float bestScore = float.MaxValue;
         foreach (NPC npc in Main.ActiveNPCs)
         {
-            if (!Alive(npc)) continue;
+            if (!FieldOperator.IsHostile(npc)) continue;
             Vector2 delta = npc.Center - Player.Center;
             float distance = delta.Length();
             if (distance > radius) continue;

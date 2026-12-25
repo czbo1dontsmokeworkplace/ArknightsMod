@@ -52,8 +52,32 @@ internal static class OperatorTargeting
 
     // Invulnerable targets never fire. Armor/DR only affects selection; the last
     // damageable opponent is always eligible.
+    internal const int PursuitTier = 4;
     internal static int Tier(bool boss, bool hard, bool guardian, bool otherBoss, bool ready) =>
-        guardian && otherBoss ? int.MaxValue : (hard ? 4 : 0) + (boss ? 0 : 2) + (ready ? 0 : 1);
+        guardian && otherBoss ? int.MaxValue : (ready ? 0 : PursuitTier) + (hard ? 2 : 0) + (boss ? 0 : 1);
+
+    // Scores within the same eligibility tier are expressed in pixels. A fast fly-by that
+    // misses the player should not outrank an enemy actually closing on the formation.
+    internal static float ThreatDiscount(Vector2 offset, Vector2 relative, float radius, int damage)
+    {
+        if (damage <= 0) return 0f;
+        float speedSq = relative.LengthSquared();
+        float time = speedSq > .01f ? Math.Clamp(-Vector2.Dot(offset, relative) / speedSq, 0f, 24f) : 0f;
+        float gap = Math.Max(0f, (offset + relative * time).Length() - radius);
+        float urgency = Math.Clamp(1f - gap / 180f, 0f, 1f) * (1f - time / 32f);
+        return Math.Min(120f, damage * .8f) + urgency * (180f + Math.Min(180f, damage * 1.5f));
+    }
+
+    internal static float Score(Vector2 origin, Player owner, NPC npc, bool sentry)
+    {
+        float distance = MathF.Sqrt(HitboxGap(origin, npc));
+        float radius = Math.Min(npc.width, npc.height) * .5f + 14f;
+        float danger = ThreatDiscount(npc.Center - origin, npc.velocity, radius, npc.damage);
+        if (!sentry)
+            danger = Math.Max(danger, ThreatDiscount(npc.Center - owner.Center,
+                npc.velocity - owner.velocity, radius, npc.damage));
+        return distance - danger;
+    }
 
     internal static float HitboxGap(Vector2 from, NPC npc) =>
         Vector2.DistanceSquared(from, OperatorAim.Contact(from, npc));

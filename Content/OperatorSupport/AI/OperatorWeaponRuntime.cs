@@ -7,12 +7,14 @@ using ArknightsMod.Content.Items.Weapons;
 using ArknightsMod.Content.Items.Weapons.Medic;
 using ArknightsMod.Content.Items.Weapons.Charged;
 using ArknightsMod.Content.Items.Weapons.Sniper.Archers;
+using ArknightsMod.Content.Items.Weapons.Sniper.Exusiai;
 using ArknightsMod.Content.Items.Weapons.Sniper.Fiammetta;
 using ArknightsMod.Content.Projectiles.Sniper.Fiammetta;
 using ArknightsMod.Content.Projectiles.Charged;
 using ArknightsMod.Content.Projectiles.Sniper.Typhon;
 using ArknightsMod.Content.Items.Weapons.Specialist.Rope;
 using ArknightsMod.Content.Projectiles.Sniper.Exusiai;
+using ArknightsMod.Content.Projectiles.Sniper.Crossbows;
 using ArknightsMod.Content.Projectiles.Vanguard.StandardBearers;
 using ArknightsMod.Content.Items.Weapons.Guard.Blaze;
 using ArknightsMod.Content.Items.Weapons.Guard.Chen;
@@ -52,6 +54,8 @@ internal sealed partial class OperatorWeaponRuntime : IDisposable
     private int actorOwner = -1, actorIndex = -1, actorIdentity, itemType;
     private Vector2 aim;
     private NPC aimTarget;
+    private Vector2 aimSample;
+    private int aimType;
     private bool aimReady;
     private bool offenseAllowed;
     private readonly OperatorAim tracking = new();
@@ -66,7 +70,7 @@ internal sealed partial class OperatorWeaponRuntime : IDisposable
         !TryResolve(slot, out var runtime) || runtime.offenseAllowed;
 
     internal static NPC TargetAtLaunch(int slot) =>
-        TryResolve(slot, out var runtime) && runtime.aimTarget is { active: true } npc && npc.CanBeChasedBy()
+        TryResolve(slot, out var runtime) && runtime.aimReady && runtime.aimTarget is { } npc && FieldOperator.IsHostile(npc)
             ? npc : null;
 
     internal float ActiveWallSkillRange => fighter != null && OperatorWeaponTerrain.WallChargeActive(fighter, fighter.HeldItem)
@@ -87,17 +91,18 @@ internal sealed partial class OperatorWeaponRuntime : IDisposable
             ammo = defaultAmmo;
         }
         float speed = directFiammetta ? 18f : OperatorAim.NativeSpeed(held, ammo);
-        if (charge && (held.ModItem is ChargedOperatorWeapon || ArcherCharge.Supports(held)))
-            speed = Math.Max(35f, speed);
+        // Full rifle charge releases an instantaneous laser, not a traveling bullet.
+        if (charge && held.ModItem is ChargedOperatorWeapon) speed = 0f;
         bool through = OperatorWeaponTerrain.WallRange(held) > 0 ||
             OperatorWeaponTerrain.WallChargeActive(fighter, held);
-        float lead = 1f;
+        int misses = 0;
         if (!charge && OperatorAimFeedback.UsesFeedback(held, ammo))
         {
-            lead = feedback.LeadWeight;
-            if (feedback.MeasuredSpeed > 0) speed = feedback.MeasuredSpeed;
+            misses = feedback.Misses;
+            if (feedback.MeasuredSpeed > 0 && Math.Abs(feedback.MeasuredSpeed - speed) < speed * .25f)
+                speed = feedback.MeasuredSpeed;
         }
-        return tracking.DirectPoint(target, fighter.MountedCenter, reach, speed, contact, through, lead);
+        return tracking.DirectPoint(target, fighter.MountedCenter, reach, speed, contact, through, misses);
     }
     private readonly TriggersPack controls = new();
     private readonly Item cursor = new();
@@ -276,7 +281,9 @@ internal sealed partial class OperatorWeaponRuntime : IDisposable
         // The surrogate never runs Player.ResetEffects, which restores native whip reach.
         if (held.ModItem is RopeClaw) fighter.whipRangeMultiplier = 1f;
         aimTarget = target;
-        aimReady = allowOffense && canAttack && target is { active: true };
+        aimSample = target?.Center ?? default;
+        aimType = target?.type ?? -1;
+        aimReady = allowOffense && canAttack && FieldOperator.IsHostile(target);
         fighter.MinionAttackTargetNPC = aimReady ? target.whoAmI : -1;
         feedback.Update(OperatorAimFeedback.IsFastDirect(held) ? target : null, aimReady);
         bool shortContact = profile.Reach < 160 && profile.Attack is OperatorAttack.Blade or OperatorAttack.Shield;
@@ -289,7 +296,7 @@ internal sealed partial class OperatorWeaponRuntime : IDisposable
         // Keep an idle/withdrawn actor's arbitrary stance separate from a valid firing cursor.
         aim = aimReady ? NativePoint(owner, target, held, reach, shortContact)
             : target?.Center ?? alert?.Center ?? (actor.Center + new Vector2(fighter.direction * 160f, 0f));
-        if (target == null) tracking.Observe(null);
+        if (!aimReady) tracking.Observe(target);
         guard = wantsGuard;
         if (guard && guardAim.HasValue) aim = guardAim.Value;
         if ((aimReady || guard && guardAim.HasValue) && Math.Abs(aim.X - actor.Center.X) > 7f)
@@ -507,7 +514,8 @@ internal sealed partial class OperatorWeaponRuntime : IDisposable
             OperatorTargeting.HitboxGap(origin, npc) <= radius * radius;
         bool otherBoss = false;
         foreach (NPC npc in Main.ActiveNPCs)
-            if (npc.type != NPCID.DungeonGuardian && Nearby(npc) && OperatorTargeting.Boss(npc))
+            if (npc.type != NPCID.DungeonGuardian && FieldOperator.IsHostile(npc) && OperatorTargeting.Boss(npc) &&
+                Nearby(npc) && OperatorAim.CanEngage(fighter.MountedCenter, npc, chargeReach, false, fighter.gravDir, passes))
             { otherBoss = true; break; }
 
         NPC closest = null;
@@ -521,7 +529,7 @@ internal sealed partial class OperatorWeaponRuntime : IDisposable
                 OperatorTargeting.HardTarget(npc, fighter.HeldItem.damage),
                 npc.type == NPCID.DungeonGuardian, otherBoss, ready: true);
             if (rank == int.MaxValue || rank > tier) continue;
-            float d = MathF.Sqrt(OperatorTargeting.HitboxGap(fighter.Center, npc));
+            float d = OperatorTargeting.Score(fighter.MountedCenter, owner, npc, sentry);
             if (ReferenceEquals(npc, preferred ?? aimTarget)) d -= radius;
             else if (npc.whoAmI == chargeTargetIndex) d -= 75f;
             if (rank == tier && d >= distance) continue;
@@ -910,6 +918,50 @@ internal sealed partial class OperatorWeaponRuntime : IDisposable
         }
     }
 
+    // A different operator can kill our mark between the actor and holdout updates.
+    // Check before entering ExecutionScope so crosshair orders still belong to the real player.
+    private bool RefreshDirectAim(Projectile shot)
+    {
+        if (shot.ModProjectile is not (CrossbowHoldout or ExusiaiVectorHoldout or TyphonDraw)) return true;
+        if (shot.ModProjectile is ExusiaiVectorHoldout && !primary && !right &&
+            fighter.HeldItem.ModItem is ExusiaiVector { Triggered: false })
+            return true; // idle carry
+        var body = Main.projectile[actorIndex];
+        if (body.sentry) return true;
+        if (!body.active || body.identity != actorIdentity || body.owner != actorOwner ||
+            body.ModProjectile is not FieldOperator op || op.IsInTransit || !aimReady || !offenseAllowed ||
+            !TryGetOwner(fighter.whoAmI, out Player owner) || !OperatorCatalog.TryGet(ammoProfileId, out var profile))
+            return false;
+
+        return RefreshMark(op, owner, profile);
+    }
+
+    private bool RefreshMark(FieldOperator op, Player owner, OperatorProfile profile)
+    {
+        NPC mark = aimTarget;
+        bool Valid(NPC n) => FieldOperator.IsHostile(n) &&
+            OperatorAim.CanEngage(fighter.MountedCenter, n, profile.Reach, false, fighter.gravDir);
+        bool valid = mark?.type == aimType && Valid(mark);
+        if (valid && mark.Center == aimSample) return true;
+        if (!valid)
+        {
+            mark = op.ReacquireDirectTarget(owner, profile.Reach, fighter.HeldItem.damage);
+            if (!Valid(mark))
+            {
+                aimReady = false;
+                fighter.MinionAttackTargetNPC = -1;
+                return false;
+            }
+        }
+        aimTarget = mark;
+        aimType = mark.type;
+        aimSample = mark.Center;
+        fighter.MinionAttackTargetNPC = mark.whoAmI;
+        if (OperatorAimFeedback.IsFastDirect(fighter.HeldItem)) feedback.Update(mark, true);
+        aim = NativePoint(owner, mark, fighter.HeldItem, profile.Reach, false);
+        return true;
+    }
+
     internal static void UpdateProjectile(OperatorNativeCombatSystem.ProjectileUpdate original, Projectile projectile, int index)
     {
         if (!TryResolve(projectile.owner, out var runtime))
@@ -921,10 +973,10 @@ internal sealed partial class OperatorWeaponRuntime : IDisposable
         {
             if (Performance(projectile.owner)?.AwaitRelease(projectile) == true) return;
             bool charging = ChargeProgress(projectile, runtime.fighter.HeldItem, out float progress);
-            if (charging && !runtime.chargeEnabled)
+            if (charging ? !runtime.chargeEnabled : !runtime.RefreshDirectAim(projectile))
             {
                 using var cancel = new ExecutionScope(runtime);
-                projectile.Kill(); // changing to left never releases a stored shot
+                projectile.Kill(); // cancel without invoking a release or consuming ammunition
                 return;
             }
             using var scope = new ExecutionScope(runtime);

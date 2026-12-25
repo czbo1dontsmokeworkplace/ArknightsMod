@@ -28,7 +28,7 @@ internal sealed class OperatorMotion
     private bool FindDrop(Projectile body, int gravity, float depth, float delta)
     {
         int side = delta < 0 ? -1 : 1;
-        for (int i = 1; i <= 8; i++)
+        for (int i = 1; i <= 16; i++)
         {
             Vector2 at = body.position + new Vector2(side * ((i + 1) / 2) * (i % 2 == 1 ? 20 : -20), 0);
             if (!OperatorTerrain.TryDrop(at, body.width, body.height, gravity, depth, out _)) continue;

@@ -17,12 +17,14 @@ namespace ArknightsMod.Content.OperatorSupport;
 public sealed partial class FieldOperator : ModProjectile
 {
     private readonly OperatorMotion motion = new();
+    private readonly OperatorEngagement engagement = new();
     private readonly OperatorFollowSteering followSteering = new();
     private readonly OperatorWeaponRuntime weapon = new();
     internal OperatorWeaponRuntime Combat => weapon;
     private Player visual;
     private ulong lastVisualUpdate = ulong.MaxValue;
-    private int targetIndex = -1, enemyRefresh, direction = 1;
+    private int targetIndex = -1, targetType, enemyRefresh, direction = 1;
+    private bool wasReady;
     private OperatorOwnerActivity priorActivity;
     private bool priorArmed;
     private int attackPose, blockPose, guardRefresh, nextIntercept;
@@ -136,12 +138,11 @@ public sealed partial class FieldOperator : ModProjectile
         bool inWeaponRange = false;
         if (target != null)
         {
+            inWeaponRange = IsHostile(target) && OperatorAim.CanEngage(Projectile.Center, target, reach, mortar, player.gravDir, wallRange > 0);
             float dist = Projectile.Distance(target.Center);
-            float ideal = reach * (profile.Attack is OperatorAttack.Bolt or OperatorAttack.Water ? .66f : .82f);
+            float ideal = reach * .82f;
             // Shared spacing; variation comes only from the fixed weapon reach.
             int flank = Math.Abs(Projectile.Center.X - target.Center.X) >= 9f ? Math.Sign(Projectile.Center.X-target.Center.X) : -followSteering.TravelDirection;
-            // A ranged operator keeps its formation velocity while firing. Only contact
-            // roles need to step toward a target; they never hold the whole squad still.
             bool movingFire = profile.Attack is OperatorAttack.Bolt or OperatorAttack.Water or OperatorAttack.Summon;
             if (advance && !profile.Defender && saw)
             {
@@ -164,11 +165,10 @@ public sealed partial class FieldOperator : ModProjectile
                 }
                 goal = flameSpot;
             }
-            else if (advance && movingFire && !OperatorAim.CanEngage(Projectile.Center, target, reach, mortar, player.gravDir, wallRange > 0))
+            else if (advance && movingFire)
             {
-                Vector2 intercept = OperatorAim.Contact(Projectile.Center, target);
-                Vector2 offset = intercept - home;
-                goal = home + offset.SafeNormalize(Vector2.Zero) * Math.Clamp(offset.Length() - reach * .72f, 0f, Math.Max(520f, OperatorTargeting.ViewRadius() * .9f));
+                goal = engagement.RangedGoal(Projectile, player, target, home, reach,
+                    inWeaponRange, mortar, wallRange > 0);
             }
             else if ((!advance && guarding) || movingFire || Projectile.Distance(player.Center) > 170f && profile.Defender ||
                 (wallRange <= 0 && !mortar && (player.ZoneDirtLayerHeight || player.ZoneRockLayerHeight) && !LineOfSight(Projectile, target)))
@@ -178,16 +178,9 @@ public sealed partial class FieldOperator : ModProjectile
             }
             else if (!profile.Defender)
             {
-                if (dist > ideal + 16f || dist < ideal * .63f || wallRange <= 0 && !mortar && !LineOfSight(Projectile, target))
-                {
-                    Vector2 next = OperatorAim.Advance(target.Center, target.velocity, 4f, 58f);
-                    goal = next + new Vector2(flank * ideal, 6f * player.gravDir);
-                    if (wallRange <= 0 && !mortar && !LineOfSight(Projectile, target))
-                    {
-                        Vector2 highSide = goal - new Vector2(0f, 52f * player.gravDir);
-                        if (Collision.CanHitLine(highSide, 2, 2, target.Center, 2, 2)) goal = highSide;
-                    }
-                }
+                Vector2 strike = OperatorEngagement.MeleeGoal(Projectile, target, reach, flank, player.gravDir);
+                goal = inWeaponRange && OperatorAim.CanEngage(home, target, reach * .85f, false, player.gravDir)
+                    ? home : strike;
             }
             else if (GuardAim == null && dist > ideal && Vector2.DistanceSquared(player.Center, target.Center) < 205f * 205f)
             {
@@ -195,7 +188,6 @@ public sealed partial class FieldOperator : ModProjectile
                 Vector2 close = target.Center + new Vector2(flank * ideal * .58f, 6f * player.gravDir);
                 goal = player.Center + Vector2.Clamp(close - player.Center, new(-115f, -66f), new(115f, 66f));
             }
-            inWeaponRange = IsHostile(target) && OperatorAim.CanEngage(Projectile.Center, target, reach, mortar, player.gravDir, wallRange > 0);
             if (flame != null && advance && MathF.Abs(target.Center.Y - Projectile.Center.Y) > 65f &&
                 Vector2.DistanceSquared(flameSpot, Projectile.Center) > 33f * 33f &&
                 MathF.Abs(flameSpot.Y - target.Center.Y) + 18f < MathF.Abs(Projectile.Center.Y - target.Center.Y))
@@ -305,6 +297,14 @@ public sealed partial class FieldOperator : ModProjectile
         }
     }
 
+    internal NPC ReacquireDirectTarget(Player owner, float reach, int damage)
+    {
+        // The old mark was invalidated between updates. Do not reuse a cached
+        // pursuit target or a previous "nothing nearby" result on a release edge.
+        enemyRefresh = 0;
+        return ChooseTarget(owner, reach, false, false, false, owner.GetModPlayer<OperatorAttackOrderPlayer>(), damage);
+    }
+
     private NPC ChooseTarget(Player player, float reach, bool mortar, bool throughWalls,
         bool plannedWallSkill, OperatorAttackOrderPlayer orders, int weaponDamage)
     {
@@ -316,15 +316,17 @@ public sealed partial class FieldOperator : ModProjectile
                 !sentry && OperatorTargeting.HitboxGap(player.Center, npc) <= radius * radius);
         bool Ready(NPC npc) => OperatorAim.CanEngage(Projectile.Center, npc, reach, mortar,
             sentry ? 1f : player.gravDir, throughWalls);
-        NPC current = (uint)targetIndex < Main.maxNPCs && Nearby(Main.npc[targetIndex]) && IsHostile(Main.npc[targetIndex])
-            ? Main.npc[targetIndex] : null;
-        if (enemyRefresh > 0 && --enemyRefresh > 0 &&
-            (current != null && (!sentry || Ready(current)) && (current.type != NPCID.DungeonGuardian || enemyRefresh % 3 != 0)
-                || current == null && targetIndex < 0)) return current;
-        enemyRefresh = 8 + Projectile.identity % 4;
+        NPC current = (uint)targetIndex < Main.maxNPCs && Main.npc[targetIndex].type == targetType &&
+            IsHostile(Main.npc[targetIndex]) && Nearby(Main.npc[targetIndex]) ? Main.npc[targetIndex] : null;
+        // Losing a firing lane invalidates the lock immediately. While only pursuing,
+        // continue looking for alternatives without a full threat scan every frame.
+        if (--enemyRefresh > 0 && (current != null && Ready(current) == wasReady ||
+            current == null && targetIndex < 0)) return current;
+        enemyRefresh = 3 + (Projectile.identity & 1);
         bool otherBoss = false;
         foreach (NPC npc in Main.ActiveNPCs)
-            if (npc.type != NPCID.DungeonGuardian && Nearby(npc) && OperatorTargeting.Boss(npc))
+            if (npc.type != NPCID.DungeonGuardian && IsHostile(npc) && OperatorTargeting.Boss(npc) &&
+                Nearby(npc) && Ready(npc))
             { otherBoss = true; break; }
 
         NPC preferred = orders.PreferredTarget(n => Nearby(n) && IsHostile(n) && Ready(n));
@@ -334,13 +336,13 @@ public sealed partial class FieldOperator : ModProjectile
         float bestScore = float.PositiveInfinity;
         foreach (NPC npc in Main.ActiveNPCs)
         {
-            if (!Nearby(npc) || !IsHostile(npc)) continue;
+            if (!IsHostile(npc) || !Nearby(npc)) continue;
             bool ready = Ready(npc);
-            if (sentry && !ready) continue;
+            if (!ready && (sentry || bestTier < OperatorTargeting.PursuitTier)) continue;
             int tier = OperatorTargeting.Tier(OperatorTargeting.Boss(npc),
                 OperatorTargeting.HardTarget(npc, weaponDamage), npc.type == NPCID.DungeonGuardian, otherBoss, ready);
             if (tier == int.MaxValue || tier > bestTier) continue;
-            float score = MathF.Sqrt(OperatorTargeting.HitboxGap(Projectile.Center, npc));
+            float score = OperatorTargeting.Score(Projectile.Center, player, npc, sentry);
             if (ReferenceEquals(npc, current)) score -= 42f;
             if (ReferenceEquals(npc, preferred)) score -= mortar ? 108f : radius;
             if (npc.whoAmI == marked) score -= mortar ? 86f : radius * .60f;
@@ -348,11 +350,14 @@ public sealed partial class FieldOperator : ModProjectile
             if (tier < bestTier || score < bestScore) { bestTier = tier; bestScore = score; best = npc; }
         }
         targetIndex = best?.whoAmI ?? -1;
+        targetType = best?.type ?? -1;
+        wasReady = best != null && bestTier < OperatorTargeting.PursuitTier;
+        if (!wasReady) enemyRefresh = 2;
         return best;
     }
 
     internal static bool IsHostile(NPC npc) =>
-        npc is { active: true, friendly: false, dontTakeDamage: false } && npc.CanBeChasedBy();
+        npc is { active: true, life: > 0, friendly: false, dontTakeDamage: false, immortal: false } && npc.CanBeChasedBy();
 
     internal static bool LineOfSight(Projectile source, NPC target) =>
         Collision.CanHitLine(source.Center, 2, 2, target.Center, 2, 2);
