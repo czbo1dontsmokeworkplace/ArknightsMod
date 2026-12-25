@@ -15,7 +15,7 @@ public class IsharmlaSeaborn : ModNPC
     // Keep the registered NPC texture and its frame identical to the visible creature.
     public override string Texture => Isharmla.Root + "ReefShoal";
     protected virtual int FrameCount => 16;
-    internal const int FlightTicks = 164;
+    internal const int FlightTicks = 164, DelugeFish = 4; // 3 is the stationary reef brood.
     internal static Vector2 FlightOffset(Vector2 quadrant, int age)
     {
         // The school follows a snapshot, never the player's live position. Mirror the
@@ -53,18 +53,40 @@ public class IsharmlaSeaborn : ModNPC
     }
     public override bool CheckActive() => false;
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
-    { cooldownSlot = ImmunityCooldownID.Bosses; return Boss != null && Age > (Kind == 0 ? 120 : Kind == 2 ? 38 : 65) && (Kind != 2 || Age < FlightTicks - 14); }
+    {
+        cooldownSlot = ImmunityCooldownID.Bosses;
+        return Boss != null && (Kind switch {
+            0 => Age > 120,
+            2 => Age is > 38 and < FlightTicks - 14,
+            DelugeFish => Age is > 22 and < 134,
+            _ => Age > 65
+        });
+    }
     public override void AI()
     {
         var boss = Boss;
-        if (boss == null || Age > (Kind == 2 ? FlightTicks : 480))
+        if (boss == null || Age > (Kind == 2 ? FlightTicks : Kind == DelugeFish ? 146 : 480))
         { if (Main.netMode != NetmodeID.MultiplayerClient) IsharmlaWorld.Deactivate(NPC); return; }
         NPC.timeLeft = 1800;
         if (!Main.player.IndexInRange(boss.NPC.target) || !Isharmla.IsCombatTarget(Main.player[boss.NPC.target])) return;
-        Age++;
+        int rate = boss.InTear(NPC.Center) ? 2 : 1;
+        if (!Main.dedServ && Age == 0 && Kind == 0) TidalParticles.Splash(Origin, false, .42f);
+        // Advance authored paths twice as quickly, without multiplying
+        // accumulated velocity or accelerating lifetime/DoT on ground units.
+        Age += Kind == 2 || (this is IsharmlaReefDiver && Age < IsharmlaReefDiver.Emerge) ? rate : 1;
         Player p = Main.player[boss.NPC.target];
-        if (!Main.dedServ && Age == 1 && Kind == 0) TidalParticles.Splash(Origin, false, .42f);
-        if (Kind == 2)
+        if (Kind == DelugeFish)
+        {
+            // A brief, arcing school released from a deluge impact. Use
+            // closed-form motion to keep late joiners on the original path.
+            Vector2 tangent = Launch + new Vector2(0, .208f * Age);
+            NPC.Center = Origin + Launch * Age + Vector2.UnitY * (.104f * Age * Age);
+            NPC.velocity = Vector2.Zero;
+            NPC.spriteDirection = Launch.X < 0 ? -1 : 1;
+            NPC.rotation = (tangent * NPC.spriteDirection).ToRotation();
+            NPC.Opacity = IsharmlaRules.Envelope(Age, 0, 146, 12);
+        }
+        else if (Kind == 2)
         {
             NPC.Center = FlightPosition(Age);
             Vector2 tangent = FlightPosition(Age + 1) - FlightPosition(Age - 1);
@@ -75,22 +97,27 @@ public class IsharmlaSeaborn : ModNPC
             NPC.Opacity = IsharmlaRules.Envelope(Age, 0, FlightTicks, 14);
         }
         else if (this is IsharmlaReefDiver diver)
-            diver.Skim(boss, p);
+            diver.Skim(boss, p, rate);
         else if (Kind == 1)
         {
-            if (Age < 24) { NPC.velocity = new Vector2(Launch.X * .9f, Launch.Y + Age * .35f); }
+            int before = (int)NPC.ai[0];
+            NPC.ai[0] = (before + rate) % 132;
+            if (Age < 24) { NPC.velocity = new Vector2(Launch.X * .9f, Launch.Y + Age * .35f) * rate; }
             else
             {
                 NPC.noTileCollide = false; NPC.noGravity = false;
                 NPC.spriteDirection = p.Center.X < NPC.Center.X ? -1 : 1;
-                float walk = Math.Abs(p.Center.X - NPC.Center.X) > 265 ? NPC.spriteDirection * 3 : 0;
+                float walk = Math.Abs(p.Center.X - NPC.Center.X) > 265 ? NPC.spriteDirection * 3 * rate : 0;
                 NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, walk, .07f);
-                if (Age % 132 == 102)
+                if (before < 102 && before + rate >= 102)
                     boss.SpawnShot(TideShot.ReefSpine, NPC.Center, (p.Center - NPC.Center)
                         .SafeNormalize(-Vector2.UnitY) * 8.3f, TideDamage.Spray, 20, duration: 162);
                 if (NPC.collideY && Age % 65 == 0) NPC.velocity.Y = -9;
             }
         }
+        if (!Main.dedServ && rate == 2 && Age % 4 < rate)
+            TidalParticles.Emit(TideParticle.Foam, NPC.Center, -Vector2.UnitY * 2,
+                new Vector2(7, 11), new Color(220, 102, 255), 18);
         if (Kind == 1) NPC.rotation = NPC.velocity.X * .015f;
         if (!Main.dedServ && Age % 6 == 0)
             TidalParticles.Emit(TideParticle.Bubble, NPC.Center, -NPC.velocity * .1f, new Vector2(4), IsharmlaVisuals.Cyan, 45);

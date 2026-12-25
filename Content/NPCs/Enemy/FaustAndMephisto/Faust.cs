@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using ArknightsMod.Content.Items.Weapons.FaustAndMephisto;
+using ArknightsMod.Content.OperatorSupport;
 using ArknightsMod.Systems;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -8,14 +8,13 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.GameContent.Bestiary;
-using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.NPCs.Enemy.FaustAndMephisto;
 
 [AutoloadBossHead]
-public sealed class Faust : ModNPC
+public sealed partial class Faust : ModNPC, IOperatorActor
 {
     // ai: partner slot + 1 / phase / shot timer / encounter token.
     internal Vector2 Arena, Aim;
@@ -29,12 +28,12 @@ public sealed class Faust : ModNPC
     internal bool LateTell => (int)NPC.ai[2] >= DuoRules.LockTick(FinalPhase);
     public override bool IsLoadingEnabled(Mod mod) => DuoEncounter.Enabled;
     public override string LocalizationCategory => "FaustAndMephisto.NPCs";
-    public override string Texture => DuoVisuals.FaustSheet;
-    public override string BossHeadTexture => "ArknightsMod/Content/NPCs/Friendly/Wisadel_Head";
+    public override string Texture => DuoVisuals.ArtRoot + "Faust";
+    public override string BossHeadTexture => Texture + "_Head_Boss";
 
     public override void SetStaticDefaults()
     {
-        Main.npcFrameCount[Type] = 22;
+        Main.npcFrameCount[Type] = 1;
         NPCID.Sets.MPAllowedEnemies[Type] = true;
         NPCID.Sets.MustAlwaysDraw[Type] = true;
     }
@@ -111,7 +110,9 @@ public sealed class Faust : ModNPC
         if (Retreating) return;
         int timer = (int)++NPC.ai[2], interval = DuoRules.ShotInterval(FinalPhase);
         int lockTick = DuoRules.LockTick(FinalPhase);
-        if (timer <= lockTick)
+        if (timer == RelocationTick && AfterHeavy && DuoEncounter.Authority)
+            Relocate(player);
+        if (timer <= lockTick && !Recovering)
         {
             NPC.direction = NPC.spriteDirection = player.Center.X < NPC.Center.X ? -1 : 1;
             Aim = player.Center + player.velocity * 6f;
@@ -120,7 +121,7 @@ public sealed class Faust : ModNPC
         if (!Main.dedServ && timer == lockTick)
         {
             SoundEngine.PlaySound(SoundID.MenuTick with { Volume = .59f, Pitch = DuoRules.StrongShot(Shot) ? -.41f : .10f }, player.Center);
-            DuoVisuals.Puff(Muzzle, DuoVisuals.ShotColor(DuoRules.StrongShot(Shot)), 7);
+            DuoVisuals.Puff(socket, DuoVisuals.ShotColor(DuoRules.StrongShot(Shot)), 7);
         }
         if (!DuoEncounter.Authority) return;
         if (FinalPhase && ++supportClock % DuoRules.TurretInterval == 0)
@@ -132,11 +133,13 @@ public sealed class Faust : ModNPC
             Projectile.NewProjectile(NPC.GetSource_FromAI(), Muzzle, velocity, ModContent.ProjectileType<FaustBolt>(),
                 DuoRules.Attack * (strong ? 155 : 100) / 100, 0, Main.myPlayer,
                 NPC.whoAmI + 1, NPC.ai[3], strong ? NPC.target + 1 : 0);
-            Shot++; NPC.ai[2] = -14; NPC.netUpdate = true;
-            if (Shot % 3 == 0) Relocate(player);
+            Shot++; NPC.ai[2] = strong ? -43 : -14; NPC.netUpdate = true;
         }
     }
-    internal Vector2 Muzzle => NPC.Center + new Vector2(NPC.direction * 24, -7);
+    // Source Muzzle at OnAttack. Also used on servers without graphics.
+    internal Vector2 Muzzle => NPC.Bottom + (DuoRules.StrongShot(Shot)
+        ? new Vector2(236 * NPC.direction, -244)
+        : new Vector2(197 * NPC.direction, -178)) * PoseScale;
 
     private void Relocate(Player player)
     {
@@ -152,7 +155,7 @@ public sealed class Faust : ModNPC
             if (point.Distance(origin) < 310 || range < 435 || range > 1050) continue;
             NPC.Center = point; NPC.velocity = Vector2.Zero; break;
         }
-        NPC.ai[2] = -43; NPC.netUpdate = true;
+        NPC.netUpdate = true;
     }
 
     private void UpdateVisuals()
@@ -168,22 +171,24 @@ public sealed class Faust : ModNPC
             Dust.NewDustPerfect(NPC.Center + Main.rand.NextVector2Circular(18, 23), DustID.Smoke,
                 -Vector2.UnitY * .3f, 150, new Color(100, 145, 122), .73f).noGravity = true;
     }
-    public override void FindFrame(int frameHeight) => DuoVisuals.Frame(NPC, frameHeight,
-        (int)NPC.ai[2] >= DuoRules.TellStart(FinalPhase) && !Retreating, NPC.ai[2] < 0 && Shot > 0);
+    public override void FindFrame(int frameHeight) => NPC.frameCounter++;
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
+        if (NPC.IsABestiaryIconDummy || rig == null) return true;
         float tell = Retreating || NPC.target >= Main.maxPlayers ? 0 : DuoRules.TellPower((int)NPC.ai[2], FinalPhase);
         Vector2 dir = (Aim - Muzzle).SafeNormalize(Vector2.UnitX * NPC.direction);
         bool strong = DuoRules.StrongShot(Shot);
         if (tell > 0)
         {
             DuoVisuals.AimCue(spriteBatch, Aim - screenPos, dir, tell, strong);
-            DuoVisuals.GlowAt(spriteBatch, Muzzle - screenPos, DuoVisuals.ShotColor(strong), tell, 28);
+            DuoVisuals.Charge(spriteBatch, socket - screenPos, dir, tell, strong);
         }
-        DuoVisuals.Boss(spriteBatch, NPC, screenPos, drawColor, true, FinalPhase ? 1 : .46f + .35f * tell, tell, dir, strong);
+        float opacity = FinalPhase ? 1 : .62f + .36f * tell;
+        rig.Draw(NPC.Bottom - screenPos, Color.Lerp(drawColor, Color.White, .81f) * opacity);
+        if (!FinalPhase) DuoVisuals.Camouflage(spriteBatch, NPC.Center - screenPos, 1 - tell);
         if (FinalPhase && DuoEncounter.Turrets(this) > 0)
-            DuoVisuals.GlowAt(spriteBatch, NPC.Center - screenPos + new Vector2(0, -20),
+            DuoVisuals.GlowAt(spriteBatch, NPC.Center - screenPos + new Vector2(0, -44),
                 new Color(157, 112, 227), .47f, 27);
         return false;
     }

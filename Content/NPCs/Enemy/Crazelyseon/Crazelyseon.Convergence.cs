@@ -10,8 +10,8 @@ public sealed partial class Crazelyseon
     internal const int ConvergenceWarning = 46;
     internal const int ConvergenceTravel = 69;
     internal const int ConvergenceKnotLifetime = 146;
-    internal const float ConvergenceStartDistance = 590f;
-    internal const float ConvergenceStopDistance = 137f;
+    internal const float ConvergenceStartDistance = 1230f;
+    internal const float ConvergenceStopDistance = 276f;
 
     private void RunConvergence(Player player)
     {
@@ -39,7 +39,7 @@ public sealed partial class Crazelyseon
         if (local == ConvergenceWarning)
             Play(SoundID.Item109 with { Volume = .54f, Pitch = -.53f }, anchor);
         ChargeGlow = Smooth(local / (float)ConvergenceWarning) * Smooth((125 - local) / 45f);
-        Glide(anchor + new Vector2(t < 151 ? 0f : -232f, -268f), 14f, .09f);
+        Glide(anchor + new Vector2(t < 151 ? 0f : -472f, -428f), 27f, .09f);
         FinishAt(ConvergenceDuration, player);
     }
 }

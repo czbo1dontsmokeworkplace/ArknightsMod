@@ -34,7 +34,7 @@ public sealed partial class Crazelyseon
             _ => round == 0 ? MathHelper.PiOver2 : -.34f * side
         };
         Vector2 axis = angle.ToRotationVector2(), normal = new(-axis.Y, axis.X);
-        Vector2 entry = anchor + new Vector2(328 * side, -204);
+        Vector2 entry = anchor + new Vector2(638 * side, -358);
         if (t == 16)
         {
             if (!Main.dedServ) CrazelyseonVisuals.EmitFold(NPC.Center, entry, axis);
@@ -47,15 +47,15 @@ public sealed partial class Crazelyseon
         else
         {
             float u = Smooth((t - 16) / 145f);
-            Glide(entry + new Vector2(-side * 520 * u, -84 * MathF.Sin(u * MathHelper.Pi)), 15, .14f);
+            Glide(entry + new Vector2(-side * 1120 * u, -180 * MathF.Sin(u * MathHelper.Pi)), 24, .14f);
         }
         CuePulse(t - 16, 48);
         if (!Authority) return;
 
         // Two dormant sites per blink. All secondary shots are committed at the
         // same world positions, even if the player changes direction or target.
-        float half = Attack == Move.Sundew ? 128 : Attack == Move.Trellis ? 267 : 212;
-        Vector2 mid = anchor + normal * (Variation == 2 ? 84 * side : 0);
+        float half = Attack == Move.Sundew ? 268 : Attack == Move.Trellis ? 546 : 426;
+        Vector2 mid = anchor + normal * (Variation == 2 ? 152 * side : 0);
         for (int bank = -1; bank <= 1; bank += 2)
         {
             Vector2 root = mid + axis * (bank * half);
@@ -65,9 +65,9 @@ public sealed partial class Crazelyseon
             {
                 case Move.Blossom when t == 46:
                     // The opposing flowers leave a clear channel along their common axis.
-                    for (int i = 0; i < 12; i++)
-                        if (i % 6 != 0)
-                            Spawn(HazardKind.Crescent, root, inward.RotatedBy(i * MathHelper.Pi / 6) * 6.4f,
+                    for (int i = 0; i < 18; i++)
+                        if (i % 9 != 0)
+                            Spawn(HazardKind.Crescent, root, inward.RotatedBy(i * MathHelper.Pi / 9) * 10.4f,
                                 36 + (bank > 0 ? 19 : 0), bank * .16f);
                     break;
                 case Move.Trellis when t is 35 or 91:
@@ -75,11 +75,11 @@ public sealed partial class Crazelyseon
                     if (t == 35 && bank < 0)
                         Spawn(HazardKind.Thorn, root, axis, 47, 2 * half);
                     if (t == 91)
-                        Spawn(HazardKind.Thorn, root - normal * 340, normal, 43, 680);
+                        Spawn(HazardKind.Thorn, root - normal * 842, normal, 43, 1684);
                     break;
                 case Move.Pollinate when t == 40:
                     for (int i = -2; i <= 2; i++)
-                        Spawn(HazardKind.Boomerang, root, inward.RotatedBy(i * .33f) * 7,
+                        Spawn(HazardKind.Boomerang, root, inward.RotatedBy(i * .33f) * 12,
                             33 + (i + 2) * 7, bank * side * 2.45f);
                     break;
                 case Move.Sundew when t is 24 or 87:
@@ -90,16 +90,16 @@ public sealed partial class Crazelyseon
                     for (int i = -2; i <= 2; i++)
                     {
                         Vector2 radial = inward.RotatedBy(i * .57f);
-                        Spawn(HazardKind.Satellite, root + radial * 85,
-                            radial.RotatedBy(bank * side * MathHelper.PiOver2) * 5.9f, 39 + 6 * Math.Abs(i), bank * side);
+                        Spawn(HazardKind.Satellite, root + radial * 154,
+                            radial.RotatedBy(bank * side * MathHelper.PiOver2) * 10.8f, 39 + 6 * Math.Abs(i), bank * side);
                     }
                     break;
                 case Move.Graft when t is 23 or 93:
                     for (int i = 0; i < 3; i++)
                     {
-                        Vector2 start = root + normal * ((i - 1) * 95);
+                        Vector2 start = root + normal * ((i - 1) * 188);
                         Vector2 dir = inward.RotatedBy((t == 23 ? 1 : -1) * .5f);
-                        Spawn(HazardKind.Echo, start, dir * 25, 41 + i * 5);
+                        Spawn(HazardKind.Echo, start, dir * 49, 41 + i * 5);
                     }
                     break;
             }

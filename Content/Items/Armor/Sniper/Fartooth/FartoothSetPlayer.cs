@@ -13,6 +13,7 @@ namespace ArknightsMod.Content.Items.Armor.Sniper.Fartooth
 
 		private const int NoDamageTicksRequired = 10 * 60;
 		private int noDamageTimer;
+		internal bool SightReady => noDamageTimer >= NoDamageTicksRequired;
 
 		public override void ResetEffects() {
 			FartoothHelmetActive = false;

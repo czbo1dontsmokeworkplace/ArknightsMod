@@ -190,3 +190,4 @@ MaterialistAntagonizer: {
 }
 
 DeploymentCost.DisplayName: Deployment Cost
+FaustAndMephisto.BossChecklistIntegration.SpawnInfo: After defeating Skeletron, use [i:ArknightsMod/ReunionSignal] Reunion Signal with solid ground on both sides.

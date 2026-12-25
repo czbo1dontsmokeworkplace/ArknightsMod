@@ -9,7 +9,7 @@ public sealed partial class CrazelyseonVisuals
 {
     private static void DrawSaw(SpriteBatch batch, Vector2 at, float time, float spin, float opacity, float energy)
     {
-        Color tint = Color.Lerp(Lilac, Rose, .52f + energy * .36f);
+        Color tint = Color.Lerp(Lilac, Violet, .52f + energy * .36f);
         Layer(batch, at, new Vector2(177), 0, Material.Knot, time, tint, opacity, live: energy);
         // Mandorla uses uAngle as its phase. Only the six teeth spin, not the eye or the horns.
         Layer(batch, at, new Vector2(173), 0, Material.Mandorla, time, tint,
@@ -21,13 +21,13 @@ public sealed partial class CrazelyseonVisuals
     private static void DrawCompanion(SpriteBatch batch, Crazelyseon boss, float time)
     {
         float opacity = boss.ShadeOpacity;
-        Vector2 center = boss.ShadeCenter;
+        Vector2 center = VisualCenter(boss, true);
         if (boss.ShadeWarning > 0f)
         {
             Vector2 ray = boss.ShadeTarget - center;
             float reach = ray.Length();
             Layer(batch, center + ray * .5f, new Vector2(reach, 136), ray.ToRotation(),
-                Material.Fracture, time, Rose, boss.ShadeWarning * .75f * opacity,
+                Material.Fracture, time, Violet, boss.ShadeWarning * .75f * opacity,
                 CrazelyseonHazard.MirrorRadius / 68f, boss.ShadeWarning, live: 0f);
         }
         DrawSaw(batch, center, time, boss.ShadeSpin, opacity, boss.ShadeStrike ? 1f : boss.ShadeWarning);
@@ -36,10 +36,10 @@ public sealed partial class CrazelyseonVisuals
     private static void DrawShadeWake(SpriteBatch batch, Crazelyseon boss)
     {
         float alpha = boss.ShadeOpacity;
-        Vector2 eye = boss.ShadeCenter;
-        Vector2 v = eye - boss.ShadeLast;
+        Vector2 eye = VisualCenter(boss, true);
+        Vector2 v = boss.ShadeCenter - boss.ShadeLast;
         float energy = boss.ShadeStrike ? 1f : boss.ShadeWarning;
-        Color plasma = Rose with { A = 0 };
+        Color plasma = Violet with { A = 0 };
         if (v.LengthSquared() is > 2f and < 4096f)
         {
             for (int i = 1; i <= 6; i++)
@@ -58,7 +58,7 @@ public sealed partial class CrazelyseonVisuals
             }
         }
         DrawBloom(batch, eye, new Vector2(86, 12), 0f, plasma * (alpha * (.62f + .24f * energy)));
-        DrawBloom(batch, eye, new Vector2(14, 14), 0f, new Color(255, 212, 249, 0) * alpha);
+        DrawBloom(batch, eye, new Vector2(14, 14), 0f, new Color(231, 248, 255, 0) * alpha);
     }
 }
 

@@ -10,7 +10,7 @@ public sealed partial class CrazelyseonVisuals
 {
     private static Color PhaseTone(Crazelyseon boss) => boss.Phase switch
     {
-        1 => Lilac, 2 => Ice, 3 => PaleGold, 4 => Rose, _ => HotGold
+        1 => Ice, 2 => Violet, 3 => ArcBlue, 4 => Iris, _ => Violet
     };
 
     private static void DrawSpiralMap(SpriteBatch batch, System.Collections.Generic.List<CrazelyseonHazard> shots, float time)
@@ -30,8 +30,8 @@ public sealed partial class CrazelyseonVisuals
         float progress = MathHelper.Clamp(first.FlightTime / (CrazelyseonHazard.SpiralTravel - 1f), 0, 1);
         float strength = Crazelyseon.Smooth(first.Age / 13f) * (1 - progress * .72f) *
             Crazelyseon.Smooth((first.Lifetime - first.Age) / 17f);
-        Layer(batch, first.Projectile.Center, new Vector2(952), 0, Material.SpiralMap, time,
-            first.Turn > 0 ? PaleGold : Ice, strength * .75f,
+        Layer(batch, first.Projectile.Center, new Vector2((CrazelyseonHazard.SpiralOuter + 43f) * 2), 0, Material.SpiralMap, time,
+            first.Turn > 0 ? Iris : Ice, strength * .75f,
             CrazelyseonHazard.SpiralRefuge, first.Turn, count, progress);
     }
 
@@ -47,21 +47,21 @@ public sealed partial class CrazelyseonVisuals
         Vector2 at = center - Main.screenPosition;
         float scale = CrazelyseonHazard.MirrorRadius * 2.56f / sprite.Width;
         Texture2D silhouette = ContourMask.Mask(sprite);
-        batch.Draw(silhouette, at, null, Rose * (.87f * fade), 0, eye + new Vector2(ContourMask.Pad),
+        batch.Draw(silhouette, at, null, Violet * (.87f * fade), 0, eye + new Vector2(ContourMask.Pad),
             scale, SpriteEffects.FlipHorizontally, 0);
-        batch.Draw(sprite, at, null, new Color(255, 145, 194) * (.84f * fade), 0,
+        batch.Draw(sprite, at, null, new Color(190, 159, 255) * (.84f * fade), 0,
             eye, scale, SpriteEffects.FlipHorizontally, 0);
     }
 
-    private static void DrawPhaseCrown(SpriteBatch batch, Crazelyseon boss, float time)
+    private void DrawPhaseCrown(SpriteBatch batch, Crazelyseon boss, float time)
     {
         float fold = boss.Curtain;
         if (fold < .01f && !boss.IsRitual && !boss.IsGarden) return;
         float power = boss.ChargeGlow;
         float slip = 1 - boss.FoldVisibility;
         float open = Math.Max(fold, power);
-        Vector2 center = boss.NPC.Center;
-        Color tone = PhaseTone(boss);
+        Vector2 center = VisualCenter(boss);
+        Color tone = Color.Lerp(PhaseTone(boss), BurstRed, BurstStrength);
         if (slip > .001f)
             Layer(batch, center, new Vector2(128 + 36 * slip, 281), boss.NPC.rotation,
                 Material.Rift, time, Ice, slip, live: slip);
@@ -89,7 +89,7 @@ public sealed partial class CrazelyseonVisuals
         Vector2 start = boss.NPC.Center;
         float reach = boss.SightReach;
         Vector2 mid = start + boss.Sight * (reach * .5f);
-        Color tone = Color.Lerp(PhaseTone(boss), PaleGold, boss.ChargeGlow * .57f);
+        Color tone = Color.Lerp(PhaseTone(boss), Iris, boss.ChargeGlow * .57f);
         Layer(batch, mid, new Vector2(reach, 148), boss.Sight.ToRotation(), Material.Fracture, time,
             tone, boss.SightOpacity, boss.NPC.width / 148f, boss.ChargeGlow, live: 0);
     }
@@ -107,13 +107,16 @@ public sealed partial class CrazelyseonVisuals
         {
             case HazardKind.Seam:
             {
-                Color tint = Color.Lerp(Lilac, Rose, near);
-                float live = h.Live ? 1f : 0f;
+                Color tint = BurstTone(Color.Lerp(Lilac, Violet, near), run, 6f);
+                float afterglow = Crazelyseon.Smooth(1 - (run - CrazelyseonHazard.SeamActive) / 12f);
+                float live = run < 0 ? 0 : afterglow;
                 float width = CrazelyseonHazard.SeamWidth;
                 float length = CrazelyseonHazard.SeamHalf;
-                if (run < CrazelyseonHazard.SeamActive)
-                    Layer(batch, mid, new Vector2(2 * length, 108), angle, Material.Fracture, time, tint,
-                        visible, width / 108f, near, live: live);
+                bool finale = h.Parent?.Attack == Crazelyseon.Move.Death;
+                float flare = finale ? Crazelyseon.Smooth(1 - run / 9) : 0;
+                float flowTime = finale ? time + h.Projectile.identity * .39f : time;
+                Layer(batch, mid, new Vector2(2 * length, 108), angle, Material.Fracture, flowTime, tint,
+                    visible * afterglow, width / 108f, near, flare, live);
                 for (int sign = -1; sign <= 1; sign += 2)
                 {
                     Vector2 gate = mid + axis * (length * sign);
@@ -126,7 +129,7 @@ public sealed partial class CrazelyseonVisuals
             case HazardKind.MirrorShade:
             {
                 bool twin = h.Kind == HazardKind.MirrorShade;
-                Color tint = twin ? Rose : Ice;
+                Color tint = twin ? Violet : Ice;
                 const float reach = CrazelyseonHazard.MirrorRange;
                 if (run < 0)
                     Layer(batch, mid, new Vector2(2 * reach, 144), angle, Material.Fracture, time, tint,
@@ -150,7 +153,7 @@ public sealed partial class CrazelyseonVisuals
             case HazardKind.Spiral:
             {
                 Vector2 core = h.SpiralAt(run);
-                Color tint = h.Turn > 0 ? PaleGold : Ice;
+                Color tint = h.Turn > 0 ? Iris : Ice;
                 float scale = CrazelyseonHazard.SpiralRadius * 4.65f;
                 Layer(batch, core, new Vector2(scale), angle, Material.Knot, time, tint,
                     visible * (.63f + near * .37f), live: h.Live ? 1 : 0);
@@ -168,16 +171,16 @@ public sealed partial class CrazelyseonVisuals
                 {
                     float contraction = MathHelper.Lerp(104, 31, near);
                     Layer(batch, mid, new Vector2(137), h.Turn, Material.Mandorla, time,
-                        Rose, visible * (.47f + .4f * warn), .46f, time, 7, near);
+                        Violet, visible * (.47f + .4f * warn), .46f, time, 7, near);
                     Layer(batch, mid, new Vector2(contraction + 56f) * 2, 0, Material.Ring, time,
-                        Rose, visible * warn, contraction / (contraction + 56f), h.Turn,
+                        Violet, visible * warn, contraction / (contraction + 56f), h.Turn,
                         CrazelyseonHazard.ResonanceGap, .56f);
                 }
                 if (warn > 0)
                 {
                     float radius = run < 0 ? CrazelyseonHazard.ResonanceOuter : h.WaveRadius;
                     float half = radius + 58;
-                    Layer(batch, mid, new Vector2(2*half), 0, Material.Orbit, time, run < 0 ? Lilac : Rose,
+                    Layer(batch, mid, new Vector2(2*half), 0, Material.Orbit, time, run < 0 ? Lilac : Violet,
                         visible * warn * (run < 0 ? .54f : 1f), radius / half, h.Turn,
                         CrazelyseonHazard.ResonanceGap, h.Live ? 1 : 0);
                 }
@@ -193,7 +196,7 @@ public sealed partial class CrazelyseonVisuals
         Vector2 origin = h.Projectile.Center;
         if (h.Kind == HazardKind.Spiral)
         {
-            Color hue = h.Turn > 0 ? PaleGold : Ice;
+            Color hue = h.Turn > 0 ? Iris : Ice;
             if (run < 0)
             {
                 for (int i = 2; i < CrazelyseonHazard.SpiralTravel; i += 5)
@@ -216,7 +219,7 @@ public sealed partial class CrazelyseonVisuals
         }
         if (h.Kind is HazardKind.MirrorGate or HazardKind.MirrorShade && run > 0)
         {
-            Color tint = h.Kind == HazardKind.MirrorGate ? Ice : Rose;
+            Color tint = h.Kind == HazardKind.MirrorGate ? Ice : Violet;
             for (int i = 1; i <= 7 && i <= run; i++)
             {
                 Vector2 p = h.MirrorAt(run-i);
@@ -233,7 +236,7 @@ public sealed partial class CrazelyseonVisuals
             {
                 Vector2 p = origin + new Vector2((i - .5f * (number-1)) * 11, 0);
                 DrawBloom(batch, p, new Vector2(23, 47), .24f, Ion * fade);
-                DrawBloom(batch, p, new Vector2(13, 33), .24f, (PaleGold with { A = 0 }) * fade);
+                DrawBloom(batch, p, new Vector2(13, 33), .24f, (Iris with { A = 0 }) * fade);
             }
         }
     }
@@ -241,11 +244,11 @@ public sealed partial class CrazelyseonVisuals
     internal static void EmitFold(Vector2 from, Vector2 to, Vector2 axis)
     {
         if (Main.gameMenu) return;
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 24; i++)
         {
-            Vector2 spoke = (i * MathHelper.TwoPi / 12f).ToRotationVector2();
-            AddMote(from + spoke * 58, -spoke * 4f, 11, 16, Lilac, i % 3 == 0, from);
-            AddMote(to + spoke * 19, spoke * 4.6f + axis * 1.3f, 10, 19, Ice, i % 4 == 0);
+            Vector2 spoke = (i * MathHelper.TwoPi / 24f).ToRotationVector2();
+            AddMote(from + spoke * 152, -spoke * 7f, 14, 21, Lilac, i % 3 == 0, from);
+            AddMote(to + spoke * 35, spoke * 8.6f + axis * 2.3f, 14, 24, Ice, i % 4 == 0);
         }
     }
 
@@ -258,13 +261,13 @@ public sealed partial class CrazelyseonVisuals
         {
             Vector2 normal = new(-h.Axis.Y,h.Axis.X);
             for (int i = 0; i < 5; i++)
-                AddMote(center + h.Axis * Main.rand.NextFloat(-485,485), normal * Main.rand.NextFloat(-4f,4f),
-                    9, 15, Rose, i % 3 == 0);
+                AddMote(center + h.Axis * Main.rand.NextFloat(-CrazelyseonHazard.SeamHalf, CrazelyseonHazard.SeamHalf), normal * Main.rand.NextFloat(-4f,4f),
+                    9, 15, Violet, i % 3 == 0);
         }
         else if (h.Kind == HazardKind.Spiral && run % 3 == 0)
         {
             Vector2 p = h.SpiralAt(run), drift = (h.SpiralAt(run-1) - p) * .35f;
-            AddMote(p, drift, 8, 15, h.Turn > 0 ? PaleGold : Ice, false);
+            AddMote(p, drift, 8, 15, h.Turn > 0 ? Iris : Ice, false);
         }
         else if (h.Kind == HazardKind.Resonance)
         {
@@ -273,7 +276,7 @@ public sealed partial class CrazelyseonVisuals
                 Vector2 radial = Main.rand.NextVector2Unit();
                 if (h.WaveOpening(radial)) continue;
                 AddMote(center + radial * h.WaveRadius, radial * 2, i % 2 == 0 ? 12 : 8,
-                    17, Rose, i % 2 == 0);
+                    17, Violet, i % 2 == 0);
             }
         }
     }

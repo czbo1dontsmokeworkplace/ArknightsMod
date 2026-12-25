@@ -20,6 +20,7 @@ namespace ArknightsMod.Content.Items.Armor.Guard.Chen
 		public bool ChenSetActive;
 
 		private int spTimer;
+		internal int RecoveryFrame => spTimer;
 
 		public override void ResetEffects() {
 			ChenHelmetActive = false;

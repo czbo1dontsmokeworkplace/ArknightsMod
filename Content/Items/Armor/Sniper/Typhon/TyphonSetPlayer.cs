@@ -17,6 +17,7 @@ namespace ArknightsMod.Content.Items.Armor.Sniper.Typhon
 		private readonly HashSet<int> skillFirstHitTargets = new();
 		private bool wasSkillActive;
 		private int defIgnoreStacks;
+		internal int PenetrationLayers => defIgnoreStacks;
 		private int rangedIdleTimer;
 
 		public override void ResetEffects() {

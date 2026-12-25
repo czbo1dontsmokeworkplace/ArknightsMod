@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using ArknightsMod.Content;
 using ArknightsMod.Content.Items.Weapons.Charged;
 using ArknightsMod.Content.Items.Weapons.Sniper.Exusiai;
@@ -29,10 +28,9 @@ public sealed class VectorVisualLoader : ModSystem
 public sealed class ExusiaiVectorHoldout : ModProjectile
 {
     private Item boundItem;
-    private int seenSerial, remoteReload, remoteRounds = 40;
+    private int seenSerial;
     private float flash, recoil;
     internal bool ReleasingShot => recoil > .12f || flash > .04f;
-    private bool wasReloading;
     private bool secondaryHeld;
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Sniper/Exusiai/ExusiaiVector";
     private Vector2 Aim => Projectile.velocity.SafeNormalize(Vector2.UnitX);
@@ -45,13 +43,6 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
     }
     public override bool ShouldUpdatePosition() => false;
     public override bool? CanDamage() => false;
-    public override void SendExtraAI(BinaryWriter writer)
-    {
-        Player owner = Main.player[Projectile.owner];
-        var gun = owner.HeldItem.ModItem as ExusiaiVector;
-        writer.Write((byte)(gun?.Magazine.ReloadTicks ?? 0)); writer.Write((byte)(gun?.Magazine.Rounds ?? 40));
-    }
-    public override void ReceiveExtraAI(BinaryReader reader) { remoteReload = reader.ReadByte(); remoteRounds = reader.ReadByte(); }
     public override void AI()
     {
         Player owner = Main.player[Projectile.owner];
@@ -67,7 +58,7 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
             int mode = gun.Mode(owner);
             if ((int)Projectile.ai[2] != mode) { Projectile.ai[2] = mode; Projectile.netUpdate = true; }
             // The engine clears altFunctionUse for one tick between alternate uses. Keep the
-            // accepted right trigger held across that gap so both buttons use the same 3-tick cadence.
+            // accepted right trigger held across that gap so both buttons use the same cadence.
             bool world = ChargedOperatorWeapon.WorldInputAllowed(owner);
             secondaryHeld = world && ChargedOperatorWeapon.SecondaryHeld(owner)
                 && (secondaryHeld || owner.altFunctionUse == 2 || gun.Triggered);
@@ -101,7 +92,8 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
                     shot.ArmorPenetration = owner.GetWeaponArmorPenetration(owner.HeldItem);
                 }
                 bool spentSkillRound = mode == 1 && gun.Magazine.EmpoweredShots > 0;
-                if (gun.Magazine.Fire() && spentSkillRound)
+                gun.Magazine.Fire(owner.HeldItem.useTime);
+                if (spentSkillRound)
                     Content.Items.Armor.OperatorAmmoConsumeHelper.NotifyAmmoConsumed(owner,
                         Content.Items.Armor.OperatorAmmoConsumeHelper.AmmoSkillKind.VectorEmpowerment);
                 var skills = owner.GetModPlayer<WeaponPlayer>();
@@ -110,17 +102,8 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
                     if (mode == 0) skills.OffensiveRecovery();
                     else if (gun.Magazine.EmpoweredShots == 0) skills.SkillActive = false;
                 }
-                if (gun.Magazine.Reloading) owner.GetModPlayer<VectorReloadPlayer>().Bind(gun);
                 Projectile.ai[1]++; Projectile.netUpdate = true;
             }
-            if (gun.Magazine.Reloading && Main.GameUpdateCount % 6 == 0) Projectile.netUpdate = true;
-        }
-        bool reload = local ? gun.Magazine.Reloading : remoteReload > 0;
-        if (!local && remoteReload > 0) remoteReload--;
-        if (reload != wasReloading)
-        {
-            if (reload && !Main.dedServ) SoundEngine.PlaySound(SoundID.Item149 with { Volume = .4f, Pitch = -.3f }, owner.Center);
-            wasReloading = reload; Projectile.netUpdate |= local;
         }
         flash *= .45f; recoil *= .65f;
         if ((int)Projectile.ai[1] != seenSerial)
@@ -138,8 +121,7 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
         }
         owner.ChangeDir(Aim.X < 0 ? -1 : 1);
         Projectile.rotation = Aim.ToRotation();
-        float tilt = reload ? MathF.Sin((1 - (local ? gun.Magazine.ReloadTicks : remoteReload) / 72f) * MathHelper.Pi) * -.45f * owner.direction : 0;
-        float arm = Projectile.rotation * owner.gravDir - MathHelper.PiOver2 + tilt;
+        float arm = Projectile.rotation * owner.gravDir - MathHelper.PiOver2;
         var stretch = recoil is > 1.2f and < 2.5f ? Player.CompositeArmStretchAmount.ThreeQuarters : Player.CompositeArmStretchAmount.Full;
         Projectile.Center = owner.GetFrontHandPosition(stretch, arm) + Vector2.UnitY * owner.gfxOffY;
         owner.heldProj = Projectile.whoAmI;
@@ -153,11 +135,9 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
         Player owner = Main.player[Projectile.owner];
         int mode = (int)Projectile.ai[2];
         Texture2D texture = TextureAssets.Projectile[Type].Value;
-        bool reload = Projectile.owner == Main.myPlayer && owner.HeldItem.ModItem is ExusiaiVector gun ? gun.Magazine.Reloading : remoteReload > 0;
-        float rotation = Projectile.rotation + (reload ? -.25f * owner.direction : 0);
-        Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition, null, lightColor, rotation, Mount.Origin(texture, FirearmMount.Flip(owner)),
+        Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition, null, lightColor, Projectile.rotation, Mount.Origin(texture, FirearmMount.Flip(owner)),
             1f, FirearmMount.Flip(owner) ? SpriteEffects.FlipVertically : SpriteEffects.None);
-        if (!reload) VectorArt.Muzzle(Main.spriteBatch, Muzzle - Main.screenPosition, Projectile.rotation, flash, mode);
+        VectorArt.Muzzle(Main.spriteBatch, Muzzle - Main.screenPosition, Projectile.rotation, flash, mode);
         return false;
     }
 }

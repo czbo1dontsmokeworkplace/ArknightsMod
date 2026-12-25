@@ -18,7 +18,7 @@ public sealed class IsharmlaWorld : ModSystem
     internal const float Progression = 20.05f;
     public static bool Downed;
     public override void OnWorldLoad() => Downed = false;
-    public override void OnWorldUnload() => Downed = false;
+    public override void OnWorldUnload() { Downed = false; ShoreFrenzy.Source = null; }
     public override void SaveWorldData(TagCompound tag) { if (Downed) tag["IsharmlaDowned"] = true; }
     public override void LoadWorldData(TagCompound tag) => Downed = tag.ContainsKey("IsharmlaDowned");
     public override void NetSend(BinaryWriter writer) => writer.Write(Downed);
@@ -128,8 +128,11 @@ public sealed partial class IsharmlaPlayer : ModPlayer
     }
     public override void ModifyScreenPosition()
     {
-        if (Shake <= .01f) return;
-        Main.screenPosition += Main.rand.NextVector2Circular(Shake, Shake); Shake *= .85f;
+        // Sample once so the splash impact cannot stack with the arrival peak.
+        float strength = Math.Max(Shake, Main.gamePaused || Player.dead ? 0f : IsharmlaScreen.ArrivalShake);
+        if (strength <= .01f) return;
+        Main.screenPosition += Main.rand.NextVector2Circular(strength, strength);
+        Shake *= .85f;
     }
 }
 

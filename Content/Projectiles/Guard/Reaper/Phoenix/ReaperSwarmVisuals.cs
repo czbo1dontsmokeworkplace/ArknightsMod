@@ -458,8 +458,14 @@ internal sealed class ReaperSwarmVisualNode
         {
             // Extend the quad behind the projectile and keep its leading edge in place.
             float addedLength = size.Y * (stretch.SpriteBackwardStretch - 1f);
-            if (stretch.SpriteBackwardStretchLimit != null)
-                addedLength = Math.Min(addedLength, stretch.SpriteBackwardStretchLimit());
+            if (stretch.SpriteTrailOrigin is Vector2 muzzle)
+            {
+                // The unstretched sprite already extends half its length backwards.
+                // Hide it until it clears the muzzle, then grow only into travelled space.
+                float room = Vector2.Dot(position - muzzle, Direction) - size.Y * .5f;
+                if (room < 0f) return;
+                addedLength = Math.Min(addedLength, room);
+            }
             position -= Direction * (addedLength * .5f);
             size.Y += addedLength;
         }

@@ -8,12 +8,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Exusiai;
 public sealed class VectorReloadPlayer : ModPlayer
 {
     private ModItem bound;
-    private static bool Reloading(ModItem gun) => gun switch
-    {
-        ExusiaiVector vector => vector.Magazine.Reloading,
-        Hunter1218 hunter => hunter.Reloading,
-        _ => false
-    };
+    private static bool Reloading(ModItem gun) => gun is Hunter1218 { Reloading: true };
     internal int BoundSlot { get; private set; } = -1;
     public bool Locked => Player.active && !Player.dead && Reloading(bound)
         && BoundSlot >= 0 && BoundSlot < Player.inventory.Length

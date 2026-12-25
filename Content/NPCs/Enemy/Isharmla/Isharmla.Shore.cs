@@ -42,6 +42,7 @@ public sealed partial class Isharmla
         if (Timer < 0) return;
         Cast = Timer % 360;
         Gesture = IsharmlaRules.Envelope(Cast % 90, 0, 78, 17);
+        ShoreRites(p);
         if (!Authority) return;
         int cycle = Timer / 360;
         if (Cast == 0)
@@ -71,21 +72,10 @@ public sealed partial class Isharmla
         if (Cast is 104 or 234)
             SpawnSeaborn(1, NPC.Center, new Vector2(PhraseSide * 6, -10));
 
-        if (Cast is 62 or 202 or 310)
-        {
-            Vector2 axis = (p.Center - NPC.Center).SafeNormalize(Vector2.UnitX);
-            if ((cycle + Cast / 100) % 2 == 0)
-                SingVolley(NPC.Center, axis, 5, 1.03f, 8.4f, 25);
-            else
-                for (int j = -1; j <= 1; j++)
-                    SpawnShot(TideShot.ReefSpine, NPC.Center, axis.RotatedBy(j * .36f) * 9, TideDamage.Spray, 26, duration: 192);
-        }
-        if (Cast == 147)
-            for (int i = -1; i <= 1; i++)
-                SpawnShot(TideShot.ChorusWave, NPC.Center, (p.Center - NPC.Center)
-                    .SafeNormalize(Vector2.UnitX).RotatedBy(i * .48f) * 8, TideDamage.Spray, 23, width: 94, duration: 146);
-        if (Cast == 266 && cycle % 2 == 1)
-            SendHomingRay(NPC.Center, p, false);
+        // Both the warning and the moving hitbox use the same frozen
+        // player snapshot. No direct hostile shots from the singer here.
+        if (Cast is 62 or 147 or 202 or 310)
+            PlungeVolley(p, cycle);
     }
 
     private void FlyingSong(Player p, IsharmlaDragon head)
@@ -102,6 +92,8 @@ public sealed partial class Isharmla
 
 public sealed partial class IsharmlaDragon
 {
+    internal const int SurfaceBreachTick = 110;
+
     private void SurfaceDuet(Isharmla boss, Player p)
     {
         int t = LocalTimer % 160;
@@ -134,7 +126,7 @@ public sealed partial class IsharmlaDragon
             float leap = (t - 100) / 38f;
             Vector2 at = Start + new Vector2(side * (110 - 450 * leap), 344 - 1500 * leap + 439 * leap * leap);
             NPC.velocity = Vector2.Clamp(at - NPC.Center, new(-44), new(44));
-            if (t == 110)
+            if (t == SurfaceBreachTick)
             {
                 if (!Main.dedServ)
                 {

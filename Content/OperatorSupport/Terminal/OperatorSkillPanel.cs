@@ -403,7 +403,7 @@ public sealed class OperatorSkillPanel : ModSystem
         return choice == 0 ? Text("AutoShort") : Text("FixedShort", choice);
     }
 
-    private static string CastState(SquadSkillStatus state, int slot, bool command)
+    internal static string CastState(SquadSkillStatus state, int slot, bool command)
     {
         if (state.Skill == 0) return Text("NotOnField");
         if (state.Skill != slot) return Text("Switching");
@@ -466,16 +466,15 @@ public sealed class OperatorSkillPanel : ModSystem
             string name = option == 0 ? Text("Automatic") : OperatorSkillSettings.SkillName(profile.Id, option);
             Label(option == 0 ? Text("AutoShort") : Text(option == recommended ? "DefaultSkill" : "FixedShort", option),
                 Padding(choice, 3, 5, 14, layout.Scale), .68f * layout.Scale, chosen ? LightBlue : White);
-            Texture2D icon = option == 0 ? null : OperatorSkillSettings.NativeSkill(profile.Id, option)?.Icon?.Value;
+            Texture2D icon = option == 0 ? null : OperatorTerminalPanel.SkillIcon(profile, option);
             var art = SquadArts.Find(profile.Id, option);
-            if (icon != null || art != null)
+            if (icon != null)
             {
                 int w = Math.Max(1, (int)(28 * layout.Scale)), h = Math.Max(1, (int)(26 * layout.Scale));
                 Rectangle iconBox = new(choice.Center.X - w / 2, choice.Y + (int)(20 * layout.Scale), w, h);
-                if (icon != null) Main.spriteBatch.Draw(icon, OperatorCatalog.FitPortrait(icon.Width, icon.Height, iconBox), Color.White);
-                else OperatorCatalog.DrawPortrait(Main.spriteBatch, profile.Id, iconBox, Color.White);
+                Main.spriteBatch.Draw(icon, OperatorCatalog.FitPortrait(icon.Width, icon.Height, iconBox), Color.White);
             }
-            Label(name, Padding(choice, 3, icon != null || art != null ? 47 : 34, 17, layout.Scale), .68f * layout.Scale, White);
+            Label(name, Padding(choice, 3, icon != null ? 47 : 34, 17, layout.Scale), .68f * layout.Scale, White);
             if (!hover) continue;
             Main.instance.MouseText(art != null ? name + "\n" + Text(art.Key + "Desc", art.Duration / 60, art.Recovery / 60)
                 : option == 0 ? Text("AutoHover") : Text("FixedHover", name));

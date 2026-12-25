@@ -92,9 +92,9 @@ ExusiaiVector: {
 		Label: Assault Mode
 		Desc:
 			'''
-			When ready, empower the next [c/3791db:12] volleys (0.3 magazine)
-			Add [c/3791db:one parallel side chain] beside the main chain at the base firing rate
-			Does not refill ammunition; retain unused empowered volleys when firing stops and reload normally
+			When ready, empower the next [c/3791db:12] volleys
+			Add [c/3791db:one side chain] beside the main chain at the base firing rate
+			Unused empowered volleys are retained when firing stops
 			Attack recovery pauses while empowered; charging speed is unchanged
 			'''
 	}
@@ -105,7 +105,7 @@ ExusiaiVector: {
 			'''
 			Each volley fires [c/3791db:1] additional bullet for the skill duration
 			Retain the base firing rate; gain a golden halo and feather-shaped flares
-			Parallel trajectories; normal magazine use and automatic reloads
+			Extra bullets cost no additional ammo
 			'''
 	}
 
@@ -115,7 +115,7 @@ ExusiaiVector: {
 			'''
 			Each volley fires [c/3791db:2] additional bullets for the skill duration
 			Retain the base firing rate; gain an orange-red halo and expanded feather-shaped flares
-			Parallel trajectories; normal magazine use and automatic reloads
+			Extra bullets cost no additional ammo
 			[c/EDA128:Skill activates automatically]
 			'''
 	}

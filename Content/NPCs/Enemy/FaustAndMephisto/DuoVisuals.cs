@@ -1,9 +1,9 @@
 using System;
+using ArknightsMod.Common.VisualEffects;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -11,168 +11,173 @@ namespace ArknightsMod.Content.NPCs.Enemy.FaustAndMephisto;
 
 internal static class DuoVisuals
 {
-    internal const string FaustSheet = "ArknightsMod/Content/NPCs/Friendly/Wisadel";
-    internal const string MephistoSheet = "ArknightsMod/Content/NPCs/Friendly/Kaltsit";
-    internal const string Arrow = "ArknightsMod/Content/Projectiles/Sniper/KroosAlter/KroosAlterCrossbow_Arrow";
-    internal const string ArrowGlow = "ArknightsMod/Content/Projectiles/Sniper/KroosAlter/KroosAlterCrossbow_ArrowGlow";
-    internal const string Bow = "ArknightsMod/Content/Items/Weapons/Sniper/Adnachiel/AdnachielCrossbow";
-    internal const string Censer = "ArknightsMod/Content/Items/Material/OriginiumShard";
-    private const string Sentry = "ArknightsMod/Content/Projectiles/Sniper/Pozemka/PozemkaCrossbow_Sentry";
-    private const string Fog = "ArknightsMod/Assets/GrayScaleTexture/Smoke2";
-    private const string Glow = "ArknightsMod/Content/Textures/OperatorVfx/StarCore";
-    private const string Trail = "ArknightsMod/Content/Projectiles/Sniper/Schwarz/TrailShard";
-    private static readonly Color Orchid = new(206, 113, 251);
-    private static readonly Color Clay = new(226, 143, 102);
-    private static readonly Color Ash = new(207, 221, 177);
-
+    internal const string ArtRoot = "ArknightsMod/Content/NPCs/Enemy/FaustAndMephisto/Assets/";
+    internal const string Arrow = ArtRoot + "faust_01";
+    private static readonly Color Orchid = new(205, 104, 255);
+    private static readonly Color Clay = new(255, 132, 85);
+    private static readonly Color Ash = new(212, 242, 186);
+    private static float Time => Main.GlobalTimeWrappedHourly;
     internal static Color ShotColor(bool strong) => strong ? Orchid : Clay;
-    private static Texture2D Art(string path) => ModContent.Request<Texture2D>(path, AssetRequestMode.ImmediateLoad).Value;
-    private static void Sprite(SpriteBatch batch, Texture2D art, Vector2 position, Color color, Vector2 scale, float rotation = 0)
-        => batch.Draw(art, position, null, color, rotation, art.Size() * .5f, scale, SpriteEffects.None, 0);
+    private static Texture2D Art(string path) =>
+        EffectAlphaMasks.ForAlphaBlend(ModContent.Request<Texture2D>(path, AssetRequestMode.ImmediateLoad).Value);
 
-    internal static void Frame(NPC npc, int frameHeight, bool winding, bool recovery = false)
+    // Sizes are in world pixels, including the padding in the original effect atlas.
+    internal static void Stamp(SpriteBatch batch, string asset, Vector2 p, Color tint, float w, float h, float angle = 0)
     {
-        // Both temporary town strips reserve 19/21 as copies of their idle art.
-        int row = winding ? 16 : recovery ? 14 : Math.Abs(npc.velocity.X) > .2f
-            ? 2 + (int)(npc.frameCounter++ / 5) % 12 : (int)(npc.frameCounter++ / 24) % 2;
-        npc.frame.Y = row * frameHeight;
-    }
-
-    internal static void Boss(SpriteBatch batch, NPC npc, Vector2 screen, Color color,
-        bool faust, float opacity, float brace, Vector2 heading, bool strong = false)
-    {
-        Texture2D body = TextureAssets.Npc[npc.type].Value;
-        int height = body.Height / 22;
-        int row = Math.Clamp(npc.frame.Y / Math.Max(1, height), 0, 21);
-        Rectangle frame = new(0, row * height, body.Width, height);
-        var flip = npc.spriteDirection < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-        Vector2 p = npc.Bottom - screen + new Vector2(0, 4);
-        Color shade = faust ? new(132, 156, 155) : new(231, 232, 208);
-        if (brace > 0)
-            GlowAt(batch, npc.Center - screen, faust ? ShotColor(strong) : Ash, .52f * opacity, 27 + brace * 14);
-        batch.Draw(body, p, frame, Color.Lerp(color, shade, .44f) * opacity, 0,
-            new Vector2(frame.Width * .5f, frame.Height), faust ? 1.08f : 1.12f, flip, 0f);
-
-        Vector2 hand = npc.Center - screen + new Vector2(npc.direction * 12, faust ? -5 : -2);
-        if (faust)
-        {
-            Texture2D bow = Art(Bow);
-            float rotation = heading.ToRotation() + (heading.X < 0 ? MathHelper.Pi : 0);
-            batch.Draw(bow, hand + heading * 9, null, Color.Lerp(color, Color.SlateGray, .25f) * opacity,
-                rotation, bow.Size() * .5f, .86f, flip, 0);
-        }
-        else
-        {
-            hand.Y -= 10 * brace;
-            Sprite(batch, Art(Censer), hand, new Color(173, 182, 146) * opacity, new Vector2(.68f), brace * .4f * npc.direction);
-            if (brace > 0) GlowAt(batch, hand, Ash, .70f * brace * opacity, 18);
-        }
-    }
-
-    internal static void Support(SpriteBatch batch, NPC npc, Vector2 screen, Color light, Color tint, bool winding)
-    {
-        bool ballista = npc.ModNPC is ReunionBallista;
-        int phase = (int)npc.ai[2];
-        string asset = npc.ModNPC switch
-        {
-            ReunionBallista => Sentry,
-            ReunionCaster => "ArknightsMod/Content/NPCs/Enemy/ThroughChapter4/Caster",
-            ReunionHost => "ArknightsMod/Content/NPCs/Enemy/TillChapter7/InsaneZombieL",
-            _ => "ArknightsMod/Content/NPCs/Enemy/ThroughChapter4/Soldier"
-        };
-        int count = ballista ? 4 : npc.ModNPC is ReunionCaster ? 26 : npc.ModNPC is ReunionHost ? 30 : 28;
-        Texture2D body = Art(asset);
-        int height = body.Height / count;
-        int row = ballista ? (winding ? 2 : 0) : winding ? Math.Min(21, count - 1) : Math.Abs(npc.velocity.X) > .25f ? 1 + phase / 7 % 11 : 0;
-        Rectangle frame = new(0, height * row, body.Width, height);
-        var flip = npc.spriteDirection < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-        var p = npc.Bottom - screen + new Vector2(0, 2);
-        batch.Draw(body, p, frame, Color.Lerp(light, tint, .5f), 0f, new Vector2(frame.Width * .5f, frame.Height),
-            ballista ? .83f : npc.ModNPC is ReunionCrusher ? 1.28f : 1.06f, flip, 0);
-        if (winding)
-            GlowAt(batch, npc.Center - screen - new Vector2(0, 11), tint, .65f, ballista ? 26 : 22);
-        if (npc.ai[3] > 0)
-            Sprite(batch, Art(Fog), npc.Center - screen, Ash * .37f,
-                new Vector2(.57f, .4f), phase * .012f);
+        Texture2D tex = Art(ArtRoot + asset);
+        batch.Draw(tex, p, null, tint, angle, tex.Size() * .5f, new Vector2(w, h) / tex.Size(), SpriteEffects.None, 0);
     }
 
     internal static void GlowAt(SpriteBatch batch, Vector2 p, Color color, float opacity, float size)
     {
-        Texture2D glow = Art(Glow);
-        Vector2 scale = new(size / glow.Width);
-        Sprite(batch, glow, p, new Color(36, 24, 44) * (.65f * opacity), scale * 1.25f);
-        Sprite(batch, glow, p, color * opacity, scale);
-        Sprite(batch, glow, p, Color.Lerp(color, Color.White, .55f) * opacity, scale * .37f);
+        color.A = 0;
+        Stamp(batch, "star_02", p, color * opacity, size * 1.6f, size * 1.6f);
+        Stamp(batch, "star_04", p, new Color(255, 246, 241, 0) * opacity, size, size, Time);
     }
 
     internal static void AimCue(SpriteBatch b, Vector2 focus, Vector2 heading, float power, bool strong)
     {
         Color color = ShotColor(strong);
-        Texture2D shard = Art(Trail);
-        // A compact group of actual tapered texture marks near the threatened
-        // area. Gaps keep player/ground sprites readable and show direction.
+        float angle = heading.ToRotation();
         for (int i = 0; i < 5; i++)
         {
-            float scale = MathHelper.Lerp(.16f, .38f, i / 4f);
-            Vector2 p = focus + heading * (-156 + 46 * i);
-            Sprite(b, shard, p, new Color(34, 23, 44) * power, new Vector2(.85f, scale * 1.19f), heading.ToRotation() - MathHelper.PiOver2);
-            Sprite(b, shard, p, color * (.80f * power), new Vector2(.49f, scale), heading.ToRotation() - MathHelper.PiOver2);
+            float size = 14 + i * 3;
+            Vector2 p = focus - heading * (156 - 35 * i);
+            Stamp(b, "trail_05", p, new Color(34, 23, 44) * power, size + 6, size + 6, angle);
+            Stamp(b, "trail_05", p, color * power, size, size, angle);
         }
-        GlowAt(b, focus - heading * 4, color, power * .48f, strong ? 24 : 18);
+        float radius = strong ? 48 : 34;
+        Stamp(b, "ray_01", focus, color * power, radius, radius);
+        GlowAt(b, focus, color, power * .55f, 20);
+    }
+
+    internal static void Camouflage(SpriteBatch b, Vector2 p, float alpha)
+    {
+        Stamp(b, "object_04", p, new Color(98, 185, 197, 0) * (.17f * alpha), 56, 64, Time * .32f);
+    }
+
+    internal static void Charge(SpriteBatch b, Vector2 p, Vector2 dir, float power, bool strong)
+    {
+        Color color = ShotColor(strong);
+        float angle = dir.ToRotation();
+        if (strong)
+        {
+            Stamp(b, "trail_57", p, color * power, 48, 48, angle + Time * 6);
+            Stamp(b, "trail_57", p, color * power, 48, 48, angle + Time * 6 + MathHelper.Pi);
+        }
+        Stamp(b, "trail_34", p + dir * 16, color * (.7f * power), 32, 20, angle);
+        GlowAt(b, p, color, power, strong ? 43 : 30);
+    }
+
+    internal static void Cast(SpriteBatch b, Vector2 p, float power)
+    {
+        GlowAt(b, p, Ash, power, 37);
+        for (int i = 0; i < 4; i++)
+        {
+            float a = Time * 3 + MathHelper.PiOver2 * i;
+            Vector2 pos = p + a.ToRotationVector2() * (33 - 19 * power);
+            Stamp(b, "yumao_01", pos, Color.White * power, 15, 15, a);
+        }
+    }
+
+    internal static void Ballista(SpriteBatch b, NPC npc, Vector2 screen, Color light, Vector2 dir, bool winding)
+    {
+        Color tint = Color.Lerp(light, Color.White, .73f);
+        Vector2 origin = npc.Bottom - screen + Vector2.UnitY * 2;
+        var flip = npc.direction < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+        float tilt = Math.Clamp(MathF.Atan2(dir.Y, Math.Abs(dir.X)), -.55f, .55f) * npc.direction;
+        float recoil = Math.Max(0, 1 - npc.ai[2] / 12f);
+        Vector2 pivot = origin - Vector2.UnitY * 26;
+        b.Draw(Art(ArtRoot + "Pedestal"), origin, null, tint, 0, new Vector2(96, 155), .395f, flip, 0);
+        b.Draw(Art(ArtRoot + "Ballista"), pivot - dir * recoil * 5, null, tint, tilt, new Vector2(96, 89), .395f, flip, 0);
+        Vector2 muzzle = pivot + dir * 21;
+        if (winding) GlowAt(b, muzzle, Clay, .8f, 28);
+        if (recoil > 0) Stamp(b, "trail_09", muzzle + dir * 8, Clay * recoil, 43, 34, dir.ToRotation());
+    }
+
+    internal static void Support(SpriteBatch batch, NPC npc, Vector2 screen, Color light, Color tint, bool winding)
+    {
+        int phase = (int)npc.ai[2];
+        (string asset, int count) = npc.ModNPC switch
+        {
+            ReunionCaster => ("ArknightsMod/Content/NPCs/Enemy/ThroughChapter4/Caster", 26),
+            ReunionHost => ("ArknightsMod/Content/NPCs/Enemy/TillChapter7/InsaneZombieL", 30),
+            _ => ("ArknightsMod/Content/NPCs/Enemy/ThroughChapter4/Soldier", 28)
+        };
+        Texture2D body = ModContent.Request<Texture2D>(asset, AssetRequestMode.ImmediateLoad).Value;
+        int height = body.Height / count;
+        int row = winding ? 21 : Math.Abs(npc.velocity.X) > .25f ? 1 + phase / 7 % 11 : 0;
+        Rectangle frame = new(0, height * row, body.Width, height);
+        var flip = npc.spriteDirection < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+        var p = npc.Bottom - screen + new Vector2(0, 2);
+        batch.Draw(body, p, frame, Color.Lerp(light, tint, .5f), 0f, new Vector2(frame.Width * .5f, frame.Height),
+            npc.ModNPC is ReunionCrusher ? 1.28f : 1.06f, flip, 0);
+        if (winding) GlowAt(batch, npc.Center - screen - new Vector2(0, 11), tint, .65f, 22);
+        if (npc.ai[3] > 0)
+        {
+            Stamp(batch, "smoke_26", npc.Center - screen, Ash * .4f, 45, 52, phase * .012f);
+            Stamp(batch, "star_10", npc.Top - screen - Vector2.UnitY * 6, Ash, 15, 15);
+        }
     }
 
     internal static void Drift(SpriteBatch b, Projectile p, Color color, bool powder, Vector2[] history, int count)
     {
-        Vector2 screen = Main.screenPosition;
         Vector2 heading = p.velocity.SafeNormalize(Vector2.UnitX);
-        float rotation = heading.ToRotation() + MathHelper.PiOver2;
-        Texture2D streak = Art(powder ? Fog : Trail);
+        float angle = heading.ToRotation();
         Vector2 last = p.Center;
+        bool strong = !powder && p.ai[2] > 0;
         for (int i = 0; i < count; i++)
         {
-            Vector2 v = history[i] - last; float distance = v.Length();
-            if (distance < 1f || distance > 108f) break;
-            float fade = 1f - (i + 1f) / (count + 1f);
-            Color tint = Color.Lerp(color, new Color(86, 66, 120), 1f - fade);
-            Vector2 scale = powder
-                ? new Vector2(.26f, .22f) * (.8f + fade * .3f)
-                : new Vector2(.35f + .72f * fade, (distance + 7f) / streak.Height);
-            Sprite(b, streak, (last + history[i]) * .5f - screen, tint * (.56f * fade),
-                scale, powder ? p.rotation + i * .19f : v.ToRotation() + MathHelper.PiOver2);
+            Vector2 v = history[i] - last;
+            float length = v.Length();
+            if (length < 1 || length > 108) break;
+            float fade = 1 - i / (float)count;
+            Vector2 mid = (last + history[i]) * .5f - Main.screenPosition;
+            if (powder)
+                Stamp(b, "smoke_26", mid, color * (.42f * fade), 21, 19, p.rotation + i * .28f);
+            else
+                Stamp(b, "trail_08", mid, color * (.91f * fade), length * 2.6f, (strong ? 154 : 93) * fade, v.ToRotation());
             last = history[i];
         }
-        Vector2 at = p.Center - screen;
+        Vector2 at = p.Center - Main.screenPosition;
         if (powder)
         {
-            Sprite(b, Art(Fog), at, new Color(49, 56, 74) * .81f, new Vector2(.56f, .49f), p.rotation);
-            Sprite(b, Art(Fog), at, color * .88f, new Vector2(.43f, .39f), -p.rotation * .78f);
-            GlowAt(b, at + heading * 3, color, .55f, 23f);
+            Stamp(b, "smoke_26", at, new Color(48, 53, 71), 32, 32, p.rotation);
+            Stamp(b, "smoke_26", at, color, 26, 26, -p.rotation);
+            if (p.ModProjectile is MephistoMedicine)
+                Stamp(b, "yumao_01", at, Color.White, 22, 22, angle - MathHelper.PiOver4);
+            GlowAt(b, at, color, .6f, 19);
+            return;
         }
-        else
+        if (strong)
         {
-            Sprite(b, Art(Arrow), at, Color.Lerp(Color.White, color, .22f), new Vector2(1.02f, 1.21f), rotation);
-            Sprite(b, Art(ArrowGlow), at, color * .72f, new Vector2(.93f, 1.19f), rotation);
-            GlowAt(b, at + heading * 8, color, .42f, 17);
+            Texture2D fire = Art(ArtRoot + "fire_20");
+            int frame = (180 - p.timeLeft) / 2 % 16;
+            b.Draw(fire, at - heading * 17, fire.Frame(4, 4, frame % 4, frame / 4), Orchid, angle,
+                fire.Size() / 8, .61f, SpriteEffects.None, 0);
+            Stamp(b, "ray_06", at, Orchid * .75f, 19, 29, angle);
+            Stamp(b, "faust_02", at, Orchid, 66, 55, angle + MathHelper.PiOver2);
         }
+        if (p.ModProjectile is BallistaBolt)
+            Stamp(b, "gongjian_02", at, Color.White, 24, 24, angle - MathHelper.PiOver4);
+        else
+            Stamp(b, "faust_01", at, Color.White, strong ? 49 : 40, strong ? 48 : 40, angle + MathHelper.PiOver2);
+        GlowAt(b, at + heading * 13, color, .6f, strong ? 26 : 17);
     }
 
     internal static void Smoke(Vector2 position, int count = 18)
     {
         if (Main.dedServ) return;
         for (int i = 0; i < count; i++)
-        {
-            Vector2 travel = Main.rand.NextVector2Circular(2.2f, 1.6f) - Vector2.UnitY * .7f;
-            Dust.NewDustPerfect(position + Main.rand.NextVector2Circular(16, 24),
-                i % 4 == 0 ? DustID.GemAmethyst : DustID.Smoke, travel, 130, new Color(63, 49, 80), Main.rand.NextFloat(.75f, 1.28f)).noGravity = true;
-        }
+            Dust.NewDustPerfect(position + Main.rand.NextVector2Circular(16, 24), DustID.Smoke,
+                Main.rand.NextVector2Circular(2.2f, 1.6f), 130, new Color(63, 49, 80), 1.1f).noGravity = true;
     }
 
     internal static void Puff(Vector2 position, Color color, int count = 8)
     {
         if (Main.dedServ) return;
         for (int i = 0; i < count; i++)
-            Dust.NewDustPerfect(position + Main.rand.NextVector2Circular(6, 5), i % 3 == 0 ? DustID.GemAmethyst : DustID.Cloud,
-                Main.rand.NextVector2Circular(1.65f, 1.2f) - Vector2.UnitY * .42f, 120,
-                Color.Lerp(color, Color.SlateGray, Main.rand.NextFloat(.45f)), Main.rand.NextFloat(.55f, .99f)).noGravity = true;
+            Dust.NewDustPerfect(position + Main.rand.NextVector2Circular(6, 5), DustID.Cloud,
+                Main.rand.NextVector2Circular(1.65f, 1.2f) - Vector2.UnitY * .42f, 120, color, .8f).noGravity = true;
     }
 }

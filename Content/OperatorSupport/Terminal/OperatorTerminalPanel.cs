@@ -39,13 +39,15 @@ public sealed partial class OperatorTerminalPanel : ModSystem
                 Math.Max(1, Bounds.Y + (int)MathF.Round((y + h) * Scale) - top));
         }
 
-        public Rectangle Slot(int i) => Box(20 + i % Columns * 92, 109 + i / Columns * 122, 82, 94);
-        public Rectangle SkillButton(int i) => Box(20 + i % Columns * 92, 204 + i / Columns * 122, 82, 20);
-        public Rectangle TitleBar => Box(11, 5, Width - 53, page is TerminalPage.Contract or TerminalPage.Materials ? 38 : 60);
+        internal int RowHeight => EditingAdvanced ? 122 : 132;
+        public Rectangle Slot(int i) => Box(20 + i % Columns * 92, 109 + i / Columns * RowHeight, 82, 94);
+        public Rectangle SkillButton(int i) => Box(20 + i % Columns * 92, 204 + i / Columns * RowHeight, 82, EditingAdvanced ? 20 : 28);
+        public Rectangle TitleBar => Box(11, 5, Width - 53, page == TerminalPage.Squad ? 60 : 38);
         public Rectangle AttackModeButton(bool direct) => Box(Width - (direct ? 110 : 200), 42, 88, 22);
         public Rectangle PhantomRosterButton => Box(Width - 158, 12, 112, 25);
         public Rectangle CloseButton => Box(Width - 38, 10, 30, 30);
-        public Rectangle EjectButton => Box(Width - 127, Height - 45, 108, 32);
+        public Rectangle EjectButton => EditingAdvanced ? Box(Width - 127, Height - 45, 108, 32) : Box(Width - 267, Height - 46, 106, 32);
+        public Rectangle CastButton => Box(Width - 154, Height - 46, 134, 32);
     }
 
     private static (double Width, double Height) LogicalViewport()
@@ -103,9 +105,10 @@ public sealed partial class OperatorTerminalPanel : ModSystem
         // configuration buttons must remain above the footer in either layout.
         bool advanced = page == TerminalPage.Squad && editing is AdvancedOperatorDispatcher;
         int columns = !advanced && sw < 1010f ? 4 : OperatorDispatcher.SlotCount;
-        int width = page == TerminalPage.Contract ? 790 : page == TerminalPage.Materials ? 654 : columns * 92 + 30;
+        int width = page == TerminalPage.Contract ? 790 : page is TerminalPage.Materials or TerminalPage.Ship ? 654 : columns * 92 + 30;
         int rows = advanced ? 3 : (OperatorDispatcher.SlotCount + columns - 1) / columns;
-        int height = page == TerminalPage.Contract ? 574 : page == TerminalPage.Materials ? 446 : Math.Max(page == TerminalPage.Ship ? 350 : 315, 160 + rows * 122);
+        int height = page == TerminalPage.Contract ? 574 : page == TerminalPage.Materials ? 473 :
+            page == TerminalPage.Ship ? 345 : advanced ? 526 : (columns == 4 ? 207 : 187) + rows * 132;
         float scale = Math.Min(1f, Math.Min(Math.Max(1f, sw - 28f) / width, Math.Max(1f, sh - 28f) / height));
         // Fit under the five normal inventory rows at reduced UI viewports, where
         // docking at full size would otherwise cover their bottom row.
@@ -153,8 +156,9 @@ public sealed partial class OperatorTerminalPanel : ModSystem
             returnToDeployment = false;
             searchFocus = false;
             OperatorSkillPanel.CloseTerminalPanel();
-            page = dispatcher.DedicatedPage ?? (dispatcher is AdvancedOperatorDispatcher ? TerminalPage.Squad
-                : Main.LocalPlayer.GetModPlayer<OperatorTerminalPlacement>().LastPage);
+            confirmExport = false;
+            page = dispatcher is AdvancedOperatorDispatcher ? TerminalPage.Squad
+                : Main.LocalPlayer.GetModPlayer<OperatorTerminalPlacement>().LastPage;
             if (page == TerminalPage.Contract) ContractPanel.ResetDraft(Main.LocalPlayer);
             editing = dispatcher;
             focusStock = true;
@@ -267,7 +271,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
     // Shared by both click gestures. Rejections leave the exact item in its slot.
     internal static string QuickStore(Item[] inventory, int slot, OperatorDispatcher dispatcher)
     {
-        if ((uint)slot >= 50 || dispatcher?.Supports(TerminalPage.Squad) != true ||
+        if ((uint)slot >= 50 || dispatcher == null ||
             dispatcher is AdvancedOperatorDispatcher) return "OnlyOperatorWeapons";
         Item weapon = inventory[slot];
         if (weapon is not { favorited: false } || !OperatorDispatcher.TryProfile(weapon, out var profile))
@@ -398,6 +402,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
             PlayerInput.LockVanillaMouseScroll("ArknightsMod/OperatorDispatcher");
         }
 
+        if (confirmExport && !pointer && (Main.mouseLeft || Main.mouseRight)) confirmExport = false;
         if (HandleTabs(layout, hover, left)) return true;
         if (page != TerminalPage.Squad) return DrawAuxiliary(layout, player, hover, left, right);
 
@@ -450,12 +455,6 @@ public sealed partial class OperatorTerminalPanel : ModSystem
             Consume();
             EjectAll(player, dispatcher, inventorySlot);
         }
-        else if (skillHover >= 0 && left)
-        {
-            Consume();
-            if (OperatorDispatcher.TryProfile(dispatcher.Stored(skillHover), out OperatorProfile skillOperator))
-                OperatorSkillPanel.Open(skillOperator.Id, true);
-        }
         else if (hoveredSlot >= 0 && (left || right))
         {
             Consume();
@@ -488,7 +487,7 @@ public sealed partial class OperatorTerminalPanel : ModSystem
 
         for (int i = 0; i < OperatorDispatcher.SlotCount; i++)
         {
-            int sx = 20 + i % layout.Columns * 92, sy = 109 + i / layout.Columns * 122;
+            int sx = 20 + i % layout.Columns * 92, sy = 109 + i / layout.Columns * layout.RowHeight;
             bool locked = i >= capacity;
             Item stored = dispatcher.Stored(i);
             bool staged = OperatorDispatcher.TryProfile(stored, out var profile);
@@ -515,37 +514,23 @@ public sealed partial class OperatorTerminalPanel : ModSystem
             Label(layout, tag, sx, sy + 76, .75f, readySlot || hoveredSlot == i ? Ink : Dim, 82, center: true);
             if (staged)
             {
-                bool hasSkill = OperatorSkillSettings.AvailableMask(profile.Id) != 0;
-                var skill = layout.SkillButton(i);
-                RhodesUI.Button(skill, skillHover == i);
-                string shortMode = OperatorSkillPanel.ModeLabel(player, profile.Id);
-                string caption = hasSkill ? OperatorSkillPanel.Text("SkillButton", shortMode) :
-                    OperatorSkillPanel.Text("SettingsShort");
-                Label(layout, caption, sx + 3, sy + 96, .63f, Ink, 76, center: true);
-                if (skillHover == i && !OperatorSkillPanel.OwnsPointer())
-                {
-                    string name = Language.GetTextValue(profile.NameKey);
-                    Main.instance.MouseText(OperatorSkillPanel.Text(hasSkill ? "PortraitHover" : "SettingsHover", name, shortMode));
-                }
+                DrawSkillRow(layout, player, i, profile, hover, skillHover == i && !OperatorSkillPanel.OwnsPointer(), left, right);
             }
         }
 
         bool canEject = occupied > 0;
         RhodesUI.Button(layout.EjectButton, ejectHover, enabled: canEject);
-        Label(layout, Text("Eject"), layout.Width - 123, layout.Height - 39, .76f, canEject ? Ink : Dim, 100, center: true);
+        DrawCenter(layout.EjectButton, Text("Eject"), .76f * layout.Scale, canEject ? Ink : Dim);
+        DrawCastButton(layout, player, dispatcher, hover, left);
 
         bool hasNotice = notice != null && OperatorPanelClock.Now < noticeExpires;
         bool hoveredLocked = hoveredSlot >= capacity;
         string status = hasNotice ? notice : hoveredLocked ? Text("SlotLocked", Text("Lock" + hoveredSlot)) : Text("Controls");
-        if (layout.Columns < OperatorDispatcher.SlotCount)
-        {
-            Label(layout, status, 20, layout.Height - 52, .68f, hasNotice || hoveredLocked ? Amber : Dim, layout.Width - 149);
-            if (!hasNotice && !hoveredLocked)
-                Label(layout, Text("ControlsMore"), 20, layout.Height - 32, .63f, Dim, layout.Width - 149);
-        }
-        else
-            Label(layout, !hasNotice && !hoveredLocked ? Text("Controls") + "  /  " + Text("ControlsMore") : status,
-                20, layout.Height - 35, .7f, hasNotice || hoveredLocked ? Amber : Dim, layout.Width - 157);
+        bool narrow = layout.Columns < OperatorDispatcher.SlotCount;
+        int x = 20, y = layout.Height - (narrow ? 83 : 51), space = layout.Width - (narrow ? 40 : 298);
+        Label(layout, status, x, y, .7f, hasNotice || hoveredLocked ? Amber : Dim, space);
+        if (!hasNotice && !hoveredLocked)
+            Label(layout, Text("ControlsMore"), x, y + 19, .65f, Dim, space);
 
         if (commandHover || directHover)
             Main.instance.MouseText(Text(directHover ? "DirectAttackHover" : "CommandAttackHover") + " " + Text("AttackModeApplyAll"));

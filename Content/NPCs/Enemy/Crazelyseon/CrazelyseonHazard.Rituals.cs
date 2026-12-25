@@ -9,10 +9,10 @@ namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 public sealed partial class CrazelyseonHazard
 {
     internal const int SeamActive = 11, MirrorTravel = 34, SpiralTravel = 79, ResonanceTravel = 53;
-    internal const float SeamHalf = 499f, SeamWidth = 34f;
-    internal const float MirrorRange = 396f, MirrorRadius = 38f;
-    internal const float SpiralRadius = 26f, SpiralRefuge = 126f;
-    internal const float ResonanceOuter = 363f, ResonanceHalf = 13f, ResonanceGap = .54f;
+    internal const float SeamHalf = 1230f, SeamWidth = 34f;
+    internal const float MirrorRange = 838f, MirrorRadius = 38f;
+    internal const float SpiralRadius = 26f, SpiralRefuge = 222f, SpiralOuter = 935f;
+    internal const float ResonanceOuter = 812f, ResonanceHalf = 13f, ResonanceGap = .54f;
 
     internal bool IsRitualHazard => Kind is HazardKind.Seam or HazardKind.MirrorGate or HazardKind.MirrorShade or HazardKind.Spiral or HazardKind.Resonance;
     internal Vector2 Axis => Projectile.velocity.SafeNormalize(Vector2.UnitX);
@@ -29,7 +29,7 @@ public sealed partial class CrazelyseonHazard
     internal Vector2 SpiralAt(float frame)
     {
         float t = MathHelper.Clamp(frame / (SpiralTravel - 1f), 0, 1);
-        float radius = MathHelper.Lerp(433, SpiralRefuge, .34f * t + .66f * Crazelyseon.Smooth(t));
+        float radius = MathHelper.Lerp(SpiralOuter, SpiralRefuge, .34f * t + .66f * Crazelyseon.Smooth(t));
         float angle = Turn * (.44f * t + 1.41f * t * t);
         return Projectile.Center + Axis.RotatedBy(angle) * radius;
     }

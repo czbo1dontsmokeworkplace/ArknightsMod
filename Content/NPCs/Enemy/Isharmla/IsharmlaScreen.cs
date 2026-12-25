@@ -31,6 +31,35 @@ public sealed class IsharmlaScreen : ModSystem
         return dragonSummoned ? .72f : .10f;
     }
 
+    internal static float ArrivalShake { get; private set; }
+
+    // The head spawns underwater. Keep the rumble going through the dive
+    // and peak at the first splash, not at NPC creation or on repeat leaps.
+    private static float FirstBreachShake(Isharmla boss, IsharmlaDragon dragon)
+    {
+        const int breach = IsharmlaDragon.SurfaceBreachTick;
+        if (boss.Stage != TideStage.Leviathan || boss.MissingPlayers != 0) return 0f;
+        int clock;
+        if (boss.Transition > 0)
+            clock = -boss.Transition;
+        else if (boss.Timer <= breach + 78 && dragon is { Pattern: (int)TideMotion.Breach })
+            clock = dragon.LocalTimer;
+        else
+            return 0f;
+
+        // 3.75 s of buildup, then the crest recedes to a low rumble and settles.
+        int t = clock - breach;
+        if (t <= -225 || t >= 78) return 0f;
+        float rumble = 6f * MathF.Pow(Math.Clamp((t + 225) / 110f, 0f, 1f), .3f);
+        float surge = 10f * IsharmlaRules.Smooth((t + 105) / 105f);
+        if (t > 0)
+        {
+            surge *= 1f - IsharmlaRules.Smooth(t / 45f);
+            rumble *= 1f - Math.Clamp((t - 45) / 33f, 0f, 1f);
+        }
+        return rumble + surge;
+    }
+
     public override void Load()
     {
         if (Main.dedServ) return;
@@ -45,6 +74,7 @@ public sealed class IsharmlaScreen : ModSystem
     public override void PostUpdateEverything()
     {
         if (Main.dedServ) return;
+        ArrivalShake = 0f;
         var filter = Filters.Scene[Key];
         if (filter == null) return;
         var boss = IsharmlaWorld.ActiveBoss();
@@ -61,6 +91,7 @@ public sealed class IsharmlaScreen : ModSystem
             var dragon = boss.Dragon;
             Vector2 encounter = net ? Main.LocalPlayer.Center : dragon?.NPC.Center ?? boss.NPC.Center;
             float proximity = 1f - IsharmlaRules.Smooth((Vector2.Distance(Main.LocalPlayer.Center, encounter) - 3000f) / 2900f);
+            ArrivalShake = FirstBreachShake(boss, dragon) * proximity;
             target = ArrivalIntensity(boss.Stage, boss.Transition, boss.DragonSummoned) * proximity;
             desiredPulse = target > .10f ? MathHelper.Lerp(.22f, .92f, Math.Clamp((target - .10f) / .62f, 0f, 1f)) : .22f;
             if (!skyActive || focus == Vector2.Zero) focus = encounter;
@@ -115,14 +146,13 @@ public sealed class IsharmlaScreen : ModSystem
         float alpha = boss.Stage == TideStage.Finale ? 1 - IsharmlaRules.Smooth(boss.Timer / (float)IsharmlaRules.FinaleTime) : 1;
         IsharmlaVisuals.DrawField(new Vector2(center.X, SeaLipY + height * .18f),
             new Vector2(extent.X + 32, height), 0, Color.White * alpha, "SeaLip");
-        if (boss.CovenantNetActive) boss.DrawRefuge();
         Main.spriteBatch.End();
     }
 
     private void Reset()
     {
         netBlend = 0;
-        blackout = seaLevel = 0;
+        ArrivalShake = blackout = seaLevel = 0;
         focus = Vector2.Zero;
         if (skyActive) SkyManager.Instance.Deactivate(IsharmlaAbyssSky.Key);
         skyActive = false;

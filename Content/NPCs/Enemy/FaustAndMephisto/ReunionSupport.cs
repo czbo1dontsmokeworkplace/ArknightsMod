@@ -77,7 +77,7 @@ public abstract class ReunionSupport : ModNPC
         if (DuoEncounter.Authority)
         {
             bool turret = this is ReunionBallista;
-            Vector2 muzzle = NPC.Center - Vector2.UnitY * 11;
+            Vector2 muzzle = turret ? BallistaMuzzle : NPC.Center - Vector2.UnitY * 11;
             Vector2 direction = (aim - muzzle).SafeNormalize(Vector2.UnitX * NPC.direction);
             Projectile.NewProjectile(NPC.GetSource_FromAI(), muzzle, direction * (turret ? 15.5f : 6.6f),
                 turret ? ModContent.ProjectileType<BallistaBolt>() : ModContent.ProjectileType<ReunionArts>(),
@@ -86,12 +86,16 @@ public abstract class ReunionSupport : ModNPC
         }
     }
 
+    private Vector2 BallistaMuzzle => NPC.Center + new Vector2(21 * NPC.direction, -5);
+
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
-        if (Telegraph && this is ReunionBallista)
+        if (this is ReunionBallista)
         {
-            Vector2 dir = (aim - NPC.Center).SafeNormalize(Vector2.UnitX * NPC.direction);
-            DuoVisuals.AimCue(spriteBatch, aim - screenPos, dir, .5f, false);
+            Vector2 dir = (aim - BallistaMuzzle).SafeNormalize(Vector2.UnitX * NPC.direction);
+            if (Telegraph) DuoVisuals.AimCue(spriteBatch, aim - screenPos, dir, .5f, false);
+            DuoVisuals.Ballista(spriteBatch, NPC, screenPos, drawColor, dir, Telegraph);
+            return false;
         }
         DuoVisuals.Support(spriteBatch, NPC, screenPos, drawColor, Tint, Telegraph);
         return false;
@@ -127,6 +131,7 @@ public sealed class ReunionHost : ReunionSupport
 }
 public sealed class ReunionBallista : ReunionSupport
 {
+    public override string Texture => DuoVisuals.ArtRoot + "Ballista";
     protected override int MasterLife => 260;
     protected override int MasterDamage => 0;
     protected override Color Tint => new(158, 139, 178);

@@ -12,7 +12,6 @@ using ArknightsMod.Content.Projectiles.Sniper.Fiammetta;
 using ArknightsMod.Content.Projectiles.Charged;
 using ArknightsMod.Content.Projectiles.Sniper.Typhon;
 using ArknightsMod.Content.Items.Weapons.Specialist.Rope;
-using ArknightsMod.Content.Items.Weapons.Sniper.Exusiai;
 using ArknightsMod.Content.Projectiles.Sniper.Exusiai;
 using ArknightsMod.Content.Projectiles.Vanguard.StandardBearers;
 using ArknightsMod.Content.Items.Weapons.Guard.Blaze;
@@ -160,7 +159,7 @@ internal sealed partial class OperatorWeaponRuntime : IDisposable
     private bool IsRestingHoldout(Projectile projectile) => projectile.ModProjectile switch
     {
         ExusiaiVectorHoldout vector => !(fighter.controlUseItem || fighter.itemAnimation > 0
-            || vector.ReleasingShot || (fighter.HeldItem.ModItem is ExusiaiVector gun && gun.Magazine.Reloading)),
+            || vector.ReleasingShot),
         StandardBearerHoldout flag => flag.Idle,
         DreadnoughtDrawnBlade => fighter.itemAnimation <= 0 && !fighter.controlUseItem && !fighter.controlUseTile,
         _ => false,
@@ -963,7 +962,7 @@ internal sealed partial class OperatorWeaponRuntime : IDisposable
         }
         if (Main.projectile[runtime.actorIndex].ModProjectile is FieldOperator { Presentation: { } presentation }
             && presentation.DrawReplacement(projectile)) return;
-        // Native PreDraw branches (e.g. Vector's live magazine tilt) also use Main.myPlayer.
+        // Native PreDraw branches also use Main.myPlayer.
         // The entire original draw runs inside finally protection, just like its native update.
         using var scope = new ExecutionScope(runtime);
         original(main, projectile);

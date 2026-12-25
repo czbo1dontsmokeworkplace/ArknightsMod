@@ -34,6 +34,7 @@ public sealed class FurnaceNight : ModSystem
         NPC boss = slot < 0 ? null : Main.npc[slot];
         bool present = !Main.gameMenu && Main.LocalPlayer is { active: true, dead: false } player &&
             boss?.ModNPC is FurnaceAmiya { ShowSky: true } && player.DistanceSQ(boss.Center) < 3600f * 3600f;
+        ModContent.GetInstance<FinaleArt>().Advance(present ? (FurnaceAmiya)boss.ModNPC : null);
         intensity = Math.Clamp(intensity + (present ? 1f / 58 : -1f / 48), 0, 1);
         if (intensity <= 0) { ClearSky(); return; }
         if (!sky.IsActive()) SkyManager.Instance.Activate(Key, Main.LocalPlayer.Center);

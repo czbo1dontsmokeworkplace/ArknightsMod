@@ -40,7 +40,9 @@ public sealed class ScatterPellet : ModProjectile
             Projectile.extraUpdates = 2;
             Projectile.velocity *= 4f / 3f;
         }
-        Projectile.ArmorPenetration = Tier == 1 ? (Mode == 1 ? 35 : 15) : 0;
+        // The skill sets a minimum. Keep higher penetration inherited from the weapon or gear.
+        if (Tier == 1)
+            Projectile.ArmorPenetration = Math.Max(Projectile.ArmorPenetration, Mode == 1 ? 35 : 15);
     }
     public override void AI()
     {

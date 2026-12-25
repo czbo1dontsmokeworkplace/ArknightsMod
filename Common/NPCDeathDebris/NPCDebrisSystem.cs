@@ -1,4 +1,5 @@
 using ArknightsMod.Content.NPCs.Enemy.OF.Pmp;
+using ArknightsMod.Content.NPCs.Enemy.FaustAndMephisto;
 using ArknightsMod.Content.NPCs.Enemy.FurnaceFinale;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -16,7 +17,7 @@ namespace ArknightsMod.Common.NPCDeathDebris
         {
             // Furnace's Finale draws a rig and scaled atlas cells. Cutting the raw
             // textures would throw the bestiary portrait and full-size post sheet.
-            if (npc.ModNPC is Pompeii or FurnaceAmiya or PastGuidepost)
+            if (npc.ModNPC is Pompeii or FurnaceAmiya or PastGuidepost or Faust or Mephisto or ReunionBallista)
                 return;
 
             TrySpawnDynamicDebris(npc, npc.boss, 0);

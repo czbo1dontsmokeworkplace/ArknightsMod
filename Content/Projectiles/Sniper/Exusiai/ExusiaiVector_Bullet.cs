@@ -29,10 +29,9 @@ public class ExusiaiVector_Bullet : ModProjectile
         if (!Main.dedServ && dragonfly==null)
         {
             var style = PhoenixFx.Original();
-            style.SpriteStretch = new Vector2(1f, 2f);
+            style.SpriteStretch = new Vector2(.75f, 1.8f);
             style.SpriteBackwardStretch = 3f;
-            Vector2 muzzle = Projectile.Center;
-            style.SpriteBackwardStretchLimit = () => Vector2.Distance(muzzle, Projectile.Center);
+            style.SpriteTrailOrigin = Projectile.Center;
             dragonfly=new PhoenixMotionFx(45,Projectile,style);
         }
         if (Projectile.numUpdates == 0)

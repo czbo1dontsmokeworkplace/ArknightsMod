@@ -12,18 +12,19 @@ public sealed partial class Crazelyseon
     private const int FoldPeriod = 14 * 48, FoldTail = 144;
     internal bool IsBloomingFold => Attack is Move.StarfallLoom or Move.BinaryRift or Move.Redshift;
     internal float FoldPulse => IsBloomingFold ? Smooth(1f - Math.Abs(blinkClock) / 40f) : 0f;
-    internal Vector2 FoldDestination => anchor + aim * 312;
+    private const float FoldRadius = 596f;
+    internal Vector2 FoldDestination => anchor + aim * FoldRadius;
 
     private void RunBloomingFold(Player p)
     {
         int t = -blinkClock;
         if (t < -36)
         {
-            Glide(p.Center + new Vector2(Hand * 318, -233), 16, .12f);
+            Glide(p.Center + new Vector2(Hand * 584, -395), 24, .12f);
             if (Tick % 58 == 0)
             {
                 float facing = (p.Center - NPC.Center).ToRotation();
-                Fan(facing, 5 + 2 * Phase, .144f, 6.7f, 28);
+                Fan(facing, 7 + 2 * Phase, .126f, 9.5f, 28);
                 Spawn(HazardKind.Perimeter, p.Center, facing.ToRotationVector2(), 90, Hand * (int)RimPath.Petals);
             }
             return;
@@ -48,9 +49,19 @@ public sealed partial class Crazelyseon
             NPC.velocity = Vector2.Zero;
             Play(SoundID.Item122 with { Volume = .7f, Pitch = -.52f }, NPC.Center);
             Sow(NPC.Center);
+            // Frame the existing waves with two cuts around a fixed refuge.
+            // Both axes are locked to the fold, including the second volley.
+            Vector2 blade = Attack == Move.StarfallLoom ? Vector2.UnitY.RotatedBy(.39f * Hand) : aim;
+            float turn = Attack switch
+            {
+                Move.StarfallLoom => MathHelper.PiOver2,
+                Move.BinaryRift => 1.06f,
+                _ => -.72f
+            };
+            Spawn(HazardKind.BlackSun, anchor, blade, 0, turn * Hand);
             foldCount++;
         }
-        Glide(anchor + aim.RotatedBy(Hand * Smooth(t / 144f) * 2.1f) * 312, 15, .14f);
+        Glide(anchor + aim.RotatedBy(Hand * Smooth(t / 144f) * 2.1f) * FoldRadius, 24, .14f);
         if (t is 0 or 35 or 70)
         {
             int wave = t / 35;
@@ -65,7 +76,7 @@ public sealed partial class Crazelyseon
                 }
             }
         }
-        if (t == 58) Play(SoundID.Item109 with { Volume = .48f, Pitch = -.3f }, anchor);
+        if (t is BlackSun.First or BlackSun.Second) Play(SoundID.Item109 with { Volume = .48f, Pitch = -.3f }, anchor);
         if (t < FoldTail || !Authority) return;
         blinkClock = FoldPeriod - FoldTail;
         FinishAt(0, p);
@@ -80,8 +91,8 @@ public sealed partial class Crazelyseon
         {
             if (Math.Abs(i - (wave - 1) * 2) <= 1) continue;
             int bank = (i & 1) == 0 ? 1 : -1;
-            Vector2 from = anchor + across * (i * 65) - down * (bank * 382);
-            Spawn(HazardKind.Shard, from, down * (bank * 8.2f), 27 + Math.Abs(i) % 3 * 2);
+            Vector2 from = anchor + across * (i * 108) - down * (bank * 755);
+            Spawn(HazardKind.Shard, from, down * (bank * 14.3f), 27 + Math.Abs(i) % 3 * 2);
         }
     }
 
@@ -91,11 +102,11 @@ public sealed partial class Crazelyseon
         Vector2 axis = aim.RotatedBy(Hand * wave * .53f);
         for (int side = -1; side <= 1; side += 2)
         {
-            Vector2 focus = anchor + axis * (side * 342);
+            Vector2 focus = anchor + axis * (side * 705);
             for (int i = -6 - Phase; i <= 6 + Phase; i++)
             {
                 if (Math.Abs(i) < 2) continue;
-                Vector2 v = (-axis * side).RotatedBy(i * .133f) * (8.1f + .2f * Phase);
+                Vector2 v = (-axis * side).RotatedBy(i * .133f) * (13.9f + .35f * Phase);
                 Spawn(HazardKind.Crescent, focus, v, 25 + Math.Abs(i), .14f * Math.Sign(i));
             }
         }
@@ -104,12 +115,12 @@ public sealed partial class Crazelyseon
     // Returning petals wrap around the inner refuge. Leave two open sectors.
     private void RecoilHalo(int wave)
     {
-        int count = 24 + 4 * Phase;
+        int count = 30 + 4 * Phase;
         for (int i = 0; i < count; i++)
         {
             if (i % (count / 2) < 4) continue;
             Vector2 radial = (MathHelper.TwoPi * i / count + Hand * wave * .39f).ToRotationVector2();
-            Spawn(HazardKind.Boomerang, anchor + radial * 390, -radial * 6.75f,
+            Spawn(HazardKind.Boomerang, anchor + radial * 817, -radial * 12.8f,
                 25 + 4 * (i % 3), (wave == 1 ? -Hand : Hand) * 2.87f);
         }
     }

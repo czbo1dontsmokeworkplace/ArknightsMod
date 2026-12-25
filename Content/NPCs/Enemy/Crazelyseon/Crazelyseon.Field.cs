@@ -92,7 +92,7 @@ public sealed partial class Crazelyseon
         {
             ref Device d = ref Devices[i];
             d.Charge = 0;
-            d.Center = fieldCenter + new Vector2((i % 2 == 0 ? -1 : 1) * (i < 2 ? 324 : 172), i < 2 ? -20 : -264);
+            d.Center = fieldCenter + new Vector2((i % 2 == 0 ? -1 : 1) * (i < 2 ? 555 : 295), i < 2 ? -20 : -380);
             for (int j = 0; j < 14 && Collision.SolidCollision(d.Center - new Vector2(18, 28), 36, 56); j++)
                 d.Center.Y -= 16;
             if (Collision.SolidCollision(d.Center - new Vector2(18, 28), 36, 56))
@@ -109,11 +109,11 @@ public sealed partial class Crazelyseon
         foreach (ref Nursery s in Soil.AsSpan())
             if (s.Delay > 0) s.Delay--;
         if (Authority && NPC.HasValidTarget && NPC.target >= 0 && Stable == 0 &&
-            Main.player[NPC.target].DistanceSQ(fieldCenter) > 1280 * 1280)
+            Main.player[NPC.target].DistanceSQ(fieldCenter) > 2048 * 2048)
         {
             bool occupied = false;
             foreach (Player p in Main.ActivePlayers)
-                if (!p.dead && !p.ghost && p.DistanceSQ(fieldCenter) < 980 * 980) { occupied = true; break; }
+                if (!p.dead && !p.ghost && p.DistanceSQ(fieldCenter) < 1520 * 1520) { occupied = true; break; }
             if (!occupied) PlaceDevices(Main.player[NPC.target].Center);
         }
         for (int i = 0; i < Devices.Length; i++)
@@ -161,12 +161,12 @@ public sealed partial class Crazelyseon
             // Sample opposite directions first. Avoid burying the interaction
             // zones and never stack a new hazard directly on an existing one.
             Vector2 candidate = center + (start + (i % 2) * MathHelper.Pi + (i / 2) * .79f)
-                .ToRotationVector2() * (152 + 93 * (i / 8));
+                .ToRotationVector2() * (237 + 112 * (i / 8));
             if (candidate.X < 128 || candidate.Y < 128 ||
                 candidate.X > Main.maxTilesX * 16 - 128 || candidate.Y > Main.maxTilesY * 16 - 128) continue;
             bool blocked = false;
             foreach (var d in Devices)
-                if (Vector2.DistanceSquared(candidate, d.Center) < 140 * 140) { blocked = true; break; }
+                if (Vector2.DistanceSquared(candidate, d.Center) < 182 * 182) { blocked = true; break; }
             if (blocked) continue;
             foreach (var s in Soil)
                 if (s.Center != Vector2.Zero && Vector2.DistanceSquared(candidate, s.Center) < 176 * 176) { blocked = true; break; }

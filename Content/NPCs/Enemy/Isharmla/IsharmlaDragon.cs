@@ -13,6 +13,9 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 [AutoloadBossHead]
 public sealed partial class IsharmlaDragon : ModNPC
 {
+    // Body and head share the same low, damped impact.
+    internal static readonly Terraria.Audio.SoundStyle ScaleHit = SoundID.NPCHit13 with
+        { Volume = .67f, Pitch = -.31f, PitchVariance = .1f, MaxInstances = 3 };
     public int OwnerIndex = -1, Encounter, Pattern, LocalTimer, Dying, Serial;
     public Vector2 Aim, Direction = Vector2.UnitX, Start;
     public readonly IsharmlaSpine Spine = new();
@@ -57,7 +60,7 @@ public sealed partial class IsharmlaDragon : ModNPC
         NPC.width = IsharmlaRules.DragonHitbox(180); NPC.height = IsharmlaRules.DragonHitbox(160); NPC.lifeMax = IsharmlaDurability.DragonBaseLife; NPC.defense = 32; NPC.damage = 150;
         NPC.boss = NPC.noGravity = NPC.noTileCollide = NPC.netAlways = true;
         NPC.aiStyle = -1; NPC.knockBackResist = 0; NPC.npcSlots = 10; NPC.value = 0;
-        NPC.HitSound = SoundID.NPCHit4; NPC.DeathSound = SoundID.NPCDeath14;
+        NPC.HitSound = IsharmlaDragon.ScaleHit; NPC.DeathSound = SoundID.NPCDeath14;
         NPC.BossBar = ModContent.GetInstance<IsharmlaBossBar>();
     }
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment) =>
@@ -236,7 +239,7 @@ public sealed class IsharmlaSegment : ModNPC
     {
         NPC.width = IsharmlaRules.DragonHitbox(120); NPC.height = IsharmlaRules.DragonHitbox(106); NPC.lifeMax = IsharmlaDurability.DragonBaseLife; NPC.defense = 32; NPC.damage = 120;
         NPC.noGravity = NPC.noTileCollide = NPC.netAlways = true; NPC.aiStyle = -1; NPC.knockBackResist = 0;
-        NPC.npcSlots = 0; NPC.dontCountMe = true; NPC.HitSound = SoundID.NPCHit4;
+        NPC.npcSlots = 0; NPC.dontCountMe = true; NPC.HitSound = IsharmlaDragon.ScaleHit;
     }
     internal readonly record struct ScalePose(Vector2 Center, float Angle, float Visibility, bool Mirrored);
     internal static ScalePose PoseAt(IsharmlaDragon head, int order, ref bool flip)

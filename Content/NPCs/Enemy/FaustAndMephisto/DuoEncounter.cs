@@ -8,8 +8,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.FaustAndMephisto;
 
 internal static class DuoEncounter
 {
-    // Temporarily withdrawn from the live encounter roster; old downed flags remain intact.
-    internal static bool Enabled => false;
+    internal static bool Enabled => true;
     private static int nextToken;
     internal static bool Authority => Main.netMode != NetmodeID.MultiplayerClient;
     internal static bool Alive(Player p) => p != null && p.active && !p.dead && !p.ghost;
@@ -114,7 +113,7 @@ internal static class DuoEncounter
             if (npc.type == type) sameType++;
         }
         if (total >= DuoRules.SupportCap || sameType >= cap ||
-            !TryGround(position, 34, 50, out Vector2 point)) return false;
+            !TryGround(position, 34, type == ModContent.NPCType<ReunionBallista>() ? 40 : 50, out Vector2 point)) return false;
         for (int p = 0; p < Main.maxPlayers; p++)
             if (f.InArena(Main.player[p]) && Main.player[p].Distance(point) < 85f) return false;
         foreach (NPC npc in Main.ActiveNPCs)

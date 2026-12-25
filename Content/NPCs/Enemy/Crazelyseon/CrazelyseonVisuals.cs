@@ -17,15 +17,23 @@ public sealed partial class CrazelyseonVisuals : ModSystem
 {
     private const string Root = "Assets/Effects/Crazelyseon/";
     private const string FilterKey = "ArknightsMod:CrazelyseonVortex";
-    private static readonly Color Lilac = new(176, 111, 236);
-    private static readonly Color Ice = new(98, 191, 238);
-    private static readonly Color Rose = new(243, 122, 207);
-    private static readonly Color Ion = new(35, 17, 54);
-    private static readonly Color BlueRim = new(54, 113, 236);
-    private static readonly Color HotGold = new(255, 188, 72);
-    private static readonly Color PaleGold = new(255, 232, 141);
+    // Persistent light comes from the two cold bands of the disk. Reserve
+    // the red end of the spectrum for the short release, never the wind-up.
+    private static readonly Color Lilac = new(168, 158, 255);
+    private static readonly Color Ice = new(57, 173, 255);
+    private static readonly Color Violet = new(142, 53, 255);
+    private static readonly Color Ion = new(3, 3, 11);
+    private static readonly Color BlueRim = new(65, 98, 233);
+    private static readonly Color ArcBlue = new(42, 100, 255);
+    private static readonly Color Iris = new(176, 102, 255);
+    private static readonly Color BurstRed = new(255, 24, 8);
+
+    private static Color BurstTone(Color resting, float age, float duration = 8f) =>
+        age < 0 || age >= duration ? resting :
+        Color.Lerp(BurstRed, resting, Crazelyseon.Smooth((age / duration - .24f) / .76f));
+
     // Pass order in EchoMatter.fx.
-    private enum Material { Core, Ring, Knot, Shard, Crescent, Orb, Echo, Warning, Rift, Fracture, Mandorla, Orbit, SpiralMap }
+    private enum Material { Core, Ring, Knot, Shard, Crescent, Orb, Echo, Warning, Rift, Fracture, Mandorla, Orbit, SpiralMap, Silhouette, Cut, Rupture, Splinter, Drift, ShockFront }
     private static Effect disk, matter;
     private static Texture2D noise, blank, bloom;
     private static Filter lens;
@@ -43,6 +51,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
     public override void OnWorldUnload()
     {
         ResetLens();
+        ResetImpacts();
         motes.Clear();
         hazards.Clear();
     }
@@ -59,11 +68,14 @@ public sealed partial class CrazelyseonVisuals : ModSystem
     }
     private void ResetLens()
     {
+        lensReady = false;
         lensPower = 0;
         if (lens != null && lens.IsActive())
         {
-            lens.GetShader().Shader.Parameters["uStrength"].SetValue(0f);
-            lens.GetShader().Shader.Parameters["uOpacity"].SetValue(0f);
+            lens.GetShader().Shader.Parameters["echoForce"].SetValue(0f);
+            lens.GetShader().Shader.Parameters["echoPulse"].SetValue(0f);
+            lens.GetShader().Shader.Parameters["echoShock"].SetValue(Vector4.Zero);
+            lens.GetShader().Shader.Parameters["echoDraw"].SetValue(Vector3.Zero);
             lens.Deactivate();
         }
     }
@@ -71,13 +83,17 @@ public sealed partial class CrazelyseonVisuals : ModSystem
     {
         UpdateMotes();
         if (Main.gameMenu || !Main.LocalPlayer.active || Main.LocalPlayer.dead || lens == null)
-        { ResetLens(); return; }
-        CrazelyseonHazard knot = null;
+        { ResetLens(); ResetImpacts(); return; }
+        CrazelyseonHazard knot = null, sun = null, blade = null, incoming = null;
         float nearestSkyfall = float.MaxValue;
         foreach (Projectile p in Main.ActiveProjectiles)
         {
             if (p.ModProjectile is not CrazelyseonHazard { Parent: not null } h)
                 continue;
+            if (h.Kind is HazardKind.MirrorGate or HazardKind.ConvergenceKnot)
+                incoming = h;
+            if (h.Kind == HazardKind.BlackSun) { sun = h; break; }
+            if (h.Kind == HazardKind.FinaleCut) { blade = h; break; }
             if (h.Kind == HazardKind.Knot)
             { knot = h; break; }
             if (h.Kind == HazardKind.Spiral && h.Live)
@@ -98,28 +114,50 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         Crazelyseon finale = bossIndex >= 0 && Main.npc[bossIndex].ModNPC is Crazelyseon
             { Ready: true, Attack: Crazelyseon.Move.Death } active ? active : null;
         var body = bossIndex < 0 ? null : Main.npc[bossIndex].ModNPC as Crazelyseon;
+        UpdateImpacts(body, blade ?? sun ?? incoming ?? knot);
         bool field = finale == null && knot == null;
         if (field && body is not { PermitsHazards: true }) { ResetLens(); return; }
-        Vector2 focus = field ? body.NPC.Center : finale != null ? finale.NPC.Center : knot.Projectile.Center;
-        if (Vector2.DistanceSquared(focus, Main.LocalPlayer.Center) > 1300f * 1300f)
-        { ResetLens(); return; }
         bool spiral = knot?.Kind == HazardKind.Spiral && finale == null;
-        float strength = field ? .09f + .028f * body.Phase + .47f * body.FoldPulse
-            + .36f * body.Curtain + .18f * body.DashGlow : finale != null ? finale.Curtain * .93f : spiral ?
-            .55f * Crazelyseon.Smooth(knot.FlightAge / 12f) *
-            Crazelyseon.Smooth((CrazelyseonHazard.SpiralTravel - knot.FlightAge) / 12f) : knot.Fade * .76f;
-        lensPower = MathHelper.Lerp(lensPower, strength, .10f);
-        Vector2 resolution = new(Main.screenWidth, Main.screenHeight);
-        Vector2 screen = Vector2.Transform(focus - Main.screenPosition, Main.GameViewMatrix.ZoomMatrix);
+        Vector2 focus = field ? (body.FoldPulse > 0 ? body.FoldDestination : body.NPC.Center) :
+            finale != null ? VisualCenter(finale) : knot.Projectile.Center;
+        float pulse = field ? Math.Max(Math.Max(body.FoldPulse, body.Curtain), Math.Max(body.ChargeGlow, body.DashGlow)) :
+            finale != null ? finale.Curtain * (.34f + .58f * finale.ChargeGlow) : spiral ?
+            Crazelyseon.Smooth(knot.FlightAge / 12f) *
+            Crazelyseon.Smooth((CrazelyseonHazard.SpiralTravel - knot.FlightAge) / 12f) : knot.Fade;
+        float radius = field ? 630f + 440f * pulse : finale != null ? 1370f : spiral ? 1080f : 389f;
+        if (blade != null)
+        {
+            focus = blade.Projectile.Center;
+            pulse = Math.Max(pulse, FinaleBlade.Focus(blade, Main.LocalPlayer.Center));
+            radius = 880f;
+        }
+        if (field && sun != null)
+        {
+            // Carry the lens from the fold to the crossing. Both impacts pull
+            // scenery inward, leaving the player, hit guides and HUD untouched.
+            float age = sun.SampleTime;
+            float impact = Math.Min(Math.Abs(age - BlackSun.First), Math.Abs(age - BlackSun.Second));
+            float weight = Crazelyseon.Smooth(age / 32f) * Crazelyseon.Smooth((sun.Lifetime - age) / 19f);
+            focus = Vector2.Lerp(focus, sun.Projectile.Center, weight);
+            pulse = Math.Max(pulse, Crazelyseon.Smooth(1 - impact / 23f));
+            radius = MathHelper.Lerp(radius, 1290f + pulse * 175f, weight);
+        }
+        if (!InView(focus, radius) && drawIn == 0 && (impact.Power == 0 || impactAge >= 18)) { ResetLens(); return; }
+        float strength = field ? .15f + .034f * body.Phase + .69f * pulse :
+            pulse * (finale != null ? .98f : spiral ? .54f : .78f);
+        lensPower = MathHelper.Lerp(lensPower, MathHelper.Clamp(strength, 0, 1), .16f);
+
+        // Use dedicated uniforms so ScreenShaderData cannot overwrite zoomed positions.
+        lensRadius = radius;
         if (!lens.IsActive()) Filters.Scene.Activate(FilterKey, focus);
-        Effect fx = lens.GetShader().Shader;
-        fx.Parameters["uScreenResolution"].SetValue(resolution);
-        fx.Parameters["uScreenPosition"].SetValue(Vector2.Zero);
-        fx.Parameters["uTargetPosition"].SetValue(screen);
-        fx.Parameters["uRadius"].SetValue((field ? 374f + 260f * body.FoldPulse : finale != null ? 290f : spiral ? 345f : 178f) * Main.GameViewMatrix.Zoom.X);
-        fx.Parameters["uStrength"].SetValue(.32f * lensPower);
-        fx.Parameters["uOpacity"].SetValue(.58f * lensPower);
-        fx.Parameters["uTime"].SetValue(Main.GlobalTimeWrappedHourly);
+        var lensParams = lens.GetShader().Shader.Parameters;
+        lensParams["echoViewport"].SetValue(new Vector2(Main.screenWidth, Main.screenHeight));
+        lensFocus = focus;
+        lensReady = true;
+        PositionLens();
+        lensParams["echoForce"].SetValue(lensPower);
+        lensParams["echoPulse"].SetValue(pulse);
+        lensParams["echoClock"].SetValue(Main.GlobalTimeWrappedHourly);
     }
     private void Prepare(GraphicsDevice device)
     {
@@ -133,8 +171,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
     }
     private void DrawAfterLens(On_TimeLogger.orig_DetailedDrawTime orig, int drawType)
     {
-        // Fran's original post-world pass: keep the entire combat layer in true world
-        // coordinates. The RR lens can bend trees and scenery, never a hitbox guide.
+        // Keep every hitbox guide in world coordinates after the scenery is refracted.
         if (drawType == 36) DrawEncounter();
         orig(drawType);
     }
@@ -145,11 +182,17 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         if (bossId < 0 || Main.npc[bossId].ModNPC is not Crazelyseon { Ready: true } boss) return;
 
         hazards.Clear();
-        CrazelyseonHazard rimA = null, rimB = null, exitA = null, exitB = null;
+        CrazelyseonHazard sun = null, rimA = null, rimB = null, exitA = null, exitB = null, blade = null;
         foreach (Projectile projectile in Main.ActiveProjectiles)
         {
             if (projectile.ModProjectile is not CrazelyseonHazard hazard || hazard.Parent != boss) continue;
             if (hazard.Kind == HazardKind.ShadeContact) continue;
+            if (hazard.Kind == HazardKind.FinaleCut) blade = hazard;
+            if (hazard.Kind == HazardKind.BlackSun)
+            {
+                sun = hazard;
+                continue;
+            }
             if (hazard.Kind == HazardKind.Breach)
             {
                 if (exitA == null) exitA = hazard;
@@ -164,13 +207,18 @@ public sealed partial class CrazelyseonVisuals : ModSystem
             }
             float margin = hazard.Kind switch
             {
-                _ when hazard.IsRitualHazard => 785f,
-                HazardKind.Thorn => hazard.Turn + 60,
+                HazardKind.FinaleCut => FinaleBlade.Reach + 140,
+                HazardKind.FinaleClock => FinaleBlade.ClockOuter + 140,
+                HazardKind.Seam => CrazelyseonHazard.SeamHalf + 230f,
+                HazardKind.MirrorGate or HazardKind.MirrorShade => CrazelyseonHazard.MirrorRange + 220f,
+                HazardKind.Spiral => CrazelyseonHazard.SpiralOuter + 100f,
+                HazardKind.Resonance => CrazelyseonHazard.ResonanceOuter + 110f,
+                HazardKind.Thorn => hazard.Turn + 180,
                 HazardKind.Cage => hazard.Radius + 86f,
                 HazardKind.ConvergenceKnot => Crazelyseon.ConvergenceStartDistance + 110f,
                 HazardKind.SkyfallKnot when !hazard.Live => Crazelyseon.SkyfallDistance + 110f,
                 HazardKind.FinaleInfall when hazard.FlightAge < 0 => Crazelyseon.FinaleOuterRadius,
-                HazardKind.Echo => hazard.FlightAge < 0 ? 740f : 132f,
+                HazardKind.Echo => hazard.FlightAge < 0 ? projectile.velocity.Length() * CrazelyseonHazard.EchoTravel + 48f : 132f,
                 _ when hazard.Moving && hazard.FlightAge < 0 => 280f,
                 _ => 144f
             };
@@ -181,7 +229,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         GraphicsDevice device = Main.instance.GraphicsDevice;
         Prepare(device);
         var batch = Main.spriteBatch;
-        if (rimA != null || exitA != null)
+        if (rimA != null || exitA != null || blade != null)
         {
             batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None,
                 RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
@@ -191,6 +239,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
                 if (rimB != null) DrawRim(batch, rimB);
                 if (exitA != null) DrawBreach(batch, exitA);
                 if (exitB != null) DrawBreach(batch, exitB);
+                if (blade != null) DrawTimeShear(batch, blade);
             }
             finally { batch.End(); }
         }
@@ -203,6 +252,11 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         {
             device.Textures[1] = noise;
             device.SamplerStates[1] = SamplerState.LinearWrap;
+            DrawImpactWave(batch);
+            // Place the broad disk behind the device and trajectory marks.
+            DrawSingularity(batch, boss, time, blade != null);
+            if (boss.Merging) DrawFinalBreak(batch, boss);
+            if (sun != null) DrawBlackSun(batch, sun, time);
             DrawField(batch, boss, time);
             DrawSpiralMap(batch, hazards, time);
             DrawPhaseCrown(batch, boss, time);
@@ -210,7 +264,8 @@ public sealed partial class CrazelyseonVisuals : ModSystem
                 if (!hazard.Moving) DrawHazard(batch, hazard, time);
 
             if (boss.ShadeOpacity > .001f) DrawCompanion(batch, boss, time);
-            DrawBoss(batch, boss, time);
+            if (boss.SightOpacity > 0f && boss.Sight.LengthSquared() > .5f)
+                DrawDashLock(batch, boss, time);
 
             foreach (CrazelyseonHazard hazard in hazards)
                 if (hazard.Moving) DrawHazard(batch, hazard, time);
@@ -222,15 +277,17 @@ public sealed partial class CrazelyseonVisuals : ModSystem
             device.SamplerStates[1] = sampler;
         }
 
-        batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None,
+        batch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None,
             RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
         try
         {
+            matter.CurrentTechnique.Passes[(int)Material.Silhouette].Apply();
             Texture2D sprite = TextureAssets.Npc[boss.Type].Value;
+            if (blade != null && blade.FlightAge >= 0) DrawCutEchoes(batch, blade, sprite);
             foreach (CrazelyseonHazard h in hazards)
                 if (h.Kind == HazardKind.MirrorShade && !boss.ShadePresent)
                     DrawMirrorSprite(batch, h, sprite);
-            if (boss.ShadeOpacity > .001f) DrawShadeBody(batch, boss.ShadeCenter, sprite, boss.ShadeOpacity);
+            if (boss.ShadeOpacity > .001f) DrawShadeBody(batch, VisualCenter(boss, true), sprite, boss.ShadeOpacity);
             DrawBossSprite(batch, boss, sprite);
         }
         finally { batch.End(); }
@@ -245,58 +302,83 @@ public sealed partial class CrazelyseonVisuals : ModSystem
             foreach (CrazelyseonHazard hazard in hazards)
                 DrawWake(batch, hazard, wakeOpacity);
             DrawMotes(batch);
+            if (blade != null) DrawCutLight(batch, blade);
             DrawDeviceLabels(batch, boss);
         }
         finally { batch.End(); }
     }
 
-    private static void DrawBoss(SpriteBatch batch, Crazelyseon boss, float time)
+    // During the finale only the fixed rails deal damage. Keep the visible
+    // body, its companion and both disks on the same contact clock.
+    private static Vector2 VisualCenter(Crazelyseon boss, bool shade = false)
     {
-        Vector2 center = boss.NPC.Center;
+        Vector2 at = shade ? boss.ShadeCenter : boss.NPC.Center;
+        if (cutting is { FlightTime: >= -10f and <= 10f } cut && cut.Parent == boss &&
+            (!shade || FinaleBlade.Count(cut) == 2))
+        {
+            Vector2 axis = shade ? FinaleBlade.Mirror(cut.Axis) : cut.Axis;
+            return cut.Projectile.Center + axis * CutDistance(cut.FlightTime);
+        }
+        if (!boss.Merging) return at;
+        float t = MathHelper.Clamp((boss.Tick - Crazelyseon.FinalBreak + 11) / 12f, 0, 1);
+        return Vector2.Lerp(at, boss.BreakCenter, t * t * t * t);
+    }
+
+    private void DrawSingularity(SpriteBatch batch, Crazelyseon boss, float time, bool cutting)
+    {
+        Vector2 center = VisualCenter(boss);
         if (boss.Curtain > .001f)
         {
             bool collapse = boss.Attack != Crazelyseon.Move.Arrival;
             float progress = boss.Tick / (boss.Attack == Crazelyseon.Move.Death ? Crazelyseon.FinaleLength : 116f);
             float ring = collapse ? MathHelper.Lerp(.90f, .14f, Crazelyseon.Smooth(progress)) :
                 MathHelper.Lerp(.17f, .81f, Crazelyseon.Smooth(progress));
-            float opacity = boss.Curtain * .36f;
-            Layer(batch, center, new Vector2(930), 0, Material.Ring, time, Lilac, opacity, ring, progress * .9f, .09f, .65f);
-            Layer(batch, center, new Vector2(850), 0, Material.Ring, time, Ice, opacity * .37f, ring * .74f, -progress * 1.8f, .24f, .35f);
+            Material veil = boss.Attack == Crazelyseon.Move.Death ? Material.Drift : Material.Ring;
+            float opacity = boss.Curtain * (cutting ? .16f : .36f);
+            Layer(batch, center, new Vector2(1700), 0, veil, time, Lilac, opacity, ring, progress * .9f, .09f, .65f);
+            Layer(batch, center, new Vector2(1420), 0, veil, time, Ice, opacity * .37f, ring * .74f, -progress * 1.8f, .24f, .35f);
         }
 
-        if (boss.Attack == Crazelyseon.Move.Death)
+        if (boss.Collapsing && !boss.Merging)
         {
+            Vector2 sink = boss.ConvergenceAnchor;
             for (int i = 0; i < 3; i++)
             {
                 float collapse = ((boss.Tick + i * 27) % 92) / 92f;
                 float radius = MathHelper.Lerp(.91f, .14f, Crazelyseon.Smooth(collapse));
                 float pulse = MathF.Sin(MathHelper.Pi * collapse) * boss.Curtain;
-                Layer(batch, center, new Vector2(1040f), 0f, Material.Ring, time,
-                    i == 1 ? Ice : HotGold, pulse * .51f, radius, time * .3f + i, .09f, .50f);
+                Layer(batch, sink, new Vector2(1860f), 0f, Material.Drift, time,
+                    i == 1 ? Ice : Lilac, pulse * .61f, radius, time * .3f + i);
             }
         }
-        float body = boss.Disk * boss.FoldVisibility;
+        float surge = Math.Max(Math.Max(boss.ChargeGlow, boss.DashGlow), boss.Curtain);
+        float body = Math.Max(boss.Disk, surge * .88f) * boss.FoldVisibility;
+        if (boss.Merging)
+            body *= Crazelyseon.Smooth((Crazelyseon.FinalBreak + 1 - boss.Tick) / 2.6f);
         if (body > 0)
         {
             if (boss.Phase >= 3 && boss.Attack != Crazelyseon.Move.Death)
                 Layer(batch, center, new Vector2(300 + boss.Phase * 10), 0, Material.Ring, time, Lilac,
                     body * (.18f + .15f * boss.ChargeGlow + .12f * boss.DashGlow),
                     .62f + MathF.Sin(time * 2f) * .021f, time * .52f, .36f, .55f);
-            disk.Parameters["globalTime"].SetValue(time * .13f);
-            disk.Parameters["tilt"].SetValue(boss.NPC.rotation * .80f + .10f * MathF.Sin(time * .85f));
+            float rotation = boss.NPC.rotation * .35f;
+            float span = ((boss.Merging ? 790 : 342) + surge * 176) * Crazelyseon.Smooth(body) + 48;
+            disk.Parameters["globalTime"].SetValue(time);
+            disk.Parameters["energy"].SetValue(surge);
+            disk.Parameters["burst"].SetValue(BurstStrength);
+            disk.Parameters["observer"].SetValue((Main.LocalPlayer.Center - center).RotatedBy(-rotation));
+            disk.Parameters["halfSpan"].SetValue(span * .5f);
+            disk.Parameters["tilt"].SetValue(boss.NPC.rotation * .54f + .11f * MathF.Sin(time * .85f));
             disk.CurrentTechnique.Passes[0].Apply();
-            DrawQuad(batch, center, new Vector2(((boss.Attack == Crazelyseon.Move.Death ? 338 : 184) + boss.ChargeGlow * 14) * Crazelyseon.Smooth(body) + 48),
-                boss.NPC.rotation * .35f, Color.White * (body * (boss.Phase >= 2 ? .67f : .46f)));
+            DrawQuad(batch, center, new Vector2(span), rotation,
+                Color.White * (body * (.74f + .21f * surge)));
         }
-
-        if (boss.SightOpacity > 0f && boss.Sight.LengthSquared() > .5f)
-            DrawDashLock(batch, boss, time);
     }
 
     private static float BossOpacity(Crazelyseon boss) => boss.Attack switch
     {
         Crazelyseon.Move.Arrival => Crazelyseon.Smooth(boss.Tick / 52f),
-        Crazelyseon.Move.Death => Crazelyseon.Smooth((Crazelyseon.FinaleLength - boss.Tick) / 62f),
+        Crazelyseon.Move.Death => Crazelyseon.Smooth((Crazelyseon.FinalBreak + 1 - boss.Tick) / 10f),
         _ => boss.FoldVisibility
     };
 
@@ -312,7 +394,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         if (opacity <= .002f) return;
         // The bright eye is the pivot so the contact hitbox remains centered on it.
         Vector2 eye = sprite.Size() * new Vector2(104f / 204f, 138f / 218f);
-        Vector2 at = boss.NPC.Center - Main.screenPosition;
+        Vector2 at = VisualCenter(boss) - Main.screenPosition;
         float scale = boss.NPC.width * 1.46f / sprite.Width;
         float attack = AttackPulse(boss);
         Texture2D outline = ContourMask.Mask(sprite);
@@ -325,31 +407,36 @@ public sealed partial class CrazelyseonVisuals : ModSystem
 
     private static void DrawCoreEye(SpriteBatch batch, Crazelyseon boss, float time)
     {
-        Vector2 eye = boss.NPC.Center;
+        Vector2 eye = VisualCenter(boss);
         if (!InView(eye, 275f)) return; // Within the screen-edge flare reach, even if the body is offscreen.
         float opacity = BossOpacity(boss);
         if (opacity <= .002f) return;
         float energy = AttackPulse(boss);
-        Color red = new(255, 42, 75, 0);
-        Color amber = new(255, 134, 100, 0);
+        Color radiance = Ice with { A = 0 };
+        Color glint = new(208, 202, 255, 0);
         // Two staggered expanding glows and a slowly rotating thin diffraction pair.
         float phase = time * (1.55f + .65f * energy);
         for (int i = 0; i < 2; i++)
         {
             float wave = (phase + i * .5f) % 1f;
             DrawBloom(batch, eye, new Vector2(34f + wave * (104f + 35f * energy)), 0f,
-                red * (opacity * (1f - wave) * (.16f + .21f * energy)));
+                radiance * (opacity * (1f - wave) * (.16f + .21f * energy)));
         }
         float rotation = time * .75f + boss.NPC.rotation;
-        DrawBloom(batch, eye, new Vector2(166f + energy * 94f, 8f), rotation,
-            red * (opacity * (.34f + .43f * energy)));
-        DrawBloom(batch, eye, new Vector2(100f + energy * 50f, 6f), rotation + MathHelper.PiOver2,
-            amber * (opacity * (.21f + .32f * energy)));
-        DrawBloom(batch, eye, new Vector2(36f + energy * 8f), 0f, amber * (opacity * .77f));
+        DrawBloom(batch, eye, new Vector2(186f + energy * 295f, 8f), rotation,
+            radiance * (opacity * (.34f + .43f * energy)));
+        DrawBloom(batch, eye, new Vector2(100f + energy * 106f, 6f), rotation + MathHelper.PiOver2,
+            glint * (opacity * (.21f + .32f * energy)));
+        DrawBloom(batch, eye, new Vector2(36f + energy * 8f), 0f, glint * (opacity * .77f));
     }
 
     private static void DrawHazard(SpriteBatch batch, CrazelyseonHazard h, float time)
     {
+        if (h.Kind is HazardKind.FinaleCut or HazardKind.FinaleClock)
+        {
+            DrawFinaleBlade(batch, h, time);
+            return;
+        }
         if (h.Kind is HazardKind.Nursery or HazardKind.Thorn)
         {
             DrawGarden(batch, h, time);
@@ -375,7 +462,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
                 {
                     Vector2 route = h.SkyfallRouteStart(skyfall);
                     Guide(batch, route, Vector2.UnitY, Crazelyseon.SkyfallDistance,
-                        (CrazelyseonHazard.KnotRadius + 15f) * 2f, time, HotGold,
+                        (CrazelyseonHazard.KnotRadius + 15f) * 2f, time, ArcBlue,
                         (.52f + .38f * Crazelyseon.Smooth(h.Age / (float)Crazelyseon.SkyfallWarning)));
                 }
                 goto case HazardKind.Knot;
@@ -385,25 +472,31 @@ public sealed partial class CrazelyseonVisuals : ModSystem
                     Vector2 route = h.ConvergenceRouteStart(conductor);
                     Vector2 direction = h.ConvergenceAxis * -h.ConvergenceSide;
                     Guide(batch, route, direction, Crazelyseon.ConvergenceStartDistance - Crazelyseon.ConvergenceStopDistance,
-                        CrazelyseonHazard.KnotRadius * 2f, time, HotGold, h.Fade * .74f);
+                        CrazelyseonHazard.KnotRadius * 2f, time, ArcBlue, h.Fade * .74f);
                 }
                 goto case HazardKind.Knot;
             case HazardKind.Knot:
                 // Keep the center dark. Two luminous bands sit outside the existing hit radius.
                 float liveKnot = h.Live ? 1f : .25f;
-                Layer(batch, pos, new Vector2(224f, 164f), time * .28f, Material.Ring, time, HotGold,
+                Layer(batch, pos, new Vector2(224f, 164f), time * .28f, Material.Ring, time, ArcBlue,
                     h.Fade * (.36f + .38f * liveKnot), .63f, time * .65f, .12f, liveKnot);
                 Layer(batch, pos, new Vector2(CrazelyseonHazard.KnotRadius * 4.65f), 0, Material.Knot, time, tint, h.Fade, live: h.Live ? 1 : 0);
-                Layer(batch, pos, new Vector2(148f, 121f), -time * .23f, Material.Ring, time, PaleGold,
+                Layer(batch, pos, new Vector2(148f, 121f), -time * .23f, Material.Ring, time, Iris,
                     h.Fade * (.24f + .44f * liveKnot), .69f, -time * 1.1f, .30f, liveKnot);
                 return;
             case HazardKind.Mine:
+                tint = BurstTone(tint, h.FlightTime, 9f);
                 float opacity = h.FlightAge < 0 ? Crazelyseon.Smooth(h.Age / 20f) * .78f : Crazelyseon.Smooth((32 - h.FlightAge) / 25f);
                 const float halfWidth = CrazelyseonHazard.MineRadius + 21f;
                 Layer(batch, pos, new Vector2(2 * halfWidth), 0, Material.Ring, time, tint, opacity,
                     CrazelyseonHazard.MineRadius / halfWidth, live: h.Live ? 1 : .12f);
                 if (h.FlightAge >= 0)
+                {
                     Layer(batch, pos, new Vector2(150f), time * .4f, Material.Orb, time, tint, opacity * .57f);
+                    if (h.Parent?.Attack == Crazelyseon.Move.Death)
+                        Rupture(batch, pos, h.Projectile.identity * 2.4f, 161, 1, h.FlightTime / 14,
+                            Violet, .86f, h.Projectile.identity, true);
+                }
                 return;
             case HazardKind.Rift:
                 float charge = Crazelyseon.Smooth((h.FlightAge + 17f) / 17f) * Crazelyseon.Smooth((20f - h.FlightAge) / 9f);
@@ -420,7 +513,14 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         {
             float tell = Crazelyseon.Smooth(h.Age / 11f);
             Guide(batch, pos, axis, Crazelyseon.FinaleOuterRadius - Crazelyseon.FinaleInnerRadius, 27f,
-                time, HotGold, tell * .88f);
+                time, ArcBlue, tell * .88f);
+        }
+        if (h.Kind == HazardKind.FinaleInfall && h.FlightAge >= Crazelyseon.FinaleTravel)
+        {
+            // The star breaks tangentially at the lip of the refuge, after
+            // its damage ends. Leave the open sectors and the center dark.
+            Rupture(batch, pos, axis.ToRotation() + MathHelper.PiOver2, 128, .45f,
+                (h.FlightTime - Crazelyseon.FinaleTravel) / 13f, Iris, .77f, h.Projectile.identity);
         }
         if (h.Kind == HazardKind.Echo && waiting)
         {
@@ -438,7 +538,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
             pos -= axis * 17f;
         // Stay dark in the center: increase the existing luminous shader edge first,
         // then add a narrow, faint glow near the head in the shared linear pass.
-        Color luminousTint = h.Live ? Color.Lerp(tint, Color.White, Main.dayTime ? .12f : .28f) : tint;
+        Color luminousTint = h.Live ? Color.Lerp(tint, Color.White, Main.dayTime ? .09f : .16f) : tint;
         Layer(batch, pos, size, axis.ToRotation(), material, time, luminousTint, brightness,
             angle: (h.Projectile.identity % 23) * .09f, live: h.Live ? 1 : 0);
     }
@@ -458,9 +558,9 @@ public sealed partial class CrazelyseonVisuals : ModSystem
     private static Color Hue(HazardKind kind) => kind switch
     {
         HazardKind.Wavelet or HazardKind.Crescent => Ice,
-        HazardKind.FinaleInfall => HotGold,
-        HazardKind.Seed or HazardKind.Boomerang or HazardKind.Mine => Rose,
-        HazardKind.Rift or HazardKind.Echo => new Color(142, 156, 251),
+        HazardKind.FinaleInfall => ArcBlue,
+        HazardKind.Seed or HazardKind.Boomerang or HazardKind.Mine => Violet,
+        HazardKind.Rift or HazardKind.Echo => Ice,
         _ => Lilac
     };
 
@@ -475,6 +575,16 @@ public sealed partial class CrazelyseonVisuals : ModSystem
     {
         if (opacity <= .002f) return;
         var p = matter.Parameters;
+        if (material is Material.Ring or Material.SpiralMap or Material.Warning or Material.Drift)
+            p["uHalfSpan"].SetValue(size.X * .5f);
+        if (material is Material.Fracture or Material.Cut)
+        {
+            // Feather the material past both endpoints. The collision segment
+            // stays in place and is still visible across its entire length.
+            float pad = MathF.Min(size.X * .115f, 185f);
+            size.X += pad * 2;
+            p["uFeather"].SetValue(2 * pad / MathF.Max(size.X, 1));
+        }
         p["uTime"].SetValue(time);
         p["uColor"].SetValue(color.ToVector3());
         p["uOpacity"].SetValue(opacity);
@@ -517,7 +627,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
             Vector2 tip = h.DisplayCenter + axis * (h.Kind == HazardKind.Echo ? 9f : 3f);
             float light = Main.dayTime ? .25f : .45f;
             DrawBloom(batch, tip, new Vector2(27f, 10f), axis.ToRotation(),
-                (Color.Lerp(tint, Color.White, .56f) with { A = 0 }) * (light * opacity));
+                (Color.Lerp(tint, Color.White, .32f) with { A = 0 }) * (light * opacity));
         }
         if (h.FlightAge < 2) return;
         int stride = h.Kind == HazardKind.Echo ? 1 : 2;
@@ -526,7 +636,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         {
             float offset = i * stride / Crazelyseon.Tempo;
             int index = (int)offset;
-            if (h.FlightAge < i * stride || p.oldPos[index + 1] == Vector2.Zero) continue;
+            if (h.FlightAge < i * stride || index < 1 || index + 1 >= p.oldPos.Length || p.oldPos[index + 1] == Vector2.Zero) continue;
             Vector2 center = Vector2.Lerp(p.oldPos[index], p.oldPos[index + 1], offset - index) + p.Size * .5f;
             float retention = 1 - i * .15f;
             float size = 17f + 17f * retention;
@@ -584,12 +694,14 @@ public sealed partial class CrazelyseonVisuals : ModSystem
                 Vector2 spin = new(-petal.Y, petal.X);
                 AddMote(center + petal * (run < 0 ? 79 : 45),
                     spin * h.Turn * 1.7f + petal * (run < 0 ? -2.5f : run == 0 ? 4 : 1),
-                    run == 0 ? 16 : 9, 19, run < 0 ? Lilac : PaleGold, i % 3 == 1);
+                    run == 0 ? 16 : 9, 19, run < 0 ? Lilac : Iris, i % 3 == 1);
             }
         }
         else if (run == 0 && h.Kind is HazardKind.Mine or HazardKind.Rift)
         {
             Vector2 axis = h.Projectile.velocity.SafeNormalize(Vector2.UnitX);
+            if (h.Kind == HazardKind.Mine && h.Parent?.Attack == Crazelyseon.Move.Death)
+                StrikeDust(center, axis, 6, Violet, 0);
             for (int i = 0; i < 10; i++)
             {
                 Vector2 v = Main.rand.NextVector2Unit() * Main.rand.NextFloat(2f, 5.6f);
@@ -612,10 +724,10 @@ public sealed partial class CrazelyseonVisuals : ModSystem
             {
                 // Reuse the shared per-tick and global particle budget.
                 AddMote(center + radial * (radius * 1.55f), tangent * 4.3f - radial * 1.7f,
-                    8.5f, 24, HotGold, false);
+                    8.5f, 24, ArcBlue, false);
                 if (h.Age % 6 == 0)
                     AddMote(center + radial * (radius * 2.02f), tangent * 2.8f - radial * 2.1f,
-                        5.5f, 19, PaleGold, false);
+                        5.5f, 19, Iris, false);
             }
         }
         else if (h.Moving && (h.Live || (h.Kind == HazardKind.Satellite && run < 0)))
@@ -632,15 +744,14 @@ public sealed partial class CrazelyseonVisuals : ModSystem
 
     internal static void EmitFinaleInfall(Vector2 center, int tick, float effect)
     {
-        if (effect < .05f || tick % 2 != 0 || !InView(center, 600f)) return;
+        if (effect < .05f || tick % 2 != 0 || !InView(center, Crazelyseon.FinaleOuterRadius + 72f)) return;
         for (int i = 0; i < 7; i++)
         {
             Vector2 radial = Main.rand.NextVector2Unit();
-            float radius = Main.rand.NextFloat(180f, 455f);
-            Vector2 tangent = radial.RotatedBy(MathHelper.PiOver2);
-            Vector2 velocity = -radial * Main.rand.NextFloat(7f, 12f) + tangent * Main.rand.NextFloat(1f, 3.8f);
-            AddMote(center + radial * radius, velocity, i % 3 == 0 ? 14f : 7f, 25 + i % 5,
-                i % 3 == 0 ? Ice : HotGold, false, sink: center);
+            float radius = Main.rand.NextFloat(Crazelyseon.FinaleInnerRadius, Crazelyseon.FinaleOuterRadius);
+            // Broad streaks curl inward. The straight blue spokes remain the damage cue.
+            AddMote(center + radial * radius, -radial * 9f, (i % 3 == 0 ? 10f : 5f) * effect, 66,
+                i % 3 == 0 ? Ice : Lilac, false, sink: center);
         }
     }
 
@@ -667,14 +778,18 @@ public sealed partial class CrazelyseonVisuals : ModSystem
                 motes.RemoveAt(motes.Count - 1);
                 continue;
             }
-            mote.Center += mote.Velocity;
             if (mote.Sink is { } focus)
             {
-                Vector2 residual = focus - mote.Center;
-                mote.Velocity = Vector2.Lerp(mote.Velocity, residual.SafeNormalize(Vector2.Zero) *
-                    Math.Min(25f, 9f + mote.Age * .85f), .17f);
+                Vector2 toCenter = focus - mote.Center;
+                float distance = toCenter.Length();
+                Vector2 inward = toCenter / distance;
+                Vector2 tangent = new(-inward.Y, inward.X);
+                float speed = Math.Min(distance, 9f + .55f * mote.Age);
+                float turn = Math.Min(distance * .10f, 4f + .26f * mote.Age);
+                mote.Velocity = inward * speed + tangent * turn;
             }
-            else mote.Velocity *= .92f;
+            mote.Center += mote.Velocity;
+            if (!mote.Sink.HasValue) mote.Velocity *= .92f;
             motes[i] = mote;
         }
     }
@@ -685,7 +800,18 @@ public sealed partial class CrazelyseonVisuals : ModSystem
         {
             float fade = 1f - mote.Age / (float)mote.Lifetime;
             float rotation = mote.Velocity.ToRotation();
-            if (mote.Dark)
+            if (mote.Sink is { } focus)
+            {
+                // Fade before the core, and stretch the tail behind the actual sample.
+                float alpha = Crazelyseon.Smooth(mote.Age / 6f) *
+                    Crazelyseon.Smooth((Vector2.Distance(focus, mote.Center) - 45f) / 205f);
+                float length = mote.Velocity.Length();
+                Vector2 size = new(length * 2.55f, mote.Size);
+                Vector2 trail = mote.Center - mote.Velocity * .76f;
+                DrawBloom(batch, trail, size * 1.5f, rotation, Ion * (alpha * .52f));
+                DrawBloom(batch, trail, size, rotation, (mote.Hue with { A = 0 }) * (alpha * .44f));
+            }
+            else if (mote.Dark)
             {
                 float size = mote.Size * (1.25f - fade * .25f);
                 DrawBloom(batch, mote.Center, new Vector2(size * 1.55f, size), rotation, Ion * (fade * .75f));
@@ -695,7 +821,7 @@ public sealed partial class CrazelyseonVisuals : ModSystem
             {
                 Vector2 size = new Vector2(2.06f, 1f) * (mote.Size * (.55f + fade * .45f));
                 DrawBloom(batch, mote.Center, size * 1.7f, rotation, (mote.Hue with { A = 0 }) * (fade * .49f));
-                DrawBloom(batch, mote.Center, size * .65f, rotation, (Color.Lerp(mote.Hue, Color.White, .66f) with { A = 0 }) * (fade * .81f));
+                DrawBloom(batch, mote.Center, size * .65f, rotation, (Color.Lerp(mote.Hue, Color.White, .38f) with { A = 0 }) * (fade * .81f));
             }
         }
     }

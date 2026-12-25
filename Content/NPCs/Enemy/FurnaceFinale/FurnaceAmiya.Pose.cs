@@ -12,6 +12,8 @@ public sealed partial class FurnaceAmiya
 {
     // Same actor renderer as Rosmontis. The two bosses never share a pose or an atlas.
     private AdvancedRig rig;
+    private Vector2 handOffset;
+    private int openingTick = -1;
     private const float Scale = .395f;
     private int Facing => side == 1 ? -1 : 1;
     private Vector2 Root => NPC.Center + new Vector2(0, 101);
@@ -78,7 +80,31 @@ public sealed partial class FurnaceAmiya
         if (!clip.EndsWith("_Loop", StringComparison.Ordinal) && !clip.EndsWith("_Idle", StringComparison.Ordinal)
             && !clip.EndsWith("_Move", StringComparison.Ordinal))
             t = Math.Min(t, animation.Frames.Length - 1);
-        rig.Prepare(cell, animation, t, new Vector2(Scale * Facing, Scale), 0);
+        Vector2 scale = new(Scale * Facing, Scale);
+        rig.Prepare(cell, animation, t, scale, 0);
+        // Sample the same animation as the mesh. Muzzle stays authoritative
+        // on the server and is still the exact point of release.
+        handOffset = animation.Anchor(t % animation.Frames.Length) * scale;
+    }
+
+    // The client observes the replicated action after NPC AI. All timings
+    // here are presentation only, including the remaining exposure arc.
+    internal void ObserveCast()
+    {
+        if (!exposed || Action != Act.Relay) openingTick = -1;
+        else if (openingTick < 0)
+        {
+            openingTick = Tick;
+            FinaleArt.Accent(NPC.Center, -Vector2.UnitY, 4.2f);
+            SoundEngine.PlaySound(SoundID.Item27 with { Volume = .57f, Pitch = -.58f }, NPC.Center);
+        }
+        if (Action == Act.Turn && Tick == 81)
+            FinaleArt.Accent(NPC.Center, Vector2.UnitY, 6.4f);
+        if (Action == Act.Fall && Tick == DeathTicks - 22)
+        {
+            FinaleArt.Accent(NPC.Center, -Vector2.UnitY, 4.5f);
+            SoundEngine.PlaySound(SoundID.Item10 with { Volume = .50f, Pitch = -.54f }, NPC.Center);
+        }
     }
 
     private void CastCue()
@@ -93,7 +119,7 @@ public sealed partial class FurnaceAmiya
 
     public override void HitEffect(NPC.HitInfo hit)
     {
-        if (!Main.dedServ && NPC.life <= 0) FinaleArt.Splinters(NPC.Center, 24);
+        if (!Main.dedServ && NPC.life <= 0 && Action != Act.Fall) FinaleArt.Splinters(NPC.Center, 24);
     }
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
@@ -103,14 +129,48 @@ public sealed partial class FurnaceAmiya
         float opacity = 1 - Math.Clamp(retreat / 88f, 0, 1);
         if (Action == Act.Open) opacity *= Math.Min(1, Tick / 27f);
         if (Action == Act.Fall) opacity *= Math.Clamp((DeathTicks - Tick) / 19f, 0, 1);
-        float revive = Action == Act.Turn ? MathF.Sin(Math.Clamp(Tick / 160f, 0, 1) * MathHelper.Pi) : 0;
-        FinaleArt.Aura(NPC.Center, ground, Unbound, opacity, revive, exposed);
-        rig.Draw(Root - screenPos, Color.Lerp(drawColor, Color.White, .91f) * opacity);
-        if (Action == Act.Quills || Action == Act.Verdict || Action == Act.Seven && Tick < 45)
+        int t = Math.Max(0, Tick - 1);
+        Vector2 center = NPC.Center;
+        float turn = Action == Act.Turn ? MathF.Sin(t / 160f * MathHelper.Pi) : 0;
+        float halo = Action == Act.Fall ? 1 - MathHelper.SmoothStep(0, 1, Tick / (float)(DeathTicks - 22))
+            : Action == Act.Relay && exposed ? .35f : 1;
+        FinaleArt.Aura(center, ground, Unbound, opacity * halo, turn);
+        if (Action == Act.Open) FinaleArt.Arrival(center, t, opacity);
+        if (Action == Act.Turn) FinaleArt.Reforge(center, t, opacity);
+        if (Action == Act.Bind) FinaleArt.Coronation(center, t, opacity);
+        if (Action == Act.Seven) FinaleArt.SevenLights(center, t, opacity);
+        if (Action == Act.Relay)
         {
-            int eventTime = Action == Act.Seven ? 24 : 45;
-            float u = 1 - Math.Min(1, Math.Abs(Tick % 90 - eventTime) / 18f);
-            CombatLight.Glint(Muzzle, .12f, u * 92, Color.AliceBlue, opacity * u);
+            if (exposed)
+            {
+                int elapsed = openingTick < 0 ? 0 : Math.Max(0, Tick - openingTick);
+                int remaining = Math.Max(0, Duration - Tick);
+                FinaleArt.BrokenCrown(center, elapsed, remaining, opacity);
+            }
+            else FinaleArt.Tethers(NPC, Serial, side, center, opacity);
+        }
+
+        rig.Draw(Root - screenPos, Color.Lerp(drawColor, Color.White, .91f) * opacity);
+
+        if (Action == Act.Fall) FinaleArt.Farewell(center, Tick, DeathTicks);
+
+        int lead = Action switch {
+            Act.Quills or Act.Verdict => 45 - t % 90,
+            Act.Seven => 24 - t,
+            Act.Bind => 200 - t,
+            Act.Redaction => (t < 70 ? 34 : 116) - t,
+            Act.Relay when !exposed => 46 - t,
+            _ => int.MaxValue
+        };
+        if (lead is >= -12 and <= 30)
+        {
+            Vector2 focus = Action switch {
+                Act.Bind => Root + handOffset,
+                Act.Relay or Act.Redaction => Muzzle,
+                _ when lead > 0 => Root + handOffset,
+                _ => Muzzle
+            };
+            FinaleArt.CastFocus(focus, Facing, lead, Unbound, opacity);
         }
         return false;
     }

@@ -9,13 +9,26 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 // from the repacked atlas; each retained source cell is otherwise pixel-identical.
 internal static class IsharmlaHumanAnimation
 {
-    internal const int FrameCount = 132, Width = 110, Height = 102, Pad = 3, Columns = 12;
+    private const int GroundFrames = 132, Width = 110, Height = 102, Pad = 3, Columns = 12;
     private static readonly Vector2 Pivot = new(52f, 41f);
+    // Isharmla5-Sheet, zero-based cells 136..158. Keep the full canvas so the
+    // upward motion survives. The ground atlas trimmed 24 px left and 26 px above.
+    private const int FlightWidth = 152, FlightHeight = 144, FlightColumns = 8;
+    private const int TurnFrames = 18, HoverFrames = 5;
+    private static readonly Vector2 FlightPivot = Pivot + new Vector2(24, 26);
     internal const float Scale = 1f; // Draw the human form at the atlas's native pixel size.
+
+    internal static bool InFlight(int frame) => frame >= GroundFrames;
+    internal static bool Turning(int frame) => InFlight(frame) && frame < GroundFrames + TurnFrames;
 
     internal static Rectangle FrameBounds(int frame)
     {
-        frame = Math.Clamp(frame, 0, FrameCount - 1);
+        if (InFlight(frame))
+        {
+            int cell = Math.Min(frame - GroundFrames, TurnFrames + HoverFrames - 1);
+            return new Rectangle(cell % FlightColumns * FlightWidth, cell / FlightColumns * FlightHeight, FlightWidth, FlightHeight);
+        }
+        frame = Math.Max(0, frame);
         return new Rectangle(frame % Columns * (Width + 2 * Pad) + Pad, frame / Columns * (Height + 2 * Pad) + Pad, Width, Height);
     }
 
@@ -27,11 +40,22 @@ internal static class IsharmlaHumanAnimation
 
     internal static int SingerFrame(Isharmla boss, int trailAge = 0)
     {
+        if (boss.Stage == TideStage.Leviathan)
+        {
+            // Transition counts down, then Timer starts at zero. Use one clock
+            // across that boundary, including for clients joining mid-animation.
+            int age = IsharmlaRules.ArrivalWarning + (boss.Transition > 0 ? -boss.Transition : boss.Timer);
+            if (age < IsharmlaRules.TakeoffTicks)
+                return GroundFrames + Run(0, TurnFrames - 1, age, IsharmlaRules.TakeoffTicks);
+            int beat = (age - IsharmlaRules.TakeoffTicks) / 7 % (2 * (HoverFrames - 1));
+            return GroundFrames + TurnFrames + HoverFrames - 1 - Math.Abs(beat - (HoverFrames - 1));
+        }
+
         if (boss.Transition > 0)
             return Run(49, 64, 85 - boss.Transition, 85);
 
-        if (boss.Stage == TideStage.Leviathan && boss.NPC.velocity.LengthSquared() >= 14 * 14)
-            return Loop(55, 59, boss.Timer, 4);
+        if (boss.Stage == TideStage.Cantor && boss.ShoreCastAge is >= 0 and < Isharmla.ShoreCastLength)
+            return Run(18, 64, boss.ShoreCastAge, Isharmla.ShoreCastLength);
 
         if (boss.Dashing)
             return MainDashFrame(boss.StepBeat - Isharmla.SoloDashStart - trailAge);
@@ -77,11 +101,14 @@ internal static class IsharmlaHumanAnimation
 
     internal static void Draw(SpriteBatch batch, Vector2 world, Vector2 screen, int frame, int facing, float lean, Color color)
     {
-        Texture2D sheet = IsharmlaVisuals.Art("IsharmlaHumanAnimation");
+        bool flying = InFlight(frame);
+        Texture2D sheet = IsharmlaVisuals.Art(flying ? "IsharmlaTakeoff" : "IsharmlaHumanAnimation");
+        Rectangle source = FrameBounds(frame);
         var flip = facing < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-        Vector2 pivot = facing < 0 ? new Vector2(Width - Pivot.X, Pivot.Y) : Pivot;
+        Vector2 pivot = flying ? FlightPivot : Pivot;
+        if (facing < 0) pivot.X = source.Width - pivot.X;
         // The new frames carry the pose themselves; only a slight residual flight angle remains.
-        batch.Draw(sheet, world - screen, FrameBounds(frame), color,
+        batch.Draw(sheet, world - screen, source, color,
             FlightAngle(lean), pivot, Scale, flip, 0f);
     }
 }

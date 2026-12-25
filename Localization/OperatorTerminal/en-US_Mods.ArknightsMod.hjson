@@ -11,42 +11,6 @@ Items: {
 			'''
 	}
 
-	SquadTerminal: {
-		DisplayName: Rhodes Island Squad Terminal
-		Tooltip:
-			'''
-			Right-click to slot weapons and form a squad
-			Equip to have operators fight alongside you
-			They gain half your highest class damage bonus
-			Each operator can join the squad only once
-			Crafting the Tactical Terminal preserves your squad
-			'''
-	}
-
-	MaterialTerminal: {
-		DisplayName: Rhodes Island Storage Terminal
-		Tooltip:
-			'''
-			Right-click to open the material warehouse
-			Carry to collect materials automatically
-			Craft directly from stored materials
-			'''
-	}
-
-	LandshipTerminal: {
-		DisplayName: Rhodes Island Boarding Terminal
-		Tooltip:
-			'''
-			Right-click to board the landship or the free-build deck
-			Use again to return home
-			'''
-	}
-
-	ContractTerminal: {
-		DisplayName: Rhodes Island Contract Terminal
-		Tooltip: Right-click to select and file a Contingency Contract
-	}
-
 	OperatorDispatcher: {
 		DisplayName: Rhodes Island Tactical Terminal
 		Tooltip:
@@ -82,10 +46,10 @@ OperatorTerminal: {
 		ShipAboard: You are aboard {0}.
 		ShipIntro: Choose a destination. Both worlds save your changes separately.
 		ShipLandship: Rhodes Island Landship
-		ShipLandshipDesc: Visit the original, fully built Rhodes Island landship.
+		ShipLandshipDesc: Explore the ship and meet residents
 		ShipDeck: Free-build Deck
-		ShipDeckDesc: Return to the original blank deck and any buildings you left there.
-		ShipMissing: The landship blueprint is missing; the free-build deck is still available.
+		ShipDeckDesc: Build freely and keep your creations
+		ShipMissing: Missing landship blueprint
 		ShipReturn: Return to main world
 		ShipEnter: Board the landship
 		ShipSinglePlayer: Travel is available in single-player.
@@ -97,7 +61,24 @@ OperatorTerminal: {
 		Filter0: All materials
 		Filter1: In stock
 		Filter2: Undiscovered
-		InStock: In stock: {0} types   ·   Hover over an icon for details
+		InStock: In stock: {0} types
+		Export: Export all
+		ExportTip: Withdraw the entire warehouse, including hidden and filtered items.
+		ConfirmExport: Press again to drop
+		ExportWarning: Not enough inventory space
+		ExportDetail: Confirm to fill your inventory and drop the excess at your feet.
+		Cancel: Cancel
+		Exported: All materials moved to inventory
+		Spilled: Excess materials dropped at your feet
+		Partial: Untransferred materials remain in storage
+		Transfer: Transfer to nearby chests
+		TransferTip: Stack matching materials first, then use free chest slots. Excess stays in storage.
+		TransferNetTip: Multiplayer uses free inventory slots to quick stack. Unmatched items stay in inventory.
+		Requested: Quick stack requested. Unmatched items stay in inventory.
+		NoStaging: Free up backpack slots or try again later
+		Transferred: All materials moved to nearby chests
+		ChestPartial: Partially transferred. Excess remains in storage
+		NoChest: No available space in nearby chests
 		Used: Collected, out of stock
 		Missing: Undiscovered
 		AutoOn: Auto-deposit: on
@@ -123,6 +104,12 @@ OperatorTerminal: {
 	DeckCount: Available {0} / {1}   |   Weapons slotted {2}
 	Empty: Vacant
 	LockedShort: Locked
+	SkillPick: Left-click to select. Right-click for settings.
+	SkillOrder: Left-click to cast when ready. Right-click for settings.
+	CastAuto: Skills: Auto
+	CastManual: Skills: Manual
+	CastMixed: Skills: Mixed
+	CastAllHint: Toggle all commandable squad skills. In manual mode, right-click a combat portrait to cast.
 	EjectHover: Return all weapons to your inventory
 	Unmatched: Unrecognized weapon
 	Eject: Return all
@@ -131,8 +118,8 @@ OperatorTerminal: {
 	Lock5: Defeat Golem
 	Lock6: Defeat Moon Lord
 	SlotLocked: Unlock: {0}. Stored weapons may still be removed.
-	Controls: Left: equip or lift  /  Right: return
-	ControlsMore: Shift + right: return all ｜ Inventory: Shift + left / right to quick load
+	Controls: Left: swap weapon / Right: return / Shift: quick load or return all
+	ControlsMore: Left-click a skill to select it. Right-click for settings.
 	TerminalFull: No empty, unlocked terminal slots.
 	OnlyOperatorWeapons: Insert one registered operator weapon with a complete head, body and leg outfit.
 	SocketLocked: This weapon slot is not unlocked in the current world.

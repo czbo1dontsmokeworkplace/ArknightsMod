@@ -39,7 +39,7 @@ public class ExusiaiVector : UpgradeWeaponBase
     {
         Item.width = 54; Item.height = 28; Item.damage = VectorBalance.PanelDamage;
         Item.DamageType = DamageClass.Ranged; Item.knockBack = 5; Item.ArmorPenetration=VectorBalance.InnateArmorPenetration;
-        Item.useTime = Item.useAnimation = VectorMagazine.Interval; Item.reuseDelay = 0;
+        Item.useTime = Item.useAnimation = VectorMagazine.Interval * VectorMagazine.TimeScale; Item.reuseDelay = 0;
         Item.shootSpeed = 16; Item.shoot = ModContent.ProjectileType<ExusiaiVectorHoldout>();
         Item.useAmmo = AmmoID.Bullet; Item.useStyle = ItemUseStyleID.Shoot;
         Item.noMelee = Item.noUseGraphic = true; Item.autoReuse = true;
@@ -58,6 +58,9 @@ public class ExusiaiVector : UpgradeWeaponBase
         copy.Magazine = Magazine.Copy(); copy.pickingAmmo = false; copy.lastTick = copy.triggerTick = ulong.MaxValue;
         return copy;
     }
+    // Vanilla rejects Unreal if useAnimation * 0.9 rounds back to useAnimation.
+    // Convert the scaled item time back to real ticks for native use and switching.
+    public override float UseSpeedMultiplier(Player player) => VectorMagazine.TimeScale;
     public override bool AltFunctionUse(Player player) => true;
     public override bool CanUseItem(Player player) => Magazine.CanFire && !ArknightsKeybinds.SkillActivatePressed(player);
 
@@ -78,10 +81,7 @@ public class ExusiaiVector : UpgradeWeaponBase
         if (player.whoAmI != Main.myPlayer || lastTick == Main.GameUpdateCount) return;
         lastTick = Main.GameUpdateCount;
         if (player.dead) Magazine.ClearEmpowerment();
-        bool finished = Magazine.Tick();
-        if (Magazine.Reloading) player.GetModPlayer<VectorReloadPlayer>().Bind(this);
-        if (finished && !Main.dedServ)
-            SoundEngine.PlaySound(SoundID.Item149 with { Volume = .65f, Pitch = .1f }, player.Center);
+        Magazine.Tick();
     }
     public override void HoldItem(Player player)
     {
@@ -93,14 +93,13 @@ public class ExusiaiVector : UpgradeWeaponBase
         if (skills.Skill == 0) skills.SkillActive = Magazine.EmpoweredShots > 0;
         bool activate = !skills.SummonMode && !skills.SkillActive && skills.StockCount > 0
             && (skills.Skill == 2 || skills.Skill == 1 && ArknightsKeybinds.SkillActivateJustPressed(player)
-                || skills.Skill == 0 && !Magazine.Reloading);
+                || skills.Skill == 0);
         if (activate)
         {
             if (skills.Skill == 0) Magazine.Empower();
             skills.SkillActive = true; skills.SkillTimer = 0; skills.DelStockCount();
             SoundEngine.PlaySound(SkillSound, player.Center);
         }
-        if (Magazine.Reloading) player.GetModPlayer<VectorReloadPlayer>().Bind(this);
         int held = ModContent.ProjectileType<ExusiaiVectorHoldout>();
         if (player.ownedProjectileCounts[held] == 0)
             Projectile.NewProjectile(player.GetSource_ItemUse(Item), player.MountedCenter,
@@ -121,7 +120,7 @@ public class ExusiaiVector : UpgradeWeaponBase
         {
             if (!player.PickAmmo(Item, out type, out speed, out int selectedDamage, out knockback, out ammo)) return false;
             if (ConvertsAmmo(ammo)) type = ModContent.ProjectileType<ExusiaiVector_Bullet>();
-            if (type == ModContent.ProjectileType<ExusiaiVector_Bullet>()) speed = ExusiaiVector_Bullet.MuzzleStep;
+            if (type == ModContent.ProjectileType<ExusiaiVector_Bullet>()) speed = ExusiaiVector_Bullet.MuzzleStep * (Item.shootSpeed / 16f);
             int currentBase = player.GetWeaponDamage(Item);
             damage = VectorBalance.Damage(currentBase, Math.Max(0, selectedDamage - currentBase), mode);
             return true;
@@ -133,8 +132,6 @@ public class ExusiaiVector : UpgradeWeaponBase
     public override void SaveData(TagCompound tag)
     {
         base.SaveData(tag);
-        tag["VectorRounds"] = Magazine.Rounds;
-        tag["VectorReload"] = Magazine.ReloadTicks;
         tag["VectorEmpoweredShots"] = Magazine.EmpoweredShots;
     }
     public override void LoadData(TagCompound tag)
@@ -143,18 +140,17 @@ public class ExusiaiVector : UpgradeWeaponBase
         Magazine = new();
         int empowered = tag.ContainsKey("VectorEmpoweredShots") ? tag.GetInt("VectorEmpoweredShots")
             : tag.GetInt("VectorEmpowered") > 0 ? VectorMagazine.EmpoweredShotLimit : 0;
-        Magazine.Restore(tag.ContainsKey("VectorRounds") ? tag.GetInt("VectorRounds") : VectorMagazine.Capacity,
-            tag.GetInt("VectorReload"), empowered);
+        Magazine.Restore(empowered);
     }
     public override void NetSend(BinaryWriter writer)
     {
         base.NetSend(writer);
-        writer.Write((byte)Magazine.Rounds); writer.Write((byte)Magazine.ReloadTicks); writer.Write((byte)Magazine.EmpoweredShots);
+        writer.Write((byte)Magazine.EmpoweredShots);
     }
     public override void NetReceive(BinaryReader reader)
     {
         base.NetReceive(reader);
-        Magazine.Restore(reader.ReadByte(), reader.ReadByte(), reader.ReadByte());
+        Magazine.Restore(reader.ReadByte());
     }
     public override string GetSkillActivateKeyHint() => Terraria.Localization.Language.GetTextValue(
         "Mods.ArknightsMod.ChargedArsenal.SkillKey", ArknightsKeybinds.SkillActivateKeyDisplay);

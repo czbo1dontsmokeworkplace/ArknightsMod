@@ -35,6 +35,8 @@ namespace ArknightsMod.Content.Items.Armor.Defender.Beagle
 			}
 		}
 
+		internal int EmptySlotLights => System.Math.Min(CountEmptyAccessorySlots(), 3);
+
 		private int CountEmptyAccessorySlots() {
 			int count = 0;
 			int accessorySlots = 5 + (Player.extraAccessory ? 1 : 0);

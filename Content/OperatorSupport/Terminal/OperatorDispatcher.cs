@@ -11,25 +11,24 @@ using Terraria.ModLoader.IO;
 
 namespace ArknightsMod.Content.OperatorSupport;
 
+// Old terminals used this same slot format. Resolve old saves without registering four extra items.
 /// <summary>Stores the exact operator weapon items, including their prefixes and mod data.</summary>
-[LegacyName("AdvancedOperatorDispatcher")]
+[LegacyName("AdvancedOperatorDispatcher", "SquadTerminal", "MaterialTerminal", "LandshipTerminal", "ContractTerminal")]
 public class OperatorDispatcher : ModItem
 {
     internal const int SlotCount = 7;
     private Item[] slots = new Item[SlotCount];
-    public override string Texture => $"Terraria/Images/Item_{ItemID.CellPhone}";
-    internal virtual TerminalPage? DedicatedPage => null;
-    internal bool Supports(TerminalPage page) => DedicatedPage == null || DedicatedPage == page;
+    public override string Texture => "ArknightsMod/Content/OperatorSupport/Terminal/OperatorDispatcher";
 
     /// <summary>Returns whether the player instance is controlled by a deployed operator.</summary>
     public static bool IsDeployedOperator(Player player) => OperatorWeaponRuntime.IsSurrogate(player);
 
     public override void SetDefaults()
     {
-        Item.width = 26;
-        Item.height = 28;
+        Item.width = 46;
+        Item.height = 42;
         Item.maxStack = 1;
-        Item.accessory = Supports(TerminalPage.Squad);
+        Item.accessory = true;
         Item.rare = ItemRarityID.Orange;
         Item.value = Item.sellPrice(gold: 25);
         Item.ResearchUnlockCount = 0;
@@ -86,7 +85,6 @@ public class OperatorDispatcher : ModItem
     internal virtual void ReadDesired(List<int> result)
     {
         result.Clear();
-        if (!Supports(TerminalPage.Squad)) return;
         int capacity = Capacity;
         for (int i = 0; i < capacity; i++)
         {
@@ -112,8 +110,7 @@ public class OperatorDispatcher : ModItem
 
     public override void UpdateAccessory(Player player, bool hideVisual)
     {
-        if (Supports(TerminalPage.Squad))
-            player.GetModPlayer<OperatorTerminalPlayer>().Activate(this);
+        player.GetModPlayer<OperatorTerminalPlayer>().Activate(this);
     }
 
     public override void SaveData(TagCompound tag)
@@ -193,7 +190,6 @@ public class OperatorDispatcher : ModItem
 
     public override void ModifyTooltips(List<TooltipLine> tooltips)
     {
-        if (!Supports(TerminalPage.Squad)) return;
         tooltips.RemoveAll(line => line.Mod == "Terraria" && line.Name == "Equipable");
         if (Main.netMode != NetmodeID.SinglePlayer)
             tooltips.Add(new TooltipLine(Mod, "OperatorSoloCombat", OperatorTerminalPanel.Text("SoloCombat"))
@@ -250,22 +246,6 @@ public class OperatorDispatcher : ModItem
             }
         }
         return false;
-    }
-
-    public override void AddRecipes()
-    {
-        CreateRecipe().AddIngredient<SquadTerminal>().AddIngredient<MaterialTerminal>()
-            .AddIngredient<LandshipTerminal>().AddIngredient<ContractTerminal>()
-            .AddTile(TileID.Anvils)
-            .AddOnCraftCallback((_, result, consumed, _) =>
-            {
-                // The consumed item is the actual crafting input, including slots locked in this world.
-                foreach (Item ingredient in consumed)
-                    if (ingredient.ModItem is SquadTerminal squad && result.ModItem is OperatorDispatcher terminal)
-                        for (int i = 0; i < SlotCount; i++)
-                            terminal.Put(i, squad.Stored(i)?.Clone());
-            })
-            .DisableDecraft().Register();
     }
 }
 

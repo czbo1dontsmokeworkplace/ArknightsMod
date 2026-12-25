@@ -3,7 +3,7 @@ NPCs: {
 
 	Mephisto: {
 		DisplayName: 梅菲斯特
-		// BossChecklistIntegration.EntryName: Faust And Mephisto
+		BossChecklistIntegration.EntryName: 浮士德与梅菲斯特
 	}
 
 	ReunionCrusher.DisplayName: 粉碎攻坚手

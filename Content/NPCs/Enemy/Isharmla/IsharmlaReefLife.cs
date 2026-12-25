@@ -14,7 +14,8 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
 public sealed partial class IsharmlaReefDiver
 {
-    private const int Emerge = 96, Windup = 38;
+    internal const int Emerge = 96;
+    private const int Windup = 38;
     internal bool Grounded => NPC.ai[0] != 0;
     private bool Disabled => OperatorStunNPC.HasStun(NPC) || NPC.HasBuff<PramanixFreezeDebuff>() ||
         NPC.HasBuff<PhantomBind>() || NPC.HasBuff<FrostleafBindDebuff>() ||
@@ -57,7 +58,7 @@ public sealed partial class IsharmlaReefDiver
     private static bool OnFoot(Player p) => Math.Abs(p.velocity.Y) < .12f &&
         TrialGround.Find(p.Center.X, p.Bottom.Y - 4, p.Bottom.Y + 5, out _);
 
-    internal void Skim(Isharmla boss, Player player)
+    internal void Skim(Isharmla boss, Player player, int rate)
     {
         int sign = NPC.spriteDirection = player.Center.X < NPC.Center.X ? -1 : 1;
         if (Age <= Emerge)
@@ -73,7 +74,7 @@ public sealed partial class IsharmlaReefDiver
         NPC.noGravity = NPC.noTileCollide = !Grounded;
         if (Grounded)
         {
-            float walk = NPC.ai[2] > 0 || Disabled ? 0 : sign * 2.35f;
+            float walk = NPC.ai[2] > 0 || Disabled ? 0 : sign * 2.35f * rate;
             NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, walk, .15f);
             if (walk != 0 && NPC.collideX && NPC.collideY) NPC.velocity.Y = -4.6f;
             NPC.rotation = -.18f * sign;
@@ -87,16 +88,16 @@ public sealed partial class IsharmlaReefDiver
             y = floor.Y;
         Vector2 destination = new(player.Center.X - sign * 278, y - 69 + 12 * MathF.Sin(Age * .046f));
         Vector2 wish = Vector2.Clamp((destination - NPC.Center) * .044f, new(-5.3f,-4), new(5.3f,4));
-        NPC.velocity = Vector2.Lerp(NPC.velocity, wish * (NPC.ai[1] > 0 ? .3f : 1), .085f);
+        NPC.velocity = Vector2.Lerp(NPC.velocity, wish * (NPC.ai[1] > 0 ? .3f : 1) * rate, .085f);
         NPC.rotation = NPC.velocity.X * .022f;
-        if (NPC.ai[3] > 0) { NPC.ai[3]--; return; }
+        if (NPC.ai[3] > 0) { NPC.ai[3] = Math.Max(0, NPC.ai[3] - rate); return; }
         if (!OnFoot(player) || Disabled || NPC.DistanceSQ(player.Center) > 760 * 760)
         {
             if (NPC.ai[1] != 0) { NPC.ai[1] = 0; NPC.netUpdate = boss.Authority; }
             return;
         }
-        NPC.ai[1]++;
-        if (NPC.ai[1] == 1) NPC.netUpdate = boss.Authority;
+        if (NPC.ai[1] == 0) NPC.netUpdate = boss.Authority;
+        NPC.ai[1] += rate;
         if (NPC.ai[1] < Windup) return;
         Vector2 mouth = NPC.Center + new Vector2(11 * sign, 11).RotatedBy(NPC.rotation);
         Vector2 delta = player.Center + player.velocity * 7 - mouth;

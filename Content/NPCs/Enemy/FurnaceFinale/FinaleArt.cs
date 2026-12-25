@@ -18,7 +18,10 @@ public sealed partial class FinaleArt : ModSystem
     private static Asset<Texture2D> crown, posts, flock, shards, splinters, breach, burst, spark, diamond, star;
     private static readonly Color Ink = new(8, 8, 16);
     private static readonly Color Silver = new(196, 202, 219);
-    private static readonly Color Paper = new(255, 252, 246);
+    private static readonly Color Paper = new(255, 250, 242);
+    private static readonly Color Ash = new(134, 153, 206);
+    private static readonly Color Ember = new(255, 68, 47);
+    private static readonly Color Amber = new(255, 184, 110);
     private static readonly Rectangle Bird = new(0, 0, 512, 407);
     private static float Time => Main.GlobalTimeWrappedHourly;
 
@@ -87,8 +90,15 @@ public sealed partial class FinaleArt : ModSystem
         }
     }
 
-    internal static void Ignite(Vector2 at, Stroke kind)
+    internal static void Ignite(FinaleCast cast)
     {
+        Vector2 at = cast.Projectile.Center;
+        Stroke kind = cast.Kind;
+        Vector2 axis = cast.Projectile.velocity;
+        Vector2 closest = cast.Line ? Vector2.Lerp(cast.Start, cast.End, MathHelper.Clamp(
+            Vector2.Dot(Main.LocalPlayer.Center - cast.Start, axis) / (cast.End - cast.Start).Length(), 0, 1)) : at;
+        float force = kind switch { Stroke.Seal => 7.5f, Stroke.Column => 1.75f, Stroke.Echo => 3.2f, _ => 4.5f };
+        Accent(closest, cast.Line ? new(-axis.Y, axis.X) : Vector2.UnitY, force);
         Splinters(at, kind == Stroke.Seal ? 30 : 9);
         if (kind == Stroke.Column) return;
         SoundEngine.PlaySound(SoundID.Item122 with { Volume = .38f, Pitch = -.47f, MaxInstances = 2 }, at);
@@ -121,7 +131,7 @@ public sealed partial class FinaleArt : ModSystem
         }
     }
 
-    internal static void Aura(Vector2 center, float floor, bool phaseB, float opacity, float revive, bool exposed)
+    internal static void Aura(Vector2 center, float floor, bool phaseB, float opacity, float revive)
     {
         Vector2 below = new(center.X, floor - 3);
         for (int i = 0; i < 5; i++)
@@ -130,6 +140,8 @@ public sealed partial class FinaleArt : ModSystem
             StrokeLine(below - width, below + width, 3 + i * 2, Color.Black * (.12f * opacity));
         }
         float time = Time;
+        Orbit(center, phaseB, opacity, time);
+        CombatLight.Spot(below, 256, 27, 0, phaseB ? Ember : Ash, opacity * .42f);
         float radius = phaseB ? 115 : 88;
         CombatLight.Spot(center, 262, 272, 0, Silver, (.18f + .38f * revive) * opacity);
         for (int i = 0; i < (phaseB ? 19 : 11); i++)
@@ -150,20 +162,6 @@ public sealed partial class FinaleArt : ModSystem
                 CombatLight.Arc(center + new Vector2(0, 82), 0, 92, 15, a, 1.48f, 5, Silver, .66f * opacity);
             }
         }
-        if (revive > 0)
-        {
-            float power = revive * opacity;
-            Sprite(breach.Value, center, time * .25f, 1.45f * revive, Silver * power);
-            Sprite(burst.Value, center, 0, 2.7f * revive, Paper * (.55f * power));
-            Sprite(crown.Value, center - new Vector2(0, 120 + revive * 24), 0, .54f, Paper * power);
-            Emblem(center, 165 * revive, power);
-        }
-        if (exposed)
-        {
-            Sprite(star.Value, center, -time, .94f, Silver * opacity);
-            Sprite(spark.Value, center, time, 1.45f, Paper * (.73f * opacity));
-            CombatLight.Glint(center, .7f, 126, Paper, .74f * opacity);
-        }
     }
 
     internal static void Beacon(NPC npc)
@@ -172,6 +170,9 @@ public sealed partial class FinaleArt : ModSystem
         Vector2 at = npc.Center;
         float power = charged ? 1 - npc.ai[3] / FurnaceAmiya.RelayTicks : 0;
         Rectangle panel = new(charged ? 44 : 295, 18, 202, 474);
+        float pulse = .5f + .5f * MathF.Cos(Time * 3.4f + npc.ai[2] * 2);
+        CombatLight.Spot(at, 159, 179, 0, charged ? Ember : Ash, .48f + .39f * power);
+        CombatLight.Arc(at, 0, 44, 55, Time * 1.2f, 4.1f, 6, Silver, .45f + .18f * pulse);
         for (int side = -1; side <= 1; side += 2)
         {
             Vector2 pad = at + new Vector2(side * (23 + power * 9), 5);
@@ -179,6 +180,22 @@ public sealed partial class FinaleArt : ModSystem
         }
         Sprite(posts.Value, at, 0, .21f, Color.White, panel);
         Sprite(crown.Value, at, 0, .215f, Color.White * (charged ? .92f : .6f));
+        float health = Math.Clamp(npc.life / (float)npc.lifeMax, 0, 1);
+        for (int i = 0; i < 3; i++)
+        {
+            Vector2 gem = at + new Vector2((i - 1) * 13, -61 + (i == 1 ? -5 : 0));
+            Jewel(gem, MathHelper.PiOver2, i == 1 ? 7 : 5,
+                health * 3 > i ? charged ? Ember : Silver : Ash, health * 3 > i ? 1f : .21f);
+        }
+        for (int sign = -1; sign <= 1; sign += 2)
+        {
+            Vector2 edge = at + new Vector2(sign * 20, -31);
+            StrokeLine(edge, edge + Vector2.UnitY * 58, charged ? 2.65f : 1.85f,
+                charged ? Ember : Silver * (.45f + .26f * pulse));
+        }
+        float missing = (1 - health) * 46;
+        StrokeLine(at - Vector2.UnitY * 21, at + Vector2.UnitY * (25 - missing), 2, Silver * .88f);
+        CombatLight.Glint(at, 0, 24 + pulse * 15, charged ? Ember : Silver, .75f);
         if (!charged) return;
         Emblem(at, 65 - power * 26, .88f);
         Sprite(star.Value, at, power * 2, .51f + power * .35f, Silver);

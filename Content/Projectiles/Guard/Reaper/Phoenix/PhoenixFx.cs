@@ -24,7 +24,7 @@ internal sealed class PhoenixFxStyle
     internal Func<Vector2,Vector2> ProjectPosition,ProjectDirection;
     internal Vector2 SpriteStretch=Vector2.One;
     internal float SpriteBackwardStretch = 1f;
-    internal Func<float> SpriteBackwardStretchLimit;
+    internal Vector2? SpriteTrailOrigin;
 }
 
 internal static class PhoenixFx

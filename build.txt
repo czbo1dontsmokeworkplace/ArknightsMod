@@ -6,5 +6,5 @@ weakReferences = BossChecklist
 homepage = https://discord.gg/XKM2jeS9hY
 hideCode = true
 hideResources = true
-buildIgnore = Tools\AdvancedCast.cjs, Tools\AdvancedTextures.txt, *.csproj, *.user, obj\*, bin\*, .vs\*, .git\*, Doc\*, .codex-attachments\*
+buildIgnore = Tools\AdvancedCast.cjs, Tools\DuoBallista.cjs, Tools\AdvancedTextures.txt, *.csproj, *.user, obj\*, bin\*, .vs\*, .git\*, Doc\*, .codex-attachments\*
 unsafe = true

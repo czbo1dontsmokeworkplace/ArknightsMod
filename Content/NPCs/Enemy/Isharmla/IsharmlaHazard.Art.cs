@@ -18,6 +18,10 @@ public sealed partial class IsharmlaHazard
     {
         TideShot.Harpoon or TideShot.PortalLance or TideShot.ReefCutter => "TideHarpoon",
         TideShot.TideSeed => "TideSeed",
+        TideShot.Plunge => Style == 2 ? "TideSeed" : Style == 1 ? "TideRay" : "TideHarpoon",
+        TideShot.DelugeIce => "TideHarpoon",
+        TideShot.HealingSpray => "ArknightsMod/Content/NPCs/Enemy/Seamonster/TFTTShoot",
+        TideShot.DelugeFoam => "TideSpray",
         TideShot.TideRay or TideShot.HomingRay => "TideRay",
         _ => null
     };
@@ -40,7 +44,7 @@ public sealed partial class IsharmlaHazard
     {
         Vector2 axis = Direction.SafeNormalize(Vector2.UnitX);
         int time = Age - Delay;
-        Color tell = new(240, 205, 130);
+        Color tell = new(145, 233, 255);
         if (time < PortalGrace)
         {
             float closing = time < 0 ? 1 : 1 - IsharmlaRules.Smooth(time / (float)PortalGrace);
@@ -85,8 +89,8 @@ public sealed partial class IsharmlaHazard
         {
             Vector2 newer = Projectile.Center;
             bool harpoon = Kind is TideShot.Harpoon or TideShot.PortalLance or TideShot.ReefCutter;
-            Color wake = harpoon ? new Color(255, 213, 129) : tint;
-            float remaining = harpoon ? 155f : Kind == TideShot.TideSeed ? 68f : 110f;
+            Color wake = harpoon ? new Color(94, 212, 255) : tint;
+            float remaining = harpoon ? 107f : Kind == TideShot.TideSeed ? 68f : 110f;
             for (int i = 1; i <= shotHistoryCount && remaining > 0; i += 2)
             {
                 Vector2 older = shotHistory[(shotHistoryWrite + ShotHistorySize - i) % ShotHistorySize];
@@ -144,6 +148,7 @@ public sealed partial class IsharmlaHazard
 
     public void DrawCombatArt()
     {
+        if (ShoreShot) { DrawShoreShot(); return; }
         DrawHorizontalVolleyGuide();
         Vector2 center = Projectile.Center;
         Vector2 endpoint = Ray || Tempest ? center + Direction.SafeNormalize(Vector2.UnitY) * Length : center;

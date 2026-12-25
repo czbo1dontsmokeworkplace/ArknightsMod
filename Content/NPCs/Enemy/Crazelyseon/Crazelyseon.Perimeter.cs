@@ -50,7 +50,7 @@ public sealed partial class Crazelyseon
 internal readonly struct RimField
 {
     internal const int Warning = 17, Duration = 94, Tail = 9;
-    internal const float Inner = 438f;
+    internal const float Inner = 900f;
     private readonly Vector2 center;
     private readonly float tilt, sign;
     private readonly RimPath path;
@@ -87,10 +87,10 @@ internal readonly struct RimField
             bool petals = path == RimPath.Petals;
             int group = petals ? 6 : 4;
             float angle = tilt + (row % group) * (MathHelper.TwoPi / group)
-                + dir * (frame * (.054f - lane * .002f) - (row / group) * .131f) + lane * .27f;
-            float radius = 475f + lane * 59f;
-            radius += petals ? 32f * MathF.Cos(6f * angle - sign * frame * .077f)
-                             : 22f * MathF.Sin(2f * angle + lane * .9f);
+                + dir * (frame * (.038f - lane * .0015f) - (row / group) * .131f) + lane * .27f;
+            float radius = Inner + 56f + lane * 96f;
+            radius += petals ? 48f * MathF.Cos(6f * angle - sign * frame * .077f)
+                             : 39f * MathF.Sin(2f * angle + lane * .9f);
             return center + angle.ToRotationVector2() * radius;
         }
 
@@ -100,12 +100,12 @@ internal readonly struct RimField
         float angle0 = tilt + (shear ? (bank < 2 ? .68f : -.68f) : 0);
         Vector2 normal = angle0.ToRotationVector2();
         Vector2 tangent = new(-normal.Y, normal.X);
-        float along = frame * (26f + lane * 1.6f) - 520f
-            - (shear ? row / 4 * 106f : row / 2 * 65f) - lane * 39f;
-        float offset = 485f + lane * 61f;
-        if (path == RimPath.Stream) offset += 37f * MathF.Sin(along * .0068f + lane * 1.5f + t * .024f);
-        if (path == RimPath.Weave) offset += 43f * MathF.Sin(along * .0092f + lane * 1.56f - t * .036f);
-        if (shear) offset += 41f * MathF.Cos(along * .0088f + lane + t * .039f);
+        float along = frame * (42f + lane * 2.5f) - 1010f
+            - (shear ? row / 4 * 151f : row / 2 * 96f) - lane * 68f;
+        float offset = Inner + 65f + lane * 98f;
+        if (path == RimPath.Stream) offset += 53f * MathF.Sin(along * .0048f + lane * 1.5f + t * .024f);
+        if (path == RimPath.Weave) offset += 59f * MathF.Sin(along * .0062f + lane * 1.56f - t * .036f);
+        if (shear) offset += 56f * MathF.Cos(along * .0058f + lane + t * .039f);
         return center + normal * (offset * edge) + tangent * (along * edge * dir);
     }
 
@@ -116,11 +116,14 @@ internal readonly struct RimField
         float inner = Inner - Math.Max(target.Width, target.Height) - 8f;
         if (relative.LengthSquared() < inner * inner) return false;
         var field = new RimField(h);
-        Vector2 min = target.TopLeft(), size = target.Size();
+        Vector2 min = target.TopLeft(), size = target.Size(), max = target.BottomRight();
         for (int i = 0; i < field.Count; i++)
         {
             Vector2 end = field.Point(i, h.SampleTime);
             if (Vector2.DistanceSquared(end, target.Center.ToVector2()) > 96f * 96f) continue;
+            // At launch an entire substep can be inside the target. The line
+            // helper alone misses such segments when no edge is crossed.
+            if (Vector2.DistanceSquared(end, Vector2.Clamp(end, min, max)) <= 25f) return true;
             Vector2 start = field.Point(i, h.SampleTime - h.StepTime);
             float distance = 0;
             if (Collision.CheckAABBvLineCollision(min, size, start, end, 10f, ref distance)) return true;
@@ -149,7 +152,7 @@ public sealed partial class CrazelyseonVisuals
             if (step.LengthSquared() > 34 * 34) step = step.SafeNormalize(Vector2.UnitY) * 34f;
             float angle = step.ToRotation();
             Vector2 unit = step.SafeNormalize(Vector2.UnitY);
-            Color tint = (i % 3 == 0 ? Ice : i % 3 == 1 ? Lilac : Rose) with { A = 0 };
+            Color tint = (i % 3 == 0 ? Ice : i % 3 == 1 ? Lilac : Violet) with { A = 0 };
             DrawBloom(batch, point - unit * 15, new Vector2(75, 15), angle, Ion * (.56f * fade));
             DrawBloom(batch, point - step * 1.1f, new Vector2(88, 10), angle, tint * (.47f * fade));
             DrawBloom(batch, point - step * .42f, new Vector2(45, 6), angle, tint * (.9f * fade));

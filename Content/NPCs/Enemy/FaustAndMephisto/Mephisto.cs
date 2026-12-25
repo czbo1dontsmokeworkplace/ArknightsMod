@@ -1,4 +1,5 @@
 using System;
+using ArknightsMod.Content.OperatorSupport;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -12,17 +13,17 @@ using Terraria.ModLoader;
 namespace ArknightsMod.Content.NPCs.Enemy.FaustAndMephisto;
 
 [AutoloadBossHead]
-public sealed partial class Mephisto : global::ArknightsMod.Common.Networking.LegacyEnemyNetwork
+public sealed partial class Mephisto : global::ArknightsMod.Common.Networking.LegacyEnemyNetwork, IOperatorActor
 {
     // ai: Faust + 1 / phrase clock / retreat flag / shared token.
     internal bool Retreating => NPC.ai[2] == 1;
     public override bool IsLoadingEnabled(Mod mod) => DuoEncounter.Enabled;
     public override string LocalizationCategory => "FaustAndMephisto.NPCs";
-    public override string Texture => DuoVisuals.MephistoSheet;
-    public override string BossHeadTexture => "ArknightsMod/Content/NPCs/Friendly/Kaltsit_Head";
+    public override string Texture => DuoVisuals.ArtRoot + "Mephisto";
+    public override string BossHeadTexture => Texture + "_Head_Boss";
     public override void SetStaticDefaults()
     {
-        Main.npcFrameCount[Type] = 22;
+        Main.npcFrameCount[Type] = 1;
         NPCID.Sets.MPAllowedEnemies[Type] = true;
     }
     public override void SetDefaults()
@@ -94,9 +95,10 @@ public sealed partial class Mephisto : global::ArknightsMod.Common.Networking.Le
         if (clock < DuoRules.HealInterval) return;
         // Allow Faust's locked shot to pass before putting new obstacles into its dodge lane.
         if (faust.LateTell && clock < DuoRules.HealInterval + 42) return;
+        commanded = true;
         NPC.ai[1] = 0;
         if (!DuoEncounter.Authority) return;
-        Vector2 source = NPC.Center - new Vector2(0, 16);
+        Vector2 source = NPC.Bottom + new Vector2(74 * NPC.direction, -236) * PoseScale;
         var allies = Main.npc.Take(Main.maxNPCs).Where(n => DuoEncounter.HealTarget(n, NPC))
             .OrderBy(n => n.life / (float)n.lifeMax).ThenBy(n => n.DistanceSQ(NPC.Center)).Take(3).ToArray();
         foreach (NPC ally in allies)
@@ -118,15 +120,16 @@ public sealed partial class Mephisto : global::ArknightsMod.Common.Networking.Le
         NPC.netUpdate = true;
     }
 
-    public override void FindFrame(int frameHeight) => DuoVisuals.Frame(NPC, frameHeight,
-        !Retreating && NPC.ai[1] >= DuoRules.CommandWindup, Retreating);
+    public override void FindFrame(int frameHeight) => NPC.frameCounter++;
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
-        float opacity = Retreating ? MathHelper.Clamp(1 - NPC.ai[1] / DuoRules.RetreatTicks, 0, 1) : 1;
+        if (NPC.IsABestiaryIconDummy || rig == null) return true;
+        float opacity = Retreating ? MathHelper.Clamp((DuoRules.RetreatTicks - NPC.ai[1]) / 32f, 0, 1) : 1;
         float charge = Retreating ? 0 : MathHelper.Clamp((NPC.ai[1] - DuoRules.CommandWindup) /
             (DuoRules.HealInterval - (float)DuoRules.CommandWindup), 0, 1);
-        DuoVisuals.Boss(spriteBatch, NPC, screenPos, drawColor, false, opacity, charge, Vector2.UnitX * NPC.direction);
+        rig.Draw(NPC.Bottom - screenPos, Color.Lerp(drawColor, Color.White, .81f) * opacity);
+        if (charge > 0) DuoVisuals.Cast(spriteBatch, socket - screenPos, charge);
         return false;
     }
 }

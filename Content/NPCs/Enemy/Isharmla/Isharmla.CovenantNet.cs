@@ -8,14 +8,14 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
 public sealed partial class Isharmla
 {
-    internal const int CovenantStyleStart = 240, NetsPerPhase = 4, Groups = 3;
-    internal const int FirstTell = 6, TellStep = 14;
-    internal const int BeamDuration = 204, CovenantTail = 18, WaterRise = 6;
+    internal const int CovenantStyleStart = 240, Falls = 8;
+    internal const int FallStep = 60, FallLife = 60, FirstTell = 6, FallDelay = 45;
+    // Other attacks still use RainLane and its old rise/fade envelope.
+    internal const int CovenantTail = 18, WaterRise = 6;
+    internal const int CovenantNetTicks = FirstTell + (Falls - 1) * FallStep + FallDelay + FallLife + 80;
     private int lastCovenantCue = -1, lastWarning = -1;
-    internal static int Tell(int n) => FirstTell + n * TellStep;
-    internal static int Fire(int n) => Tell(n) + 62;
-    internal static readonly int PhaseTicks = Fire(NetsPerPhase - 1) + BeamDuration + 14;
-    internal static readonly int CovenantNetTicks = Groups * PhaseTicks;
+    internal static int Tell(int n) => FirstTell + n * FallStep;
+    internal static int Fire(int n) => Tell(n) + FallDelay;
 
     private void RunCovenantNet(Player player)
     {
@@ -32,37 +32,52 @@ public sealed partial class Isharmla
             }
             return;
         }
-        int group = Timer / PhaseTicks, beat = Timer % PhaseTicks;
-        if (beat < FirstTell || (beat - FirstTell) % TellStep != 0) return;
-        int net = (beat - FirstTell) / TellStep;
-        if (net >= NetsPerPhase) return;
-        int cue = group * NetsPerPhase + net;
-        int audioId = cue + (last ? Groups * NetsPerPhase : 0);
-        if (!Main.dedServ && audioId > lastWarning)
+        int n = (Timer - FirstTell) / FallStep;
+        if (n < 0 || n >= Falls || Timer != Tell(n)) return;
+        int cue = n + (last ? Falls : 0);
+        if (!Main.dedServ && cue > lastWarning)
         {
-            lastWarning = audioId;
-            SoundEngine.PlaySound(SoundID.Item15 with { Pitch = -.55f + .15f * net, Volume = .62f, MaxInstances = 3 },
+            lastWarning = cue;
+            SoundEngine.PlaySound(SoundID.Item15 with { Pitch = -.48f + .09f * n, Volume = .56f, MaxInstances = 2 },
                 Main.LocalPlayer.Center);
         }
         if (!Authority) return;
 
-        // One short sidestep per group. All four banks reference this world point,
-        // even if the target moves, dies or another player becomes the nearest.
-        if (net == 0)
+        // Lock the entire cast in world coordinates once. The sea lip is
+        // purely a camera effect and must never decide where a mob spawns.
+        Vector2 mark = IsharmlaRules.BoundedAim(player.Center + Vector2.Clamp(player.velocity * 8, new(-100), new(100)));
+        float incline = Main.rand.NextFloat(-.39f, .39f);
+        if (mark.X < 750) incline = -Math.Abs(incline);
+        if (mark.X > Main.maxTilesX * 16 - 750) incline = Math.Abs(incline);
+        Vector2 axis = new Vector2(incline, 1).SafeNormalize(Vector2.UnitY);
+        float below = Math.Min(290, (Main.maxTilesY * 16 - 48 - mark.Y) / axis.Y);
+        if (Math.Abs(axis.X) > .001f)
+            below = Math.Min(below, ((axis.X < 0 ? 48 : Main.maxTilesX * 16 - 48) - mark.X) / axis.X);
+        Vector2 foot = mark + axis * below;
+        Vector2 from = foot - axis * 1860;
+        SpawnShot(TideShot.Lattice, from, axis, last ? TideDamage.Surge : TideDamage.Blast,
+            FallDelay, 1860, last ? 118 : 110, FallLife, CovenantStyleStart + n, foot);
+    }
+
+    internal void BurstAtFoot(Vector2 at)
+    {
+        if (!Authority || !CovenantNetActive || Cleaning) return;
+        // Interleave fast ice and slower, buoyant foam. All leave a
+        // short gap at the centre before their projectile hitboxes arm.
+        for (int i = 0; i < 6; i++)
         {
-            int side = player.Center.X < 400 ? 1 : player.Center.X > Main.maxTilesX * 16f - 400 ? -1 :
-                ((group + Encounter + (last ? 1 : 0)) & 1) == 0 ? 1 : -1;
-            PhraseAnchor = player.Center + Vector2.UnitX * (138 * side);
-            NPC.netUpdate = true;
+            bool ice = i % 2 == 0;
+            float angle = (i - 2.5f) * .31f + Main.rand.NextFloat(-.055f, .055f);
+            Vector2 v = (-Vector2.UnitY).RotatedBy(angle) * (ice ? 13.2f : 10.3f);
+            SpawnShot(ice ? TideShot.DelugeIce : TideShot.DelugeFoam, at, v, TideDamage.Spray,
+                0, duration: 129);
         }
-        // Parallel streams give a continuous, slanted safe route. On the
-        // final reprise the streams fall vertically and are more closely spaced.
-        float slope = last ? 0f : (group == 1 ? -.38f : group == 2 ? .44f : .28f);
-        if ((Encounter & 1) == 0) slope = -slope;
-        float offset = (last ? 202 : 226) + net * (last ? 174 : 211);
-        for (int sign = -1; sign <= 1; sign += 2)
-            RainLane(PhraseAnchor, slope, sign * offset, last ? TideDamage.Surge : TideDamage.Blast, Fire(net) - Tell(net),
-                last ? 118 : 110, BeamDuration, CovenantStyleStart + cue);
+        int fish = Main.rand.Next(2, 4);
+        for (int i = 0; i < fish; i++)
+        {
+            float launch = (i - (fish - 1) * .5f) * .49f;
+            SpawnSeaborn(IsharmlaSeaborn.DelugeFish, at, (-Vector2.UnitY).RotatedBy(launch) * Main.rand.NextFloat(10.7f, 12.4f));
+        }
     }
 
     internal void RainLane(Vector2 center, float slope, float offset, int damage, int delay,
@@ -78,24 +93,14 @@ public sealed partial class Isharmla
             to - from, width, duration, style: style, target: center);
     }
 
-    internal void DrawRefuge()
+    internal void PlayCovenantIgnition(int style, Vector2 foot)
     {
-        int beat = Timer % PhaseTicks;
-        if (beat < FirstTell || beat >= Fire(NetsPerPhase - 1) + BeamDuration) return;
-        float pulse = .5f + .5f * MathF.Cos(beat * .18f);
-        var foam = new Color(76, 231, 195, 0);
-        IsharmlaVisuals.Orb(PhraseAnchor, new Vector2(94), foam * (.22f + .12f * pulse));
-    }
-
-    internal void PlayCovenantIgnition(int style)
-    {
-        int cue = style - CovenantStyleStart + (Stage == TideStage.LastNet ? Groups * NetsPerPhase : 0);
+        int index = style - CovenantStyleStart;
+        int cue = index + (Stage == TideStage.LastNet ? Falls : 0);
         if (Main.dedServ || !CovenantNetActive || cue <= lastCovenantCue) return;
         lastCovenantCue = cue;
-        int phase = cue / NetsPerPhase % Groups;
-        SoundEngine.PlaySound(SoundID.Splash with { Pitch = -.29f + phase * .19f, Volume = .65f, MaxInstances = 3 },
-            Main.LocalPlayer.Center);
-        IsharmlaVisuals.Shake(phase == 2 ? 2.8f : 1.7f);
+        SoundEngine.PlaySound(SoundID.Splash with { Pitch = -.32f + index * .06f, Volume = .73f, MaxInstances = 2 }, foot);
+        IsharmlaVisuals.Shake(index == Falls - 1 ? 3.2f : 1.8f);
     }
 
     private static bool Clip(float origin, float direction, float upper, ref float from, ref float to)

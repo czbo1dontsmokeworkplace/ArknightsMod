@@ -82,10 +82,11 @@ public sealed class IsharmlaPresentation : ModSystem
     {
         IsharmlaHumanAnimation.Draw(batch, centre, screen, frame, facing, lean, tint);
         float time = IsharmlaVisuals.Clock;
-        if (gesture > .05f)
+        if (gesture > .05f && !IsharmlaHumanAnimation.Turning(frame))
         {
             Color water = (echo ? new Color(136, 190, 255) : IsharmlaVisuals.Crest) * (gesture * .65f * tint.A / 255f);
-            Vector2 hand = centre + new Vector2(facing * 33, -13 - gesture * 9);
+            Vector2 hand = centre + (IsharmlaHumanAnimation.InFlight(frame)
+                ? new Vector2(facing * 36, -5) : new Vector2(facing * 33, -13 - gesture * 9));
             Arc(hand, new Vector2(22, 32), time * .8f, 4.1f, water, 1.5f);
             Note(hand + new Vector2(facing * 22, -18), 0, water, .7f);
         }

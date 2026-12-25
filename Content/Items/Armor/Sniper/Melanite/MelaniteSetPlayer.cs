@@ -15,6 +15,7 @@ namespace ArknightsMod.Content.Items.Armor.Sniper.Melanite
 		private bool spawnGranted;
 		private bool lastBossActive;
 		private bool skillBonusActive;
+		internal bool FirstSkillBoost => skillBonusActive;
 
 		public override void ResetEffects() {
 			MelaniteHelmetActive = false;

@@ -105,13 +105,14 @@ public class FaustBolt : DuoProjectile
                     BoltColor, strong ? .72f : .53f).noGravity = true;
         }
     }
-    public override void OnKill(int timeLeft) => DuoVisuals.Puff(Projectile.Center, BoltColor, 5);
+    public override void OnKill(int timeLeft) => DuoImpacts.Emit(Projectile, BoltColor);
     public override bool PreDraw(ref Color lightColor) => DrawDrift(BoltColor, Powder);
 }
 
 public sealed class BallistaBolt : FaustBolt
 {
-    protected override Color BoltColor => new(177, 163, 192);
+    public override string Texture => DuoVisuals.ArtRoot + "gongjian_02";
+    protected override Color BoltColor => new(247, 181, 107);
 }
 
 public sealed class ReunionArts : FaustBolt
@@ -124,7 +125,7 @@ public sealed class ReunionArts : FaustBolt
 public sealed class MephistoMedicine : DuoProjectile
 {
     private int intendedType;
-    public override string Texture => "Terraria/Images/Projectile_14";
+    public override string Texture => DuoVisuals.ArtRoot + "yumao_01";
     public override void SetDefaults() { base.SetDefaults(); Projectile.width = Projectile.height = 16; Projectile.timeLeft = 300; }
     public override void OnSpawn(IEntitySource source)
     {
@@ -166,7 +167,7 @@ public sealed class MephistoMedicine : DuoProjectile
     }
     public override void SendExtraAI(System.IO.BinaryWriter writer) => writer.Write(intendedType);
     public override void ReceiveExtraAI(System.IO.BinaryReader reader) => intendedType = reader.ReadInt32();
-    public override void OnKill(int timeLeft) => DuoVisuals.Puff(Projectile.Center, Color.LightGray);
+    public override void OnKill(int timeLeft) => DuoImpacts.Emit(Projectile, new Color(213, 243, 182));
     public override bool PreDraw(ref Color lightColor) => DrawDrift(new Color(214, 223, 185), true);
 }
 

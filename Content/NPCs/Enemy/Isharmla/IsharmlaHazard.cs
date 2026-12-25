@@ -77,14 +77,17 @@ public sealed partial class IsharmlaHazard : ModProjectile
     private bool Ray => IsharmlaRules.IsLineShot(Kind);
     private bool Area => Kind is TideShot.Bomb or TideShot.MistField;
     private bool TimedDeluge => Kind == TideShot.Lattice &&
-        Style >= Isharmla.CovenantStyleStart && Style < Isharmla.CovenantStyleStart + Isharmla.Groups * Isharmla.NetsPerPhase;
-    internal bool IsWarningRail => Ray && Age < Delay + 6;
+        Style >= Isharmla.CovenantStyleStart && Style < Isharmla.CovenantStyleStart + Isharmla.Falls;
+    internal bool IsWarningRail => Ray && Age < Delay + (TimedDeluge ? 0 : 6);
     internal float RetirementOpacity => Age < Delay
         ? .3f + .45f * IsharmlaRules.Smooth(Age / (float)Math.Max(1, Delay))
         : Ray || Area || Modern
             ? MathHelper.Clamp((Delay + Duration - Age) / (float)(TimedDeluge ? Isharmla.CovenantTail : 18), 0f, 1f)
             : 1f;
-    private bool Armed => Kind == TideShot.Lattice ? Age >= Delay + Isharmla.WaterRise && Age < Delay + Duration - Isharmla.CovenantTail
+    private bool Armed => TimedDeluge ? Age >= Delay && Age < Delay + Duration
+        : Kind == TideShot.HealingSpray ? false
+        : Kind is TideShot.DelugeIce or TideShot.DelugeFoam ? Age >= 12 && Age < Duration - 12
+        : Kind == TideShot.Lattice ? Age >= Delay + Isharmla.WaterRise && Age < Delay + Duration - Isharmla.CovenantTail
         : Tempest ? TempestArmed(Age - Delay) : Age >= Delay + (Ray ? 6 : 0) && (!(Ray || Area || Modern) || Age < Delay + Duration - 12) &&
         (Kind != TideShot.TideSeed || Age >= Delay + 76) && !ReefCutterRest &&
         (Kind != TideShot.PortalLance || HasAim && !Emerging) &&
@@ -113,12 +116,14 @@ public sealed partial class IsharmlaHazard : ModProjectile
         if (boss == null) { if (Main.netMode != NetmodeID.MultiplayerClient) Projectile.Kill(); return; }
         if (TimedDeluge)
         {
-            // Keep the full wall on the boss clock, including late projectile packets.
             int cue = Style - Isharmla.CovenantStyleStart;
-            Age = Math.Max(0, boss.Timer - cue / Isharmla.NetsPerPhase * Isharmla.PhaseTicks -
-                Isharmla.Tell(cue % Isharmla.NetsPerPhase));
+            Age = Math.Max(0, boss.Timer - Isharmla.Tell(cue));
             if (!boss.CovenantNetActive || Age >= Delay + Duration) { Projectile.Kill(); return; }
-            if (Age == Delay) boss.PlayCovenantIgnition(Style);
+            if (Age == Delay)
+            {
+                boss.PlayCovenantIgnition(Style, Target);
+                boss.BurstAtFoot(Target);
+            }
             DelugeSpray();
             return;
         }
@@ -130,6 +135,7 @@ public sealed partial class IsharmlaHazard : ModProjectile
             return;
         }
         RecordArtPath();
+        if (ShoreShot) { UpdateShoreShot(boss); return; }
         if (Modern) { ModernAI(boss); return; }
         if (!Main.dedServ) IsharmlaVisuals.HazardParticles(this);
         if (Kind == TideShot.Breath && boss.Dragon is { } dragon)
@@ -212,6 +218,13 @@ public sealed partial class IsharmlaHazard : ModProjectile
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
         if (Projectile.damage <= 0 || !Armed) return false;
+        if (Kind is TideShot.Plunge or TideShot.DelugeIce)
+        {
+            float contact = 0;
+            Vector2 span = Direction.SafeNormalize(Vector2.UnitY) * (Kind == TideShot.Plunge && Style == 2 ? 6 : 13);
+            return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
+                Projectile.Center - span, Projectile.Center + span, 13, ref contact);
+        }
         if (RotorShard)
         {
             float t = 0;
@@ -230,7 +243,7 @@ public sealed partial class IsharmlaHazard : ModProjectile
             float point = 0;
             return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), Projectile.Center,
                 Projectile.Center + Direction.SafeNormalize(Vector2.UnitY) * Length,
-                Width * Math.Min(1, Math.Max(0, (Delay + Duration - Age) / 9f)), ref point);
+                TimedDeluge ? Width : Width * Math.Min(1, Math.Max(0, (Delay + Duration - Age) / 9f)), ref point);
         }
         if (Kind == TideShot.Wave)
             return new Rectangle((int)Projectile.Center.X - 38, (int)Projectile.Center.Y - 105, 76, 150).Intersects(targetHitbox);

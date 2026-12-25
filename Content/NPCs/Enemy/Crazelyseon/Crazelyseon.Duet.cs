@@ -21,7 +21,7 @@ public sealed partial class Crazelyseon
     internal bool ShadeStrike { get; private set; }
     internal bool ShadePresent => shadeAge > 0 && PermitsHazards;
     internal float ShadeOpacity => ShadePresent
-        ? Smooth(shadeAge / 28f) * (Attack == Move.Death ? Smooth((44 - Tick) / 44f) : 1f) : 0f;
+        ? Smooth(shadeAge / 28f) * (Attack == Move.Death ? Smooth((FinaleLength - Tick) / 52f) : 1f) : 0f;
     private bool shadeDirected;
 
     private void WriteShade(BinaryWriter writer)
@@ -89,10 +89,12 @@ public sealed partial class Crazelyseon
         if (Vector2.DistanceSquared(destination, ShadeCenter) < 180 * 180) return;
         shadeStart = ShadeCenter;
         shadeEnd = destination;
-        shadeRun = travel;
+        // The shade uses swept contact up to 64 pixels per frame. Keep even
+        // a distant assist within that bound without shortening its warning.
+        shadeRun = Math.Max(travel, (int)MathF.Ceiling(Vector2.Distance(shadeStart, shadeEnd) * 1.29f / 62f));
         shadeLead = warning;
         shadeLaunch = Tick + warning;
-        Spawn(HazardKind.ShadeContact, shadeStart, Vector2.Zero, warning + travel + 3);
+        Spawn(HazardKind.ShadeContact, shadeStart, Vector2.Zero, warning + shadeRun + 3);
         NPC.netUpdate = true;
     }
 
@@ -106,7 +108,7 @@ public sealed partial class Crazelyseon
             if (Math.Abs(j) <= 1) continue;
             float angle = direction + j * .159f + (beat % 2 == 0 ? .09f : -.09f);
             Vector2 axis = angle.ToRotationVector2();
-            Spawn(HazardKind.Crescent, origin + axis * 38f, axis * (7.3f + .36f * Math.Abs(j)),
+            Spawn(HazardKind.Crescent, origin + axis * 38f, axis * (11.2f + .45f * Math.Abs(j)),
                 25 + Math.Abs(j), Math.Sign(j) * .21f);
         }
     }
@@ -115,7 +117,7 @@ public sealed partial class Crazelyseon
     {
         if (!ShadePresent) return;
         shadeAge++;
-        if (Attack == Move.Death)
+        if (Attack == Move.Death && !shadeDirected)
         {
             ShadeCenter = Vector2.Lerp(ShadeCenter, NPC.Center, .11f);
         }
@@ -139,9 +141,9 @@ public sealed partial class Crazelyseon
         {
             Vector2 opposite = (p.Center - NPC.Center).SafeNormalize(Vector2.UnitX);
             Vector2 orbit = opposite.RotatedBy(.41f * MathF.Sin(shadeAge * .032f));
-            Vector2 goal = p.Center + orbit * (287 + 43 * MathF.Cos(shadeAge * .041f));
+            Vector2 goal = p.Center + orbit * (480 + 78 * MathF.Cos(shadeAge * .041f));
             Vector2 delta = goal - ShadeCenter;
-            ShadeCenter += delta.SafeNormalize(Vector2.Zero) * Math.Min(20, delta.Length() * .095f);
+            ShadeCenter += delta.SafeNormalize(Vector2.Zero) * Math.Min(31, delta.Length() * .095f);
             bool support = IsGarden || Attack is Move.Skyfall or Move.Convergence or Move.Orrery or Move.Retreat;
             if (support && (Tick is 44 or 192) && shadeAge > 38 && Vector2.DistanceSquared(ShadeCenter, p.Center) > 185f * 185f)
                 ShadeFire(ShadeCenter, p.Center, Tick / 100);
@@ -156,20 +158,20 @@ public sealed partial class Crazelyseon
     {
         if (Tick >= DuetDuration) { FinishAt(DuetDuration, p); return; }
         int beat = Tick / DuetBeat, t = Tick % DuetBeat;
-        const int lockAt = 32, launch = 64, duration = 29;
+        const int lockAt = 32, launch = 64, duration = 37;
         float side = Hand;
         Vector2 axis = new Vector2(side, 0).RotatedBy(beat == 1 ? -.36f * side : .11f * side);
         Vector2 a = beat switch
         {
-            0 => new Vector2(443 * side, -179),
-            1 => axis * 377,
-            _ => new Vector2(-305 * side, -242)
+            0 => new Vector2(792 * side, -330),
+            1 => axis * 705,
+            _ => new Vector2(-551 * side, -420)
         };
         Vector2 b = beat switch
         {
-            0 => new Vector2(211 * side, -37),
-            1 => -axis * 377,
-            _ => new Vector2(305 * side, -242)
+            0 => new Vector2(414 * side, -74),
+            1 => -axis * 705,
+            _ => new Vector2(551 * side, -420)
         };
         NPC.velocity = Vector2.Zero;
         shadeDirected = true;

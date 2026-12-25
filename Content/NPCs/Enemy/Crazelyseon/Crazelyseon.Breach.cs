@@ -103,6 +103,7 @@ internal readonly struct BreachFan
     {
         if (Vector2.Dot(box.Center.ToVector2() - h.Projectile.Center, h.Axis) < -32f) return false;
         BreachFan fan = new(h);
+        Vector2 min = box.TopLeft(), max = box.BottomRight();
         for (int wave = 0; wave < Waves; wave++)
         {
             float age = h.SampleTime - Delay(wave);
@@ -111,6 +112,7 @@ internal readonly struct BreachFan
             {
                 Vector2 end = fan.Point(wave, i, age);
                 if (Vector2.DistanceSquared(end, box.Center.ToVector2()) > 96f * 96f) continue;
+                if (Vector2.DistanceSquared(end, Vector2.Clamp(end, min, max)) <= 25f) return true;
                 float distance = 0;
                 if (Collision.CheckAABBvLineCollision(box.TopLeft(), box.Size(),
                     fan.Point(wave, i, age - h.StepTime), end, 10f, ref distance)) return true;
@@ -127,7 +129,7 @@ public sealed partial class CrazelyseonVisuals
         BreachFan fan = new(h);
         Vector2 source = h.Projectile.Center;
         float angle = h.Axis.ToRotation();
-        Color tint = (h.Turn > 0 ? Ice : Rose) with { A = 0 };
+        Color tint = (h.Turn > 0 ? Ice : Violet) with { A = 0 };
         Color core = Color.White with { A = 0 };
         for (int wave = 0; wave < BreachFan.Waves; wave++)
         {

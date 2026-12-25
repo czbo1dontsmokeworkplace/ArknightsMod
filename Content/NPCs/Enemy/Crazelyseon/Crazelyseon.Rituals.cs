@@ -35,7 +35,7 @@ public sealed partial class Crazelyseon
     private static Vector2 ArenaPoint(Vector2 center)
     {
         // Only the landmarks are clamped. Never reposition or trap a player.
-        Vector2 margin = new(605, 558);
+        Vector2 margin = new(1024, 956);
         return Vector2.Clamp(center, margin, new Vector2(Main.maxTilesX * 16f, Main.maxTilesY * 16f) - margin);
     }
 
@@ -48,7 +48,7 @@ public sealed partial class Crazelyseon
                 int pass = Math.Min(2, Tick / MirrorPeriod);
                 Vector2 axis = pass == 0 ? Vector2.UnitX : pass == 1 ? -Vector2.UnitY : .59f.ToRotationVector2();
                 Mirror(Tick - pass * MirrorPeriod, axis.RotatedBy((Variation - 1) * .57f),
-                    (pass == 1 ? 1 : -1) * (154 + Variation * 31));
+                    (pass == 1 ? 1 : -1) * (300 + Variation * 64));
                 break;
             case Move.InwardSpiral: RunSpiral(); break;
             case Move.Palindrome: RunPalindrome(player); break;
@@ -72,12 +72,14 @@ public sealed partial class Crazelyseon
         if (t == 6)
         {
             // Start with parallel seams, rotate their broad passage, then tilt it.
-            Seam(axis, -190, warning);
-            if (wave != 1) Seam(-axis, 0, warning);
-            Seam(axis, 190, warning);
+            for (int i = -3; i <= 3; i++)
+            {
+                if (wave == 1 && i == 0) continue;
+                Seam(axis, i * 307, warning);
+            }
         }
         CuePulse(t - 6, warning);
-        Glide(anchor + new Vector2(-295 * MathF.Cos(Tick * .019f), -255 - MathF.Sin(Tick * .032f) * 72), 15f, .13f);
+        Glide(anchor + new Vector2(-633 * MathF.Cos(Tick * .019f), -412 - MathF.Sin(Tick * .032f) * 168), 26f, .13f);
     }
 
     private void Mirror(int t, Vector2 axis, float separation)
@@ -131,7 +133,7 @@ public sealed partial class Crazelyseon
             DashGlow = Smooth((CrazelyseonHazard.MirrorTravel - run) / 8f);
         }
         else
-            Glide(anchor + new Vector2(axis.X * 264, -222), 14f, .12f);
+            Glide(anchor + new Vector2(axis.X * 491, -421), 24f, .12f);
     }
 
     private void Spiral(int count, float hand, int warning)
@@ -151,8 +153,8 @@ public sealed partial class Crazelyseon
         if (t == 0) Spiral(reverse ? 8 : 6, (reverse ? -1 : 1) * (Variation switch { 0 => .68f, 1 => 1f, _ => -1.16f }), warning);
         CuePulse(t, warning);
         float angle = (reverse ? -1 : 1) * MathHelper.Pi * Smooth(t / 135f);
-        Glide(anchor + new Vector2(MathF.Cos(angle) * (reverse ? -302 : 302),
-            -194 - MathF.Abs(MathF.Sin(angle)) * 123), 19f, .15f);
+        Glide(anchor + new Vector2(MathF.Cos(angle) * (reverse ? -638 : 638),
+            -357 - MathF.Abs(MathF.Sin(angle)) * 258), 30f, .15f);
     }
 
     private void RunPalindrome(Player player)
@@ -172,7 +174,7 @@ public sealed partial class Crazelyseon
             CuePulse(Tick - release + 42, 42);
         }
         float phase = Tick * MathHelper.TwoPi / PalindromeDuration;
-        Glide(anchor + new Vector2(348 * MathF.Sin(phase), -253 + 74 * MathF.Sin(phase * 2)), 19f, .13f);
+        Glide(anchor + new Vector2(726 * MathF.Sin(phase), -423 + 158 * MathF.Sin(phase * 2)), 29f, .13f);
     }
 
     private void RunEclipse(Player player)
@@ -188,8 +190,10 @@ public sealed partial class Crazelyseon
             }
             else
             {
-                Seam(axis, 138, 47);
-                Seam(-axis, 138, 47);
+                Seam(axis, 272, 47);
+                Seam(-axis, 272, 47);
+                Seam(axis, 792, 47);
+                Seam(-axis, 792, 47);
                 Seam(new Vector2(-axis.Y, axis.X), 0, 47);
             }
         }
@@ -198,14 +202,14 @@ public sealed partial class Crazelyseon
             Spawn(HazardKind.Resonance, player.Center, Vector2.Zero, 56, -.67f);
         if (Tick is >= 261 and < 369)
         {
-            Mirror(Tick - 261, (.41f + (Variation - 1) * .64f).ToRotationVector2(), 190f);
+            Mirror(Tick - 261, (.41f + (Variation - 1) * .64f).ToRotationVector2(), 390f);
             return;
         }
         if (Tick < 65) CuePulse(Tick - 8, 47);
         else if (Tick < 159) CuePulse(Tick - 65, 48);
         else if (Tick < 261) CuePulse(Tick - 159, 56);
         else CuePulse(Tick - 369, 47);
-        Glide(anchor + new Vector2(308 * MathF.Sin(Tick * .027f), -212 - 75 * MathF.Cos(Tick * .047f)), 21f, .15f);
+        Glide(anchor + new Vector2(670 * MathF.Sin(Tick * .027f), -404 - 166 * MathF.Cos(Tick * .047f)), 31f, .15f);
     }
 
     private void CuePulse(int t, int warning)

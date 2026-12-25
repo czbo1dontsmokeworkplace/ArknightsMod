@@ -16,7 +16,7 @@ public sealed partial class CrazelyseonVisuals
         if (h.Kind == HazardKind.Thorn)
         {
             Layer(batch, center + h.Axis * h.Turn * .5f, new Vector2(h.Turn, 105),
-                h.Axis.ToRotation(), Material.Fracture, time, h.Live ? PaleGold : Rose,
+                h.Axis.ToRotation(), Material.Fracture, time, h.Live ? Iris : Violet,
                 fade * (.62f + .38f * pulse), CrazelyseonHazard.ThornWidth / 105f, pulse, live: h.Live ? 1 : 0);
             return;
         }
@@ -26,7 +26,7 @@ public sealed partial class CrazelyseonVisuals
         float open = Crazelyseon.Smooth((run + 48) / 48f);
         float flare = Crazelyseon.Smooth((run + 4) / 5f) * Crazelyseon.Smooth((18 - run) / 17f);
         float spin = h.Turn * (time * .38f + open * 1.1f);
-        Color edge = h.Live ? Color.Lerp(Rose, PaleGold, .48f + .40f * flare) : Color.Lerp(Lilac, Rose, pulse);
+        Color edge = h.Live ? Color.Lerp(Violet, Iris, .48f + .40f * flare) : Color.Lerp(Lilac, Violet, pulse);
         Layer(batch, center, new Vector2(206), 0, Material.Ring, time, edge,
             fade * (.61f + .35f * pulse), radius / 103, spin, 0, h.Live ? 1 : 0);
         Layer(batch, center, new Vector2(96 + 65 * open), -spin, Material.Mandorla, time, Lilac,
@@ -37,10 +37,10 @@ public sealed partial class CrazelyseonVisuals
             Vector2 at = center + a.ToRotationVector2() * (12 + 26 * open);
             Layer(batch, at, new Vector2(22 + 20 * open, 46 + 40 * open + 19 * flare),
                 a + MathHelper.PiOver2 + .34f, Material.Rift, time + i * .13f,
-                (i & 1) == 0 ? edge : Rose, fade * (.48f + open * .47f), live: pulse);
+                (i & 1) == 0 ? edge : Violet, fade * (.48f + open * .47f), live: pulse);
         }
         Layer(batch, center, new Vector2(96 + flare * 34), spin, Material.Knot, time, edge, fade, live: pulse);
-        Layer(batch, center, new Vector2(69), spin * 2, Material.Mandorla, time, PaleGold,
+        Layer(batch, center, new Vector2(69), spin * 2, Material.Mandorla, time, Iris,
             fade * (.5f + .46f * pulse), .35f, -spin, 6, open);
     }
 }

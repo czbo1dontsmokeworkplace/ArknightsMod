@@ -9,7 +9,7 @@ public sealed class ReunionSignal : ModItem
 {
     public override bool IsLoadingEnabled(Mod mod) => DuoEncounter.Enabled;
     public override string LocalizationCategory => "FaustAndMephisto.Items";
-    public override string Texture => "ArknightsMod/Content/Items/Material/OriginiumShard";
+    public override string Texture => DuoVisuals.ArtRoot + "Signal";
     public override void SetStaticDefaults()
     {
         Item.ResearchUnlockCount = 1;

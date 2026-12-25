@@ -23,7 +23,16 @@ public sealed partial class Crazelyseon
         if (age < 0 || age % beat != 0 || age / beat >= Phase + 2) return;
         int wave = age / beat;
         Motif motif = (wave & 1) == 0 ? score.A : score.B;
-        int reserve = motif is Motif.Cradle or Motif.Return ? 128 : 96;
+        // The last crossing must still fit before the next epoch clears the projectiles.
+        // Allow seeds time to split (72 beats) and gates to release their delayed crescents.
+        int reserve = motif switch
+        {
+            Motif.Cradle => 168,
+            Motif.Gates or Motif.Return => 158,
+            Motif.Scissors or Motif.Lattice or Motif.Counterflow => 147,
+            Motif.Minefield or Motif.Pillars or Motif.Halo or Motif.Rosette => 106,
+            _ => 128
+        };
         if (score.Length - t >= reserve) MotifWave(motif, wave, p);
     }
 
@@ -31,31 +40,31 @@ public sealed partial class Crazelyseon
     {
         int t = Tick, block = t / 120, sub = t % 120;
         float side = (block + Cycle) % 2 == 0 ? -1 : 1;
-        if (t >= 239)
-            Glide(p.Center - new Vector2(0, 230), 11f, .08f);
+        if (block >= 2)
+            Glide(p.Center - new Vector2(0, 455), 24f, .10f);
         else if (Attack == Move.OrbitPass && block == 0)
         {
             float angle = MathHelper.Pi * (.14f + .78f * Smooth(sub / 119f));
-            Glide(anchor + new Vector2(side * 440f * MathF.Cos(angle), -145f - 180f * MathF.Sin(angle)), 15f, .11f);
+            Glide(anchor + new Vector2(side * 970f * MathF.Cos(angle), -235f - 415f * MathF.Sin(angle)), 33f, .13f);
         }
         else if (Attack == Move.RelayPass && block == 0)
         {
-            float shift = Smooth((sub - 32) / 65f);
-            Glide(anchor + new Vector2(MathHelper.Lerp(425f, -425f, shift) * side, -230f - 90f * MathF.Sin(shift * MathHelper.Pi)), 16f, .12f);
+            float shift = Smooth((sub - 26) / 76f);
+            Glide(anchor + new Vector2(MathHelper.Lerp(930f, -930f, shift) * side, -380f - 225f * MathF.Sin(shift * MathHelper.Pi)), 37f, .15f);
             ChargeGlow = Smooth(sub / 24f) * Smooth((119 - sub) / 31f) * .6f;
         }
         else if (Attack == Move.Retreat && block == 1)
         {
             float shift = Smooth(sub / 105f);
-            Glide(anchor + new Vector2(side * (310f + 120f * MathF.Sin(shift * MathHelper.Pi)), MathHelper.Lerp(165f, -250f, shift)), 14f, .11f);
+            Glide(anchor + new Vector2(side * (610f + 315f * MathF.Sin(shift * MathHelper.Pi)), MathHelper.Lerp(375f, -510f, shift)), 31f, .13f);
         }
         else
         {
-            Vector2 target = p.Center + new Vector2(side * (290 + (Cycle % 3) * 38), block == 0 ? -210 : 165);
+            Vector2 target = p.Center + new Vector2(side * (575 + (Cycle % 3) * 75), block == 0 ? -380 : 335);
             bool single = Attack != Move.Score;
             int windup = Math.Max(33, 45 - Phase * 2) + (single ? 5 : 0);
-            float speed = (20 + Phase * 1.9f) * (single ? .88f : 1f);
-            RunDash(p, sub, target, 29, windup, single ? 23 : 25, speed, Cycle % 3 == 2 ? side * 52f : 0);
+            float speed = (36 + Phase * 2f) * (single ? .94f : 1f);
+            RunDash(p, sub, target, 32, windup, single ? 31 : 34, speed, Cycle % 3 == 2 ? side * 92f : 0);
         }
         FinishAt(CurrentScore.Length, p);
     }
@@ -63,136 +72,166 @@ public sealed partial class Crazelyseon
     private void MotifWave(Motif motif, int wave, Player p)
     {
         if (!Authority) return;
-        float sign = (wave + Cycle + Phase) % 2 == 0 ? -1 : 1;
-        int warm = 35 - Phase * 2;
+        // Mirror the returning A wave too, not only the intervening B wave.
+        float sign = ((wave + wave / 2 + Cycle + Phase) & 1) == 0 ? -1 : 1;
+        int warm = 39 - Phase;
         float theta = (Cycle * .43f + wave * .41f) * sign;
-        // New waves can catch up with a runner. Once visible, a wave never follows.
-        Vector2 center = Attack is Move.Collapse or Move.EventHorizon ? anchor :
-            Vector2.Lerp(anchor, p.Center, wave == 0 ? 0 : .8f);
+        Vector2 center = anchor;
+        if (wave > 0 && Attack is not (Move.Collapse or Move.EventHorizon))
+        {
+            Vector2 offset = p.Center - anchor;
+            center = p.Center - offset.SafeNormalize(Vector2.Zero) * Math.Min(200f, offset.Length() * .2f);
+        }
         switch (motif)
         {
             case Motif.Sides:
-                FireCurtain(center, sign * Vector2.UnitX, 15+Phase*2, wave % 2 == 0 ? -3 : 3, 41, 615, 8 + Phase*.55f, warm);
+                FireCurtain(center, sign * Vector2.UnitX, 21 + 2 * Phase, 4, 85, 1200, 12, warm);
                 break;
             case Motif.Tide:
-                FireCurtain(center, sign * Vector2.UnitY, 15+Phase*2, (wave % 3 - 1)*3, 42, 545, 6.8f + Phase*.5f, warm + 7, HazardKind.Wavelet);
+                // The whole front bends together, so its two escape lanes bend with it.
+                FireCurtain(center, sign * Vector2.UnitY, 25 + 2 * Phase, 3 + wave % 3, 87, 920, 16, warm + 5, sign * .32f);
                 break;
             case Motif.Sweep:
-                FireCurtain(center, (theta + MathHelper.PiOver4).ToRotationVector2(), 14+Phase, wave % 2 == 0 ? -2 : 2, 51, 645, 10, warm + 5);
+                FireCurtain(center, (theta + MathHelper.PiOver4).ToRotationVector2(), 23 + 2 * Phase, 3, 90, 1230, 13, warm);
                 break;
             case Motif.Lattice:
-                FireCurtain(center, sign*Vector2.UnitX, 13+Phase, 0, 52, 565, 9f, warm);
-                FireCurtain(center, -sign*Vector2.UnitY, 12+Phase, wave % 2 == 0 ? 2 : -2, 56, 505, 8.8f, warm + 28);
+                FireCurtain(center, sign * Vector2.UnitX, 19 + 2 * Phase, 0, 93, 1140, 13, warm);
+                FireCurtain(center, -sign * Vector2.UnitY, 19 + 2 * Phase, 4, 103, 930, 15, warm + 29);
                 break;
             case Motif.Cradle:
-                for (int i = 0; i < 5 + Phase; i++)
+                for (int lane = -4; lane <= 4; lane++)
                 {
-                    if (i == 2 || i == 3) continue;
-                    Vector2 origin = center + new Vector2((i - 3) * 115, sign * 410);
-                    Spawn(HazardKind.Seed, origin, new Vector2(.7f * sign, -sign * (4.9f + i * .10f)), warm + i * 3);
+                    if (Math.Abs(lane) <= 1) continue;
+                    // Opposite banks seed a staggered split across the equator.
+                    float bank = Math.Sign(lane) * sign;
+                    Vector2 origin = center + new Vector2(lane * 235, bank * 855);
+                    Spawn(HazardKind.Seed, origin, new Vector2(-lane * 1.22f, -bank * 11.6f), warm + (4 - Math.Abs(lane)) * 6);
                 }
                 break;
             case Motif.Rosette:
-                Radial(center + new Vector2(0, -170), 18 + 3*Phase, theta, 105, false, warm + 3, HazardKind.Wavelet);
+                for (int bank = -1; bank <= 1; bank += 2)
+                    Radial(center + new Vector2(bank * 520, -bank * sign * 270), 14 + Phase, theta * bank, 148,
+                        false, warm + (bank > 0 ? 20 : 0), HazardKind.Wavelet);
                 break;
             case Motif.Pillars:
-                for (int i = -5; i <= 5; i++)
+                for (int i = -9; i <= 9; i++)
                 {
-                    if (i >= (wave % 3 - 2) && i <= (wave % 3)) continue;
-                    Vector2 origin = center + new Vector2(i * 112, sign * 500);
-                    Spawn(HazardKind.Echo, origin, new Vector2(0, -sign * 26), warm + 18 + (int)Math.Abs(i)*3);
+                    if (Math.Abs(i - (wave % 3 - 1) * 2) <= 1) continue;
+                    float bank = (i & 1) == 0 ? sign : -sign;
+                    EchoLine(center + new Vector2(i * 144, 0), Vector2.UnitY * bank, 965, warm + (9 - Math.Abs(i)) * 4);
                 }
                 break;
             case Motif.Scissors:
                 Vector2 d = (theta + MathHelper.PiOver4).ToRotationVector2();
-                FireCurtain(center, d, 13 + Phase, -2, 55, 610, 9.4f, warm + 4);
-                FireCurtain(center, d.RotatedBy(-sign * MathHelper.PiOver2), 12 + Phase, 2, 57, 605, 10.2f, warm + 24, HazardKind.Wavelet);
+                FireCurtain(center, d, 21 + 2 * Phase, 3, 92, 1130, 14, warm);
+                FireCurtain(center, d.RotatedBy(-sign * MathHelper.PiOver2), 21 + 2 * Phase, 4, 94, 1080, 17, warm + 24, -sign * .19f);
                 break;
             case Motif.Fan:
-                Vector2 edge = center + new Vector2(sign*495, -210 + (wave % 3)*145);
-                float at = (p.Center - edge).ToRotation();
-                for (int i = -9; i <= 9; i++)
-                    if (Math.Abs(i - (wave % 2 == 0 ? -4 : 3)) > 1)
-                        Spawn(HazardKind.Shard, edge, (at + i*.12f).ToRotationVector2() * (7f + Phase*.55f), warm + 8);
+                // Two offset fans pivot about the same distant edge, locked at spawn.
+                for (int bank = -1; bank <= 1; bank += 2)
+                {
+                    Vector2 edge = center + new Vector2(sign * 1090, bank * 415);
+                    float at = (center - edge).ToRotation();
+                    for (int i = -7; i <= 7; i++)
+                        if (Math.Abs(i - bank * 2) > 1)
+                            Spawn(HazardKind.Shard, edge, (at + i * .107f).ToRotationVector2() * 12f, warm + (bank > 0 ? 20 : 0));
+                }
                 break;
             case Motif.Halo:
-                Radial(center, 22+Phase*4, theta, 200, false, warm, HazardKind.Shard);
-                Radial(center, 19+Phase*3, theta + .3f, 262, false, warm+34, HazardKind.Wavelet);
+                Radial(center, 21 + Phase * 3, theta, 290, false, warm, HazardKind.Shard);
+                Radial(center, 17 + Phase * 3, theta + .20f, 455, false, warm + 33, HazardKind.Wavelet);
                 break;
             case Motif.Minefield:
-                for (int i = 0; i < 9; i++)
+                for (int row = -2; row <= 2; row++)
+                for (int column = -3; column <= 3; column++)
                 {
-                    if (i == wave % 3 || i == (wave%3 + 4)) continue;
-                    Vector2 origin = center + new Vector2((i%3 - 1) * 225 + (wave%2)*48, (i/3 - 1)*184);
-                    Spawn(HazardKind.Mine, origin, Vector2.Zero, warm + 28 + (i * 11)%29);
+                    if ((column + row) % 2 != 0 || column == wave % 3 - 1) continue;
+                    Vector2 origin = center + new Vector2(column * 340 + row * sign * 82, row * 345);
+                    Spawn(HazardKind.Mine, origin, Vector2.Zero, warm + 12 + (3 - Math.Abs(column)) * 12);
                 }
                 break;
             case Motif.Infall:
-                Radial(center, 24+Phase*3, theta, 590, true, warm + 12, HazardKind.Shard);
+                // A clear diameter through the inward ring, then two parallel echoes
+                // travel down its shoulders, leaving the axis itself open.
+                Radial(center, 27 + Phase * 3, theta, 1190, true, warm, HazardKind.Shard);
+                Vector2 corridor = theta.ToRotationVector2();
+                for (int bank = -1; bank <= 1; bank += 2)
+                    EchoLine(center + corridor.RotatedBy(MathHelper.PiOver2) * (bank * 243), corridor * bank, 1190, warm + 50);
                 break;
             case Motif.Return:
                 Vector2 axis = (sign * Vector2.UnitX).RotatedBy(MathF.Sin(theta) * .26f);
                 Vector2 normal = axis.RotatedBy(MathHelper.PiOver2);
-                for (int lane = -5; lane <= 5; lane++)
+                for (int lane = -7; lane <= 7; lane++)
                 {
                     if (Math.Abs(lane) <= 1) continue;
-                    Vector2 origin = center - axis * 390f + normal * lane * 76f;
-                    Spawn(HazardKind.Boomerang, origin, axis * 7.4f, warm + 9 + Math.Abs(lane) * 2,
-                        Math.Sign(lane) * (1.72f + Math.Abs(lane) * .064f));
+                    // Hook away from the middle channel, from alternating sides.
+                    float bank = Math.Sign(lane);
+                    Vector2 origin = center - axis * (bank * 785) + normal * lane * 126f;
+                    Spawn(HazardKind.Boomerang, origin, axis * (bank * 17.8f), warm + (7 - Math.Abs(lane)) * 3, 2.32f);
                 }
                 break;
             case Motif.Counterflow:
                 for (int bank = -1; bank <= 1; bank += 2)
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < 6; i++)
                 {
-                    Vector2 origin = center + new Vector2(-bank * sign * 570f, bank * (146f + i * 91f));
-                    Spawn(HazardKind.Crescent, origin, Vector2.UnitX * (bank * sign * 8.2f),
-                        warm + 10 + i * 5 + (bank > 0 ? 10 : 0), sign * .26f);
+                    Vector2 origin = center + new Vector2(-bank * sign * 1040, bank * (175 + i * 139));
+                    Spawn(HazardKind.Crescent, origin, Vector2.UnitX * (bank * sign * 17f),
+                        warm + i * 4 + (bank > 0 ? 13 : 0), sign * .38f);
                 }
                 break;
             case Motif.Orbitals:
-                for (int i = 0; i < 10; i++)
+                for (int i = 0; i < 16; i++)
                 {
-                    if (i is 0 or 5) continue;
-                    Vector2 radial = (i * MathHelper.TwoPi / 10f + .32f * MathF.Sin(theta)).ToRotationVector2();
-                    Vector2 origin = center + radial * new Vector2(382f, 288f);
-                    float turn = i < 5 ? sign : -sign;
-                    Spawn(HazardKind.Satellite, origin, radial.RotatedBy(turn * MathHelper.PiOver2) * 6.2f,
-                        warm + 11 + (i % 5) * 3, turn);
+                    if (i is 0 or 8) continue;
+                    Vector2 radial = (i * MathHelper.TwoPi / 16f + .32f * MathF.Sin(theta)).ToRotationVector2();
+                    Vector2 origin = center + radial * 885f;
+                    float turn = i < 8 ? sign : -sign;
+                    Vector2 tangent = radial.RotatedBy(turn * 2.38f);
+                    Spawn(HazardKind.Satellite, origin, tangent * 14.5f, warm + (i % 8) * 2, turn);
                 }
                 break;
             case Motif.Gates:
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < 6; i++)
                 {
-                    float bank = i < 2 ? -1f : 1f;
-                    float facing = i % 2 == 0 ? sign : -sign;
-                    Vector2 origin = center + new Vector2(-facing * (i % 2 == 0 ? 505f : 425f), bank * (i % 2 == 0 ? 218f : 366f));
-                    Vector2 outward = new Vector2(facing, bank * .10f).SafeNormalize(Vector2.UnitX);
-                    Spawn(HazardKind.Rift, origin, outward * 7.4f, warm + 16 + i * 9, bank * facing);
+                    float bank = i < 3 ? -1f : 1f;
+                    float facing = (i & 1) == 0 ? sign : -sign;
+                    Vector2 origin = center + new Vector2(-facing * 982, bank * (285 + i % 3 * 220));
+                    Vector2 axisOut = new Vector2(facing, -bank * .13f).SafeNormalize(Vector2.UnitX);
+                    Spawn(HazardKind.Rift, origin, axisOut * 17f, warm + 7 + (2 - i % 3) * 13, bank * facing);
                 }
                 break;
         }
     }
+
+    private void EchoLine(Vector2 middle, Vector2 axis, float reach, int delay) =>
+        Spawn(HazardKind.Echo, middle - axis * reach, axis * (2f * reach / CrazelyseonHazard.EchoTravel), delay);
+
     private void FireCurtain(Vector2 center, Vector2 direction, int count, int gap, float spacing,
-        float reach, float speed, int delay, HazardKind kind = HazardKind.Shard)
+        float reach, float speed, int delay, float bend = 0f)
     {
         Vector2 normal = direction.RotatedBy(MathHelper.PiOver2);
         Vector2 edge = center - direction * reach;
-        for (int i = 0; i < count; i++)
+        int half = count / 2;
+        for (int lane = -half; lane <= half; lane++)
         {
-            float lane = i - (count - 1) * .5f;
-            if (Math.Abs(lane - gap) <= 1.7f || Math.Abs(lane + gap) <= 1.2f) continue;
-            Spawn(kind, edge + normal * lane * spacing, direction * speed, delay + (int)(Math.Abs(lane) * .7f));
+            // Two outer wings break first, then the middle of the wave follows.
+            int distance = Math.Abs(lane);
+            if (Math.Abs(distance - gap) <= 1) continue;
+            int launch = delay + (half - distance);
+            Spawn(bend == 0 ? HazardKind.Shard : HazardKind.Crescent, edge + normal * lane * spacing,
+                direction * speed, launch, bend);
         }
     }
+
     private void Radial(Vector2 center, int count, float angle, float radius, bool inward, int delay, HazardKind kind)
     {
         for (int i = 0; i < count; i++)
         {
-            if (Math.Abs(MathHelper.WrapAngle(i * MathHelper.TwoPi / count)) < .37f ||
-                Math.Abs(MathHelper.WrapAngle(i * MathHelper.TwoPi / count - MathHelper.Pi)) < .33f) continue;
-            Vector2 direction = (angle + MathHelper.TwoPi * i / count).ToRotationVector2();
-            Spawn(kind, center + direction * radius, direction * (inward ? -9f : 6.3f + Phase*.5f), delay + (i%3)*2);
+            float arc = MathHelper.TwoPi * i / count;
+            if (Math.Abs(MathHelper.WrapAngle(arc)) < .37f ||
+                Math.Abs(MathHelper.WrapAngle(arc - MathHelper.Pi)) < .37f) continue;
+            Vector2 direction = (angle + arc).ToRotationVector2();
+            Spawn(kind, center + direction * radius, direction * (inward ? -13f : 10f + Phase * .6f), delay + (i % 3) * 2);
         }
     }
 }

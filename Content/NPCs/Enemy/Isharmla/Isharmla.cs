@@ -17,7 +17,8 @@ public sealed partial class Isharmla : ModNPC
 {
     public const string Root = "ArknightsMod/Content/NPCs/Enemy/Isharmla/Assets/";
     private static int nextEncounter;
-    private int stage1Music, stage2Music;
+    private int stage1Music, stage2Music, finaleMusic;
+    private bool heardAscension;
     public int Encounter, DragonIndex = -1;
     public Vector2 Anchor, Portal, Aim;
     public int Transition, Cast, Serial, MissingPlayers;
@@ -59,6 +60,7 @@ public sealed partial class Isharmla : ModNPC
         {
             stage1Music = MusicLoader.GetMusicSlot(Mod, "Sounds/Music/IsharmlaStage1");
             stage2Music = MusicLoader.GetMusicSlot(Mod, "Sounds/Music/IsharmlaStage2");
+            finaleMusic = MusicLoader.GetMusicSlot(Mod, "Sounds/Music/IsharmlaFinale");
             Music = stage1Music;
         }
     }
@@ -111,6 +113,7 @@ public sealed partial class Isharmla : ModNPC
     {
         w.Write(Encounter); w.Write(DragonIndex); w.WriteVector2(Anchor); w.WriteVector2(Portal); w.WriteVector2(Aim);
         w.Write(Transition); w.Write(Cast); w.Write(Serial); w.Write(Initialized); w.Write(DragonSummoned); w.Write(Victorious);
+        w.WriteVector2(tearCenter); w.Write(tearAt);
         w.WriteVector2(PhraseAnchor); w.WriteVector2(DashDirection); w.Write(PhraseSide); w.Write(PhraseSerial);
     }
     public override void ReceiveExtraAI(BinaryReader r)
@@ -118,6 +121,7 @@ public sealed partial class Isharmla : ModNPC
         Encounter = r.ReadInt32(); DragonIndex = r.ReadInt32(); Anchor = r.ReadVector2(); Portal = r.ReadVector2(); Aim = r.ReadVector2();
         Transition = r.ReadInt32(); Cast = r.ReadInt32(); Serial = r.ReadInt32(); Initialized = r.ReadBoolean();
         DragonSummoned = r.ReadBoolean(); Victorious = r.ReadBoolean();
+        tearCenter = r.ReadVector2(); tearAt = r.ReadInt32();
         PhraseAnchor = r.ReadVector2(); DashDirection = r.ReadVector2(); PhraseSide = r.ReadInt32(); PhraseSerial = r.ReadInt32();
     }
     private IsharmlaNativeWake nativeWake;
@@ -126,8 +130,13 @@ public sealed partial class Isharmla : ModNPC
         RunEncounterAI();
         if (!Main.dedServ && NPC.active)
         {
-            // 首次天洪结束后切歌，两只 Boss 共用本体同步过来的阶段。
-            Music = Stage is TideStage.LastTide or TideStage.LastNet or TideStage.Finale ? stage2Music : stage1Music;
+            // The 70-second edit loops through the second deluge. Both
+            // actors switch to the rest of the song at the finale transition.
+            Music = Stage switch {
+                TideStage.Finale => finaleMusic,
+                TideStage.LastTide or TideStage.LastNet => stage2Music,
+                _ => stage1Music
+            };
             if (Dragon is { } dragon) dragon.Music = Music;
         }
         if (!Main.dedServ && Initialized && NPC.active && !CovenantNetActive && Stage != TideStage.Finale && MissingPlayers == 0)
@@ -157,6 +166,7 @@ public sealed partial class Isharmla : ModNPC
 
     private void RunEncounterAI()
     {
+        if (ShoreFrenzy.Source == this) ShoreFrenzy.Source = null;
         if (!Initialized) return;
         int target = FindCombatTarget(NPC.Center);
         NPC.timeLeft = 1800;
@@ -250,8 +260,11 @@ public sealed partial class Isharmla : ModNPC
     {
         if (!Authority) return;
         Cleanup(false); NPC.ai[0] = (int)stage; NPC.ai[1] = 0; NPC.ai[2] = 0; Cast = 0;
+        tearAt = -1;
         Transition = duration; Serial++; Aim = IsharmlaRules.BoundedAim(p.Center); PhraseSerial = -1;
-        PhraseAnchor = Aim; Gesture = 0;
+        // During the arrival this synced point is the actual shore perch, not the player's position.
+        PhraseAnchor = stage == TideStage.Leviathan ? NPC.Center : Aim;
+        Gesture = 0;
         SpawnedShots = SpawnedLines = 0;
         if (stage == TideStage.Leviathan) Portal = IsharmlaRules.BoundedAim(p.Center + new Vector2(0, 500));
         // The killing hit can change stages before the rider's next AI tick.
@@ -263,16 +276,31 @@ public sealed partial class Isharmla : ModNPC
         NPC.dontTakeDamage = true;
         if (Stage == TideStage.Leviathan)
         {
+            int elapsed = IsharmlaRules.ArrivalWarning - Transition + 1;
+            // Let the authored spin finish without flipping halfway as the target crosses us.
+            if (elapsed < IsharmlaRules.TakeoffTicks || Math.Abs(p.Center.X - NPC.Center.X) < 16f)
+                NPC.spriteDirection = Aim.X >= PhraseAnchor.X ? 1 : -1;
             if (Vector2.DistanceSquared(p.Center, Anchor) < 1200f * 1200f)
-            { NPC.Center = Anchor - new Vector2(0, 82); NPC.velocity = Vector2.Zero; }
-            else Hover(LeviathanPerch(p), .08f, 24);
-            if (!Main.dedServ && Transition % 90 == 0) IsharmlaPresentation.Cue(0, NPC.Center);
-            // The arrival is conveyed by chanting, water effects and shaking, without a HUD countdown or ray corridor.
-            if (!Main.dedServ)
             {
-                IsharmlaVisuals.Shake((1 - Transition / 300f) * 5);
-                IsharmlaVisuals.Transition(NPC.Center, Transition);
+                // The sea-level fallback can be exactly as low as the shore perch.
+                // Keep the summoning axis, but stay airborne until the duet begins.
+                float lift = IsharmlaRules.Smooth((elapsed - 8) / (IsharmlaRules.TakeoffTicks - 8f));
+                float glide = IsharmlaRules.Smooth((elapsed - 22) / 94f);
+                float altitude = Math.Min(Anchor.Y - 82f, PhraseAnchor.Y - 104f);
+                Vector2 perch = new(MathHelper.Lerp(PhraseAnchor.X, Anchor.X, glide),
+                    MathHelper.Lerp(PhraseAnchor.Y, altitude, lift) - 12f * IsharmlaRules.Envelope(elapsed, 8, 115, 50));
+                Hover(perch, .15f, 24);
             }
+            else Hover(LeviathanPerch(p), .08f, 24);
+            // One cue at the very beginning of the authored take-off.
+            // A late join or an NPC resync must not restart the five-second vocal.
+            if (!Main.dedServ && !heardAscension && elapsed <= 30)
+            {
+                heardAscension = true;
+                SoundEngine.PlaySound(new SoundStyle("ArknightsMod/Sounds/Isharmla/Ascend")
+                    { Volume = .8f, MaxInstances = 1 }, NPC.Center);
+            }
+            if (!Main.dedServ) IsharmlaVisuals.Transition(NPC.Center, Transition);
             if (Authority && !DragonSummoned && Transition <= 45 && (Transition == 1 || Transition % 5 == 0))
             {
                 Portal = IsharmlaRules.BoundedAim(p.Center + new Vector2(0, 500));
@@ -339,6 +367,7 @@ public sealed partial class Isharmla : ModNPC
     {
         if (!CovenantNetActive && (Stage != TideStage.Finale || Timer < HumanBurstAt))
         {
+            if (Stage == TideStage.Cantor) DrawShoreCast();
             IsharmlaVisuals.DrawHuman(spriteBatch, this, screenPos);
             IsharmlaHumanShield.Draw(spriteBatch, this, screenPos);
         }

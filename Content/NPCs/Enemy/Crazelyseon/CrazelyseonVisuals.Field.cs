@@ -29,10 +29,10 @@ public sealed partial class CrazelyseonVisuals
             for (int i = 0; i < 3; i++)
             {
                 float radius = .18f + (1f - intensity) * .49f + .098f * i;
-                Layer(batch, focus, new Vector2(1480, 692 + i * 184), time * .27f + i * 1.05f,
-                    Material.Ring, time, i == 1 ? PaleGold : tone, intensity * .44f, radius, time * 1.6f, .19f);
+                Layer(batch, focus, new Vector2(2240, 980 + i * 262), time * .27f + i * 1.05f,
+                    Material.Ring, time, i == 1 ? Iris : tone, intensity * .44f, radius, time * 1.6f, .19f);
             }
-            Layer(batch, focus, new Vector2(94, 503), time * .21f, Material.Rift, time, tone, pulse * .83f);
+            Layer(batch, focus, new Vector2(138, 842), time * .21f, Material.Rift, time, tone, pulse * .83f);
         }
         if (boss.CanStabilize)
         {
@@ -40,7 +40,7 @@ public sealed partial class CrazelyseonVisuals
             {
                 Layer(batch, eye, new Vector2(168), time * .41f, Material.Mandorla, time,
                     Lilac, .84f, .72f, time * -.8f, 8);
-                Layer(batch, eye, new Vector2(174), 0, Material.Ring, time, PaleGold, .88f, .74f, time, .14f);
+                Layer(batch, eye, new Vector2(174), 0, Material.Ring, time, Iris, .88f, .74f, time, .14f);
             }
             else
             {
@@ -55,14 +55,14 @@ public sealed partial class CrazelyseonVisuals
         {
             if (soil.Center == Vector2.Zero || !InView(soil.Center, 144)) continue;
             float open = 1 - soil.Delay / (float)Crazelyseon.BloomDelay;
-            Color petals = soil.Delay == 0 ? Rose : Lilac;
+            Color petals = soil.Delay == 0 ? Violet : Lilac;
             Layer(batch, soil.Center, new Vector2(208), 0, Material.Ring, time,
                 petals, .95f, Crazelyseon.SoilRadius / 104f, time, 0, open);
-            Layer(batch, soil.Center, new Vector2(170), 0, Material.Knot, time, Rose, .42f * open);
+            Layer(batch, soil.Center, new Vector2(170), 0, Material.Knot, time, Violet, .42f * open);
             Layer(batch, soil.Center, new Vector2(64 + 138 * open), -.42f * time, Material.Mandorla,
                 time, petals, .8f, .55f, time * .38f, 9, open);
             if (soil.Delay > 0)
-                Layer(batch, soil.Center, new Vector2(208), 0, Material.Ring, time, PaleGold, .86f, .84f * open);
+                Layer(batch, soil.Center, new Vector2(208), 0, Material.Ring, time, Iris, .86f, .84f * open);
         }
 
         for (int i = 0; i < boss.Devices.Length; i++)
@@ -79,7 +79,7 @@ public sealed partial class CrazelyseonVisuals
                     Cyan, rupture, .875f * (1 - rupture));
             }
             if (!InView(d.Center, 146)) continue;
-            Color tint = ready ? Cyan : linked ? PaleGold : new Color(113, 125, 176);
+            Color tint = ready ? Cyan : linked ? Iris : new Color(113, 125, 176);
             float alpha = ready || linked ? 1f : .5f;
             if (ready)
                 Layer(batch, d.Center, new Vector2(194), 0, Material.Ring, time, tint, .71f,
@@ -110,7 +110,7 @@ public sealed partial class CrazelyseonVisuals
         int id = NPC.FindFirstNPC(ModContent.NPCType<Crazelyseon>());
         Player p = Main.LocalPlayer;
         if (id < 0 || p.dead || Main.npc[id].ModNPC is not Crazelyseon { PermitsHazards: true } boss ||
-            boss.Attack == Crazelyseon.Move.Death || p.DistanceSQ(boss.NPC.Center) > 3000 * 3000) return;
+            boss.Attack == Crazelyseon.Move.Death || p.DistanceSQ(boss.NPC.Center) > Crazelyseon.DisengageRange * Crazelyseon.DisengageRange) return;
         if (lastSerial != boss.Serial) { lastSerial = boss.Serial; lastOpen = 0; }
         if (boss.Stable > lastOpen && boss.Stable >= Crazelyseon.Window - 16)
             Crazelyseon.Play(SoundID.Item4 with { Pitch = -.44f, Volume = .88f }, p.Center);
@@ -130,10 +130,10 @@ public sealed partial class CrazelyseonVisuals
         string key = !boss.CanStabilize ? "Reform" : open ? "Open" : soonest > 0 ? "Cooldown" : "Shield";
         string label = Language.GetTextValue(TextRoot + key, ((open ? boss.Stable : soonest) + 59) / 60);
         Vector2 pos = new(Main.screenWidth / Main.UIScale * .5f, Main.screenHeight / Main.UIScale * .16f);
-        Utils.DrawBorderString(spriteBatch, label, pos, open ? PaleGold : Cyan, .96f, .5f, .5f);
+        Utils.DrawBorderString(spriteBatch, label, pos, open ? Lilac : Cyan, .96f, .5f, .5f);
         if (p.GetModPlayer<NurseryExposure>().Exposed)
             Utils.DrawBorderString(spriteBatch, Language.GetTextValue(TextRoot + "Exposed"),
-                pos + Vector2.UnitY * 26, Rose, .87f, .5f, .5f);
+                pos + Vector2.UnitY * 26, Lilac, .87f, .5f, .5f);
         if (!boss.CanStabilize || open || soonest > 0 || nearest < 120 * 120) return;
         Vector2 axis = route.SafeNormalize(Vector2.UnitX);
         Vector2 tip = Vector2.Transform(p.Center - Main.screenPosition, Main.GameViewMatrix.ZoomMatrix) / Main.UIScale + axis * 78;

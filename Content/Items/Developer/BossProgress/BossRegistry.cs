@@ -38,6 +38,7 @@ internal sealed record BossEntry(Phase Phase, string Key, int NpcType, string Ic
         ? BossPanel.Text(Phase.ToString()) : Source.DisplayNameClean;
     internal string Name => Key switch
     {
+        "Mephisto" => Terraria.Localization.Language.GetTextValue("Mods.ArknightsMod.FaustAndMephisto.NPCs.Mephisto.BossChecklistIntegration.EntryName"),
         "downedEoCAcidRain" => BossPanel.Text("Rain1"),
         "downedAquaticScourgeAcidRain" => BossPanel.Text("Rain2"),
         "downedMechBoss2" => BossPanel.Text("Twins"),
@@ -151,6 +152,7 @@ internal sealed class BossRegistry : ModSystem
         Ark("WBoss", "W/WBoss_Head_Boss", () => DownedBossSystem.DownedW, v => DownedBossSystem.DownedW = v);
         Ark("Pompeii", "OF/Pmp/Pompeii_Head_Boss", () => DownedBossSystem.DownedPompeii, v => DownedBossSystem.DownedPompeii = v);
         Ark("TheFirstToTalk", "Seamonster/TheFirstToTalk_Head_Boss", () => DownedBossSystem.DownedTheFirstToTalk, v => DownedBossSystem.DownedTheFirstToTalk = v);
+        Ark("Mephisto", "FaustAndMephisto/Assets/Mephisto_Head_Boss", () => DownedBossSystem.DownedFaustAndMephisto, v => DownedBossSystem.DownedFaustAndMephisto = v);
         Ark("Crazelyseon", "Crazelyseon/Crazelyseon", () => CrazelyseonWorld.Downed, v => CrazelyseonWorld.Downed = v);
         Ark("FrostNova", "Chapter6/FrostNova/FrostNova_Head_Boss", () => DownedBossSystem.DownedFrostNova, v => DownedBossSystem.DownedFrostNova = v);
         Ark("AACT", "RoaringFlare/ImperialArtilleyCoreTargeteer/AACT_Head_Boss", () => DownedBossSystem.DownedAACT, v => DownedBossSystem.DownedAACT = v);
@@ -173,7 +175,7 @@ internal sealed class BossRegistry : ModSystem
                 || sample.friendly || sample.townNPC || sample.lifeMax <= 1 ||
                 !(sample.boss || NPCID.Sets.ShouldBeCountedAsBoss[npc.Type])) continue;
             // Calamity's multi-part fights already have one curated entry per encounter.
-            if (npc.Mod.Name == "CalamityMod" || npc.FullName == "ArknightsMod/IsharmlaDragon") continue;
+            if (npc.Mod.Name == "CalamityMod" || npc.FullName is "ArknightsMod/IsharmlaDragon" or "ArknightsMod/Faust") continue;
             if ((npc.Name.EndsWith("Body", StringComparison.Ordinal) || npc.Name.EndsWith("Tail", StringComparison.Ordinal))
                 && npc.Mod.TryFind<ModNPC>(npc.Name[..^4] + "Head", out _)) continue;
             if (npc is IEditableBossProgress progress)

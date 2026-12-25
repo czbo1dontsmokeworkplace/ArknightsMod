@@ -26,7 +26,11 @@ public sealed partial class IsharmlaVisuals : ModSystem
     public static float Clock => ClockOverride ?? Main.GlobalTimeWrappedHourly;
     public static Texture2D Art(string name)
     {
-        if (!artCache.TryGetValue(name, out var texture)) artCache[name] = texture = ModContent.Request<Texture2D>(Isharmla.Root + name, AssetRequestMode.ImmediateLoad).Value;
+        if (!artCache.TryGetValue(name, out var texture))
+        {
+            string path = name.StartsWith("ArknightsMod/", StringComparison.Ordinal) ? name : Isharmla.Root + name;
+            artCache[name] = texture = ModContent.Request<Texture2D>(path, AssetRequestMode.ImmediateLoad).Value;
+        }
         return texture;
     }
     public static Texture2D Glow

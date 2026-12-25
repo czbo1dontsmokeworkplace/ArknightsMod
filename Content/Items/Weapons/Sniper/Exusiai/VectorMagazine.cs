@@ -3,60 +3,33 @@ using Microsoft.Xna.Framework;
 
 namespace ArknightsMod.Content.Items.Weapons.Sniper.Exusiai;
 
-// Real game ticks, independent of item attack speed and projectile extraUpdates.
+// Real ticks, independent of extraUpdates. Keep tenths of a tick so that
+// prefixes can change a three-tick interval without rounding back to three.
 public sealed class VectorMagazine
 {
-    public const int Capacity = 40, Interval = 3, ReloadDuration = 72;
-    public const int EmpoweredShotLimit = Capacity * 3 / 10;
-    public int Rounds { get; private set; } = Capacity;
-    public int ReloadTicks { get; private set; }
-    public int Cooldown { get; private set; }
+    public const int TimeScale = 10, Interval = 3, EmpoweredShotLimit = 12;
     public int EmpoweredShots { get; private set; }
-    public bool Reloading => ReloadTicks > 0;
-    public float Progress => Reloading ? 1f - ReloadTicks / (float)ReloadDuration : Rounds / (float)Capacity;
+    private int cooldown;
 
-    public void Restore(int rounds, int reload, int empowered)
+    public void Restore(int empowered)
     {
-        Rounds = Math.Clamp(rounds, 0, Capacity);
-        ReloadTicks = Rounds == 0 ? Math.Clamp(reload, 1, ReloadDuration) : 0;
         EmpoweredShots = Math.Clamp(empowered, 0, EmpoweredShotLimit);
-        Cooldown = 0;
+        cooldown = 0;
     }
-    public VectorMagazine Copy()
+    public VectorMagazine Copy() => (VectorMagazine)MemberwiseClone();
+
+    public void Tick()
     {
-        var copy = new VectorMagazine();
-        copy.Restore(Rounds, ReloadTicks, EmpoweredShots);
-        copy.Cooldown = Cooldown;
-        return copy;
+        // Carry fractional overshoot into the next shot only during sustained fire.
+        cooldown = cooldown > 0 ? cooldown - TimeScale : 0;
     }
-    public bool Tick()
+    public bool CanFire => cooldown <= 0;
+    public void Fire(int interval)
     {
-        // Preserve the last shot's interval before starting the reload clock.
-        if (Cooldown > 0) { Cooldown--; return false; }
-        if (!Reloading) return false;
-        if (--ReloadTicks > 0) return false;
-        Rounds = Capacity;
-        return true;
-    }
-    public bool CanFire => !Reloading && Rounds > 0 && Cooldown == 0;
-    public bool Fire()
-    {
-        if (!CanFire) return false;
-        Rounds--;
+        cooldown += Math.Max(TimeScale, interval);
         if (EmpoweredShots > 0) EmpoweredShots--;
-        Cooldown = Interval;
-        if (Rounds == 0)
-        {
-            ReloadTicks = ReloadDuration;
-        }
-        return true;
     }
-    public void Empower()
-    {
-        if (Reloading) return;
-        // S1 enhances a fixed number of trigger pulls; it must never refill the magazine.
-        EmpoweredShots = EmpoweredShotLimit;
-    }
+    public void Empower() => EmpoweredShots = EmpoweredShotLimit;
     public void ClearEmpowerment() => EmpoweredShots = 0;
 }
 
@@ -75,8 +48,7 @@ public static class VectorBalance
         float sign=Lanes(mode)==3?(index==1?1:-1):(sample<0?-1:1);
         return sign*MathHelper.ToRadians(MathHelper.Lerp(.45f,2.2f,Math.Abs(sample)));
     }
-    public static float ShotsPerSecond => 60f * VectorMagazine.Capacity /
-        (VectorMagazine.Capacity * VectorMagazine.Interval + VectorMagazine.ReloadDuration);
+    public static float ShotsPerSecond => 60f / VectorMagazine.Interval;
 
     // Direct per-shot damage, including ammo and the real player modifiers.
     // High rate of fire no longer divides every bullet below enemy defense.

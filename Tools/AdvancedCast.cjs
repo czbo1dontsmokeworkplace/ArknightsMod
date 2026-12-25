@@ -1,4 +1,5 @@
 // Offline export from the supplied local library. Usage: node Tools/AdvancedCast.cjs <library>
+// Only Faust and Mephisto: node Tools/AdvancedCast.cjs <library> --duo <extracted ZIP root>
 // Only Furnace's Finale: node Tools/AdvancedCast.cjs <library> --furnace <extracted ZIP root>
 // Run from the mod root. No JS/Spine runtime is needed by the game.
 const fs=require("node:fs"), path=require("node:path"), root=process.argv[2];
@@ -7,7 +8,7 @@ const dst=process.argv[3]==="--trials" ? "../ArknightsLostAndFound/Assets/Advanc
 fs.mkdirSync(dst,{recursive:true});
 // The front rigs use several different names for the emitter. Keep it in the same
 // coordinate system as the deformed mesh, including IK and animation constraints.
-const sockets={FurnaceAmiya:"Muzzle",Closure:"F_Muzzle_B",Entelechia:"F_Weapon_Ae",Blaze:"F_Weapon_3_43",
+const sockets={Faust:"Muzzle",Mephisto:"Muzzle",FurnaceAmiya:"Muzzle",Closure:"F_Muzzle_B",Entelechia:"F_Weapon_Ae",Blaze:"F_Weapon_3_43",
  Gavial:"F_Fx",Ulpianus:"F_Weapon",TexasAlter:"F_Weapon_A",Carnelian:"F_Weapon",
  Nian:"F_Weapon",Mudrock:"F_Hammer",Chen:"F_Red Weapon",Lin:"F_R_Handweapon",Bagpipe:"F_Weapon_III"};
 function socket(sk,name){
@@ -58,6 +59,7 @@ function bake(base,name,clips){
  exportRig(name,clips,data,tex,"Idle");
 }
 function exportRig(name,clips,data,tex,idleLabel){
+ const enemy=['FurnaceAmiya','Faust','Mephisto'].includes(name);
  const W=tex.readUInt32BE(16),H=tex.readUInt32BE(20);
  const keys=new Map(),shapes=[],anim=[];
  function frame(a,t){
@@ -81,13 +83,13 @@ function exportRig(name,clips,data,tex,idleLabel){
     verts.push(x,y,Math.round(255*s.color.a*p.color.a));
     let u=uv[i]*r.width,w=uv[i+1]*r.height;
     // The packed enemy uses trimmed mesh UVs and all four atlas orientations.
-    if(name==="FurnaceAmiya" && p instanceof S.MeshAttachment){
+    if(enemy && p instanceof S.MeshAttachment){
      u=uv[i]*r.originalWidth-r.offsetX;
      w=uv[i+1]*r.originalHeight-(r.originalHeight-r.height-r.offsetY);
     }
     if(r.rot===90) [u,w]=[w,r.width-u];
-    else if(name==="FurnaceAmiya" && r.rot===180) [u,w]=[r.width-u,r.height-w];
-    else if(name==="FurnaceAmiya" && r.rot===270) [u,w]=[r.height-w,u];
+    else if(enemy && r.rot===180) [u,w]=[r.width-u,r.height-w];
+    else if(enemy && r.rot===270) [u,w]=[r.height-w,u];
     coords.push((r.x+u)/W,(r.y+w)/H);
    }
   }
@@ -128,6 +130,62 @@ function exportRig(name,clips,data,tex,idleLabel){
  }
  console.log(name,shapes.length,anim.length,o);
  fs.writeFileSync(path.join(dst,name+".mesh"),b.subarray(0,o));
+}
+// 5-10 enemy atlases have separate RGB and alpha exports. The original filenames
+// include a signed Unity path ID, so match by stem and retain the exported UVs.
+async function bakeDuo(source) {
+ const {createCanvas,loadImage}=require(path.join(lib,"@napi-rs/canvas"));
+ const dir=path.join(source,"F/refs/arts/enm_art_16.ab");
+ const art="Content/NPCs/Enemy/FaustAndMephisto/Assets";
+ fs.mkdirSync(art,{recursive:true});
+ const files=fs.readdirSync(path.join(source,"F"),{recursive:true});
+ for(const effect of "faust_01 faust_02 gongjian_02 yumao_01 star_02 star_04 star_05 star_10 star_12 ray_01 ray_06 ray_15 trail_05 trail_08 trail_09 trail_34 trail_57 smoke_26 object_04 fire_20".split(" ")){
+  const f=files.find(f=>path.basename(f).startsWith(effect+"__")&&f.endsWith(".png"));
+  fs.copyFileSync(path.join(source,"F",f),path.join(art,effect+".png"));
+ }
+ const signal=createCanvas(32,32),g=signal.getContext("2d");
+ g.imageSmoothingQuality="high";
+ g.drawImage(await loadImage(path.join(source,"F",files.find(f=>path.basename(f).startsWith("skill_icon_sktok_ballis__")))),0,0,32,32);
+ fs.writeFileSync(path.join(art,"Signal.png"),signal.toBuffer("image/png"));
+ for(const [id,name,clips] of [["enemy_1508_faust","Faust","Idle Attack Skill_1 Skill_2 Die"],
+                              ["enemy_1507_mephi","Mephisto","Idle Move Attack Die"]]){
+  const file=(prefix,ext,folder=dir)=>{
+   const found=fs.readdirSync(folder).filter(f=>f.startsWith(prefix+"__")&&f.endsWith(ext));
+   if(found.length!==1)throw Error(prefix);
+   return path.join(folder,found[0]);
+  };
+  const regions=atlas(dir,path.basename(file(id+".atlas",".atlas"),".atlas"));
+  const data=new S.SkeletonBinary(new S.AtlasAttachmentLoader({findRegion:n=>regions.get(n.trim())}))
+   .readSkeletonData(fs.readFileSync(file(id+".skel",".skel")));
+  const rgb=await loadImage(file(id,".png")),alpha=await loadImage(file(id+"[alpha]",".png"));
+  const w=rgb.width,h=rgb.height,canvas=createCanvas(w,h),ctx=canvas.getContext("2d");
+  ctx.drawImage(rgb,0,0);
+  const pixels=ctx.getImageData(0,0,w,h);
+  ctx.drawImage(alpha,0,0);
+  const mask=ctx.getImageData(0,0,w,h);
+  // RawImg preserves RGB. Pack premultiplied alpha for the shared rig renderer.
+  for(let i=0;i<w*h*4;i+=4){
+   const a=mask.data[i];
+   for(let j=0;j<3;j++)pixels.data[i+j]*=a/255;
+   pixels.data[i+3]=a;
+  }
+  ctx.putImageData(pixels,0,0);
+  const tex=canvas.toBuffer("image/png");
+  exportRig(name,clips,data,tex,"Idle");
+  fs.writeFileSync(path.join(dst,name+".png"),tex);
+  const icon=await loadImage(file(id,".png",path.join(source,"F/spritepack/icon_enemies_2.ab")));
+  for(const size of [30,54]){
+   const card=createCanvas(size,size),g=card.getContext("2d");
+   g.imageSmoothingQuality="high";
+   if(size===30)g.drawImage(icon,23,3,114,114,0,0,size,size);
+   else g.drawImage(icon,0,0,size,size);
+   fs.writeFileSync(path.join(art,name+(size===30?"_Head_Boss":"")+".png"),card.toBuffer("image/png"));
+  }
+ }
+}
+if(process.argv[3]==="--duo"){
+ bakeDuo(process.argv[4]).catch(e=>{console.error(e);process.exitCode=1});
+ return;
 }
 if(process.argv[3]==="--furnace"){
  bakeFurnace(process.argv[4]);

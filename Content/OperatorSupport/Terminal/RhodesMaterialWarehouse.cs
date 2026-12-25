@@ -7,7 +7,7 @@ using Terraria.ModLoader.IO;
 
 namespace ArknightsMod.Content.OperatorSupport;
 
-public sealed class RhodesMaterialWarehouse : ModPlayer
+public sealed partial class RhodesMaterialWarehouse : ModPlayer
 {
     private readonly List<Item> items = new();
     // Permanent discovery uses content names; numeric IDs can change on reload.
@@ -44,10 +44,10 @@ public sealed class RhodesMaterialWarehouse : ModPlayer
 
     internal static bool HasTerminal(Player player)
     {
-        if (player.GetModPlayer<OperatorTerminalPlayer>().Equipped?.Supports(TerminalPage.Materials) == true)
+        if (player.GetModPlayer<OperatorTerminalPlayer>().Equipped != null)
             return true;
         for (int i = 0; i < 50; i++)
-            if (player.inventory[i]?.ModItem is OperatorDispatcher terminal && terminal.Supports(TerminalPage.Materials))
+            if (player.inventory[i]?.ModItem is OperatorDispatcher)
                 return true;
         return false;
     }
@@ -118,7 +118,17 @@ public sealed class RhodesMaterialWarehouse : ModPlayer
 
 public sealed class RhodesMaterialPickup : GlobalItem
 {
-    private static bool Route(Item item, Player player) => player.whoAmI == Main.myPlayer &&
+    // Only explicitly exported drops bypass auto-deposit. Regular pickups
+    // of the same type still go into the warehouse, even during an export.
+    public override bool InstancePerEntity => true;
+    internal bool Exported;
+    public override void UpdateInventory(Item item, Player player) => Exported = false;
+    public override void NetSend(Item item, System.IO.BinaryWriter writer) => writer.Write(Exported);
+    public override void NetReceive(Item item, System.IO.BinaryReader reader) => Exported = reader.ReadBoolean();
+    public override bool CanStackInWorld(Item destination, Item source) =>
+        Exported == source.GetGlobalItem<RhodesMaterialPickup>().Exported;
+
+    private bool Route(Item item, Player player) => !Exported && player.whoAmI == Main.myPlayer &&
         RhodesMaterialWarehouse.Accepts(item) && RhodesMaterialWarehouse.HasTerminal(player) &&
         player.GetModPlayer<RhodesMaterialWarehouse>().AutoDeposit;
 

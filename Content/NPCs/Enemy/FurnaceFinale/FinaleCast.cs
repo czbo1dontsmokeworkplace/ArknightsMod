@@ -19,7 +19,7 @@ public sealed class FinaleCast : ModProjectile
     internal bool Line => Kind is Stroke.Ray or Stroke.Column or Stroke.Echo;
     internal int Sustain => Kind == Stroke.Column ? 26 : Kind == Stroke.Ray ? 20 : 14;
     internal float Width => Kind == Stroke.Column ? 66 : Kind == Stroke.Ray ? 38 : 30;
-    internal const int SealRadius = 116;
+    internal const int SealRadius = 116, SealActive = 8;
     internal Vector2 Start => Kind == Stroke.Ray ? Projectile.Center : Projectile.Center - Projectile.velocity * 1120;
     internal Vector2 End => Projectile.Center + Projectile.velocity * (Kind == Stroke.Ray ? 2450 : 1120);
     private Vector2 launch;
@@ -88,7 +88,7 @@ public sealed class FinaleCast : ModProjectile
             Stroke.Raven => Age is >= 34 and < 149,
             Stroke.Hunter => Age >= 19 && Age < 160,
             Stroke.Quill => Age >= 10 && Age < 120,
-            Stroke.Seal => Elapsed is >= 0 and < 8,
+            Stroke.Seal => Elapsed is >= 0 and < SealActive,
             _ => Elapsed >= 0 && Elapsed < Sustain
         };
         return armed ? null : false;
@@ -117,7 +117,7 @@ public sealed class FinaleCast : ModProjectile
         if (Line || Kind == Stroke.Seal)
         {
             if (Elapsed == 0 && !Main.dedServ)
-                FinaleArt.Ignite(Projectile.Center, Kind);
+                FinaleArt.Ignite(this);
             if (Elapsed >= Sustain + 9) Projectile.Kill();
             return;
         }

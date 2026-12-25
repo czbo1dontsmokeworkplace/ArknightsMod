@@ -15,7 +15,7 @@ public sealed partial class OperatorTerminalPanel
     private enum MaterialFilter { All, Stocked, Missing }
     private static MaterialFilter filter;
     private static Item[] catalog;
-    private static bool focusStock;
+    private static bool focusStock, confirmExport;
     private static int highlighted;
     private static long highlightUntil;
     private static readonly List<Item> visible = new();
@@ -23,6 +23,7 @@ public sealed partial class OperatorTerminalPanel
 
     private static void ResetMaterials()
     {
+        confirmExport = false;
         highlighted = 0;
         highlightUntil = 0;
         visible.Clear();
@@ -64,7 +65,17 @@ public sealed partial class OperatorTerminalPanel
     {
         var stock = player.GetModPlayer<RhodesMaterialWarehouse>();
         int w = layout.Width;
-        int top = SinglePage ? 55 : 79;
+        const int top = 79;
+        bool confirming = confirmExport;
+        Point cursor = pointer;
+        bool confirmClick = confirming && left;
+        if (confirming)
+        {
+            searchFocus = false;
+            if (right) { Consume(); confirmExport = false; }
+            left = right = false;
+            pointer = new Point(-1, -1);
+        }
         var searchBox = layout.Box(20, top, 445, 30);
         RhodesUI.Surface(searchBox, RhodesUI.Well, searchFocus ? RhodesUI.Cyan : RhodesUI.Line);
         if (left) searchFocus = searchBox.Contains(pointer);
@@ -129,7 +140,7 @@ public sealed partial class OperatorTerminalPanel
         }
         focusStock = false;
         int last = Math.Max(0, (visible.Count - 1) / capacity);
-        int y0 = SinglePage ? 133 : 150;
+        const int y0 = 150;
         var grid = layout.Box(18, y0 - 5, 618, 229);
         RhodesUI.Surface(grid, RhodesUI.Well, RhodesUI.Line);
         if (grid.Contains(pointer)) materialPage -= Math.Sign(PlayerInput.ScrollWheelDelta);
@@ -176,13 +187,48 @@ public sealed partial class OperatorTerminalPanel
             else Warn("PackFull");
         }
         if (visible.Count == 0) DrawCenter(grid, Text("Hub.Empty"), layout.Scale * .85f, Ink);
-        if (HubButton(layout.Box(20, 395, 44, 30), pointer, left, "<", layout.Scale, materialPage > 0))
+        if (HubButton(layout.Box(20, 386, 44, 30), pointer, left, "<", layout.Scale, materialPage > 0))
             materialPage--;
-        if (HubButton(layout.Box(w - 64, 395, 44, 30), pointer, left, ">", layout.Scale, materialPage < last))
+        if (HubButton(layout.Box(w - 64, 386, 44, 30), pointer, left, ">", layout.Scale, materialPage < last))
             materialPage++;
-        DrawCenter(layout.Box(70, SinglePage ? 367 : 379, w - 140, 24), detail, layout.Scale * .79f, RhodesUI.Cyan);
-        DrawCenter(layout.Box(70, 405, w - 140, 24),
+        DrawCenter(layout.Box(70, 376, w - 140, 24), detail, layout.Scale * .79f, RhodesUI.Cyan);
+        DrawCenter(layout.Box(70, 398, w - 140, 24),
             notice != null && OperatorPanelClock.Now < noticeExpires ? notice : Text("Hub.Withdraw", materialPage + 1, last + 1),
             layout.Scale * .73f, RhodesUI.Soft);
+        var export = layout.Box(20, 427, 302, 31);
+        var transfer = layout.Box(332, 427, 302, 31);
+        bool multiplayer = Main.netMode == NetmodeID.MultiplayerClient;
+        if (confirming)
+        {
+            Fill(layout.Box(14, 76, w - 28, 266), Color.Black * .56f);
+            RhodesUI.Surface(layout.Box(13, 342, w - 26, 123), RhodesUI.Back, Amber);
+            DrawCenter(layout.Box(24, 354, w - 48, 29), Text("Hub.ExportWarning"), layout.Scale * .89f, Amber);
+            DrawCenter(layout.Box(24, 388, w - 48, 26), Text("Hub.ExportDetail"), layout.Scale * .77f, Ink);
+            if (HubButton(transfer, cursor, confirmClick, Text("Hub.Cancel"), layout.Scale) ||
+                confirmClick && !export.Contains(cursor))
+            {
+                Consume();
+                confirmExport = false;
+            }
+        }
+        else
+        {
+            if (transfer.Contains(cursor)) Main.instance.MouseText(Text(multiplayer ? "Hub.TransferNetTip" : "Hub.TransferTip"));
+            if (export.Contains(cursor)) Main.instance.MouseText(Text("Hub.ExportTip"));
+            if (HubButton(transfer, pointer, left, Text("Hub.Transfer"), layout.Scale, stacks.Count > 0))
+            {
+                int moved = stock.TransferNearby();
+                Warn(multiplayer ? moved > 0 ? "Hub.Requested" : "Hub.NoStaging" :
+                    moved == 0 ? "Hub.NoChest" : stock.Items.Any() ? "Hub.ChestPartial" : "Hub.Transferred");
+            }
+        }
+        if (HubButton(export, cursor, left || confirmClick, Text(confirming ? "Hub.ConfirmExport" : "Hub.Export"),
+            layout.Scale, confirming || stacks.Count > 0))
+        {
+            searchFocus = false;
+            confirmExport = !stock.ExportAll(confirming, out int dropped);
+            if (confirmExport) inputGate.Open(Main.mouseLeft, Main.mouseRight);
+            else Warn(stock.Items.Any() ? "Hub.Partial" : dropped > 0 ? "Hub.Spilled" : "Hub.Exported");
+        }
     }
 }

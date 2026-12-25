@@ -17,6 +17,7 @@ namespace ArknightsMod.Content.Items.Armor.Vanguard.Fang
 		private bool helmetGrantSent;
 		private bool helmetGrantAuthorized;
 		private int noDamageTimer;
+		internal int RecoveryFrame => noDamageTimer;
 		private enum Message : byte { HelmetGrant, SetGrant, HelmetGranted, ResetNoDamageTimer }
 
 		public override void ResetEffects() {

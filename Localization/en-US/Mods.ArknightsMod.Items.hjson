@@ -1160,9 +1160,8 @@ ExusiaiVector: {
 	DisplayName: KRISS-"Vector" [Exusiai]
 	Tooltip:
 		'''
-		Hold either mouse button to fire continuously from a 40-round magazine
+		Hold either mouse button to fire continuously using bullets
 		Converts Musket Balls, Endless Musket Pouch rounds, Silver Bullets, and Tungsten Bullets into Vector rounds
-		Weapons cannot be switched while replacing the magazine
 		“May my bullets ease your pain.”
 		Can be equipped in an accessory slot for wing effects
 		'''

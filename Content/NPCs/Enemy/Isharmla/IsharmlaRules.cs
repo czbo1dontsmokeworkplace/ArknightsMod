@@ -7,7 +7,8 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 public enum TideStage { Cantor = 1, Leviathan, Covenant, LastSong, LastTide, Finale, LastNet }
 public enum TideShot { Pearl, Seeker, Column, RainCloud, Rain, Wave, Breath, Gate, Lattice, Mine, Bubble, Typhoon, Tornado, Shark,
     Note, CharmNote, StormSpark, Bomb, MistField,
-    Canticle, EchoSinger, WakeMark, FoamArc, Current, TideHeart, Harpoon, TideSeed, TideRay, PortalLance, StormVeil, StormBolt, SeaFunnel, SurgeColumn, HomingRay, ChorusWave, Stillwater, ReefCutter, ReefSpine }
+    Canticle, EchoSinger, WakeMark, FoamArc, Current, TideHeart, Harpoon, TideSeed, TideRay, PortalLance, StormVeil, StormBolt, SeaFunnel, SurgeColumn, HomingRay, ChorusWave, Stillwater, ReefCutter, ReefSpine,
+    Plunge, DelugeIce, DelugeFoam, HealingSpray }
 
 public enum TideMotion { Breach, Broadside, Spiral, Gate, Undertow, AtomicBreath, TideScissors, Tempest, CloakedBarrage, FanBurst,
     ReefTurn, RiftRelay, Counterflow, PearlCarillon, NetherCurrent, PelagicHunt, SoulFanBurst, AbyssalRise,
@@ -21,6 +22,7 @@ public static class IsharmlaRules
     public const int TailMidIndex = TailTipIndex - 1;
     public const int TailBaseIndex = TailTipIndex - 2;
     public const int ArrivalWarning = 300;
+    internal const int TakeoffTicks = 72;
     public const int TransitionTime = 150;
     public const int FinaleTime = 960;
     public const float HumanRadius = 46;

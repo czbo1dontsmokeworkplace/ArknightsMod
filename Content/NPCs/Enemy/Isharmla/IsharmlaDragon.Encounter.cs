@@ -1,7 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.ID;
 
 namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
@@ -249,44 +248,20 @@ public sealed partial class IsharmlaDragon
     private int nextBurstSection = IsharmlaRules.TailTipIndex;
     private bool burstHead;
 
-    private const int FragmentsPerPillar = 320;
-
-    // Index by order of detonation, from tail tip to neck. Divide each pillar's
-    // fixed total across its own sections, so the extra Solar section adds no bias.
-    internal static (int Type, int Stack) FinaleFragmentDrop(int section)
-    {
-        int order = IsharmlaRules.TailTipIndex - section;
-        int pillar = order % 4;
-        int sectionsForPillar = (IsharmlaRules.DragonSegments + 3 - pillar) / 4;
-        int stack = FragmentsPerPillar / sectionsForPillar
-            + (order / 4 < FragmentsPerPillar % sectionsForPillar ? 1 : 0);
-        return (pillar switch
-        {
-            0 => ItemID.FragmentSolar,
-            1 => ItemID.FragmentVortex,
-            2 => ItemID.FragmentNebula,
-            _ => ItemID.FragmentStardust
-        }, stack);
-    }
-
     private void ProcessFinaleBursts()
     {
+        if (Main.dedServ) return;
         while (nextBurstSection >= 0 && Dying >= IsharmlaSegment.BurstAt(nextBurstSection))
         {
             int i = nextBurstSection--;
             // The spine provides the same location even when a section uses the
             // visual-only fallback because the world's NPC slots are full.
             var pose = IsharmlaSegment.PoseAt(this, i, ref visualMirrors[i]);
-            if (Authority)
-            {
-                var (type, stack) = FinaleFragmentDrop(i);
-                Item.NewItem(NPC.GetSource_Loot(), pose.Center, type, stack);
-            }
-            if (Main.dedServ || pose.Visibility <= .001f) continue;
+            if (pose.Visibility <= .001f) continue;
             if (Vector2.DistanceSquared(pose.Center, Main.LocalPlayer.Center) < 2350f * 2350f)
                 IsharmlaPresentation.Impact(pose.Center, .86f);
         }
-        if (!Main.dedServ && !burstHead && Dying >= IsharmlaPresentation.HeadBurstAt)
+        if (!burstHead && Dying >= IsharmlaPresentation.HeadBurstAt)
         {
             burstHead = true;
             IsharmlaPresentation.Impact(NPC.Center, 1.9f);

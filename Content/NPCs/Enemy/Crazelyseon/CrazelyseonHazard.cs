@@ -8,7 +8,7 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 
-internal enum HazardKind { Shard, Cage, Knot, Echo, Wavelet, Seed, Mine, Boomerang, Crescent, Satellite, Rift, ConvergenceKnot, FinaleInfall, SkyfallKnot, Seam, MirrorGate, MirrorShade, Spiral, Resonance, Nursery, Thorn, Perimeter, Breach, ShadeContact }
+internal enum HazardKind { Shard, Cage, Knot, Echo, Wavelet, Seed, Mine, Boomerang, Crescent, Satellite, Rift, ConvergenceKnot, FinaleInfall, SkyfallKnot, Seam, MirrorGate, MirrorShade, Spiral, Resonance, Nursery, Thorn, Perimeter, Breach, ShadeContact, BlackSun, FinaleCut, FinaleClock }
 public sealed partial class CrazelyseonHazard : ModProjectile
 {
     internal const int EchoTravel = 27;
@@ -38,6 +38,9 @@ public sealed partial class CrazelyseonHazard : ModProjectile
     internal bool Narrow => Kind == HazardKind.Cage && Parameter > 0;
     internal int Lifetime => Kind switch
     {
+        HazardKind.BlackSun => BlackSun.Lifetime,
+        HazardKind.FinaleCut => (int)Parameter + FinaleBlade.Hold + 16,
+        HazardKind.FinaleClock => (int)Parameter + FinaleBlade.Sweep + 13,
         HazardKind.Perimeter or HazardKind.Breach or HazardKind.ShadeContact => (int)Parameter,
         HazardKind.Nursery => (int)Parameter + 108,
         HazardKind.Thorn => (int)Parameter + 32,
@@ -69,6 +72,9 @@ public sealed partial class CrazelyseonHazard : ModProjectile
         or HazardKind.Boomerang or HazardKind.Crescent or HazardKind.Satellite or HazardKind.FinaleInfall;
     internal bool Live => Kind switch
     {
+        HazardKind.BlackSun => BlackSun.Live(Age),
+        HazardKind.FinaleCut => FlightAge is >= 0 and < FinaleBlade.Hold,
+        HazardKind.FinaleClock => FlightAge is >= 0 and < FinaleBlade.Sweep,
         HazardKind.ShadeContact => Parent is { ShadeStrike: true },
         HazardKind.Breach => Turn != 0 && Age >= 8 && Age < Lifetime - 6,
         HazardKind.Perimeter => Turn != 0 && Age >= RimField.Warning && Age < Lifetime - RimField.Tail,
@@ -166,6 +172,8 @@ public sealed partial class CrazelyseonHazard : ModProjectile
             return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
                 start, tip, MirrorRadius * 2, ref distance);
         }
+        if (Kind == HazardKind.BlackSun) return BlackSun.Hits(this, targetHitbox);
+        if (Kind is HazardKind.FinaleCut or HazardKind.FinaleClock) return FinaleBlade.Hits(this, targetHitbox);
         if (Kind == HazardKind.Perimeter) return RimField.Hits(this, targetHitbox);
         if (Kind == HazardKind.Breach) return BreachFan.Hits(this, targetHitbox);
         if (Kind == HazardKind.Nursery) return InBloom(targetHitbox);
@@ -209,7 +217,14 @@ public sealed partial class CrazelyseonHazard : ModProjectile
             Projectile.Center = parent.ShadeCenter;
             return;
         }
-        if (Kind is HazardKind.Perimeter or HazardKind.Breach) return;
+        if (firstSample && !Main.dedServ) CrazelyseonVisuals.ProjectileImpact(this, parent);
+        if (Kind is HazardKind.Perimeter or HazardKind.Breach or HazardKind.BlackSun) return;
+        if (Kind is HazardKind.FinaleCut or HazardKind.FinaleClock)
+        {
+            if (!Main.dedServ && firstSample && FlightAge is 0 or FinaleBlade.Crossing)
+                CrazelyseonVisuals.EmitBladeImpact(this);
+            return;
+        }
         int run = FlightAge;
         if (FreeFlight && run >= 0) AdvanceFlight(run, firstSample);
         switch (Kind)
@@ -252,19 +267,19 @@ public sealed partial class CrazelyseonHazard : ModProjectile
 
     private void ReleaseKnot(Crazelyseon parent)
     {
-        const int count = 10;
-        int skip = (Age / 76 * 3 + 1) % count;
+        const int count = 18;
+        int skip = (Age / 76 * 3 + 1) % (count / 2);
         HazardKind kind = Age == 72 ? HazardKind.Wavelet : Age == 148 ? HazardKind.Satellite : HazardKind.Boomerang;
         for (int i = 0; i < count; i++)
         {
-            if (i == skip || i == (skip + 1) % count || i == (skip + 5) % count || i == (skip + 6) % count) continue;
+            if ((i + count - skip) % (count / 2) < 3) continue;
             Vector2 outward = (MathHelper.TwoPi * i / count).ToRotationVector2();
             float turn = i % 2 == 0 ? 1f : -1f;
             // Release beyond the dangerous core so the orbiting lights lead the attack at the rim.
             if (kind == HazardKind.Satellite)
-                parent.Spawn(kind, Projectile.Center + outward * 108f, outward.RotatedBy(turn * MathHelper.PiOver2) * 5.4f, 34, turn);
+                parent.Spawn(kind, Projectile.Center + outward * 192f, outward.RotatedBy(turn * MathHelper.PiOver2) * 9.6f, 34, turn);
             else
-                Emit(parent, kind, outward, 5.4f, 28, turn * 1.45f);
+                Emit(parent, kind, outward, 9.6f, 28, turn * 1.45f);
         }
     }
 
