@@ -286,7 +286,7 @@ internal static class WeaponPanels
         ["CrazelyseonVoidpiercer"] = new(1192),  // 夜晶聚星炮
         ["CrazelyseonVortex"] = new(87, Pierce: 100),  // 幽再之涡
         ["FinalTideFlute"] = new(202),  // 海渊咒典
-        ["HeavensDeluge"] = new(85, Pierce: 100),  // 终潮机枪
+        ["HeavensDeluge"] = new(Content.NPCs.Enemy.Isharmla.HeavensDeluge.BaseDamage),  // 终潮机枪
         ["TideIncarnation"] = new(435, Pierce: 100),  // 溟海化身
         ["TidebornStaff"] = new(190, Pierce: 100),  // 归潮音叉
     };

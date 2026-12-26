@@ -14,19 +14,21 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 public sealed class HeavensDeluge : IsharmlaArsenalItem
 {
     protected override int Placeholder => ItemID.Megashark;
-    internal const int FireInterval = 6;
+    // At range, seven main rounds and one torpedo must carry the full cycle without the short cone.
+    internal const int BaseDamage = 102;
+    internal const int FireInterval = 5;
     internal const int BileCadence = 3; // RR fires a short liquid cone on each third main round.
     internal const int TorpedoInterval = 35; // Independent RR fire clock.
     internal const int NukeCooldown = 600;
     internal const float ConversionSpeed = 28.8f; // RR late-game (24 + 6 × 2) × .8.
-    internal const float BileDamage = .28f;
+    internal const float BileDamage = .18f;
     internal const float TorpedoDamage = 1.34f;
     internal const float NukeDamage = 8.5f;
     private static readonly SoundStyle MachineGunSound = SoundID.Item11 with { Volume = .58f };
 
     public override void SetDefaults()
     {
-        Weapon(52, DamageClass.Ranged, FireInterval);
+        Weapon(BaseDamage, DamageClass.Ranged, FireInterval);
         Item.width = 64; Item.height = 26;
         Item.useAmmo = AmmoID.Bullet;
         Item.shoot = ProjectileID.Bullet;
