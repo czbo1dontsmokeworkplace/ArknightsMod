@@ -46,11 +46,7 @@ public sealed class IndigoBurst : ModProjectile
         SoundEngine.PlaySound(SoundID.Item21 with { Volume = .19f, Pitch = .35f, MaxInstances = 3 }, Projectile.Center);
         IndigoVisuals.Scatter(Projectile.Center, 8, 3.5f * MysticChargeRules.BurstScale(Projectile));
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        IndigoVisuals.Explosion(Projectile.Center, (26f - Projectile.timeLeft) / 26f, 48f * MysticChargeRules.BurstScale(Projectile), Projectile.identity);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }
 
 public sealed class IndigoOrbit : ModProjectile
@@ -88,27 +84,5 @@ public sealed class IndigoOrbit : ModProjectile
         if (Projectile.ai[1] > 0 && (int)Projectile.localAI[0] % 7 == 0)
             IndigoVisuals.Scatter(Projectile.Center + Main.rand.NextVector2Circular(28f, 32f), 1, .5f);
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        float age = Projectile.localAI[0];
-        int count = Math.Clamp((int)Projectile.ai[0], 0, 3);
-        for (int i = 0; i < count; i++)
-        {
-            float angle = age * .018f + i * MathHelper.TwoPi / 3f;
-            Vector2 offset = new(MathF.Cos(angle) * 35f, -38f + MathF.Sin(angle) * 10f);
-            Vector2 center = Projectile.Center + offset;
-            float scale = MysticChargeRules.VisualMultiplier(i);
-            float radius = (13 + bloom * 3 + 1.5f * MathF.Sin(age * .09f + i)) * scale;
-            for (int arm = 0; arm < 4; arm++)
-            {
-                Vector2 v = (arm * MathHelper.PiOver2).ToRotationVector2();
-                Vector2 end = center + v * radius;
-                OperatorStroke.Prism(center, end, IndigoVisuals.Lilac, 2.4f * scale, .95f);
-                OperatorStroke.Line(center, Vector2.Lerp(center, end, .46f), Color.White, 3f, .94f);
-            }
-        }
-        if (Projectile.ai[1] > 0)
-            IndigoVisuals.SkillAura(Projectile.Center, age, (int)Projectile.ai[1], bloom);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }

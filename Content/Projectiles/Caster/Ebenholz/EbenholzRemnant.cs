@@ -100,12 +100,7 @@ public sealed class EbenholzBurst : ModProjectile
         EbenholzVisuals.Scatter(Projectile.Center, Projectile.ai[0] == 1f ? 28 : 8,
             (Projectile.ai[0] == 1f ? 7f : 3.5f) * MysticChargeRules.BurstScale(Projectile));
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        EbenholzVisuals.Explosion(Projectile.Center, (26f - Projectile.timeLeft) / 26f,
-            Radius * MysticChargeRules.BurstScale(Projectile), Projectile.identity);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }
 
 public sealed class EbenholzOrbit : ModProjectile
@@ -130,26 +125,5 @@ public sealed class EbenholzOrbit : ModProjectile
         Projectile.Center = owner.MountedCenter;
         Projectile.localAI[0]++;
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        float age = Projectile.localAI[0];
-        int count = Math.Clamp((int)Projectile.ai[0], 0, 3);
-        for (int i = 0; i < count; i++)
-        {
-            float angle = age * .018f + i * MathHelper.TwoPi / 3f;
-            Vector2 offset = new(MathF.Cos(angle) * 35f, -38f + MathF.Sin(angle) * 10f);
-            EbenholzVisuals.Cube(Projectile.Center + offset, 5.8f * MysticChargeRules.VisualMultiplier(i), age, i + Projectile.owner * 3);
-        }
-        if (Projectile.ai[1] is 1f or 3f)
-        {
-            Color glow = EbenholzVisuals.Light(EbenholzVisuals.Gold, .45f);
-            EbenholzVisuals.Arc(Projectile.Center + new Vector2(0, 17), 36f, -age * .04f, 5.4f, .32f, glow, 1f);
-            for (int i = 0; i < 4; i++)
-            {
-                float angle = age * .03f + i * MathHelper.PiOver2;
-                EbenholzVisuals.Cube(Projectile.Center + angle.ToRotationVector2() * 45f, 3.5f, age, i, .75f);
-            }
-        }
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }

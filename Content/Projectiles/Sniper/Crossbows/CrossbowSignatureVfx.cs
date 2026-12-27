@@ -47,170 +47,26 @@ internal static class CrossbowSignatureVfx
     private static void Sprite(Texture2D texture, Vector2 center, Vector2 size, Color tint, float rotation)
         => Main.EntitySpriteDraw(texture, center - Main.screenPosition, null, tint, rotation,
             texture.Size() * .5f, size / texture.Size(), SpriteEffects.None);
-    private static Color Light(Color color, float opacity) => new Color(color.R, color.G, color.B, 0) * opacity;
-    private static bool Finite(Vector2 point) => float.IsFinite(point.X) && float.IsFinite(point.Y);
 
     private static void DrawCore(Projectile p, CrossbowKind kind, float opacity)
-    {
-        Texture2D texture = NativeArrow(kind);
-        Vector2 size = CoreSize(texture, kind);
-        FlightStyle style = Style(kind);
-        float angle = Rotation(p.velocity.ToRotation(), kind);
-        opacity *= p.Opacity;
-        // A dark silhouette survives on bright terrain; subpixel coloured edges survive underground.
-        Sprite(texture, p.Center, size * 1.11f, new Color(19, 17, 26) * (opacity * .7f), angle);
-        float border = Heavy(kind) ? .9f : .65f;
-        for (int i = 0; i < 4; i++)
-        {
-            Vector2 offset = (i * MathHelper.PiOver2).ToRotationVector2() * border;
-            Sprite(texture, p.Center + offset, size, Light(style.Edge, opacity * .26f), angle);
-        }
-        Sprite(texture, p.Center, size, Color.Lerp(Color.White, style.Edge, .16f) * opacity, angle);
-        Sprite(texture, p.Center, size, Light(style.Edge, opacity * .14f), angle);
-    }
-    internal static void DrawNativeCore(Projectile p, CrossbowKind kind) => DrawCore(p, kind, 1f);
+{ if (Main.dedServ) return; var tex = NativeArrow(kind); Sprite(tex, p.Center, CoreSize(tex, kind), Color.White * (opacity * p.Opacity), Rotation(p.velocity.ToRotation(), kind)); }
+    internal static void DrawNativeCore(Projectile p, CrossbowKind kind) { DrawCore(p, kind, 1f); }
     internal static void DrawWoodenArrow(Projectile p, float opacity = 1f)
     {
         if (!Main.dedServ) DrawCore(p, CrossbowKind.Kroos, opacity);
     }
-
-    // Histories may be projectile top-left positions or already-centred custom histories.
-    // Crop by world distance so extraUpdates and different ammunition cannot change trail reach.
-    private static int Path(Projectile p, ReadOnlySpan<Vector2> history, Vector2 offset,
-        Span<Vector2> path, float reach)
-    {
-        if (!Finite(p.Center)) return 0;
-        path[0] = p.Center;
-        int count = 1;
-        float traveled = 0f;
-        foreach (Vector2 saved in history)
-        {
-            if (saved == Vector2.Zero || !Finite(saved)) break;
-            Vector2 next = saved + offset;
-            float step = Vector2.Distance(path[count - 1], next);
-            if (step > 160f) break;
-            if (step < .5f) continue;
-            float remaining = reach - traveled;
-            path[count] = step > remaining ? Vector2.Lerp(path[count - 1], next, remaining / step) : next;
-            count++;
-            traveled += Math.Min(step, remaining);
-            if (traveled >= reach || count == path.Length) break;
-        }
-        return count;
-    }
-    private static void DrawFlight(Projectile p, CrossbowKind kind, ReadOnlySpan<Vector2> history,
-        Vector2 offset, bool drawArrow, float opacity = 1f, bool texturedWake = true)
-    {
-        if (Main.dedServ || !Finite(p.Center)) return;
-        FlightStyle style = Style(kind);
-        Span<Vector2> path = stackalloc Vector2[32];
-        int count = Path(p, history, offset, path, style.Reach);
-        float total = 0f;
-        for (int i = 1; i < count; i++) total += Vector2.Distance(path[i - 1], path[i]);
-        Texture2D arrow = NativeArrow(kind);
-        Vector2 size = CoreSize(arrow, kind);
-        // Discrete, recognisable arrow silhouettes, spaced by distance rather than update count.
-        if (total > 3f)
-        {
-            int segment = 1;
-            float consumed = 0f;
-            int echoes = Math.Min(style.Echoes, Math.Max(1, (int)(total / 9f)));
-            for (int i = 1; i <= echoes; i++)
-            {
-                float t = i / (float)(echoes + 1);
-                float distance = total * t;
-                float span = Vector2.Distance(path[segment - 1], path[segment]);
-                while (segment < count - 1 && consumed + span < distance)
-                {
-                    consumed += span; segment++;
-                    span = Vector2.Distance(path[segment - 1], path[segment]);
-                }
-                Vector2 center = Vector2.Lerp(path[segment - 1], path[segment],
-                    MathHelper.Clamp((distance - consumed) / Math.Max(.001f, span), 0f, 1f));
-                float angle = Rotation((path[segment - 1] - path[segment]).ToRotation(), kind);
-                float fade = MathF.Pow(1f - t, 1.65f) * opacity * p.Opacity;
-                Sprite(arrow, center, size * (1f - t * .15f),
-                    Light(Color.Lerp(style.Edge, style.Body, t), fade * (Heavy(kind) ? .48f : .34f)), angle);
-            }
-        }
-        using (var pass = new CrossbowMaterialPass())
-        {
-            float traveled = 0f;
-            for (int i = 1; texturedWake && i < count; i++)
-            {
-                Vector2 delta = path[i - 1] - path[i];
-                float length = delta.Length();
-                float t = (traveled + length * .5f) / Math.Max(1f, total);
-                float fade = MathF.Pow(1f - t, 1.7f) * opacity * p.Opacity;
-                Vector2 at = (path[i - 1] + path[i]) * .5f;
-                // Soft textured streaks follow the real path, with no fixed rails or side ribs.
-                pass.Add(CrossbowMaterial.SoftSpark, at,
-                    new(length + 7f, style.Width * (1f - t * .65f)),
-                    Color.Lerp(style.Edge, style.Body, Math.Min(1f, t * 1.7f)), delta.ToRotation(), fade * .48f);
-                if (kind == CrossbowKind.Schwarz)
-                    pass.Add(CrossbowMaterial.Smear, at, new(length + 12f, 7f * (1f - t)),
-                        new(24, 12, 34), delta.ToRotation(), fade * .5f, false);
-                traveled += length;
-            }
-            Vector2 aim = p.velocity.SafeNormalize(Vector2.UnitX);
-            if (kind != CrossbowKind.Kroos)
-                pass.Add(CrossbowMaterial.Flux, p.Center + aim * (kind == CrossbowKind.Schwarz ? 21f : 8f),
-                    new(Heavy(kind) ? 12f : 7f, Heavy(kind) ? 8f : 5f), style.Edge,
-                    aim.ToRotation(), opacity * p.Opacity * .45f);
-        }
-        if (drawArrow) DrawCore(p, kind, opacity);
-    }
     internal static void Draw(Projectile p, CrossbowKind kind, Vector2[] history, bool drawArrow)
-    {
-        if (KroosLegacyVfx.Handles(kind)) KroosLegacyVfx.Draw(p, kind, history, drawArrow);
-        else DrawFlight(p, kind, history ?? p.oldPos, history == null ? p.Size * .5f : Vector2.Zero, drawArrow);
-    }
+{ if (drawArrow) DrawCore(p, kind, 1f); }
     internal static void DrawRoseSatellite(Projectile p, ReadOnlySpan<Vector2> history, float opacity)
-        => DrawFlight(p, CrossbowKind.Pozemka, history, Vector2.Zero, true, opacity, false);
+{ DrawCore(p, CrossbowKind.Pozemka, opacity); }
     internal static void Wake(Projectile p, CrossbowKind kind)
-    {
-        if (KroosLegacyVfx.Handles(kind)) { KroosLegacyVfx.Wake(p, kind); return; }
-        if (!Main.dedServ && p.numUpdates == 0)
-            p.GetGlobalProjectile<CrossbowShotData>().FlightEmitter.Tick(p, kind);
-    }
+{ if (p.timeLeft % 6 == 0) global::ArknightsMod.Content.Projectiles.ClassicWeaponVisuals.DustAt(p.Center, Tint(kind), 1); }
     internal static void DrawMuzzle(Vector2 center, Vector2 aim, CrossbowKind kind, float strength)
-    {
-        if (Main.dedServ || strength <= 0f || KroosLegacyVfx.Handles(kind)) return;
-        FlightStyle style = Style(kind);
-        strength = MathHelper.Clamp(strength, 0f, 1f);
-        using var pass = new CrossbowMaterialPass();
-        pass.Add(CrossbowMaterial.SoftSpark, center + aim * 8f,
-            new((Heavy(kind) ? 38f : 22f) * strength, (Heavy(kind) ? 12f : 6f) * strength),
-            style.Edge, aim.ToRotation(), strength * .65f);
-        pass.Add(CrossbowMaterial.Flux, center, new Vector2(Heavy(kind) ? 18f : 9f) * strength,
-            style.Body, 0f, strength * .25f);
-    }
+{ return; }
     internal static void Pulse(Projectile p, CrossbowKind kind, bool muzzle)
-    {
-        if (KroosLegacyVfx.Handles(kind)) { KroosLegacyVfx.Burst(p, kind, muzzle); return; }
-        if (!muzzle) { Hit(p, kind, .65f); return; }
-        Vector2 aim = p.velocity.SafeNormalize(Vector2.UnitX);
-        FlightStyle style = Style(kind);
-        int count = Heavy(kind) ? 6 : kind == CrossbowKind.Kroos ? 2 : 3;
-        for (int i = 0; i < count; i++)
-        {
-            Vector2 velocity = aim.RotatedByRandom(.6f) * Main.rand.NextFloat(1.2f, 4.5f);
-            CrossbowParticles.Spark(p.Center + Main.rand.NextVector2Circular(3f, 3f), velocity,
-                i % 3 == 0 ? style.Edge : style.Body, Heavy(kind) ? 24f : 13f,
-                Heavy(kind) ? 4f : 2.4f, Main.rand.Next(7, 12));
-        }
-        if (Heavy(kind))
-            CrossbowParticles.Wisp(p.Center, -aim * .7f, style.Body, 22f, 19, .2f);
-        if (kind == CrossbowKind.BluePoison)
-            CrossbowParticles.Mote(p.Center, aim * 1.5f + Main.rand.NextVector2Circular(1f, 1f),
-                style.Body, 5f, 15, MoteMaterial.Venom);
-    }
+{ return; }
     internal static void Hit(Projectile p, CrossbowKind kind, float strength = 1f)
-    {
-        if (Main.dedServ || !Handles(kind)) return;
-        if (KroosLegacyVfx.Handles(kind)) { KroosLegacyVfx.Burst(p, kind, false); return; }
-        CrossbowParticleCompositions.Impact(p, kind, strength);
-    }
+{ global::ArknightsMod.Content.Projectiles.ClassicWeaponVisuals.DustAt(p.Center, Tint(kind), 4); }
 }
 
 internal sealed class CrossbowFlightEmitter

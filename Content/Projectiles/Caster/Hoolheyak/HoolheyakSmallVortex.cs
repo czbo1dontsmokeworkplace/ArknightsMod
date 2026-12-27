@@ -146,12 +146,7 @@ public sealed class HoolheyakSmallVortex : ModProjectile
             modifiers.SourceDamage *= 1.2f;
     }
 
-    public override bool PreDraw(ref Color lightColor)
-    {
-        float fade = Math.Min(1f, Projectile.ai[1] / 12f) * Math.Min(1f, Projectile.timeLeft / 24f);
-        HoolheyakWindVisuals.Vortex(Projectile.Center, Projectile.ai[1], WindScale, fade, Projectile.identity);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 
     public override void OnKill(int timeLeft) => HoolheyakWindVisuals.Burst(Projectile.Center, Vector2.UnitY * -2f, 8);
 }

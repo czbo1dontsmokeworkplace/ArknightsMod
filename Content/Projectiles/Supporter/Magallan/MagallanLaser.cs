@@ -6,7 +6,6 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using ArknightsMod.Content.Projectiles.Guard.Reaper.Phoenix;
 
 namespace ArknightsMod.Content.Projectiles.Supporter.Magallan;
 
@@ -16,7 +15,6 @@ public sealed class MagallanLaser : ModProjectile
     private Vector2 start;
     private bool hitTarget;
     private int droneSlot = -1;
-    private PhoenixBeamFx beam;
     private const int Lifetime = 15;
     internal const float MaxLength = 19.5f * 16f;
 
@@ -58,10 +56,12 @@ public sealed class MagallanLaser : ModProjectile
 
         start = drone.Muzzle;
         Projectile.Center = Main.npc[targetId].Center;
-        if(!Main.dedServ)beam??=new PhoenixBeamFx("projectile.player.17.1",()=>start,()=>Projectile.Center,
-            ()=>Projectile.active && Projectile.timeLeft>Lifetime-3,MaxLength);
-        beam?.Extend();
-        if(Projectile.timeLeft<=Lifetime-3)beam?.Stop();
+        if (!Main.dedServ && Projectile.timeLeft > Lifetime - 3)
+        {
+            int count = Math.Clamp((int)(Vector2.Distance(start, Projectile.Center) / 9f), 1, 64);
+            for (int i = 0; i <= count; i++)
+                Dust.NewDustPerfect(Vector2.Lerp(start, Projectile.Center, i / (float)count), DustID.Electric, Vector2.Zero).noGravity = true;
+        }
         if (Projectile.localAI[0]++ == 0 && !Main.dedServ)
             SoundEngine.PlaySound(SoundID.Item33 with { Volume = 0.4f, Pitch = 0.2f, MaxInstances = 3 }, start);
         if (!Main.dedServ) Lighting.AddLight(Projectile.Center, 0.2f, 0.55f, 0.3f);
@@ -89,14 +89,11 @@ public sealed class MagallanLaser : ModProjectile
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         hitTarget = true;
-        beam?.Hit(target.Center);
+        OperatorDust.Scatter(target.Center, DustID.Electric, 5);
     }
-
-    public override void OnKill(int timeLeft)=>beam?.Stop();
 
     public override bool PreDraw(ref Color lightColor)
     {
-        // Three-tick Trireme pulse; detached path glows decay twice as fast afterwards.
         return false;
     }
 }

@@ -294,9 +294,11 @@ public sealed class OperatorContactLight : ModSystem
 // Resolve actual projectile variants at the moment of emission/impact, never the currently held item.
 public sealed class WeaponLightEvents : GlobalProjectile
 {
+    public override bool InstancePerEntity => true;
+    private bool classic;
     private ContactStyle Profile(Projectile p)
     {
-        if (p.ModProjectile?.Mod != Mod) return ContactStyle.None;
+        if (classic || p.ModProjectile?.Mod != Mod) return ContactStyle.None;
         int id=(int)p.ai[0];
         return p.ModProjectile.Name switch
         {
@@ -337,6 +339,14 @@ public sealed class WeaponLightEvents : GlobalProjectile
     public override void OnSpawn(Projectile p,IEntitySource source)
     {
         if(Main.dedServ || p.ModProjectile?.Mod!=Mod || (uint)p.owner>=Main.maxPlayers) return;
+
+        classic = source switch
+        {
+            EntitySource_ItemUse use => global::ArknightsMod.Content.Projectiles.OperatorGrip.Mode(use.Item) != global::ArknightsMod.Content.Projectiles.Grip.None,
+            EntitySource_Parent { Entity: Projectile parent } => parent.GetGlobalProjectile<WeaponLightEvents>().classic,
+            _ => global::ArknightsMod.Content.Projectiles.OperatorGrip.Mode(Main.player[p.owner].HeldItem) != global::ArknightsMod.Content.Projectiles.Grip.None
+        };
+        if (classic) return;
         // The tactical actor queues these projectiles during the wind-up.
         if (DeferredMuzzle(p) && global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(p.owner) != null)
             return;

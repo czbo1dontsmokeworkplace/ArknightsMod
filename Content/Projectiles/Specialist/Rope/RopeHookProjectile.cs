@@ -8,9 +8,9 @@ using Terraria.Audio;
 
 namespace ArknightsMod.Content.Projectiles.Specialist.Rope
 {
-	// 暗锁的勾爪：抓钩弹幕。
+	// 暗索的勾爪：抓钩弹幕。
 	// 右键技能发射 → 飞出命中第一个敌人造成伤害 → 把敌人拖拽到玩家面前 → 收回自毁。
-	// 双钩的 ai[2] 各自锁定一个目标，出手时 ai[1] 为前手 -1 或后手 -2。
+	// S1 单钩、S2 双钩（各自独立飞行、抓取各自路径上的第一个敌人）。
 	public class RopeHookProjectile : ModProjectile
 	{
 		// 复用钩链爪尖贴图作为钩头，外观与鞭子统一
@@ -72,25 +72,7 @@ namespace ArknightsMod.Content.Projectiles.Specialist.Rope
 
 		// 伸出：直线飞行，超出射程则收回（命中交给 OnHitNPC 处理）
 		private void ExtendPhase(Player owner) {
-			if (Projectile.ai[2] > 0) {
-				int id = (int)Projectile.ai[2] - 1;
-				if (Main.npc.IndexInRange(id) && Main.npc[id].CanBeChasedBy()) {
-					Vector2 delta = Main.npc[id].Center - Projectile.Center;
-					Projectile.velocity = delta.SafeNormalize(Vector2.UnitX) * System.Math.Min(32f, delta.Length());
-				}
-				else if (Hooked < 0) {
-                    // A lost lock must not let the two hooks hit the same enemy.
-                    BeginRetract();
-                    return;
-                }
-                else Projectile.ai[2] = -1;
-			}
-			if (Hooked < 0 && owner.itemAnimation <= 0 && owner.HeldItem.ModItem is global::ArknightsMod.Content.Items.Weapons.Specialist.Rope.RopeClaw) {
-                float angle = Projectile.velocity.ToRotation() * owner.gravDir - MathHelper.PiOver2;
-                if (Hooked == -1) owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, angle);
-                else owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, angle);
-            }
-            if (Vector2.Distance(Projectile.Center, owner.Center) >= (Projectile.ai[2] == 0 ? MaxReach : 1000f)) {
+			if (Vector2.Distance(Projectile.Center, owner.Center) >= MaxReach) {
 				BeginRetract();
 			}
 		}
@@ -111,10 +93,7 @@ namespace ArknightsMod.Content.Projectiles.Specialist.Rope
 
 			// Boss 与不可击退单位不被强拽，仅保留伤害
 			if (!npc.boss && npc.knockBackResist > 0f) {
-				Vector2 step = (frontPos - npc.Center) * .22f;
-				if (Projectile.ai[2] != 0)
-					step = Collision.TileCollision(npc.position, step, npc.width, npc.height);
-				npc.position += step;
+				npc.Center = Vector2.Lerp(npc.Center, frontPos, 0.22f);
 				npc.velocity *= 0.6f;
 				npc.netUpdate = true;
 
@@ -137,15 +116,11 @@ namespace ArknightsMod.Content.Projectiles.Specialist.Rope
 
 		private void BeginRetract() {
 			State = 2;
-			Projectile.netUpdate = true;
 			Projectile.friendly = false; // 收回不再误伤其他敌人
 		}
 
-		public override bool? CanHitNPC(NPC target) =>
-			State != 0 || (Projectile.ai[2] > 0 && target.whoAmI != (int)Projectile.ai[2] - 1) ? false : null;
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
 			if (State != 0) return;       // 仅伸出阶段抓取
-			Projectile.netUpdate = true;
 			Hooked = target.whoAmI + 1;
 			State = 1;
 			reelTimer = 0;
@@ -155,26 +130,28 @@ namespace ArknightsMod.Content.Projectiles.Specialist.Rope
 
 		public override bool PreDraw(ref Color lightColor) {
 			DrawChain();
-            Vector2 axis=(Projectile.Center-Owner.MountedCenter).SafeNormalize(Vector2.UnitX*Owner.direction);
-            float angle=axis.ToRotation();
-            Color edge=new Color(218,145,244);
-            CombatLight.Beam(Projectile.Center-axis*19,Projectile.Center,6,edge,.53f);
-            if(State==1)
-            {
-                float t=System.Math.Clamp(reelTimer/15f,0,1);
-                CombatLight.Glint(Projectile.Center,angle+.55f,38-19*t,edge,1-t*.6f);
-                CombatLight.Arc(Projectile.Center,angle,12+14*t,12,3*t,4.8f,3,edge,.85f*(1-t));
-            }
 			return true; // 继续绘制默认钩头贴图
 		}
 
 		// 绘制玩家到钩头之间的链条
-		private void DrawChain()
-		{
+		private void DrawChain() {
+			Texture2D chain = TextureAssets.Chain.Value;
 			Vector2 start = Owner.MountedCenter;
 			Vector2 end = Projectile.Center;
-			Vector2 axis = (end - start).SafeNormalize(Vector2.UnitX * Owner.direction);
-			RopeLinkVisual.DrawSpan(start + axis * 12f, end - axis * 4f, 88);
+			Vector2 diff = end - start;
+			float rot = diff.ToRotation() - MathHelper.PiOver2;
+			float dist = diff.Length();
+			if (dist < 1f) return;
+
+			int segH = chain.Height;
+			int count = (int)(dist / segH) + 1;
+			Vector2 step = diff.SafeNormalize(Vector2.Zero) * segH;
+			Vector2 pos = start;
+			for (int i = 0; i < count; i++) {
+				Color c = Lighting.GetColor(pos.ToTileCoordinates());
+				Main.EntitySpriteDraw(chain, pos - Main.screenPosition, null, c, rot, chain.Size() * 0.5f, 1f, SpriteEffects.None, 0);
+				pos += step;
+			}
 		}
 	}
 }

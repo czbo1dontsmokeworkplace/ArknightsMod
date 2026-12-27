@@ -48,6 +48,23 @@ internal static class VanguardSpearVfx
         texture = new Texture2D(Main.graphics.GraphicsDevice, source.Width, source.Height);
         texture.SetData(data); spearArt.Add(path, texture); return texture;
     }
+    internal static bool Classic(VanguardSpearKind kind) =>
+        kind is VanguardSpearKind.Grani or VanguardSpearKind.WildMane;
+
+    private static void LanceDust(Vector2 point, Vector2 direction, VanguardSpearKind kind, int count)
+    {
+        if (!Visible(point)) return;
+        Vector2 axis = direction.SafeNormalize(-Vector2.UnitY);
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 v = axis.RotatedByRandom(kind == VanguardSpearKind.Grani ? .42 : 1.1)
+                * Main.rand.NextFloat(1.2f, 4.5f);
+            int type = kind == VanguardSpearKind.WildMane && i % 3 == 0 ? DustID.Sand : DustID.FireworksRGB;
+            var dust = Dust.NewDustPerfect(point, type, v, 60, Accent(kind), Main.rand.NextFloat(.8f, 1.3f));
+            dust.noGravity = type == DustID.FireworksRGB;
+        }
+    }
+
     internal static void DrawSpear(Vector2 grip, Vector2 tip, VanguardSpearKind kind, Color light, bool accent, bool charging = false, float age = 0)
     {
         if (!Visible(grip) || !float.IsFinite(tip.X) || !float.IsFinite(tip.Y)) return;
@@ -72,6 +89,7 @@ internal static class VanguardSpearVfx
         using (new ChargedOperatorVfx.Pass(false))
             Main.spriteBatch.Draw(texture, grip - Main.screenPosition, null, Color.Lerp(light, Color.White, .32f),
                 rotation, sourceGrip, scale, SpriteEffects.None, 0f);
+        if (Classic(kind)) return;
         if (charging)
         {
             DrawSpearRim(texture, path, grip, sourceGrip, scale, rotation, kind, age);
@@ -165,6 +183,7 @@ internal static class VanguardSpearVfx
     }
     internal static void Spark(Vector2 point, Vector2 velocity, VanguardSpearKind kind, int age)
     {
+        if (Classic(kind)) { LanceDust(point, velocity, kind, 1); return; }
         if (!Visible(point)) return;
         Color tint = VanguardSpearRules.Tint(kind);
         if (age % 2 == 0 && ParticleManager.activeParticles.Count < 1400)
@@ -212,6 +231,7 @@ internal static class VanguardSpearVfx
     }
     internal static void SignatureBurst(Vector2 point, Vector2 aim, VanguardSpearKind kind, bool hit)
     {
+        if (Classic(kind)) { LanceDust(point, aim, kind, hit ? 14 : 8); return; }
         if (!Visible(point)) return;
         foreach (var particle in BurstParticles(point, aim, kind, hit))
         {
@@ -268,11 +288,13 @@ internal static class VanguardSpearVfx
     }
     internal static void ChargeStart(Vector2 hand, Vector2 direction, VanguardSpearKind kind)
     {
+        if (Classic(kind)) { LanceDust(hand, direction, kind, 9); return; }
         if (!Visible(hand)) return;
         for (int i = -2; i <= 2; i++) Motif(hand, -direction.RotatedBy(i * .22f) * (3 + Math.Abs(i)), kind, 8, 20);
     }
     internal static void ChargeWake(Vector2 point, Vector2 direction, VanguardSpearKind kind, int tick)
     {
+        if (Classic(kind)) { LanceDust(point, -direction, kind, tick % 2 == 0 ? 2 : 0); return; }
         if (!Visible(point)) return;
         Color color = VanguardSpearRules.Tint(kind);
         Vector2 side = direction.RotatedBy(MathHelper.PiOver2);
@@ -308,6 +330,7 @@ internal static class VanguardSpearVfx
     }
     internal static void Impact(Vector2 point, Vector2 direction, VanguardSpearKind kind, bool strong)
     {
+        if (Classic(kind)) { LanceDust(point, direction, kind, strong ? 10 : 5); return; }
         if (!Visible(point)) return;
         if (kind == VanguardSpearKind.Bagpipe) { Bagpipe.BagpipeVfx.Impact(point, direction, strong); return; }
         foreach (var particle in HitParticles(point, direction, kind, strong))
@@ -339,9 +362,11 @@ internal static class VanguardSpearVfx
         }
     }
     internal static void Fizzle(Vector2 point, VanguardSpearKind kind)
-    { for (int i = 0; i < 3; i++) Fragment(point, Main.rand.NextVector2Circular(1.5f, 1.5f), kind, 12); }
+    {
+        if (Classic(kind)) { LanceDust(point, -Vector2.UnitY, kind, 5); return; } for (int i = 0; i < 3; i++) Fragment(point, Main.rand.NextVector2Circular(1.5f, 1.5f), kind, 12); }
     internal static void Ready(Player player, VanguardSpearKind kind)
     {
+        if (Classic(kind)) { LanceDust(player.Center, -Vector2.UnitY, kind, 5); return; }
         if (!Visible(player.Center)) return;
         Vector2 head = player.MountedCenter - new Vector2(0, 40 * player.gravDir);
         for (int i = -1; i <= 1; i++)

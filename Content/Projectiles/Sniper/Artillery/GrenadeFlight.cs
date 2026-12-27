@@ -51,19 +51,5 @@ public abstract class GrenadeFlight : ModProjectile
             Explode(System.Math.Max(1,(int)System.MathF.Round(Projectile.damage*(Projectile.velocity.Y*Projectile.ai[0]>0?1.25f:1f))));
     }
     public override bool PreDraw(ref Color lightColor)
-    {
-        ArtilleryFlightVisuals.Draw(Projectile,Edge,Color.LightGoldenrodYellow,18);
-        for(int i=1;i<Projectile.oldPos.Length;i++)
-        {
-            Vector2 prev=Projectile.oldPos[i-1], next=Projectile.oldPos[i];
-            if(prev==Vector2.Zero || next==Vector2.Zero) break;
-            float fade=1-i/(float)Projectile.oldPos.Length;
-            ArtsPulse.Line(prev+Projectile.Size*.5f,next+Projectile.Size*.5f,7*fade,Edge,fade*.73f,true);
-            ArtsPulse.Line(prev+Projectile.Size*.5f,next+Projectile.Size*.5f,2*fade,Color.LightGoldenrodYellow,fade);
-        }
-        StrikeLight.Halo(Projectile.Center,43,Edge,.9f);
-        var texture=TextureAssets.Projectile[ProjectileID.RocketI].Value;
-        Main.EntitySpriteDraw(texture,Projectile.Center-Main.screenPosition,null,lightColor,Projectile.rotation,texture.Size()/2,1f,0);
-        return false;
-    }
+    => true;
 }

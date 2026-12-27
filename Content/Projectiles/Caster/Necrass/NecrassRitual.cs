@@ -91,12 +91,7 @@ public sealed class NecrassRitual : ModProjectile
                 0, owner.whoAmI, selected.whoAmI, 720 * DurationScale);
         }
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        float fade = MathHelper.Clamp(1 - age / (Mode == 3 ? 96f * DurationScale : 40f), 0, 1);
-        NecrassVisuals.Ritual(Projectile.Center, 34 + Math.Min(age, 28) * 2, age * .035f, fade, Mode);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }
 
 public sealed class NecrassOffering : ModProjectile

@@ -48,7 +48,7 @@ internal static class CoreCasterCadence
         item.useTime = item.useAnimation = pose.Duration;
         item.mana = pose.Mana;
         item.useLimitPerAnimation = 1;
-        item.noUseGraphic = true;
+        item.noUseGraphic = global::ArknightsMod.Content.Projectiles.OperatorGrip.Mode(item) == global::ArknightsMod.Content.Projectiles.Grip.None;
         item.reuseDelay = 0;
     }
 }

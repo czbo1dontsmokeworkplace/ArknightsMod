@@ -45,9 +45,5 @@ public sealed class CatapultExplosion : ModProjectile
         CatapultVisuals.Impact(Projectile.Center, Projectile.width * .5f);
         SoundEngine.PlaySound(SoundID.Item14 with { Volume = .50f, Pitch = .18f, MaxInstances = 4 }, Projectile.Center);
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        CatapultVisuals.Explosion(Projectile.Center, Projectile.width, Age / (float)Lifetime);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }

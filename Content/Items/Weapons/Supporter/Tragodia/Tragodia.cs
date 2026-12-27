@@ -152,8 +152,6 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Tragodia
 		}
 
 		public override void ModifyWeaponDamage(Player player, ref StatModifier damage) {
-			if (EliteStage > 0 && Common.WeaponPanels.TryGet(this, out var panel))
-				damage.Base += panel.At(EliteStage) - panel.Base;
 			if (Main.myPlayer != player.whoAmI)
 				return;
 			var modPlayer = player.GetModPlayer<WeaponPlayer>();

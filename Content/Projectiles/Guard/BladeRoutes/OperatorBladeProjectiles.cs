@@ -96,8 +96,7 @@ public class OperatorBladeSwing : ModProjectile
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        if (Aura) BladeRouteArt.Aura(Projectile.Center, Projectile.rotation, Projectile.scale, Progress, Kind, facing * gravity,lightColor);
-        else BladeRouteArt.Blade(Projectile.Center, Projectile.rotation, BladeRouteRules.Length(Kind) * Projectile.scale, Kind, lightColor);
+        if (!Aura) BladeRouteArt.Blade(Projectile.Center, Projectile.rotation, BladeRouteRules.Length(Kind) * Projectile.scale, Kind, lightColor);
         return false;
     }
 }
@@ -128,11 +127,7 @@ public sealed class OperatorExecutionSlash : ModProjectile
         if (!visualStarted && !Main.dedServ)
         {
             visualStarted = true;
-            Color theme = BladeRouteRules.Theme((int)Projectile.ai[0]);
-            var style = PhoenixFx.Colored(theme, Color.Lerp(theme, Color.White, .65f));
-            style.CenteredCut = style.SuppressShake = true;
-            style.Opacity = static () => .85f; style.SoundVolume = .8f;
-            PhoenixFx.Burst("emitter.player.weapon.40.impact", Projectile.Center, Projectile.velocity, style);
+            OperatorDust.Scatter(Projectile.Center, Projectile.ai[0] == 0 ? DustID.Torch : DustID.BlueTorch, 9);
         }
     }
     public override bool? CanDamage() => Projectile.timeLeft >= 10;
@@ -143,7 +138,7 @@ public sealed class OperatorExecutionSlash : ModProjectile
         return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), Projectile.Center - offset, Projectile.Center + offset, 12, ref point);
     }
     public override bool PreDraw(ref Color lightColor)
-    { return false; } // Phoenix renders the centered Sakura cut; legacy Slash art is retained.
+    { return false; }
 }
 
 public sealed class OperatorLordWave : ModProjectile

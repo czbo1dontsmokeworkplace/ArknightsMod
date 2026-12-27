@@ -148,15 +148,5 @@ public sealed class UtageSkillFlash : ModProjectile
             UtageVisuals.Burst(Projectile.Center, Projectile.ai[0] == 2 ? 1.35f : 1f, 18);
     }
     public override bool PreDraw(ref Color lightColor)
-    {
-        Texture2D ring = ModContent.Request<Texture2D>("ArknightsMod/Content/Textures/circle_03").Value;
-        float progress = 1f - Projectile.timeLeft / 24f;
-        BaseHeldMeleeSupport.BeginAdditive(Main.spriteBatch);
-        Main.spriteBatch.Draw(ring, Projectile.Center - Main.screenPosition, null,
-            UtageVisuals.Lilac * ((1f - progress) * .4f), 0, ring.Size() * .5f,
-            new Vector2(100f + progress * 95f, 45f + progress * 45f) / ring.Size(),
-            SpriteEffects.None, 0f);
-        BaseHeldMeleeSupport.EndAdditive(Main.spriteBatch);
-        return false;
-    }
+    => false;
 }

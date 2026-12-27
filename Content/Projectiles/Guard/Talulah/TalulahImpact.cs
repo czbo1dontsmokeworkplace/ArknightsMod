@@ -129,13 +129,5 @@ public sealed class TalulahImpact : ModProjectile
             Lighting.AddLight(center, (12 - age) * .046f, (12 - age) * .012f, .02f);
     }
 
-    internal void DrawFlame()
-    {
-        if (Kind == TalulahImpactKind.Shelter)
-            TalulahVisuals.CounterEruption(Projectile.Center, age, Projectile.identity, Projectile.ai[2] < 0f ? -1 : 1);
-        else if (Kind != TalulahImpactKind.CinderLaunch)
-            TalulahVisuals.Impact(Projectile.Center, age, Projectile.identity, Kind);
-    }
-
     public override bool PreDraw(ref Color lightColor) => false;
 }

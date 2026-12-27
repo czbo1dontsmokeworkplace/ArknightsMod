@@ -74,9 +74,5 @@ public sealed class MostimaTimeLock : ModProjectile
                 MathHelper.Clamp(Math.Max(target.width, target.height) * .5f, 16f, 64f));
     }
 
-    public override bool PreDraw(ref Color lightColor)
-    {
-        if (Age >= 0) MostimaGoldArt.Draw(Projectile.Center, Age, Duration, PulseTicks, Main.player[Projectile.owner].MountedCenter);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }

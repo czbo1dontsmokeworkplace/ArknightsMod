@@ -101,10 +101,7 @@ public sealed class IndigoDroplet : ModProjectile
     public override bool PreDraw(ref Color lightColor)
     {
         if (Projectile.ai[2] > 0f) return false;
-        IndigoVisuals.Trail(Projectile, Wisp);
-        float fade = MathHelper.Clamp(Projectile.timeLeft / 15f, 0f, 1f);
-        IndigoVisuals.Droplet(Projectile.Center, Wisp ? 4.5f : MysticChargeRules.IsStored(Projectile) ? 10f * MysticChargeRules.VisualScale(Projectile) : 7.5f,
-            age, Projectile.identity, Projectile.rotation, fade);
-        return false;
+        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
+            Terraria.ID.ProjectileID.IceBolt, lightColor);
     }
 }

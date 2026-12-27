@@ -48,6 +48,15 @@ public sealed class PassengerChainDischarge : ModProjectile
         Projectile.localNPCHitCooldown = -1;
     }
 
+    internal static void Start(Player player, Terraria.DataStructures.IEntitySource source, ChainCasterStaff staff, int mode,
+        Vector2 origin, NPC target, int damage, float knockback)
+    {
+        var path = new Route { Limit = staff.Kind == ChainKind.Passenger && mode == 2 ? 5 :
+            (staff.Kind == ChainKind.Pudding && mode == 2 || staff.Kind == ChainKind.Passenger && mode == 1 || staff.EliteStage >= 2 ? 4 : 3),
+            Power = damage, Elite = staff.EliteStage, StormCenter = player.MountedCenter };
+        Link(null, path, staff.Kind, mode, origin, target, 0, player, source, knockback);
+    }
+
     internal static void Start(Projectile parent, ChainCasterStaff staff, int mode, Vector2 origin, NPC target, int damage)
     {
         int limit = (staff.Kind, mode) switch
@@ -60,17 +69,18 @@ public sealed class PassengerChainDischarge : ModProjectile
         Link(parent, path, staff.Kind, mode, origin, target, 0);
     }
 
-    private static void Link(Projectile parent, Route path, ChainKind kind, int mode, Vector2 origin, NPC target, int hop)
+    private static void Link(Projectile parent, Route path, ChainKind kind, int mode, Vector2 origin, NPC target, int hop,
+        Player player = null, Terraria.DataStructures.IEntitySource source = null, float knockback = 0)
     {
         int flags = target.whoAmI | (int)kind << 8 | mode << 10 | hop << 12;
         float falloff = kind == ChainKind.Leizi && mode == 2 ? 1f : MathF.Pow(.85f, hop);
-        int id = Projectile.NewProjectile(parent.GetSource_FromThis(), target.Center, Vector2.Zero,
+        int id = Projectile.NewProjectile(source ?? parent.GetSource_FromThis(), target.Center, Vector2.Zero,
             ModContent.ProjectileType<PassengerChainDischarge>(), Math.Max(1, (int)MathF.Round(path.Power * falloff)),
-            parent.knockBack, parent.owner, origin.X, origin.Y, flags);
+            parent?.knockBack ?? knockback, parent?.owner ?? player.whoAmI, origin.X, origin.Y, flags);
         if (!Main.projectile.IndexInRange(id)) return;
         var p = Main.projectile[id];
-        p.CritChance = parent.CritChance;
-        p.ArmorPenetration = parent.ArmorPenetration;
+        p.CritChance = parent?.CritChance ?? player.GetWeaponCrit(player.HeldItem);
+        p.ArmorPenetration = parent?.ArmorPenetration ?? player.GetWeaponArmorPenetration(player.HeldItem);
         p.GetGlobalProjectile<ArtsProjectileMarker>().IsArtsDamage = true;
         var link = (PassengerChainDischarge)p.ModProjectile;
         link.route = path;
@@ -96,6 +106,11 @@ public sealed class PassengerChainDischarge : ModProjectile
         if (Age == 0 && Hop == 0)
             SoundEngine.PlaySound(SoundID.Item93 with { Volume = .36f,
                 Pitch = Mode == 3 ? -.46f : Kind == ChainKind.Pudding ? .4f : -.06f, MaxInstances = 4 }, Projectile.Center);
+        if (!Main.dedServ && Age <= Travel)
+        {
+            Vector2 point = Vector2.Lerp(StartPoint, Projectile.Center, Age/(float)Math.Max(1,Travel));
+            OperatorDust.Scatter(point,15,2);
+        }
         if (Age == Travel) Lighting.AddLight(Projectile.Center, ChainArt.Tint(Kind, Mode).ToVector3() * .64f);
     }
 
@@ -143,7 +158,7 @@ public sealed class PassengerChainDischarge : ModProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
-        ChainArt.Draw(Kind, Mode, Hop, StartPoint, Projectile.Center, Age, Travel, Projectile.identity);
+
         return false;
     }
 }

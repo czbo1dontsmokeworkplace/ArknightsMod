@@ -67,6 +67,19 @@ public sealed class PhalanxPlayer : ModPlayer, global::ArknightsMod.Players.IGua
         if (!ReferenceEquals(chargingItem, Player.HeldItem)) cycle.CancelCharge();
         chargingItem = staff == null ? null : Player.HeldItem;
         Attacking = staff != null && Player.controlUseItem && !key && !Player.mouseInterface;
+        if (Attacking)
+        {
+            // This channel is paid by the cycle below, not by a second ItemCheck.
+            Player.itemAnimationMax = staff.Item.useAnimation;
+            Player.itemAnimation = 2;
+            if (Player.whoAmI == Main.myPlayer)
+            {
+                var axis = (Main.MouseWorld-Player.MountedCenter).SafeNormalize(Vector2.UnitX*Player.direction);
+                Player.ChangeDir(axis.X < 0 ? -1 : 1);
+                Player.itemRotation = (axis * Player.direction).ToRotation();
+            }
+            Player.itemLocation = Player.MountedCenter + Player.itemRotation.ToRotationVector2() * (Player.direction*6);
+        }
         bool pulse = cycle.Tick(staff != null, Attacking, staff != null && Shield.Remaining(staff.Tier) > 0);
         Opacity = cycle.Opacity;
         if (staff == null) return;

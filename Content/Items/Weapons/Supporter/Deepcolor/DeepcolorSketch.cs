@@ -49,13 +49,15 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Deepcolor
 		}
 
 		// 左右键功能对调：左键 LOGO 攻击（弹幕另按魔法伤害单独结算），右键部署触手（原来是反过来）。
-		public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
-
 		public override bool AltFunctionUse(Player player) => true;
 
 		public override string GetSkillActivateKeyHint()
 			=> Language.GetTextValue("Mods.ArknightsMod.Items.DeepcolorSketch.SkillActivateKey", ArknightsKeybinds.SkillActivateKeyDisplay);
 
+		public override void ModifyTooltips(List<TooltipLine> tooltips) {
+			tooltips.Add(new TooltipLine(Mod, "DeepcolorSketchSkillKey",
+				Language.GetTextValue("Mods.ArknightsMod.Items.DeepcolorSketch.SkillActivateKey", ArknightsKeybinds.SkillActivateKeyDisplay)));
+		}
 
 		public override bool CanUseItem(Player player) {
 			if (player.altFunctionUse == 2)
@@ -75,9 +77,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Deepcolor
 
 				player.AddBuff(Item.buffType, 2);
 				Vector2 spawnPos = DeepcolorMinion.FindGroundSpawnPosition(Main.MouseWorld, DeepcolorMinion.FrameWidth, DeepcolorMinion.FrameHeight);
-				int index = Projectile.NewProjectile(source, spawnPos, Vector2.Zero, type, damage, knockback, player.whoAmI);
-				if (Main.projectile.IndexInRange(index) && EliteStage > 0 && Common.WeaponPanels.TryGet(this, out var panel))
-					Main.projectile[index].originalDamage = Item.damage + panel.At(EliteStage) - panel.Base;
+				Projectile.NewProjectile(source, spawnPos, Vector2.Zero, type, damage, knockback, player.whoAmI);
 				sketchPlayer.StartRedeployCooldown();
 				return false;
 			}
@@ -85,7 +85,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Deepcolor
 			// 左键：LOGO 攻击。伤害按魔法伤害类型单独结算（弹幕本身是 DamageClass.Magic），
 			// 不能直接用传入的 damage——那是按 Item.DamageType（Summon）算出来的召唤伤害。
 			sketchPlayer.LogoStrikeWorld = Main.MouseWorld;
-			int logoDamage = (int)Math.Round(player.GetDamage(DamageClass.Magic).ApplyTo(Common.WeaponPanels.BaseDamage(Item)));
+			int logoDamage = (int)Math.Round(player.GetDamage(DamageClass.Magic).ApplyTo(Item.damage));
 			Projectile.NewProjectile(source, player.Center, Vector2.Zero,
 				ModContent.ProjectileType<DeepcolorSketchLogoAttack>(), logoDamage, player.GetWeaponKnockback(Item), player.whoAmI);
 			return false;
@@ -102,8 +102,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Deepcolor
 			modPlayer.SkillActive = true;
 			modPlayer.SkillTimer = 0;
 			modPlayer.DelStockCount();
-			if (modPlayer.Skill != 0 || !DeepcolorOriginalAudio.TryPlay(player.whoAmI, player.Center, skillStart: true))
-				SoundEngine.PlaySound(SkillActiveSound, player.Center);
+			SoundEngine.PlaySound(SkillActiveSound, player.Center);
 			return true;
 		}
 	}

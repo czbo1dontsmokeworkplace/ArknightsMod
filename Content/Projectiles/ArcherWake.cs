@@ -27,29 +27,8 @@ public sealed class ArcherWake : GlobalProjectile
         style=reader.ReadByte();origin=new(reader.ReadSingle(),reader.ReadSingle());
     }
     public override void PostDraw(Projectile projectile,Color lightColor){
-        if (style == PineconeTracer)
-        {
-            Scatterguns.ScatterVisuals.PineconeTrail(projectile, origin);
-            return;
-        }
-        if(style==ExecutorTracer)
-        {
-            var v=projectile.velocity;
-            if(v.LengthSquared()<1)return;
-            var axis=v.SafeNormalize(Vector2.UnitX);
-            Vector2 tip=projectile.Center, start=tip-axis*Math.Min(Vector2.Distance(origin,tip),76);
-            Color edge=new(141,18,29);
-            Color light=new(255,98,25);
-            Main.EntitySpriteDraw(Terraria.GameContent.TextureAssets.MagicPixel.Value, start - Main.screenPosition,
-                new Rectangle(0,0,1,1), edge * .8f, axis.ToRotation(), new Vector2(0,.5f),
-                new Vector2(Vector2.Distance(start, tip), 4.2f), Microsoft.Xna.Framework.Graphics.SpriteEffects.None);
-            OperatorStroke.Prism(start,tip,edge,3,.85f);
-            OperatorStroke.Line(tip,Vector2.Lerp(start,tip,.4f),light,1.7f,.83f);
-            OperatorStroke.Line(tip-axis*10,tip,Color.Orange,7,.45f);
-            var off=axis.RotatedBy(MathHelper.PiOver2)*4;
-            OperatorStroke.Line(start+off,Vector2.Lerp(start,tip,.54f)+off*1.5f,Color.White,1,.48f);
-        }
-        else if(style!=0) Draw(projectile,origin,style);
+        if (style != 0 && style != PineconeTracer && style != ExecutorTracer)
+            Draw(projectile, origin, style);
     }
     internal static void Draw(Projectile q,Vector2 from,int mode){
         Vector2 axis=q.velocity.SafeNormalize(Vector2.UnitX), side=axis.RotatedBy(MathHelper.PiOver2);
@@ -91,7 +70,8 @@ public sealed class ArcherWake : GlobalProjectile
     }
     public override void OnHitNPC(Projectile projectile,NPC target,NPC.HitInfo hit,int damageDone){
         if(style==1)EmeraldVolley.Break(projectile,target);
-        if(style>=2 && style!=PineconeTracer) OperatorStroke.Flash(target.Center,Color.Orange,24);
+        if (style == ExecutorTracer) OperatorDust.Scatter(target.Center, DustID.Torch, 3);
+        else if(style>=2 && style!=PineconeTracer) OperatorStroke.Flash(target.Center,Color.Orange,24);
     }
 }
 

@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
+using Terraria.GameContent;
 
 namespace ArknightsMod.Content.Projectiles.Sniper.Exusiai;
 
@@ -22,37 +23,17 @@ public static class VectorArt
     public static Color RoundColor => new(255,174,58); // Exusiai's orange-gold palette, retaining R-2's material.
     private static Color Add(Color color,float opacity) => new(new Vector4(color.ToVector3()*Math.Clamp(opacity,0,1),0));
     private static Vector2 Size(Texture2D t) => new(t.Width,t.Height);
-    private static void Glow(SpriteBatch batch,Vector2 at,Vector2 size,Color color,float opacity)
-        => batch.Draw(bloom,at,null,Add(color,opacity),0,Size(bloom)*.5f,size/Size(bloom),SpriteEffects.None,0);
 
     internal static void Tracer(SpriteBatch batch, Vector2 start, Vector2 end, Vector2 direction, float opacity)
-    {
-        Vector2 delta = end - start;
-        float length = Math.Clamp(delta.Length(), 1f, 132f);
-        Vector2 axis = delta.SafeNormalize(direction);
-        Rectangle profile = new(bloom.Width / 2, 0, 1, bloom.Height);
-        batch.Draw(bloom, end - axis * (length * .5f), profile, Add(Color.Lerp(RoundColor, Color.White, .72f), opacity),
-            MathF.Atan2(axis.Y, axis.X), profile.Size() * .5f, new Vector2(length, 6f / profile.Height), SpriteEffects.None, 0);
-    }
+{ var pixel = TextureAssets.MagicPixel.Value; var d = end - start; if (d.LengthSquared() > 1) batch.Draw(pixel, start, null, RoundColor * opacity, d.ToRotation(), Vector2.Zero, new Vector2(Math.Min(d.Length(), 40), 2), SpriteEffects.None, 0); }
 
     public static void Round(SpriteBatch batch,Vector2 head,Vector2 direction,float travelled,int mode,float opacity=1)
-    {
-        if(travelled<1)return;
-        // Whole R-2 material, orange shell and shorter pale core. No stretched cropped sliver.
-        float rotation=MathF.Atan2(direction.Y,direction.X)+MathF.PI/2;
-        Vector2 origin=Size(bullet)*.5f;
-        batch.Draw(bullet,head,null,new Color(48,26,12)*(.9f*opacity),rotation,origin,new Vector2(1.6f,.78f),0,0);
-        batch.Draw(bullet,head,null,Add(RoundColor,opacity),rotation,origin,new Vector2(.95f,.8f),0,0);
-        batch.Draw(bullet,head,null,Add(Color.Lerp(RoundColor,Color.White,.7f),opacity),rotation,origin,new Vector2(.27f,.52f),0,0);
-    }
+{ if (Main.dedServ) return; Main.instance.LoadProjectile(Terraria.ID.ProjectileID.Bullet); var tex = TextureAssets.Projectile[Terraria.ID.ProjectileID.Bullet].Value; batch.Draw(tex, head, null, Color.White * opacity, direction.ToRotation(), tex.Size() * .5f, 1f, SpriteEffects.None, 0); }
+    internal static void ShortTracer(SpriteBatch batch, Vector2 center, float angle, float travelled, bool secondary)
+{ if (travelled < 1) return; var tex = TextureAssets.MagicPixel.Value; var axis = angle.ToRotationVector2(); batch.Draw(tex, center - axis * 10, null, RoundColor, angle, Vector2.Zero, new Vector2(13, secondary ? 2 : 3), SpriteEffects.None, 0); }
+
     public static void Muzzle(SpriteBatch batch,Vector2 point,float angle,float flash,int mode)
-    {
-        if(flash<=.01f)return;
-        batch.Draw(muzzle,point,null,Add(Theme(mode),.65f*flash),angle,new Vector2(0,muzzle.Height/2f),
-            new Vector2(43f/muzzle.Width,32f/muzzle.Height),0,0);
-        batch.Draw(muzzle,point,null,Add(Color.White,.72f*flash),angle,new Vector2(0,muzzle.Height/2f),
-            new Vector2(23f/muzzle.Width,14f/muzzle.Height),0,0);
-    }
+{ if (flash <= .01f) return; var tex = TextureAssets.MagicPixel.Value; batch.Draw(tex, point, null, Theme(mode) * flash, angle, new Vector2(0, .5f), new Vector2(12, 3), SpriteEffects.None, 0); }
     public static Vector2 WingRoot(Vector2 center,int facing,int side,float t,VectorWingPose pose)
     {
         var p=Piece(pose,t);if(p==null)return center;
@@ -141,45 +122,7 @@ public static class VectorArt
             Size(ring)*.5f,new Vector2(33,11)/Size(ring));
     }
     public static void Impact(SpriteBatch batch,Vector2 point,Vector2 reverse,float age,int seed,int mode)
-    {
-        // Short R-2 contact flash; independently moving sparks provide the aftermath.
-        float flash=Math.Clamp(1-age*15/4,0,1);
-        if(flash<=0)return;
-        var source=new Rectangle(0,256,192,128);
-        float rotation=MathF.Atan2(reverse.Y,reverse.X);
-        Vector2 scale=new Vector2(48/192f,48/192f*.8f);
-        Color color=new(255,195,103);
-        batch.Draw(pressure,point,source,Add(color,.9f*flash),rotation,new Vector2(12,64),scale,0,0);
-        batch.Draw(pressure,point,source,Add(Color.Lerp(color,Color.White,.85f),flash),rotation,new Vector2(12,64),scale*new Vector2(.7f,.38f),0,0);
-    }
+{ if (age > .15f) return; var tex = TextureAssets.MagicPixel.Value; batch.Draw(tex, point, null, Theme(mode), reverse.ToRotation(), Vector2.Zero, new Vector2(8, 2), SpriteEffects.None, 0); }
     public static void Material(SpriteBatch batch,Vector2 at,Vector2 velocity,float age,int variant,float size,Color color,float rotation,float opacity)
-    {
-        age=Math.Clamp(age,0,1);float fade=(1-age*age*age)*opacity;
-        if(variant==0) {
-            Vector2 scale=new Vector2(1.6f,.28f)*size/flight.Width*MathF.Sqrt(1-age);
-            batch.Draw(flight,at,null,new Color(38,20,8)*(.5f*fade),rotation,Size(flight)*.5f,scale*new Vector2(1,1.5f),0,0);
-            batch.Draw(flight,at,null,Add(color,fade*.55f),rotation,Size(flight)*.5f,scale,0,0);
-        }
-        else if(variant==1) {
-            Glow(batch,at,new Vector2(size*1.3f),color,fade*.12f);
-            Vector2 scale=new Vector2(1.8f,.32f)*size/streak.Width*MathF.Sqrt(1-age);
-            batch.Draw(streak,at,null,Add(color,fade),rotation,Size(streak)*.5f,scale,0,0);
-            batch.Draw(streak,at,null,Add(Color.Lerp(color,Color.White,.8f),fade*.8f),rotation,Size(streak)*.5f,scale*new Vector2(.9f,.36f),0,0);
-        }
-        else if(variant==2) {
-            var source=new Rectangle(0,0,feather.Width,feather.Height/3);
-            float envelope=Math.Min(1,age*7)*MathF.Pow(1-age,1.2f);
-            batch.Draw(feather,at,source,color*(envelope*opacity),rotation,new Vector2(source.Width,source.Height)*.5f,size/source.Width,0,0);
-            Glow(batch,at,new Vector2(size*1.7f),color,envelope*opacity*.1f);
-        }
-        else if(variant==3) {
-            Glow(batch,at,new Vector2(size*2),color,fade*.28f);
-            Glow(batch,at,new Vector2(size*.65f),Color.Lerp(color,Color.White,.7f),fade);
-        }
-        else {
-            var source=new Rectangle(0,((int)rotation%4+4)%4*smoke.Width,smoke.Width,smoke.Width);
-            batch.Draw(smoke,at,source,new Color(94,90,85)*(MathF.Sin(age*MathF.PI)*opacity*.3f),rotation,
-                new Vector2(source.Width*.5f),size*(1+age*.6f)/source.Width,0,0);
-        }
-    }
+{ var tex = TextureAssets.MagicPixel.Value; float fade = MathHelper.Clamp(1 - age, 0, 1) * opacity; batch.Draw(tex, at, null, color * fade, rotation, new Vector2(.5f), new Vector2(3, 2), SpriteEffects.None, 0); }
 }

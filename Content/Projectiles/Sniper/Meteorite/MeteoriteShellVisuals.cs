@@ -19,18 +19,8 @@ internal static class MeteoriteShellVisuals
 
     internal static void SpawnFlight(Projectile projectile, int age)
     {
-        if (Main.dedServ || age % 3 != 0 || ParticleManager.activeParticles.Count >= 1350) return;
-        Vector2 direction = projectile.velocity.SafeNormalize(Vector2.UnitX);
-        Vector2 normal = direction.RotatedBy(MathHelper.PiOver2);
-        Vector2 basePosition = projectile.Center - direction * 13f;
-        for (int i = 0; i < 2; i++)
-        {
-            Vector2 position = basePosition + normal * Main.rand.NextFloat(-5f, 5f);
-            Vector2 velocity = -direction * Main.rand.NextFloat(.7f, 2.2f)
-                + normal * Main.rand.NextFloat(-.8f, .8f);
-            new T_Ember_Particle(position, velocity, Main.rand.Next(11, 19),
-                i == 0 ? Inner : Outer, Main.rand.NextFloat(13f, 24f)).Spawn();
-        }
+        if (!Terraria.Main.dedServ)
+            Terraria.Dust.NewDustPerfect(projectile.Center, Terraria.ID.DustID.Torch, null, 100, default, 0.85f);
     }
 
     internal static void DrawTrail(Projectile projectile)

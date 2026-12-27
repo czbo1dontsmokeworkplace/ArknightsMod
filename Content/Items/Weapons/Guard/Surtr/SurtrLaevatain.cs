@@ -2,7 +2,6 @@ using ArknightsMod.Content.Buffs;
 using ArknightsMod.Content.Items.Material;
 using ArknightsMod.Content.Projectiles.Guard.Laevatain;
 using ArknightsMod.Content.Tiles.Infrastructure;
-using ArknightsMod.Content.Items.Weapons.Guard.Astesia;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -16,11 +15,10 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Surtr
 	public class SurtrLaevatain : UpgradeWeaponBase
 	{
 		public static SoundStyle SkillActiveSound;
-		internal const float SkillOneDamageMultiplier = 3.1f;
 
 		public override void SetDefaults()
 		{
-			Item.damage = 163;
+			Item.damage = 134;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 64;
 			Item.height = 70;
@@ -34,8 +32,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Surtr
 			Item.shoot = ModContent.ProjectileType<LaevatainProjectile_normal>();
 			Item.shootSpeed = 1f;
 			Item.rare = ItemRarityID.Red;
-			// 攻击声由对应的挥舞/突刺/砸地弹幕按动作节奏播放。
-			Item.UseSound = null;
+			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;
 		}
 
@@ -89,14 +86,13 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Surtr
 					SoundEngine.PlaySound(SkillActiveSound, player.Center);
 					return false;
 				}
-				else if (modPlayer.Skill == 2 && modPlayer.StockCount > 0 && !modPlayer.SkillActive
-					&& !player.HasBuff<SurtrLaevatainS3Buff>())
+				else if (modPlayer.Skill == 2 && modPlayer.StockCount > 0 && !modPlayer.SkillActive)
 				{
 					modPlayer.SkillActive = true;
 					modPlayer.SkillTimer = 0;
 					modPlayer.DelStockCount();
 					SoundEngine.PlaySound(SkillActiveSound, player.Center);
-					// 黄昏一旦开启持续至死亡，切换武器/技能不解除持续代价。
+					// 挂成真正的 buff，即使切武器把 Skill/SkillActive 重置掉，这个效果也不会消失
 					player.AddBuff(ModContent.BuffType<SurtrLaevatainS3Buff>(), SurtrLaevatainS3Buff.InitialDuration);
 					player.GetModPlayer<SurtrLaevatain_Player>()
 						.StartTransformationFire(new Color(255, 40, 8));
@@ -109,9 +105,11 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Surtr
 
 		public override void ModifyWeaponDamage(Player player, ref StatModifier damage)
 		{
+			if (Main.myPlayer != player.whoAmI)
+				return;
 			var modPlayer = player.GetModPlayer<WeaponPlayer>();
-			// S1 is a single automatic empowered swing. Its damage is captured by
-			// the held blade, rather than a six-tick global SkillActive window.
+			if (modPlayer.Skill == 0 && modPlayer.SkillActive)
+				damage *= 3.1f;
 			if (modPlayer.Skill == 1 && modPlayer.SkillActive)
 				damage *= 2.2f; // 只命中一个敌人时 ×1.5 的加成在 LaevatainProjectile_2 里实现
 			if (modPlayer.Skill == 2 && modPlayer.SkillActive)

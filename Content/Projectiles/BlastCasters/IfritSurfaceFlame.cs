@@ -65,6 +65,7 @@ public sealed class IfritSurfaceFlame : ModProjectile
         Tile tile = Framing.GetTileSafely(x, y);
         if (!tile.HasTile || tile.IsActuated || !Main.tileSolid[tile.TileType])
         { Projectile.Kill(); return; }
+        if (!Main.dedServ) BlastCasterVisuals.Scorch(Projectile.Center);
         Projectile.Opacity = Math.Min(1f, Projectile.timeLeft / 12f);
         Lighting.AddLight(Projectile.Center, new Vector3(.65f, .22f, .04f) * Projectile.Opacity);
     }
@@ -77,16 +78,5 @@ public sealed class IfritSurfaceFlame : ModProjectile
     }
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         => target.AddBuff(BuffID.OnFire3, 300);
-    public override bool PreDraw(ref Color lightColor)
-    {
-        Vector2 normal = Normal, tangent = normal.RotatedBy(MathHelper.PiOver2);
-        for (int i = -1; i <= 1; i++)
-        {
-            float height = 27f + 5f * MathF.Sin(Main.GameUpdateCount * .13f + 2f * i);
-            BlastCasterFluxTrail.Stream(Projectile.Center + tangent * (i * 13f), normal,
-                height * Projectile.Opacity, BlastCasterKind.Ifrit, .48f * Projectile.Opacity,
-                (int)(Main.GameUpdateCount % 1200) + 13 * (i + 1));
-        }
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }

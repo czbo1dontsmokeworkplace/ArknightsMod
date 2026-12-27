@@ -43,12 +43,6 @@ public sealed class ChalterSplitOrb : ModProjectile
         if (Projectile.numUpdates != 0) return;
         ScatterVisuals.WaterBubbles(Projectile);
         Vector2 back = -Projectile.velocity.SafeNormalize(Vector2.UnitX);
-        // Spray shed from the slug: small droplets that fall away, plus the odd vanilla water drop.
-        if (Main.rand.NextBool(2))
-            OperatorReworkVfx.Spawn(RfxKind.Bloom, Projectile.Center + Main.rand.NextVector2Circular(3, 3),
-                back.RotatedByRandom(.8f) * Main.rand.NextFloat(.6f, 1.8f) + new Vector2(0, .3f),
-                new Vector2(Main.rand.NextFloat(4, 7)), Color.Lerp(ChalterVfx.Water, ChalterVfx.Foam, Main.rand.NextFloat(.6f)) * .75f,
-                Main.rand.Next(10, 18), 0, .95f, .96f, gravity: .12f);
         if (Main.rand.NextBool(5))
         {
             Dust d = Dust.NewDustPerfect(Projectile.Center, DustID.Water, back.RotatedByRandom(.6f) * Main.rand.NextFloat(.5f, 2f),
@@ -90,57 +84,15 @@ public sealed class ChalterSplitOrb : ModProjectile
         if (Main.dedServ) return;
         // Water bursting on terrain / at the end of its range.
         Vector2 back = -Projectile.velocity.SafeNormalize(Vector2.UnitX);
-        OperatorReworkVfx.Spawn(RfxKind.Bloom, Projectile.Center, Vector2.Zero, new Vector2(26), ChalterVfx.Foam * .7f, 7);
-        for (int i = 0; i < 5; i++)
-        {
-            float a = back.ToRotation() + Main.rand.NextFloat(-1.1f, 1.1f);
-            OperatorReworkVfx.Spawn(RfxKind.Tear, Projectile.Center, a.ToRotationVector2() * Main.rand.NextFloat(1.5f, 3.5f),
-                new Vector2(7, Main.rand.NextFloat(14, 24)), Color.Lerp(ChalterVfx.Water, Color.White, .4f), 9, a, .85f, gravity: .15f);
-        }
         ScatterVisuals.Spray(Projectile.Center, back, 2, 6, 3);
         ScatterVisuals.WaterBubbles(Projectile, 3);
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        // Short water tail built from the recent trail only (about 60-80 px), so it reads as a flying slug, not a beam.
-        var pts = new System.Collections.Generic.List<Vector2>(12) { Projectile.Center };
-        float length = 0;
-        for (int i = 0; i < Projectile.oldPos.Length && pts.Count < 12; i++)
-        {
-            Vector2 saved = Projectile.oldPos[i];
-            if (saved == Vector2.Zero || !OperatorFlightVfx.Finite(saved)) break;
-            Vector2 point = saved + Projectile.Size * .5f;
-            float step = Vector2.Distance(pts[^1], point);
-            if (step > 60) break;
-            if (step < .5f) continue;
-            length += step;
-            if (length > 78) break;
-            pts.Add(point);
-        }
-        float fadeIn = MathHelper.Clamp(Projectile.ai[0] / 6f, 0, 1);
-        Vector2 dir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
-        Vector2 normal = dir.RotatedBy(MathHelper.PiOver2);
-        float time = Main.GlobalTimeWrappedHourly * 22f + Projectile.identity * 1.7f;
-        if (pts.Count >= 3)
-        {
-            for (int i = 1; i < pts.Count; i++)
-                pts[i] += normal * MathF.Sin(time - i * 1.1f) * (1.2f + i * .25f);
-            // Deep blue body (alpha), bright water sheen (additive), white foam core.
-            OperatorReworkVfx.Strip(pts, t => (7.5f - 4.5f * t) * (t < .12f ? .75f + 2f * t : 1f),
-                t => ChalterVfx.Deep * (.55f * fadeIn * (1 - t)), false);
-            OperatorReworkVfx.Strip(pts, t => 6f * (1 - t * .8f), t => ChalterVfx.Water * (.7f * fadeIn * (1 - t)));
-            OperatorReworkVfx.Strip(pts, t => 2.2f * (1 - t), t => ChalterVfx.Foam * (.9f * fadeIn * (1 - t * 1.1f)));
-        }
-        // Head: an irregular, slightly wobbling water blob.
-        var tex = OperatorReworkVfx.Tex("ArknightsMod/Content/Textures/ShpcEnergy/BloomCircle");
-        Vector2 c = Projectile.Center - Main.screenPosition;
-        float wob = 1 + MathF.Sin(time * .6f) * .12f;
-        Color water = ChalterVfx.Water; water.A = 0;
-        Color foam = ChalterVfx.Foam; foam.A = 0;
-        Main.spriteBatch.Draw(tex, c, null, water * (.75f * fadeIn), Projectile.rotation, tex.Size() * .5f,
-            new Vector2(20f * wob / tex.Width, 13f / wob / tex.Height), Microsoft.Xna.Framework.Graphics.SpriteEffects.None, 0);
-        Main.spriteBatch.Draw(tex, c + dir * 2, null, foam * (.9f * fadeIn), Projectile.rotation, tex.Size() * .5f,
-            new Vector2(10f / tex.Width, 6f * wob / tex.Height), Microsoft.Xna.Framework.Graphics.SpriteEffects.None, 0);
+        var sprite = Terraria.GameContent.TextureAssets.Projectile[Terraria.ID.ProjectileID.Bullet].Value;
+        Terraria.Main.EntitySpriteDraw(sprite, Projectile.Center - Terraria.Main.screenPosition, null,
+            lightColor, Projectile.velocity.ToRotation() + Microsoft.Xna.Framework.MathHelper.PiOver2,
+            sprite.Size() * 0.5f, Projectile.scale, Microsoft.Xna.Framework.Graphics.SpriteEffects.None);
         return false;
     }
 }

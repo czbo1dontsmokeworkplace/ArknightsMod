@@ -217,34 +217,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 
 		private static void SpawnMuzzleBurst(Vector2 muzzle, Vector2 direction)
 			=> ArtilleryMuzzleVisuals.Emit(muzzle, direction, 2);
-		public override bool PreDraw(ref Color lightColor)
-		{
-			Texture2D texture = ModContent.Request<Texture2D>(Texture).Value;
-			Vector2 drawPosition = Projectile.Center + Vector2.UnitY * Owner.gfxOffY - Main.screenPosition;
-			Vector2 origin = Mount.Origin(texture, Projectile.spriteDirection < 0);
-			SpriteEffects effects = Projectile.spriteDirection < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
-			float flash = RecoilAge <= 0 ? 0f : 1f - MathHelper.Clamp(RecoilAge / (float)RecoilLifetime, 0f, 1f);
-
-			FiammettaVisuals.BeginAdditive();
-			Color outline = Color.Lerp(new Color(215, 25, 16), new Color(255, 221, 124), flash);
-			for (int i = 0; i < 8; i++)
-			{
-				Vector2 offset = (MathHelper.TwoPi * i / 8f).ToRotationVector2() * (2.2f + flash * 3.5f);
-				Main.spriteBatch.Draw(texture, drawPosition + offset, null, outline * (0.34f + flash * 0.25f),
-					Projectile.rotation, origin, Projectile.scale, effects, 0f);
-			}
-
-			Vector2 muzzle = Mount.Tip(drawPosition, Projectile.rotation, Projectile.spriteDirection < 0);
-			Texture2D glow = TextureAssets.Extra[ExtrasID.ThePerfectGlow].Value;
-			Main.spriteBatch.Draw(glow, muzzle, null, new Color(255, 78, 28) * (0.35f + flash * 0.65f),
-				0f, glow.Size() * 0.5f, new Vector2(0.17f + flash * 0.25f, 0.08f + flash * 0.12f),
-				SpriteEffects.None, 0f);
-			FiammettaVisuals.EndAdditive();
-
-			Main.spriteBatch.Draw(texture, drawPosition, null, Projectile.GetAlpha(lightColor),
-				Projectile.rotation, origin, Projectile.scale, effects, 0f);
-			return false;
-		}
+		public override bool PreDraw(ref Color lightColor) => false;
 	}
 
 	/// <summary>

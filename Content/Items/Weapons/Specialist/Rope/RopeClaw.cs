@@ -14,7 +14,7 @@ using ArknightsMod.Content;
 
 namespace ArknightsMod.Content.Items.Weapons.Specialist.Rope
 {
-	// 暗锁的钩爪：链鞭类武器。
+	// 暗索的钩爪：链鞭类武器。
 	// 普通攻击挥出钩链，命中把敌人拉向玩家（拉到近处）。
 	// S1 勾爪发射：攻击充能，下次鞭击 ×1.9 并把敌人强力拉至面前。
 	// S2 复式勾爪：攻击充能，右键即时向 2 个最远的敌人发射抓钩 ×2.25 拖拽至面前。
@@ -55,7 +55,7 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Rope
 			Item.crit = 4;
 		}
 
-		public override bool AltFunctionUse(Player player) => true;
+		public override bool AltFunctionUse(Player player) => false;
 
 		public override bool CanUseItem(Player player) {
 			var mp = player.GetModPlayer<WeaponPlayer>();
@@ -71,11 +71,7 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Rope
 			}
 
 			// 同时只允许一根钩链；base 检查精英阶段等条件
-			bool hook = player.altFunctionUse == 2;
-			Item.useTime = Item.useAnimation = hook ? 54 : 32;
-			if (player.ownedProjectileCounts[ModContent.ProjectileType<RopeCursorCast>()] > 0 ||
-			    (hook && player.ownedProjectileCounts[ModContent.ProjectileType<RopeHookProjectile>()] > 0) ||
-			    player.ownedProjectileCounts[Item.shoot] >= 1 || !base.CanUseItem(player))
+			if (player.ownedProjectileCounts[Item.shoot] >= 1 || !base.CanUseItem(player))
 				return false;
 
 			// 当前所选技能为攻击充能型 → 本次攻击充能
@@ -88,13 +84,6 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Rope
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
 			var mp = player.GetModPlayer<WeaponPlayer>();
 
-			if (player.altFunctionUse == 2) {
-				if (player.whoAmI == Main.myPlayer)
-					Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero,
-						ModContent.ProjectileType<RopeCursorCast>(), damage, knockback, player.whoAmI,
-						velocity.SafeNormalize(Vector2.UnitX * player.direction).ToRotation());
-				return false;
-			}
 			bool empowered = false;
 			// S1 勾爪发射：消耗库存，本次鞭击 ×1.9 并强力拉拽
 			if (mp.Skill == 0 && mp.StockCount > 0) {
@@ -121,18 +110,18 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Rope
 				SpawnHook(player, Main.MouseWorld, dmg);
 				return;
 			}
-			for (int i = 0; i < targets.Count; i++)
-				SpawnHook(player, targets[i].Center, dmg, targets[i].whoAmI + 1, -1 - i);
+			foreach (NPC npc in targets)
+				SpawnHook(player, npc.Center, dmg);
 		}
 
-		private void SpawnHook(Player player, Vector2 target, int dmg, int lockId = 0, int arm = -1) {
+		private void SpawnHook(Player player, Vector2 target, int dmg) {
 			Vector2 dir = (target - player.Center).SafeNormalize(new Vector2(player.direction, 0f));
 			Projectile.NewProjectile(
 				player.GetSource_ItemUse(Item),
 				player.Center,
 				dir * HookSpeed,
 				ModContent.ProjectileType<RopeHookProjectile>(),
-				dmg, Item.knockBack, player.whoAmI, 0, arm, lockId);
+				dmg, Item.knockBack, player.whoAmI);
 		}
 
 		// 找出范围内最远的若干个敌人

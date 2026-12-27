@@ -58,16 +58,5 @@ public sealed class IfritScorchField : ModProjectile
                 25, default, 1.5f).noGravity = true;
         }
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        Vector2 axis = Projectile.ai[0].ToRotationVector2(), side = new(-axis.Y, axis.X);
-        float fade = Math.Min(1, Projectile.timeLeft / 18f);
-        for (int i = 0; i < 38; i++)
-        {
-            Vector2 p = Projectile.Center + axis * (i * 20 - 380) + side * (MathF.Sin(i * 2.45f) * 57);
-            float h = 19 + 8 * MathF.Sin(i + Projectile.timeLeft * .23f);
-            OperatorStroke.Prism(p, p - Vector2.UnitY * h, Color.OrangeRed, 6, .58f * fade);
-        }
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }

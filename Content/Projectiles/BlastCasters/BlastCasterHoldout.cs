@@ -73,10 +73,8 @@ public sealed partial class BlastCasterHoldout : ModProjectile
         owner.ChangeDir(aim.X >= 0 ? 1 : -1);
         Projectile.Center = GripPosition(owner, aim); Projectile.rotation = aim.ToRotation();
         Projectile.direction = owner.direction; Projectile.timeLeft = 2;
-        owner.heldProj = Projectile.whoAmI;
         if (!Quasar || Projectile.ai[2] >= 0) owner.itemTime = owner.itemAnimation = 2;
         owner.itemRotation = (aim * owner.direction).ToRotation();
-        owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, Projectile.rotation * owner.gravDir - MathHelper.PiOver2);
         Vector2 muzzle = Muzzle(owner, aim, Kind);
         if (Quasar) { UpdateQuasar(owner, weapon, muzzle, aim, local); return; }
         if (local)
@@ -127,31 +125,5 @@ public sealed partial class BlastCasterHoldout : ModProjectile
         if (Kind == BlastCasterKind.Ifrit && mode == 2)
             IfritScorchField.Ignite(flame, muzzle, aim);
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        if (Main.player[Projectile.owner].HeldItem.ModItem is not BlastCasterWeapon weapon || weapon.Kind != Kind)
-            return false;
-        Texture2D texture = TextureAssets.Item[weapon.Type].Value;
-        var mount = BlastCasterRules.Mount(Kind);
-        bool flip = Projectile.direction * Main.player[Projectile.owner].gravDir < 0;
-        Vector2 DrawMuzzle(Vector2 aim) => mount.Tip(Projectile.Center, Projectile.rotation, flip);
-        if (!Quasar)
-            BlastCasterSprayFlame.DrawNozzleJet(DrawMuzzle(Projectile.velocity.SafeNormalize(Vector2.UnitX)),
-                Projectile.rotation.ToRotationVector2(), Kind, ticks);
-        Vector2 origin = mount.Origin(texture, flip);
-        Main.spriteBatch.End();
-        Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.LinearClamp,
-            DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-        Main.spriteBatch.Draw(texture, Projectile.Center - Main.screenPosition, null, lightColor,
-            Projectile.rotation, origin, BlastCasterRules.GunWidth(Kind) / texture.Width,
-            flip ? SpriteEffects.FlipVertically : SpriteEffects.None, 0);
-        BlastCasterVisuals.RestoreBatch();
-        if (Quasar)
-        {
-            Vector2 muzzle = DrawMuzzle(Projectile.velocity) - Main.screenPosition;
-            if (Projectile.ai[2] > 0) DrawQuasar(muzzle);
-            if (readyAge is >= 0 and < 18) DrawReadyRing(muzzle);
-        }
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }

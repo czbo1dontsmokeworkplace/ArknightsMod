@@ -28,8 +28,8 @@ public sealed class ShawAxe : ExpansionWeaponBase
         Item.value = Item.sellPrice(silver: 35);
         Item.rare = ItemRarityID.Green;
         Item.useTime = Item.useAnimation = SwingTime;
-        Item.useStyle = ItemUseStyleID.Shoot;
-        Item.noMelee = Item.noUseGraphic = Item.autoReuse = true;
+        Item.useStyle = ItemUseStyleID.Swing;
+        Item.noMelee = Item.noUseGraphic = false; Item.autoReuse = true;
         Item.shoot = ModContent.ProjectileType<ShawPose>();
         Item.shootSpeed = 1f;
     }
@@ -51,6 +51,8 @@ public sealed class ShawAxe : ExpansionWeaponBase
         // The shared activation key simulates a left click. Never turn an unready skill into an axe swing.
         if (hotkey && !right && !Ready(player, player.GetModPlayer<WeaponPlayer>()))
             return false;
+        Item.useStyle = right || hotkey ? ItemUseStyleID.Shoot : ItemUseStyleID.Swing;
+        Item.noMelee = Item.noUseGraphic = right || hotkey;
         Item.useTime = Item.useAnimation = right && player.controlDown ? 12 : right || hotkey ? SprayTime : SwingTime;
         return true;
     }
@@ -69,13 +71,19 @@ public sealed class ShawAxe : ExpansionWeaponBase
             return false;
         }
 
-        ShawAction action = ShawAction.Swing;
-        if (right || ArknightsKeybinds.SkillActivatePressed(player))
-            action = !Ready(player, skills) ? ShawAction.Spray : skills.Skill == 1 ? ShawAction.HighPressure : ShawAction.Steam;
+        if (!right && !ArknightsKeybinds.SkillActivatePressed(player)) return false;
+        
+            ShawAction action = !Ready(player, skills) ? ShawAction.Spray : skills.Skill == 1 ? ShawAction.HighPressure : ShawAction.Steam;
         float angle = velocity.SafeNormalize(Vector2.UnitX * player.direction).ToRotation();
         Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero, type, damage, knockback,
             player.whoAmI, angle, (int)action, right ? 1f : 0f);
         return false;
+    }
+
+    public override void OnHitNPC(Player player, NPC target, NPC.HitInfo hit, int damageDone)
+    {
+        if (damageDone > 0)
+            ShawCombat.Push(player, target, Vector2.UnitX * player.direction, 1f);
     }
 
     public override void AddRecipes()

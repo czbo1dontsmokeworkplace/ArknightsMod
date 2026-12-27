@@ -22,14 +22,14 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.Fang
             Item.value = Item.sellPrice(silver: 10);
 
             // Use Properties
-            Item.useAnimation = 22;
-            Item.useTime = 22;
+            Item.useAnimation = 20;
+            Item.useTime = 33;
             Item.useStyle = ItemUseStyleID.Shoot;
             Item.UseSound = SoundID.Item71;
             Item.autoReuse = true;
 
             // Weapon Properties
-            Item.damage = 16;
+            Item.damage = 20;
             Item.knockBack = 1f;
             Item.shootSpeed = 3f;
             Item.shoot = ModContent.ProjectileType<FangSpear_Stab>();

@@ -68,7 +68,6 @@ public sealed class SkyfireStaff : ExpansionWeaponBase
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source,
         Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
-        StaffCast.Begin(player, source);
         if (player.whoAmI == Main.myPlayer)
         {
             WeaponPlayer skills = player.GetModPlayer<WeaponPlayer>();
@@ -97,7 +96,7 @@ public sealed class SkyfireStaff : ExpansionWeaponBase
                 Math.Max(1, (int)(damage * multiplier)), knockback, player.whoAmI, level);
             if (Main.projectile.IndexInRange(index))
                 Main.projectile[index].CritChance = player.GetWeaponCrit(Item);
-            if (!Main.dedServ) SkyfireVisuals.FireParticles(muzzle, direction);
+            if (!Main.dedServ) global::ArknightsMod.Content.Projectiles.OperatorDust.Scatter(muzzle, 6, 5);
         }
         return false;
     }

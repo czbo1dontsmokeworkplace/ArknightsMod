@@ -135,7 +135,7 @@ public class ReaperSwing : ModProjectile
                         Projectile.owner, IsReturn ? -Mirror : Mirror);
                 }
             }
-            ReaperCuts.Swing(Owner, Aim, Reach, IsReturn ? -Mirror : Mirror, Humus, Move);
+            ReaperCuts.Scatter(Owner.MountedCenter + Aim * Reach, Humus, 4);
         }
     }
 
@@ -172,49 +172,9 @@ public class ReaperSwing : ModProjectile
         if (damageDone > 0 && !Main.dedServ)
         {
             Vector2 at = target.Hitbox.ClosestPointInRect(Owner.MountedCenter + Aim * (Reach * .69f));
-            ReaperCuts.Impact(at, Aim, Humus, Move, IsReturn);
+            ReaperCuts.Scatter(at, Humus, 7);
         }
     }
 
-    public override bool PreDraw(ref Color lightColor)
-    {
-        Vector2 hand = Hand(Projectile.rotation, false);
-        // Keep the keyed arm motion. On a short Terraria avatar the oversize haft otherwise
-        // spends the entire wind-up below the feet. Fold back only the low side of the rotation.
-        if (!Transitioning)
-        {
-            int age = Age - (IsReturn ? ReturnCut : Strike);
-            if (age >= -2 && age <= 11)
-                ReaperEdge.Arc(Owner.MountedCenter, Aim.ToRotation(), Reach, Humus,
-                    Math.Min(1f, (age + 3) / 3f) * Math.Min(1f, (12 - age) / 10f), IsReturn ? -Mirror : Mirror);
-        }
-        float blade = MathHelper.WrapAngle(Projectile.rotation);
-        if (blade < -1.35f) blade = -1.35f + (blade + 1.35f) * .18f;
-        if (blade > 1.02f) blade = 1.02f + (blade - 1.02f) * .12f;
-        float rotation = Projectile.ai[0] + Mirror * (blade - BladeAxis);
-        if (Humus)
-            ReaperCuts.DrawCutter(hand, rotation, Mirror, lightColor, Move);
-        else
-        {
-            if (!Transitioning)
-                ReaperCuts.Feathers(Owner.MountedCenter, Aim, IsReturn ? -Mirror : Mirror,
-                    Age - (IsReturn ? ReturnCut : Strike), Move != ScytheMove.Cut);
-            Texture2D texture = TextureAssets.Item[ModContent.ItemType<LaPlumaScythe>()].Value;
-            Vector2 pivot = Grip;
-            SpriteEffects flip = SpriteEffects.None;
-            if (Projectile.spriteDirection < 0)
-            {
-                flip |= SpriteEffects.FlipHorizontally;
-                pivot.X = texture.Width - pivot.X;
-                rotation -= MathHelper.Pi;
-            }
-            if (Owner.gravDir < 0)
-            {
-                flip |= SpriteEffects.FlipVertically;
-                pivot.Y = texture.Height - pivot.Y;
-            }
-            Main.EntitySpriteDraw(texture, hand - Main.screenPosition, null, lightColor, rotation, pivot, 1.35f, flip);
-        }
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }

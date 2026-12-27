@@ -60,12 +60,6 @@ public sealed class HoolheyakTravelingCyclone : ModProjectile
         if (Projectile.owner == Main.myPlayer && HoolheyakWindCombat.CanLift(target))
             target.AddBuff(ModContent.BuffType<HoolheyakUpdraft>(), (int)Projectile.ai[0] < 3 ? 96 : (int)Projectile.ai[0] < 6 ? 108 : (int)Projectile.ai[0] < 9 ? 120 : 132);
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        float scale = MathHelper.Lerp(1f, 1.45f, MathHelper.Clamp(Projectile.ai[1] / 480f, 0f, 1f));
-        float fade = Math.Min(1f, Projectile.ai[2] / 8f) * Math.Min(1f, Projectile.timeLeft / 12f);
-        HoolheyakWindVisuals.Vortex(Projectile.Center, Projectile.ai[2], scale, fade, Projectile.identity);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
     public override void OnKill(int timeLeft) => HoolheyakWindVisuals.Burst(Projectile.Center, Projectile.velocity * .2f, 16);
 }

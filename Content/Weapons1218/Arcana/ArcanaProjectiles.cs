@@ -22,89 +22,34 @@ public abstract class ArcanaProjectile : ModProjectile
     internal static float Fade(int left,int ticks)=>MathHelper.Clamp(left/(float)ticks,0,1);
 }
 
-public sealed class ArcanaWindup : ArcanaProjectile
+internal static class ArcanaCast
 {
-    // Contact beats use the original Spine attack-event ordering, not a projectile at mouse position.
-    private int Beat=>Route switch{Rite.Curse=>28,Rite.Cold=>Mode==3?18:28,Rite.Thread=>Mode==2?27:38,_=>12};
-    public override void SetDefaults()
-    {Projectile.width=16;Projectile.height=16;Projectile.timeLeft=57;Projectile.tileCollide=false;Projectile.ignoreWater=true;}
-    public override bool? CanDamage()=>false;
-    public override bool ShouldUpdatePosition()=>false;
-    // A fast follow-up can start before the old cast's recovery has finished.
-    // Keep both spell events but let only the newest cast pose the hand.
-    private bool OwnsHand()
+    internal static void Begin(Player p, Terraria.DataStructures.IEntitySource source, Vector2 axis, int damage, float kb,Rite route,int mode)
     {
-        foreach(var q in Main.ActiveProjectiles)
-            if(q.owner==Projectile.owner && q.type==Type && q.whoAmI!=Projectile.whoAmI &&
-               (q.localAI[0]<Age || q.localAI[0]==Age && q.whoAmI>Projectile.whoAmI))return false;
-        return true;
-    }
-    public override void AI()
-    {
-        Projectile.localAI[0]++;
-        if(!Owner.active||Owner.dead||Owner.HeldItem.ModItem is not ArcanaWeapon weapon||weapon.Route!=Route)
-        {Projectile.Kill();return;}
-        Vector2 axis=Projectile.velocity.SafeNormalize(Vector2.UnitX*Owner.direction);
-        float rotation=Gesture(axis);
-        if(OwnsHand())
+        int beat=route switch{Rite.Curse=>28,Rite.Cold=>mode==3?18:28,Rite.Thread=>mode==2?27:38,_=>12};
+        float speed=route switch{Rite.Curse=>13,Rite.Cold=>17,Rite.Thread=>14,_=>22};
+        Vector2 Tip()=>p.MountedCenter+axis*(route==Rite.Dart?34:route==Rite.Cold?44:route==Rite.Thread?39:22);
+        void Fire(Vector2 direction,int target)
         {
-            Owner.ChangeDir(axis.X<0?-1:1);
-            Owner.SetCompositeArmFront(true,Player.CompositeArmStretchAmount.Full,rotation*Owner.gravDir-MathHelper.PiOver2);
+            int power=Math.Max(1,(int)(damage*(mode==1&&route==Rite.Cold?.68f:1)));
+            ArcanaFx.Spawn(p,source,ModContent.ProjectileType<ArcanaBolt>(),Tip(),direction*speed,power,kb,(int)route,mode,target+1);
         }
-        Vector2 hand=Owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full,rotation*Owner.gravDir-MathHelper.PiOver2);
-        Projectile.Center=hand+rotation.ToRotationVector2()*(Route==Rite.Dart?24:Route==Rite.Cold?34:Route==Rite.Thread?29:12);
-        if(Age==Beat)
+        var use=p.GetModPlayer<global::ArknightsMod.Content.Projectiles.OperatorUse>();
+        use.Schedule(beat-1,()=>
         {
-            ArcanaFx.Sound(Route switch{Rite.Curse=>"p_atk_charm2_n",Rite.Cold=>"p_atk_iceprick_s",
-                Rite.Thread=>"p_atk_ctlngvnl_d",_=>"p_atk_dartpistol_n"},Projectile.Center);
-            if(Route==Rite.Cold && Mode==3)
+            ArcanaFx.Sound(route switch{Rite.Curse=>"p_atk_charm2_n",Rite.Cold=>"p_atk_iceprick_s",
+                Rite.Thread=>"p_atk_ctlngvnl_d",_=>"p_atk_dartpistol_n"},Tip());
+            if(route==Rite.Cold && mode==3)
             {
-                var first=ArcanaFx.Find(Projectile.Center,540,true,preferWarm:true);
-                var second=ArcanaFx.Find(Projectile.Center,540,true,first?.whoAmI??-1,true);
-                if(first!=null)Fire((first.Center-Projectile.Center).SafeNormalize(axis),first.whoAmI);
+                var first=ArcanaFx.Find(Tip(),540,true,preferWarm:true);
+                var second=ArcanaFx.Find(Tip(),540,true,first?.whoAmI??-1,true);
+                if(first!=null)Fire((first.Center-Tip()).SafeNormalize(axis),first.whoAmI);
                 else Fire(axis,-1);
-                if(second!=null)Fire((second.Center-Projectile.Center).SafeNormalize(axis),second.whoAmI);
+                if(second!=null)Fire((second.Center-Tip()).SafeNormalize(axis),second.whoAmI);
             }
             else Fire(axis,-1);
-        }
-        if(Route==Rite.Cold&&Mode==1&&Age==Beat+4)Fire(axis,-1);
-        if(Age>=Beat+6)Projectile.Kill();
-    }
-    private float Gesture(Vector2 axis)
-    {
-        int dir=axis.X<0?-1:1;
-        float wind=MathHelper.SmoothStep(0,1,Math.Clamp(Age/(float)Beat,0,1));
-        float snap=MathF.Sin(Math.Clamp((Age-Beat)/6f,0,1)*MathHelper.Pi);
-        float lift=Route switch {Rite.Dart=>.12f,Rite.Thread=>.64f,Rite.Cold=>1.13f,_=>.52f};
-        return axis.ToRotation()-dir*Owner.gravDir*((1-wind)*lift+snap*.21f);
-    }
-    private void Fire(Vector2 axis,int target)
-    {
-        if(!LocalOwner)return;
-        float speed=Route switch{Rite.Curse=>13,Rite.Cold=>17,Rite.Thread=>14,_=>22};
-        ArcanaFx.Spawn(Owner,Projectile.GetSource_FromThis(),ModContent.ProjectileType<ArcanaBolt>(),
-            Projectile.Center,axis*speed,Dmg(Projectile.damage*(Mode==1&&Route==Rite.Cold?.68f:1)),
-            Projectile.knockBack,(int)Route,Mode,target+1);
-    }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        float f=Math.Clamp(Age/(float)Beat,0,1);
-        if(Owner.HeldItem.ModItem is not ArcanaWeapon weapon||weapon.Route!=Route||!OwnsHand())return false;
-        Vector2 direction=Projectile.velocity.SafeNormalize(Vector2.UnitX);
-        float a=Gesture(direction);
-        Vector2 hand=Owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full,a*Owner.gravDir-MathHelper.PiOver2);
-        var tex=TextureAssets.Item[Owner.HeldItem.type].Value;
-        bool flip=direction.X*Owner.gravDir<0;
-        bool staff=Route is Rite.Cold or Rite.Thread;
-        Vector2 pivot=staff?new(.17f,.83f):Route==Rite.Dart?new(.23f,.47f):new(.42f,.54f);
-        if(flip)pivot.Y=1-pivot.Y;
-        Main.EntitySpriteDraw(tex,hand-Main.screenPosition,null,Color.White,
-            a+(staff?(flip?-1:1)*MathHelper.PiOver4:0),tex.Size()*pivot,(staff?31f:33f)/tex.Width,
-            flip?SpriteEffects.FlipVertically:SpriteEffects.None);
-        Vector2 focus=Projectile.Center;
-        ArcanaLayers.Spell(Route,focus,a,Age,.25f+.6f*f,
-            13+f*19,Mode>0,false);
-        return false;
+        });
+        if(route==Rite.Cold&&mode==1)use.Schedule(beat+3,()=>Fire(axis,-1));
     }
 }
 
@@ -181,18 +126,7 @@ public sealed class ArcanaBolt : ArcanaProjectile
         if(LocalOwner)ArcanaFx.Spawn(Owner,Projectile.GetSource_FromThis(),ModContent.ProjectileType<ArcanaPulse>(),
             Projectile.Center,Projectile.velocity.SafeNormalize(Vector2.UnitX),0,0,(int)Route,0,26);
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        for(int i=Projectile.oldPos.Length-1;i>=1;i--)
-        {
-            if(Projectile.oldPos[i]==Vector2.Zero)continue;
-            Vector2 pos=Projectile.oldPos[i]+Projectile.Size*.5f;
-            float f=1-i/(float)Projectile.oldPos.Length;
-            ArcanaLayers.Trail(Route,pos,Projectile.rotation,f*.74f,Mode>0);
-        }
-        ArcanaLayers.Spell(Route,Projectile.Center,Projectile.rotation,Age,1,Route==Rite.Dart?18:24,Mode>0,false);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile, Terraria.ID.ProjectileID.MagicMissile, lightColor);
 }
 
 public sealed class ArcanaPulse : ArcanaProjectile
@@ -225,13 +159,7 @@ public sealed class ArcanaPulse : ArcanaProjectile
     {
         if(Route==Rite.Cold&&Mode==1)n.GetGlobalNPC<ArcanaNPC>().AddCold(n,1);
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        float p=Math.Clamp(Age/(float)Math.Max(1,(int)Projectile.ai[2]),0,1);
-        ArcanaLayers.Spell(Route,Projectile.Center,Projectile.velocity.ToRotation(),Age,
-            (1-p)*(1-p),10+(Mode>=2?80:48)*MathF.Sqrt(p),Mode>0,true);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }
 
 public sealed class ArcanaEffigy : ArcanaProjectile
@@ -298,7 +226,6 @@ public sealed class ArcanaEffigy : ArcanaProjectile
     {
         bool curse=Route==Rite.Curse;
         float f=Math.Clamp(Age/13f,0,1)*Fade(Projectile.timeLeft,19),t=Main.GlobalTimeWrappedHourly;
-        ArcanaLayers.Field(Route,Projectile.Center,curse?176:(!HasRitual(2)?50:76),t,f,HasRitual(2)?2:1);
         string asset=curse?"curseDoll"+(Age<10?"1":Projectile.timeLeft<13?"2":"0"):
             "puppet"+(attackWait>40?"1":Age<13?"2":"0");
         var flip=Projectile.spriteDirection<0?SpriteEffects.FlipHorizontally:SpriteEffects.None;
@@ -359,24 +286,7 @@ public sealed class ArcanaCut : ArcanaProjectile
         if(LocalOwner)ArcanaFx.Spawn(Owner,Projectile.GetSource_FromThis(),ModContent.ProjectileType<ArcanaPulse>(),
             n.Center,Projectile.velocity,0,0,(int)Rite.Neural,0,22);
     }
-    public override bool PreDraw(ref Color c)
-    {
-        float a=Angle,f=MathF.Sin(MathHelper.Pi*Math.Clamp(Age/(float)Length,0,1));
-        
-        var tex=TextureAssets.Item[Owner.HeldItem.type].Value;
-        Vector2 hand=Owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full,a*Owner.gravDir-MathHelper.PiOver2);
-        bool flip=Owner.direction*Owner.gravDir<0;
-        float sign=Owner.direction*(Projectile.ai[2]>0?-1:1);
-        var hue=ArcanaFx.Hue(Rite.Neural);
-        CombatLight.Arc(Projectile.Center,a,81,81,-sign*1.75f,sign*1.78f,18,hue,.61f*f);
-        CombatLight.Arc(Projectile.Center,a,83,83,-sign*1.46f,sign*1.51f,4,Color.White,.83f*f);
-        if(Projectile.ai[0]>0||Projectile.ai[2]>0)
-            CombatLight.Arc(Projectile.Center,a,69,69,-sign*1.94f,sign*1.82f,4,hue,.94f*f);
-        if(Projectile.ai[2]<=0)
-            Main.EntitySpriteDraw(tex,hand-Main.screenPosition,null,Color.White,a,
-                tex.Size()*new Vector2(.16f,flip?.48f:.52f),79f/tex.Width,flip?SpriteEffects.FlipVertically:SpriteEffects.None);
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }
 
 public sealed class ArcanaRitual : ArcanaProjectile
@@ -472,21 +382,7 @@ public sealed class ArcanaRitual : ArcanaProjectile
             }
         }
     }
-    public override bool PreDraw(ref Color c)
-    {
-        float f=Math.Clamp(Age/12f,0,1)*Fade(Projectile.timeLeft,19),t=Main.GlobalTimeWrappedHourly;
-        float size=Route==Rite.Thread?100:Route==Rite.Neural?152:Mode==3?248:196;
-        ArcanaLayers.Field(Route,Projectile.Center,size,t,f,Mode);
-        if(Route==Rite.Neural)
-            for(int i=0;i<3;i++)
-                if(Age>=9+i*7&&Age<20+i*7)
-                {
-                    float a=-.65f+i*.72f;
-                    CombatLight.Arc(Projectile.Center,a,94,62,-1.1f,2.2f,10,ArcanaFx.Hue(Route),.86f*f);
-                    CombatLight.Glint(Projectile.Center+a.ToRotationVector2()*94,a,42,ArcanaFx.Hue(Route),f);
-                }
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }
 
 public sealed class ArcanaFocusedHit : ArcanaProjectile
@@ -572,16 +468,8 @@ public sealed class ArcanaInjection : ArcanaProjectile
     }
     public override bool PreDraw(ref Color c)
     {
-        float f=Age<End?1:Fade(Projectile.timeLeft,16);
-        Vector2 v=(finish-start).SafeNormalize(Vector2.UnitX);
-        if(Age<End)
-        {
-            float cycle=Math.Clamp((Age%6)/6f,0,1);
-            Vector2 stream=Age<Travel?Projectile.Center:Vector2.Lerp(start,finish,cycle);
-            ArcanaFx.Line(stream-v*30,stream,ArcanaFx.Hue(Rite.Dart)*(.67f*f),3);
-            ArcanaLayers.Injection(stream,v.ToRotation(),Age,f,Mode==2,false);
-        }
-        ArcanaLayers.Injection(Projectile.Center,v.ToRotation(),Age,f,Mode==2,Age>=Travel);
+        if (Age < End)
+            ArcanaLayers.Injection(Projectile.Center, (finish - start).ToRotation(), c);
         return false;
     }
 }

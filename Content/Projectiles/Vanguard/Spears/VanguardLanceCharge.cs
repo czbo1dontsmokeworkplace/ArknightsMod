@@ -104,7 +104,7 @@ public sealed class VanguardLanceCharge : ModProjectile
                 if (speed > VanguardSpearRules.ChargeEndSpeed)
                     owner.velocity *= VanguardSpearRules.ChargeEndSpeed / speed;
             }
-            if (owner.heldProj == Projectile.whoAmI)
+            if (owner.heldProj == Projectile.whoAmI || (VanguardSpearVfx.Classic(Kind) && owner.HeldItem.ModItem is VanguardSpearWeapon current && current.Kind == Kind))
             {
                 owner.heldProj = -1;
                 owner.itemTime = owner.itemAnimation = 0;
@@ -140,10 +140,19 @@ public sealed class VanguardLanceCharge : ModProjectile
         previousCenter = Projectile.Center;
         Projectile.Center = owner.MountedCenter;
         if (Projectile.ai[1] == 0) previousCenter = Projectile.Center;
-        owner.ChangeDir(Aim.X < 0 ? -1 : 1); owner.heldProj = Projectile.whoAmI;
-        owner.itemTime = owner.itemAnimation = 2;
-        owner.itemRotation = (Aim * owner.direction).ToRotation();
-        owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, Aim.ToRotation() - MathHelper.PiOver2);
+        owner.ChangeDir(Aim.X < 0 ? -1 : 1);
+        if (VanguardSpearVfx.Classic(Kind))
+        {
+            owner.itemTime = 2;
+            if (owner.itemAnimation <= 1) owner.itemAnimation = 2;
+        }
+        else
+        {
+            owner.heldProj = Projectile.whoAmI;
+            owner.itemTime = owner.itemAnimation = 2;
+            owner.itemRotation = (Aim * owner.direction).ToRotation();
+            owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, Aim.ToRotation() - MathHelper.PiOver2);
+        }
         Vector2 hand = owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, Aim.ToRotation() - MathHelper.PiOver2);
         previousGrip = grip; previousTip = tip;
         grip = hand;
@@ -202,7 +211,6 @@ public sealed class VanguardLanceCharge : ModProjectile
     public override bool PreDraw(ref Color lightColor)
     {
         if (!configured || !started) return false;
-        VanguardChargeTrail.Draw(Projectile.Center, history, Kind, Projectile.ai[1]);
         VanguardSpearVfx.DrawSpear(grip, tip, Kind, lightColor, accent, true, Projectile.ai[1]);
         return false;
     }

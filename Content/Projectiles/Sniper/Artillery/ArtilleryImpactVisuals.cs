@@ -14,8 +14,8 @@ internal static class ArtilleryBlast
 /// <summary>Native smoke Gore (61–63), with separate fire/debris Dust. No damaging children.</summary>
 internal static class ArtilleryImpactVisuals
 {
-    internal const int SmokeCount = 36;
-    internal const float ParticleIntensity = 1.3f;
+    internal const int SmokeCount = 2;
+    internal const float ParticleIntensity = 1f;
     internal static int BoostCount(int count) => (int)MathF.Round(count * ParticleIntensity, MidpointRounding.AwayFromZero);
 
     internal static void Spawn(Projectile explosion)
@@ -31,11 +31,11 @@ internal static class ArtilleryImpactVisuals
         var source = explosion.GetSource_FromThis();
         for (int i = 0; i < SmokeCount; i++)
         {
-            // Three staggered shells fill the footprint instead of a hollow ring of smoke.
-            int layer = i / 12;
-            Vector2 direction = (phase + (i % 12) * MathHelper.TwoPi / 12f + layer * .19f)
+            // Two opposite puffs leave the target readable.
+
+            Vector2 direction = (phase + i * MathHelper.Pi)
                 .ToRotationVector2();
-            float spread = layer switch { 0 => .16f, 1 => .42f, _ => .68f };
+            float spread = .24f;
             Vector2 position = center + direction * radius * spread
                 + Main.rand.NextVector2Circular(9f, 9f);
             Vector2 velocity = direction * Main.rand.NextFloat(.8f, 2.5f) - Vector2.UnitY * .65f;

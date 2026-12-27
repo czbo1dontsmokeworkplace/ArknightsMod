@@ -20,129 +20,23 @@ internal static class MostimaGrandClockVfx
     private static readonly ParticlePool<T_Lighting_Bolts_Particle> Pool = new(256, () => new());
     private static ulong budgetFrame;
     private static int lights, dusts;
-    private static bool Permit(Vector2 center, bool dust)
-    {
-        if (!SpreadVfxBudget.Visible(center, 540f)) return false;
-        if (budgetFrame != Main.GameUpdateCount) { budgetFrame = Main.GameUpdateCount; lights = dusts = 0; }
-        return dust ? dusts++ < 48 : lights++ < 144;
-    }
     internal static Vector2 CrownPoint(int spoke, int point, float phase)
     {
         float t = point / 3f;
         float a = spoke * MathHelper.TwoPi / DecorationCount + phase + MathF.Sin(t * MathHelper.Pi) * .11f;
         return a.ToRotationVector2() * MathHelper.Lerp(232f, 345f, t);
     }
-    private static void Light(Vector2 center, Vector2 offset, Color tint, float angle, Vector2 scale, int life, float speed = .3f)
-    {
-        if (!Permit(center, false)) return;
-        T_Lighting_Bolts_Particle p = Pool.RequestParticle();
-        p.LocalPosition = center + offset;
-        p.Velocity = offset.SafeNormalize(Vector2.UnitX) * speed;
-        p.Rotation = angle; p.ColorTint = tint;
-        p.Scale = scale;
-        p.TimeToLive = life;
-        p.FadeInNormalizedTime = .04f; p.FadeOutNormalizedTime = .8f;
-        // PrettySparkle.Draw evaluates these values on a normalized 0..60 timeline.
-        p.FadeInEnd = 6; p.FadeOutStart = 24; p.FadeOutEnd = 60;
-        p.AdditiveAmount = .7f;
-        Main.ParticleSystem_World_OverPlayers.Add(p);
-    }
     // The real visual frame is independent of the skill-scaled hand/attack clock.
     // Sunset's radial/tangential layering and Revelation's counter-spirals are
     // rebuilt locally, with a steady birth rate rather than complete ring bursts.
     internal static void Tick(Projectile clock, int frame, float scale, float gold)
-    {
-        Vector2 center = clock.Center;
-        if (!SpreadVfxBudget.Visible(center, 580f * scale)) return;
-        // Keep radial outflow/inflow. The four coherent spiral lanes were removed:
-        // their overlapping tails formed large off-center rotating arcs.
-        for (int mode = 0; mode < 2; mode++)
-        for (int pair = 0; pair < 2; pair++)
-        {
-            float angle = frame * 2.39996323f + mode * .83f + pair * MathHelper.Pi;
-            float handedness = pair == 0 ? 1f : -1f;
-            if (SpreadVfxBudget.Take(center, 580f * scale))
-                new T_Chronal_Stream_Particle(clock, mode, angle, handedness, scale, gold).Spawn();
-
-            if (Permit(center, true) && MostimaClockDustSystem.Count < 256)
-            {
-                Vector2 point = MostimaTemporalFlow.Point(mode, angle, handedness, 0f, scale);
-                Vector2 velocity = (MostimaTemporalFlow.Point(mode, angle, handedness, .04f, scale) - point);
-                Color tint = MostimaTemporalFlow.Tint(mode, gold);
-                Dust d = Dust.NewDustPerfect(center + point, mode == 1 ? DustID.BlueCrystalShard : DustID.TintableDustLighted,
-                    velocity, 90, tint, .85f);
-                d.noGravity = true; d.noLight = true;
-                MostimaClockDustSystem.TrackFlow(d, clock, mode, angle, handedness, scale);
-            }
-        }
-        // Sparse short optical glints share a tangent with the flowing particles.
-        // These are vanilla PrettySparkles, not registrations in ParticleManager.
-        for (int i = 0; i < 2; i++)
-        {
-            int mode = (frame + i) % 3;
-            float angle = frame * 2.39996323f + i * MathHelper.Pi;
-            float u = .2f + .6f * ((frame * .6180339f + i * .5f) % 1f);
-            Vector2 point = MostimaTemporalFlow.Point(mode, angle, 1f, u, scale);
-            Vector2 tangent = MostimaTemporalFlow.Point(mode, angle, 1f, u + .012f, scale) - point;
-            if (!Permit(center, false)) break;
-            T_Lighting_Bolts_Particle p = Pool.RequestParticle();
-            p.LocalPosition = center + point; p.Velocity = tangent;
-            p.Rotation = tangent.ToRotation();
-            p.ColorTint = MostimaTemporalFlow.Tint(mode, gold) * .7f;
-            p.Scale = new Vector2(.52f, .13f); p.TimeToLive = 9;
-            p.FadeInNormalizedTime = .08f; p.FadeOutNormalizedTime = .65f;
-            p.FadeInEnd = 8; p.FadeOutStart = 30; p.FadeOutEnd = 60;
-            p.AdditiveAmount = .7f;
-            Main.ParticleSystem_World_OverPlayers.Add(p);
-        }
-    }
+{ return; }
 
     internal static void Draw(Vector2 center, float time, float opacity = 1f, float scale = 1f, float gold = 0f)
-    {
-        if (!SpreadVfxBudget.Visible(center, 580f * scale)) return;
-        // Quiet paired orbital rails: constant brightness and continuous rotation.
-        // No diamonds, star stations, dark smears, or beat-driven expanding circles.
-        for (int track = 0; track < 2; track++)
-        for (int arm = 0; arm < 3; arm++)
-        {
-            float radius = (track == 0 ? 294f : 310f) * scale;
-            float phase = time * (track == 0 ? .004f : -.003f) + arm * MathHelper.TwoPi / 3f;
-            Color tint = OperatorFlightVfx.Add(MostimaClockwork.TimeColor(track == 0 ? MostimaVisuals.Blue : MostimaClockwork.Brass, gold), opacity * .24f);
-            for (int j = 0; j < 30; j++)
-            {
-                float a = phase + j * .047f;
-                MostimaClockwork.Line(center + a.ToRotationVector2() * radius,
-                    center + (a + .047f).ToRotationVector2() * radius,
-                    tint * MathF.Sin((j + .5f) / 30f * MathHelper.Pi), scale);
-            }
-        }
-    }
+{ return; }
 
     internal static void Hit(Vector2 center, float size, float gold = 0f)
-    {
-        if (!SpreadVfxBudget.Visible(center, 180f)) return;
-        size = MathHelper.Clamp(size, 16f, 64f);
-        int count = gold > .1f ? 18 : 12;
-        for (int i = 0; i < count; i++)
-        {
-            float angle = i * MathHelper.TwoPi / count + Main.rand.NextFloat(-.07f, .07f);
-            Vector2 ray = angle.ToRotationVector2();
-            Color tint = MostimaClockwork.TimeColor(i % 3 == 0 ? new Color(190, 243, 255) : new Color(42, 174, 255), gold);
-            // Short blue-white fragments surround the compact impact core.
-            for (int j = 0; j < 2; j++)
-                Light(center, ray * (size * .14f + j * 5f), tint, angle,
-                    new Vector2(j == 0 ? .5f : .28f, .12f), 10 + j * 4, 1.8f + j * 1.2f);
-            if (SpreadVfxBudget.Take(center, 180f))
-                new T_Clock_HitShard_Particle(center, angle, size, i % 3, gold).Spawn();
-            if (i % 2 == 0 && Permit(center, true) && MostimaClockDustSystem.Count < 256)
-            {
-                Dust d = Dust.NewDustPerfect(center + ray * size * .25f, DustID.BlueCrystalShard,
-                    ray * Main.rand.NextFloat(2f, 4f), 100, tint, .75f);
-                d.noGravity = true; d.noLight = true;
-                MostimaClockDustSystem.Track(d, center);
-            }
-        }
-    }
+{ global::ArknightsMod.Content.Projectiles.ClassicWeaponVisuals.DustAt(center, gold > .5f ? Color.Gold : Color.LightBlue, 5); }
 }
 
 // Only owns the Dust instances emitted above. Token checks prevent touching a

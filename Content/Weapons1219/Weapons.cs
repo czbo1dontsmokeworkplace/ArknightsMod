@@ -31,7 +31,7 @@ public abstract class FieldWeapon : ExpansionWeaponBase
         Item.useTime=Item.useAnimation=Family switch {0=>63,4 or 5 or 6=>45,_=>26};
         Item.noUseGraphic=Item.noMelee=Item.autoReuse=true;
         Item.useStyle=ItemUseStyleID.Shoot;
-        Item.shoot=ModContent.ProjectileType<FieldCast>();
+        Item.shoot=ModContent.ProjectileType<FieldShot>();
         Item.shootSpeed=16; Item.knockBack=Trapper?1:3;
         Item.rare=Family switch {0 or 1 or 4=>ItemRarityID.LightRed,2 or 5=>ItemRarityID.Lime,_=>ItemRarityID.Red};
         Item.value=Item.sellPrice(gold:Family is 3 or 6?7:3);
@@ -144,8 +144,8 @@ public abstract class FieldWeapon : ExpansionWeaponBase
         float limit=Family==0?660:900;
         if(delta.LengthSquared()>limit*limit)delta=delta.SafeNormalize(Vector2.UnitX)*limit;
         if(delta.LengthSquared()<1)delta=Vector2.UnitX*p.direction*30;
-        Projectile.NewProjectile(src,p.MountedCenter,delta,ModContent.ProjectileType<FieldCast>(),
-            Math.Max(1,(int)MathF.Round(damage*scale)),Item.knockBack,p.whoAmI,Family,mode,rank);
+        FieldCast.Begin(p,src,delta,
+            Math.Max(1,(int)MathF.Round(damage*scale)),Item.knockBack,Family,mode,rank);
     }
     protected void Assemble(int previous,int material,int count)
         => CreateRecipe().AddIngredient(previous).AddIngredient(material,count)

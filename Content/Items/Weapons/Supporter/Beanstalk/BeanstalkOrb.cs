@@ -53,8 +53,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Beanstalk
 					mp.SkillActive = true;
 					mp.SkillTimer = 0;
 					mp.DelStockCount();
-					if (!BeanstalkOriginalAudio.TryPlay(player.whoAmI, player.Center, skillStart: true))
-						SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+					SoundEngine.PlaySound(SkillActiveSfx, player.Center);
 				}
 				return false;
 			}

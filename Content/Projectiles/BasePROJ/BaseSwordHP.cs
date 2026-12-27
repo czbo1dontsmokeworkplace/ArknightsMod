@@ -211,7 +211,14 @@ namespace ArknightsMod.Content.Projectiles.BasePROJ
 				OnActionEvent(node.EventId, tipWorld);
 			}
 
-			BaseHeldMeleeSupport.HoldAndPose(player, Projectile, handWorld, faceLeft);
+			if (this is global::ArknightsMod.Content.Projectiles.Guard.Hellagur.HellagurOdachiSwing)
+			{
+				// The native swing follows the existing combo clock, including attack speed.
+				player.itemAnimationMax = tTotal;
+				player.itemAnimation = Math.Max(1, tTotal - (int)age);
+				player.itemTime = player.itemAnimation;
+			}
+			else BaseHeldMeleeSupport.HoldAndPose(player, Projectile, handWorld, faceLeft);
 
 			if (age >= tTotal) {
 				Projectile.Kill();

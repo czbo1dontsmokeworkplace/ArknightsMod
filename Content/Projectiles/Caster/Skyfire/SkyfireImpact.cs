@@ -63,25 +63,7 @@ public sealed class SkyfireImpact : ModProjectile
     public override void AI()
     {
         if (Projectile.localAI[0]++ != 0f || Main.dedServ) return;
-        if (Skyfall) PhoenixFx.Skyfire(Projectile.Center,Skyfall?1.65f:1.15f,Projectile.velocity);
+        OperatorDust.Scatter(Projectile.Center, 6, Skyfall ? 24 : 12);
     }
-
-    public override bool PreDraw(ref Color lightColor)
-    {
-        if (!Skyfall)
-        {
-            float t=Age/Lifetime, fade=1-t;
-            float radius=200*(1-.90f*System.MathF.Pow(fade,4));
-            StrikeLight.Ring(Projectile.Center,radius,.14f,.85f,ArtsPulse.Flame,fade);
-            StrikeLight.Lens(Projectile.Center,radius*.65f,new Color(244,70,5),fade*.75f);
-            StrikeLight.Star(Projectile.Center,109,.2f,ArtsPulse.Gold,fade*fade);
-            for(int i=0;i<14;i++)
-            {
-                float a=i*2.39996f;
-                ArtsPulse.Mask("ForwardFlame",Projectile.Center+a.ToRotationVector2()*Age*6,
-                    new Vector2(34,103),a+MathHelper.PiOver2,ArtsPulse.Flame,.76f*(1-Age/Lifetime));
-            }
-        }
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }

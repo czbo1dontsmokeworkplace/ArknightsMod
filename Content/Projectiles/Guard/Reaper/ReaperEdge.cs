@@ -43,36 +43,14 @@ public abstract class ReaperEdge : ModProjectile
         var owner = Main.player[Projectile.owner];
         if (owner.HeldItem.ModItem?.Name == (this is HumusEdge ? "HumusScythe" : "LaPlumaScythe"))
             owner.GetModPlayer<ReaperPlayer>().OnCut(target, damageDone);
-        OperatorStroke.Flash(target.Center, this is HumusEdge ? Color.OrangeRed : Color.Lavender);
+        ReaperCuts.Scatter(target.Center, this is HumusEdge, 6);
     }
 
-    internal static void Arc(Vector2 center, float angle, float radius, bool humus, float opacity, float side)
+    public override void AI()
     {
-        Color edge = humus ? new Color(255,90,38) : new Color(207,225,255);
-        Vector2 last = center + (angle - side * 1.15f).ToRotationVector2() * radius;
-        for (int i = 1; i <= 24; i++)
-        {
-            float t = i / 24f;
-            var dir = (angle + (t * 2 - 1) * side * 1.15f).ToRotationVector2();
-            Vector2 point = center + dir * radius;
-            float width = (.12f + MathF.Sin(t * MathHelper.Pi)) * (humus ? 15 : 18);
-            if (!humus) edge = Color.Lerp(new Color(193, 233, 255), new Color(255, 203, 233), t);
-            Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, last - Main.screenPosition, new Rectangle(0,0,1,1),
-                (humus ? new Color(85,23,19) : new Color(23,20,32)) * opacity, (point-last).ToRotation(),
-                new Vector2(0,.5f), new Vector2(Vector2.Distance(point,last)+1,width), 0);
-            OperatorStroke.Line(last,point,edge,width*.67f,opacity*.74f);
-            OperatorStroke.Line(last+dir*4,point+dir*4,Color.White,width*.30f,opacity);
-            if (!humus)
-                OperatorStroke.Line(last-dir*7,point-dir*7,edge,width*.14f,opacity*.76f);
-            last = point;
-        }
+        ReaperCuts.Scatter(Projectile.Center, this is HumusEdge, 1);
     }
 
-    public override bool PreDraw(ref Color lightColor)
-    {
-        Vector2 axis = Projectile.velocity.SafeNormalize(Vector2.UnitX);
-        Arc(Projectile.Center - axis * 42, axis.ToRotation(), 42, this is HumusEdge,
-            Math.Min(1, Projectile.timeLeft / 7f), Projectile.ai[0]);
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) =>
+        ClassicWeaponSprite.Draw(Projectile, Terraria.ID.ProjectileID.DemonScythe, lightColor);
 }

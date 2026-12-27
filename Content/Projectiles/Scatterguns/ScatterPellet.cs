@@ -68,12 +68,8 @@ public sealed class ScatterPellet : ModProjectile
         -Projectile.velocity.SafeNormalize(Vector2.UnitY), Tier, 4, 3);
     public override bool PreDraw(ref Color lightColor)
     {
-        if (Tier == 1) return false; // ArcherWake draws the red tracer.
-        Main.instance.LoadProjectile(ProjectileID.BulletHighVelocity);
-        Texture2D bullet = TextureAssets.Projectile[ProjectileID.BulletHighVelocity].Value;
-        PhalanxVisuals.Sprite(bullet, Projectile.Center - Main.screenPosition, bullet.Size(),
-            Color.White, Projectile.rotation + MathHelper.PiOver2);
-        return false;
+        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
+            Terraria.ID.ProjectileID.Bullet, lightColor);
     }
 
 }
@@ -112,9 +108,5 @@ public sealed class ChalterWaterField : ModProjectile
     public override bool? CanHitNPC(NPC target) => Collision.CanHitLine(Projectile.Center, 1, 1, target.Center, 1, 1) ? null : false;
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     { target.AddBuff(ModContent.BuffType<HighPressureSoak>(), 90); target.AddBuff(BuffID.Wet, 180); }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        ChalterVfx.DrawPool(Projectile, new Color(92, 70, 220), new Color(110, 200, 255), .62f, 180);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }

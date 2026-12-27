@@ -74,13 +74,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.Hellagur
 					Color streakColor = Main.rand.NextBool(4)
 						? new Color(255, 226, 166)
 						: new Color(224, 28, 48);
-					var streak = new T_Streak_Particle(
-						Projectile.Center + normal * Main.rand.NextFloat(-20f, 20f),
-						-Projectile.velocity * Main.rand.NextFloat(0.04f, 0.1f) + Main.rand.NextVector2Circular(0.5f, 0.5f),
-						Main.rand.Next(10, 17), Main.rand.NextFloat(0.38f, 0.7f), streakColor, true) {
-						Deformation = new Vector2(0.3f, Main.rand.NextFloat(1.8f, 2.8f))
-					};
-					streak.Spawn();
+					global::ArknightsMod.Content.Projectiles.OperatorDust.Scatter(Projectile.Center, 6, 1);
 				}
 			}
 		}
@@ -118,23 +112,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.Hellagur
 			}
 		}
 
-		public override bool PreDraw(ref Color lightColor) {
-			if (Main.dedServ)
-				return false;
-
-			float lowHealth = MathHelper.Clamp(Projectile.ai[0], 0f, 1f);
-			Color crimson = Color.Lerp(new Color(164, 18, 34), new Color(246, 36, 48), lowHealth);
-			Color deepRed = Color.Lerp(new Color(72, 4, 18), new Color(154, 12, 28), lowHealth);
-			Vector2 forward = Projectile.velocity.SafeNormalize(Vector2.UnitX);
-			float heading = forward.ToRotation();
-			const float radius = 104f;
-			Span<float> arc = stackalloc float[OdachiArc.Samples];
-			for (int j = 0; j < arc.Length; j++)
-				arc[j] = heading + MathHelper.Lerp(-1.06f, 1.06f, j / (float)(arc.Length - 1));
-			OdachiArc.Draw(Projectile.Center - forward * (radius - FrontReach), arc, radius,
-				deepRed, crimson, GetFade(), 1);
-			return false;
-		}
+		public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 
 		private float GetFade() {
 			float age = Life - Projectile.timeLeft;

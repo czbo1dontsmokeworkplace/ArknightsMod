@@ -15,7 +15,7 @@ internal static class MeteoriteBurstVisuals
     internal static void DustBurst(Vector2 center, float radius)
     {
         if (Main.dedServ) return;
-        int count = ArtilleryImpactVisuals.BoostCount(62);
+        int count = ArtilleryImpactVisuals.BoostCount(24);
         for (int i = 0; i < count; i++)
         {
             Vector2 direction = (i * MathHelper.TwoPi / count + Main.rand.NextFloat(-.12f, .12f)).ToRotationVector2();
@@ -31,35 +31,5 @@ internal static class MeteoriteBurstVisuals
                 smoke.noGravity = true;
             }
         }
-    }
-    internal static void Draw(Vector2 center, float diameter, float progress)
-    {
-        Texture2D bloom = ModContent.Request<Texture2D>("ArknightsMod/Content/Projectiles/Sniper/Fiammetta/Assets/FiammettaExplosionBloom").Value;
-        Texture2D ring = ModContent.Request<Texture2D>("ArknightsMod/Content/Textures/circle_03").Value;
-        float expansion = 1f - MathF.Pow(1f - progress, 3f);
-        float fade = MathF.Pow(1f - progress, 1.2f);
-        Vector2 position = center - Main.screenPosition;
-        Main.spriteBatch.End();
-        Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.LinearClamp,
-            DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-        for (int i = 0; i < 6; i++)
-        {
-            float angle = i * MathHelper.TwoPi / 6f + .2f;
-            Vector2 offset = angle.ToRotationVector2() * diameter * expansion * .18f;
-            Main.spriteBatch.Draw(bloom, position + offset, null, new Color(104, 78, 43) * (fade * .6f),
-                angle, bloom.Size() * .5f, diameter * (.24f + expansion * .28f) / bloom.Width, SpriteEffects.None, 0f);
-        }
-        Main.spriteBatch.End();
-        Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.LinearClamp,
-            DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-        Main.spriteBatch.Draw(bloom, position, null, Ochre * (fade * .85f), progress * .5f,
-            bloom.Size() * .5f, diameter * (.3f + expansion * .6f) / bloom.Width, SpriteEffects.None, 0f);
-        Main.spriteBatch.Draw(bloom, position, null, Sand * (fade * .85f), -progress,
-            bloom.Size() * .5f, diameter * (.16f + expansion * .33f) / bloom.Width, SpriteEffects.None, 0f);
-        Main.spriteBatch.Draw(ring, position, null, Sand * (fade * .48f), 0f, ring.Size() * .5f,
-            new Vector2(diameter * (.2f + expansion * .94f), diameter * (.12f + expansion * .7f)) / ring.Size(), SpriteEffects.None, 0f);
-        Main.spriteBatch.End();
-        Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-            DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
     }
 }

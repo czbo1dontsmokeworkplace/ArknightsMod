@@ -20,12 +20,6 @@ public sealed class BlastCasterSprayFlame : ModProjectile
     private float Radius => (13.5f + 1.35f * Age) * Size;
     public override string Texture => "Terraria/Images/Projectile_0";
 
-    public override void Load()
-    {
-        if (!Main.dedServ) Main.QueueMainThreadAction(JetFire.Build);
-    }
-    public override void Unload() => JetFire.Unload();
-
     public override void SetDefaults()
     {
         Projectile.width = Projectile.height = 24;
@@ -50,6 +44,16 @@ public sealed class BlastCasterSprayFlame : ModProjectile
     {
         Projectile.localAI[0]++;
         previous = Projectile.Center;
+        if (!Main.dedServ)
+        {
+            // The vanilla Flamethrower uses fire in flight. No projectile sheet or nozzle overlay.
+            for (int i=0; i<3; i++)
+            {
+                Vector2 pos=previous+Main.rand.NextVector2Circular(Radius*.52f,Radius*.52f);
+                var flame=Dust.NewDustPerfect(pos,DustID.Torch,axis*Main.rand.NextFloat(1,4),100,default,1.45f+Age*.04f);
+                flame.noGravity=true;
+            }
+        }
         float step = BlastCasterRules.FlameSpeed(Kind) - BlastCasterRules.FlameDrag * Age;
         Projectile.velocity = axis * step;
         Vector2 normal = Vector2.Zero;
@@ -87,7 +91,7 @@ public sealed class BlastCasterSprayFlame : ModProjectile
         {
             bool ash = Age > 26;
             var dust = Dust.NewDustPerfect(Projectile.Center + Main.rand.NextVector2Circular(Radius, Radius),
-                ash ? DustID.Smoke : DustID.TintableDustLighted,
+                ash ? DustID.Smoke : DustID.Torch,
                 Projectile.velocity * .34f + Main.rand.NextVector2Circular(1.3f, 1.3f) - Vector2.UnitY,
                 ash ? 160 : 60, ash ? Color.Gray : BlastCasterRules.Tint(Kind), ash ? 1.4f : .95f);
             dust.noGravity = true;
@@ -143,26 +147,5 @@ public sealed class BlastCasterSprayFlame : ModProjectile
         }
     }
 
-    public override bool PreDraw(ref Color lightColor)
-    {
-        if (Age <= 0 || !BlastCasterVisuals.Visible(Projectile.Center)) return false;
-        float spacing = Math.Clamp(Projectile.ai[2], 1f, 6f);
-        float energy = Math.Min(1f, spacing * BlastCasterRules.FlameSpeed(Kind) / 55f);
-        float age = Age / BlastCasterRules.FlameLife;
-        float fade = Math.Min(1f, (1f - age) * 6f);
-        int seed = Projectile.identity & 15;
-        float angle = axis.ToRotation();
-        float diameter = Radius * 3.25f;
-        // Bridge only the early, narrow section. The head and the hitbox share a center.
-        float back = spacing * .5f;
-        if (Age > back && age < .6f)
-            JetFire.Draw(Kind, Projectile.Center - Projectile.velocity * back, angle, age,
-                diameter * .85f, energy * (.6f - age), seed + 5);
-        JetFire.Draw(Kind, Projectile.Center, angle, age, diameter, energy * fade, seed);
-        return false;
-    }
-
-    internal static void DrawNozzleJet(Vector2 muzzle, Vector2 aim, BlastCasterKind kind, int tick)
-        => JetFire.Draw(kind, muzzle + aim * 19f, aim.ToRotation(), .05f, 43f, .82f, tick / 3);
+    public override bool PreDraw(ref Color lightColor) => false;
 }
-

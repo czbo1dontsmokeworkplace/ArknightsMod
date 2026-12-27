@@ -74,15 +74,7 @@ public sealed class IndigoTideSeal : ModProjectile
     public override bool? CanHitNPC(NPC target) => target.whoAmI == (int)Projectile.ai[0] - 1
         && EbenholzCombat.Clear(Main.player[Projectile.owner].Center, target.Center) ? null : false;
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) => true;
-    public override bool PreDraw(ref Color lightColor)
-    {
-        int index = (int)Projectile.ai[0] - 1;
-        if (index < 0 || index >= Main.maxNPCs) return false;
-        NPC npc = Main.npc[index];
-        float radius = Math.Clamp(Math.Max(npc.width, npc.height) * .6f, 22f, 70f);
-        IndigoVisuals.Seal(Projectile.Center, radius, Projectile.localAI[0], Math.Min(1f, Projectile.ai[2] / 20f));
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }
 
 public sealed class IndigoTideBind : ModBuff

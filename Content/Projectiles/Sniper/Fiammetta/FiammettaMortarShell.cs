@@ -132,20 +132,7 @@ public class FiammettaMortarShell : ModProjectile
     protected virtual void SpawnExplosion(int damage) => FiammettaExplosion.Spawn(Projectile.GetSource_FromThis(), Projectile.Center,
         damage, Projectile.knockBack, Projectile.owner, FlightMode, Projectile.CritChance);
     public override bool PreDraw(ref Color lightColor)
-    {
-        if (flight.Staging || Projectile.Opacity < .01f) return false;
-        ArtilleryFlightVisuals.Draw(Projectile, TrailOuter * Projectile.Opacity, TrailInner * Projectile.Opacity, TrailWidth);
-        if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) != null)
-        {
-            ArtsPulse.Mask("StarCore",Projectile.Center,new Vector2(23,15),Projectile.velocity.ToRotation(),TrailInner,.83f*Projectile.Opacity);
-            ArtsPulse.Mask("LinearSpark",Projectile.Center,new Vector2(37,9),Projectile.velocity.ToRotation(),Color.White,.94f*Projectile.Opacity);
-            return false;
-        }
-        Texture2D texture = TextureAssets.Projectile[ProjectileID.RocketI].Value;
-        Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition, null, Projectile.GetAlpha(lightColor),
-            Projectile.rotation, texture.Size() / 2, Projectile.scale, SpriteEffects.None);
-        return false;
-    }
+    => true;
     public override void SendExtraAI(BinaryWriter writer)
     {
         writer.Write(flight.Time); writer.Write(flight.Rain); writer.Write(detonating); writer.Write((short)lockedTargetIndex); writer.Write(gravityDirection);

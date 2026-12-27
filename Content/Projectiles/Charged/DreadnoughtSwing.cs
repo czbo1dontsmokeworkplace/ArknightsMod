@@ -132,8 +132,18 @@ public sealed class DreadnoughtSwing : ModProjectile
         Projectile.Center = owner.MountedCenter + new Vector2(0, owner.gfxOffY);
         owner.ChangeDir(Projectile.velocity.X < 0 ? -1 : 1);
         Projectile.direction = owner.direction;
-        owner.heldProj = Projectile.whoAmI;
-        owner.itemTime = owner.itemAnimation = 2;
+        bool vanillaSwing = Kind == ChargedOperatorKind.Franka;
+        if (vanillaSwing)
+        {
+            owner.itemTime = 2;
+            owner.itemAnimationMax = Math.Max(2, (int)MathF.Ceiling(duration));
+            owner.itemAnimation = Math.Max(1, (int)MathF.Ceiling(duration - Age));
+        }
+        else
+        {
+            owner.heldProj = Projectile.whoAmI;
+            owner.itemTime = owner.itemAnimation = 2;
+        }
         float before = Progress;
         if (hitPause > 0) hitPause--;
         else Age = BladeSwingTemplate.Advance(Age, duration, Projectile.extraUpdates);
@@ -148,7 +158,7 @@ public sealed class DreadnoughtSwing : ModProjectile
             Projectile.Center=owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full,arm);
             sweepEndCenter=Projectile.Center;
         }
-        else BladeSwingTemplate.Pose(owner, Angle);
+        else if (!vanillaSwing) BladeSwingTemplate.Pose(owner, Angle);
         if (!Main.dedServ && (before < .10f && Progress >= .10f || before < .40f && Progress >= .40f))
             SoundEngine.PlaySound(SoundID.Item71 with { Volume = Progress < .3f ? .35f : .75f,
                 Pitch = Progress < .3f ? .25f : -.2f }, owner.Center);
@@ -156,8 +166,7 @@ public sealed class DreadnoughtSwing : ModProjectile
         {
             Color color = ChargedOperatorRules.ColorFor(Kind);
             Vector2 tip = Projectile.Center + Angle.ToRotationVector2() * Reach;
-            ChargedOperatorVfx.Sparkle(tip, (Angle + facing * MathHelper.PiOver2).ToRotationVector2() * 2,
-                color, Angle, .55f);
+            OperatorDust.Scatter(tip, 15, 1);
             Lighting.AddLight(tip, color.ToVector3() * .4f);
         }
         previousAngle = Angle;
@@ -210,43 +219,5 @@ public sealed class DreadnoughtSwing : ModProjectile
             owner.heldProj = -1;
         }
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        if (!initialized) return false;
-        Player owner = Main.player[Projectile.owner];
-        if (owner.HeldItem.ModItem is not ChargedOperatorWeapon weapon || weapon.Kind != Kind) return false;
-        Main.instance.LoadItem(owner.HeldItem.type);
-        // The inventory icon is two crossed swords. The original author supplied
-        // separate horizontal blade sprites for the actual held sword.
-        Texture2D texture = Kind == ChargedOperatorKind.Melantha
-            ? ModContent.Request<Texture2D>("ArknightsMod/Content/Items/Weapons/Guard/Melantha/MelanthasSword_white").Value
-            : TextureAssets.Item[owner.HeldItem.type].Value;
-        Vector2 center = Projectile.Center;
-        bool flip = Projectile.direction < 0;
-        DreadnoughtBladeLayout layout = DreadnoughtBladeLayout.For(Kind, texture.Size());
-        float correction = -layout.Axis(flip).ToRotation();
-        Vector2 origin = layout.Origin(texture.Width, flip);
-        float scale = Reach / layout.Axis(flip).Length();
-        SpriteEffects effects = flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-        float fade = Overhead && Progress<.4f ? 0 : DreadnoughtSwingMotion.Intensity(Progress);
-        if (fade > 0) {
-            float start = Progress < DreadnoughtSwingMotion.BackEnd ? .08f : DreadnoughtSwingMotion.CutStart;
-            Color tint = ChargedOperatorRules.ColorFor(Kind);
-            DreadnoughtArcTrail.Draw(center, Projectile.velocity.ToRotation(), facing, Progress, Reach,
-                tint, tint * .18f, Color.White, fade,
-                sample => Stroke(Math.Max(start, sample)));
-        }
-        for (int i = 0; i < bladeHistory.Count - 1; i += 2)
-        {
-            var sample = bladeHistory[i];
-            float opacity = (1 - Math.Clamp((Age - sample.Age) / 3f, 0, 1)) * fade * .18f;
-            Main.EntitySpriteDraw(texture, sample.Center - Main.screenPosition, null, lightColor * opacity,
-                sample.Angle + correction, origin, scale, effects);
-        }
-        float draw = MathHelper.SmoothStep(0, 1, Math.Min(Progress / .15f, (1 - Progress) / .22f));
-        center -= Angle.ToRotationVector2() * ((1 - draw) * Reach * .38f);
-        Main.EntitySpriteDraw(texture, center - Main.screenPosition, null, lightColor * draw, Angle + correction, origin,
-            scale, effects);
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }

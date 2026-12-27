@@ -33,7 +33,7 @@ public abstract class ChainCasterStaff : ExpansionWeaponBase
         Item.noMelee = Item.noUseGraphic = Item.autoReuse = true;
         Item.knockBack = 2f;
         Item.crit = 4;
-        Item.shoot = ModContent.ProjectileType<ChainCasterCast>();
+        Item.shoot = ModContent.ProjectileType<PassengerChainDischarge>();
         Item.shootSpeed = 1f;
     }
 
@@ -129,10 +129,17 @@ public abstract class ChainCasterStaff : ExpansionWeaponBase
         Vector2 velocity, int type, int damage, float knockback)
     {
         if (player.whoAmI != Main.myPlayer || Target(player) is not NPC target) return false;
-        int id = Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero, type, damage,
-            knockback, player.whoAmI, target.whoAmI, Mode(player.GetModPlayer<WeaponPlayer>()),
-            Math.Max(1, player.itemAnimationMax));
-        if (Main.projectile.IndexInRange(id)) Main.projectile[id].CritChance = player.GetWeaponCrit(Item);
+        var wp = player.GetModPlayer<WeaponPlayer>();
+        int mode = Mode(wp);
+        if (Kind == ChainKind.Passenger && mode == 1)
+        {
+            int rank = Rank(wp);
+            damage = (int)MathF.Round(damage * (rank == 9 ? 2.5f : 1.5f + rank * .1f));
+            wp.DelStockCount();
+        }
+        Vector2 aim = player.DirectionTo(target.Center);
+        var tip = player.MountedCenter + aim * 40;
+        PassengerChainDischarge.Start(player, source, this, mode, tip, target, damage, knockback);
         return false;
     }
 }

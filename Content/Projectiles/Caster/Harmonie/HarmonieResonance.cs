@@ -62,9 +62,5 @@ public sealed class HarmonieResonance : ModProjectile
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) => hitGroups.Add(EbenholzCombat.Identity(target));
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
         => EbenholzCombat.Circle(targetHitbox, Projectile.Center, Radius);
-    public override bool PreDraw(ref Color lightColor)
-    {
-        HarmonieVisuals.Resonance(Projectile.Center, Radius, Projectile.localAI[0], Projectile.ai[0]);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }

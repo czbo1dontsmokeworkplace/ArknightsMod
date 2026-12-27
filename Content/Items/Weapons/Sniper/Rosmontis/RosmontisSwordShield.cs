@@ -128,32 +128,17 @@ public class RosmontisSwordShield : UpgradeWeaponBase
 		return false;
 	}
 
-	private static Vector2 FindLaunchPoint(Player player, Vector2 aim, bool vertical) {
-		if (vertical) {
-			Vector2 launch = aim;
-			bool foundOpenSpace = false;
-			for (int i = 1; i <= 36 && aim.Y - i * 16f >= 48f; i++) {
-				Vector2 sample = aim - Vector2.UnitY * (i * 16f);
-				bool blocked = Collision.SolidCollision(sample - new Vector2(16, 20), 32, 40);
-				if (blocked && foundOpenSpace)
-					break;
-				if (!blocked) {
-					launch = sample;
-					foundOpenSpace = true;
-				}
-			}
-			return launch;
-		}
-
-		Vector2 anchor = Vector2.Lerp(player.Center, aim, .55f);
-		Vector2 above = new(
-			MathHelper.Clamp(anchor.X + Main.rand.NextFloat(-156f, 156f), 48f, Main.maxTilesX * 16 - 48f),
-			MathHelper.Clamp(MathF.Min(anchor.Y, aim.Y) - Main.rand.NextFloat(270f, 420f), 48f, Main.maxTilesY * 16 - 48f));
-		for (int i = 0; i < 12; i++) {
-			if (!Collision.SolidCollision(above - new Vector2(12, 22), 24, 44))
-				break;
-			above = Vector2.Lerp(above, aim, .12f);
-		}
-		return above;
-	}
+	private static Vector2 FindLaunchPoint(Player player, Vector2 aim, bool vertical) { if (vertical) {
+Vector2 launch = aim; bool open = false;
+for (int i = 1; i <= 50 && aim.Y - i * 16f >= 48; i++) {
+Vector2 sample = aim - Vector2.UnitY * (i * 16f);
+bool blocked = Collision.SolidCollision(sample - new Vector2(16, 20), 32, 40);
+if (blocked && open) break;
+if (!blocked) { launch = sample; open = true; }
+} return launch; }
+float mouseY = MathHelper.Clamp(Main.MouseScreen.Y / Math.Max(1, Main.screenHeight), 0, 1);
+Vector2 offset = Main.rand.NextVector2CircularEdge(200, 200);
+Vector2 launchPoint = new((aim.X + player.Center.X) * .5f, player.Center.Y - (1 - mouseY) * 800);
+launchPoint += offset;
+return Vector2.Clamp(launchPoint, new Vector2(48, 48), new Vector2(Main.maxTilesX * 16 - 48, Main.maxTilesY * 16 - 48)); }
 }

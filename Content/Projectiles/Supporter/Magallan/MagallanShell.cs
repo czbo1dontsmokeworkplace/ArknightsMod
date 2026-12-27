@@ -4,9 +4,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using Terraria.Graphics.CameraModifiers;
 using Terraria.ModLoader;
-using ArknightsMod.Content.Projectiles.Guard.Reaper.Phoenix;
 
 namespace ArknightsMod.Content.Projectiles.Supporter.Magallan;
 
@@ -16,7 +14,6 @@ public sealed class MagallanShell : ModProjectile
     internal const float IgnitionTick = 24f;
     internal const float IgnitedAcceleration = 15000f; // X-81's 10000, raised 50% on ignition.
     internal const float IgnitedMaxSpeed = 4000f; // Twice the source's activated speed cap.
-    private PhoenixMotionFx missileFx;
     private bool ignited;
     public static Vector2 LaunchVelocity => Vector2.UnitY * (200f / 60 / MotionUpdates);
     internal static float SpeedAfterStep(float speed,float ticks)
@@ -34,7 +31,7 @@ public sealed class MagallanShell : ModProjectile
         return (moving * inertia + delta.SafeNormalize(Vector2.UnitY) * arrivalSpeed) / (inertia + 1);
     }
 
-    public override string Texture => "ArknightsMod/Content/Projectiles/Supporter/Magallan/MagallanDrone";
+    public override string Texture => "ArknightsMod/Content/Projectiles/Guard/Reaper/Phoenix/Assets/Sprites/1e9dc1e779a23b15";
     public override void SetStaticDefaults()
     {
         ProjectileID.Sets.MinionShot[Type] = true;
@@ -62,7 +59,6 @@ public sealed class MagallanShell : ModProjectile
     {
         Projectile.localAI[0]+=1f/MotionUpdates;
         float ticks=Projectile.localAI[0];
-        if(!Main.dedServ)missileFx??=new PhoenixMotionFx(66,Projectile);
         Vector2 heading=Projectile.velocity.SafeNormalize(Vector2.UnitY);
         float speed=SpeedAfterStep(Projectile.velocity.Length()*60*MotionUpdates,ticks);
         Vector2 nextVelocity = heading * (speed / (60 * MotionUpdates));
@@ -73,7 +69,7 @@ public sealed class MagallanShell : ModProjectile
             {
                 nextVelocity = SmoothHomingVelocity(nextVelocity, target.Center - Projectile.Center, speed / (60 * MotionUpdates));
             }
-            missileFx?.Activate("actor.player.weapon.66.activation");
+            if (!Main.dedServ && Projectile.numUpdates == 0) OperatorDust.Scatter(Projectile.Center - heading * 12, DustID.Torch, 1);
             if(!ignited){ignited=true;if(Projectile.owner==Main.myPlayer)Projectile.netUpdate=true;}
         }
         Projectile.velocity=nextVelocity;
@@ -102,7 +98,7 @@ public sealed class MagallanShell : ModProjectile
             }
         }
         if (ticks <= 1f/MotionUpdates && !Main.dedServ)
-            PhoenixFx.Burst("actor.player.weapon.66.muzzle",Projectile.Center,heading);
+            OperatorDust.Scatter(Projectile.Center, DustID.Torch, 4);
         if (!Main.dedServ) Lighting.AddLight(Projectile.Center, 0.5f, 0.26f, 0.07f);
     }
 
@@ -144,7 +140,6 @@ public sealed class MagallanShell : ModProjectile
 
     public override void OnKill(int timeLeft)
     {
-        missileFx?.Stop();
         if (Projectile.owner == Main.myPlayer)
             Projectile.NewProjectile(Projectile.GetSource_Death(), Projectile.Center, Vector2.Zero,
                 ModContent.ProjectileType<MagallanExplosion>(), Projectile.damage, Projectile.knockBack,
@@ -153,7 +148,9 @@ public sealed class MagallanShell : ModProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
-        // The shared client graph draws the original missile sprite and twin trails.
+        var sprite = Terraria.GameContent.TextureAssets.Projectile[Type].Value;
+        Main.EntitySpriteDraw(sprite, Projectile.Center - Main.screenPosition, null, lightColor,
+            Projectile.rotation + MathHelper.PiOver2, sprite.Size() * .5f, .3f, Microsoft.Xna.Framework.Graphics.SpriteEffects.None);
         return false;
     }
 }
@@ -188,12 +185,11 @@ public sealed class MagallanExplosion : ModProjectile
     public override void AI()
     {
         if (Projectile.localAI[0]++ != 0 || Main.dedServ) return;
-        PhoenixFx.Burst("emitter.player.weapon.66.impact",Projectile.Center,Projectile.ai[0].ToRotationVector2());
+        OperatorDust.Scatter(Projectile.Center, DustID.Torch, 14);
     }
 
     public override bool PreDraw(ref Color lightColor)
     {
-        // Damage remains this summon explosion; its visuals use X-81's graph.
         return false;
     }
 }

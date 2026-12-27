@@ -95,39 +95,12 @@ public sealed partial class BlastCasterHoldout
         Projectile.Center += aim * (MathF.Sin(ticks * 2.3f) * 2 * power * (1 - power));
         Vector2 radial = (ticks * 2.4f).ToRotationVector2();
         float distance = 64 - 38 * power;
-        Dust.NewDustPerfect(muzzle + radial * distance, DustID.TintableDustLighted,
+        Dust.NewDustPerfect(muzzle + radial * distance, DustID.Torch,
             -radial * (distance / 12), 0, ticks % 3 == 0 ? Accent : Primary,
             .8f + power).noGravity = true;
     }
 
     // Continues into recoil when the button is released on the first full tick.
-    private void DrawReadyRing(Vector2 at)
-    {
-        float t = readyAge / 18f;
-        float radius = 21 + 28 * (1 - (1 - t) * (1 - t));
-        float fade = 1 - t;
-        var ring = ModContent.Request<Texture2D>("ArknightsMod/Content/Textures/ShpcEnergy/BloomRing",
-            AssetRequestMode.ImmediateLoad).Value;
-        Main.spriteBatch.Draw(ring, at, null, Art.Add(Color.Lerp(Color.White, Accent, t), fade),
-            0, ring.Size() * .5f, 2 * radius / ring.Width, SpriteEffects.None, 0);
-        BlastCasterQuasar.LoadArt();
-        for (int i = 0; i < 6; i++)
-            Art.Glow(Main.spriteBatch, at + (i * MathHelper.Pi / 3 + t * .3f).ToRotationVector2() * radius,
-                13 * fade, Primary, fade);
-    }
-
-    private void DrawQuasar(Vector2 at)
-    {
-        BlastCasterQuasar.LoadArt();
-        float power = Projectile.ai[2] / QuasarRules.Full;
-        float size = 12 + 35 * power + 2 * MathF.Sin(ticks * .3f);
-        Art.Glow(Main.spriteBatch, at, size * 2, Primary, .65f);
-        Art.Glow(Main.spriteBatch, at, size, Accent, .85f);
-        Art.Glow(Main.spriteBatch, at, size * .48f, Color.White, .95f);
-        Texture2D ring = ModContent.Request<Texture2D>("ArknightsMod/Content/Textures/ShpcEnergy/BloomRing", AssetRequestMode.ImmediateLoad).Value;
-        Main.spriteBatch.Draw(ring, at, null, Art.Add(power >= 1 ? Accent : Primary),
-            0, ring.Size() / 2, (92 - power * 48) / ring.Width, SpriteEffects.None, 0);
-    }
 }
 
 public sealed class BlastCasterQuasar : ModProjectile
@@ -139,11 +112,6 @@ public sealed class BlastCasterQuasar : ModProjectile
     private int directTarget = -1;
     public override void OnSpawn(Terraria.DataStructures.IEntitySource source) =>
         Projectile.GetGlobalProjectile<ArtsProjectileMarker>().IsArtsDamage = true;
-    internal static void LoadArt()
-    {
-        if (Art.Bloom == null || Art.Bloom.IsDisposed)
-            Art.Assign(n => ModContent.Request<Texture2D>(Art.Assets + n, AssetRequestMode.ImmediateLoad).Value);
-    }
     public override string Texture => "Terraria/Images/Projectile_0";
     public override void SetDefaults()
     {
@@ -172,7 +140,7 @@ public sealed class BlastCasterQuasar : ModProjectile
             Vector2 at = Projectile.Center + Projectile.velocity * t;
             BlastCasterVisuals.FluxWake(at, Projectile.velocity, Kind);
             Vector2 wave = side * (18 * MathF.Sin((180 - Projectile.timeLeft + t) * .52f));
-            Dust.NewDustPerfect(at + wave, DustID.TintableDustLighted, -Projectile.velocity * .025f,
+            Dust.NewDustPerfect(at + wave, DustID.Torch, -Projectile.velocity * .025f,
                 0, i == 0 ? Accent : Primary, 1.35f).noGravity = true;
         }
     }
@@ -190,18 +158,12 @@ public sealed class BlastCasterQuasar : ModProjectile
             Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, Vector2.Zero,
                 ModContent.ProjectileType<BlastCasterBurst>(), Projectile.damage / 2, 0, Projectile.owner, (int)Kind, directTarget);
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        LoadArt();
-        Art.Plasma(Main.spriteBatch, Projectile.Center - Main.screenPosition, Projectile.velocity,
-            180 - Projectile.timeLeft, Primary, 74, Projectile.identity);
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }
 
 public sealed class BlastCasterBurst : ModProjectile
 {
-    private HelldiverExplosionEmitter emitter;
+
     private BlastCasterKind Kind => (BlastCasterKind)(int)Projectile.ai[0];
     private Color Primary => BlastCasterRules.Tint(Kind);
     public override void OnSpawn(Terraria.DataStructures.IEntitySource source) =>
@@ -228,57 +190,11 @@ public sealed class BlastCasterBurst : ModProjectile
     public override void AI()
     {
         if (Main.dedServ) return;
-        if (emitter == null)
+        if (Projectile.timeLeft == 90)
         {
             SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -.3f }, Projectile.Center);
-            emitter = new(QuasarRules.Radius, ExplosionStyle.Plasma, Primary, Projectile.identity);
             BlastCasterVisuals.ImpactParticles(Projectile.Center, -Vector2.UnitY, Kind);
         }
-        else emitter.Update();
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        BlastCasterQuasar.LoadArt();
-        Vector2 at = Projectile.Center - Main.screenPosition;
-        var batch = Main.spriteBatch;
-        int age = 90 - Projectile.timeLeft;
-        Color accent = BlastCasterRules.FluxAccent(Kind);
-        emitter?.Draw(batch, at);
-        if (age >= 44) return false;
-
-        // Two pressure fronts and a short flash. The outer ring marks the real splash radius.
-        var ring = ModContent.Request<Texture2D>("ArknightsMod/Content/Textures/ShpcEnergy/BloomRing",
-            AssetRequestMode.ImmediateLoad).Value;
-        for (int i = 0; i < 2; i++)
-        {
-            float t = (age - i * 5) / 23f;
-            if (t is < 0 or > 1) continue;
-            float radius = QuasarRules.Radius * (1 - MathF.Pow(1 - t, 3)) * (1 - i * .24f);
-            batch.Draw(ring, at, null, Art.Add(i == 0 ? Primary : accent, .9f * (1 - t)), 0,
-                ring.Size() * .5f, radius * 2 / ring.Width, SpriteEffects.None, 0);
-        }
-        if (age < 9)
-        {
-            float flash = 1 - age / 9f;
-            Art.Glow(batch, at, 135 * flash, Color.White, flash);
-            batch.Draw(Art.Bloom, at, null, Art.Add(accent, flash), -.08f, Art.Bloom.Size() * .5f,
-                new Vector2(360, 17) * flash / Art.Bloom.Width, SpriteEffects.None, 0);
-        }
-        // Seeded arcs of incandescent fragments slow down, fall, and fade out separately.
-        for (int i = 0; i < 22; i++)
-        {
-            float t = (age - i % 4) / (float)(26 + i % 6 * 3);
-            if (t is < 0 or >= 1) continue;
-            Vector2 direction = (i * 2.4f + Projectile.identity * .57f).ToRotationVector2();
-            float reach = 74 + i * 37 % 101;
-            Vector2 pos = at + direction * (reach * (2 - t) * t) + new Vector2(0, 64 * t * t - 26 * t);
-            Vector2 tangent = direction * (2 * reach * (1 - t)) + new Vector2(0, 128 * t - 26);
-            float fade = 1 - t;
-            Color color = Color.Lerp(i % 3 == 0 ? Color.White : accent, Primary, t);
-            batch.Draw(Art.Bloom, pos, null, Art.Add(color, .95f * fade), tangent.ToRotation(),
-                Art.Bloom.Size() * .5f, new Vector2(36 * fade + 5, 5) / Art.Bloom.Width, SpriteEffects.None, 0);
-            Art.Glow(batch, pos, 11 * fade, color, fade * .8f);
-        }
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }

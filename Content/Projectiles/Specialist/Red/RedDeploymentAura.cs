@@ -50,13 +50,5 @@ public sealed class RedDeploymentAura : ModProjectile, IActiveSkillTimeReset
         Lighting.AddLight(owner.Center, new Vector3(.24f, .012f, .028f) * Math.Min(1, remaining / 30f));
         ExecutorStatusVisuals.Emit(Projectile, age, ExecutorStatusVisuals.Red, Math.Min(1f, remaining / 24f));
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        Player owner = Main.player[Projectile.owner];
-        if (owner.HeldItem.ModItem is not RedDagger) return false;
-        int age = (int)Projectile.ai[0];
-        float fade = Math.Min(1f, Math.Min(age / 12f, (RedDeploymentState.Duration - age) / 24f));
-        ExecutorStatusVisuals.Draw(Projectile.Center, age, ExecutorStatusVisuals.Red, fade, owner.gravDir);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }

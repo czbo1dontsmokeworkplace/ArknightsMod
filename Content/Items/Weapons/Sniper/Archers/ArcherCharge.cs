@@ -70,11 +70,7 @@ public sealed class ArcherChargedArrow : ModProjectile
                 ModContent.ProjectileType<ArcherArrowExplosion>(), Projectile.damage, Projectile.knockBack,
                 Projectile.owner, Projectile.ai[1]);
     }
-    public override bool PreDraw(ref Color lightColor) {
-        TyphonAstralVisuals.DrawTrail(Projectile);
-        TyphonAstralVisuals.DrawHead(Projectile.Center, Projectile.rotation, Projectile.scale, Projectile.identity * .17f);
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => true;
 }
 
 public sealed class ArcherArrowExplosion : ModProjectile

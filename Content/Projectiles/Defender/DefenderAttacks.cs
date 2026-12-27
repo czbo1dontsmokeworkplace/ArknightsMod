@@ -57,10 +57,8 @@ public sealed class DefenderElectron : ModProjectile
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        Color c = new(115, 210, 255, 0);
-        Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, Projectile.Center - Main.screenPosition,
-            new Rectangle(0, 0, 1, 1), c, Projectile.rotation, new Vector2(1, .5f), new Vector2(26, 3), SpriteEffects.None);
-        return false;
+        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
+            Terraria.ID.ProjectileID.Bullet, lightColor);
     }
 }
 

@@ -62,33 +62,5 @@ public sealed class ScattergunHoldout : ModProjectile
         }
         if (++age >= Projectile.ai[1]) Projectile.Kill();
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        int tier = (int)Projectile.ai[0];
-        Vector2 aim = Projectile.velocity.SafeNormalize(Vector2.UnitX);
-        Vector2 center = Projectile.Center - Main.screenPosition;
-        var player = Main.player[Projectile.owner];
-        var texture = TextureAssets.Item[player.HeldItem.type].Value;
-        var mount = Mount(tier);
-        bool flip = FirearmMount.Flip(player);
-        void Draw(Vector2 pos, Color color) => Main.EntitySpriteDraw(texture, pos, null, color,
-            aim.ToRotation(), mount.Origin(texture, flip), mount.Scale, flip ? SpriteEffects.FlipVertically : SpriteEffects.None);
-        if (tier == 2 && player.GetModPlayer<ScattergunPlayer>().Mode == 3)
-        {
-            // Holiday Storm: the gun glows violet, as in the original S3.
-            Color glow = new(170, 120, 255, 0);
-            float pulse = .55f + .25f * MathF.Sin(Main.GlobalTimeWrappedHourly * 8f);
-            for (int i = 0; i < 4; i++)
-                Draw(center + (MathHelper.PiOver2 * i).ToRotationVector2() * 2f, glow * pulse);
-        }
-        Draw(center, lightColor);
-        float flash = Math.Max(0, 1 - age / 7f);
-        if (flash > 0)
-        {
-            Color color = ScatterVisuals.ColorFor(tier); color.A = 0;
-            Vector2 muzzle = mount.Tip(center, aim.ToRotation(), flip);
-            PhalanxVisuals.Glow(muzzle, new Vector2(28, 18) * flash, color * flash * .65f, aim.ToRotation());
-        }
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }

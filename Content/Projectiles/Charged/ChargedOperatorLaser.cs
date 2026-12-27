@@ -37,7 +37,8 @@ public sealed class ChargedOperatorLaser : ModProjectile
         {
             Projectile.localAI[1] = 1;
             Projectile.localAI[0] = ChargedSniperVisuals.ScanLength(Projectile.Center, Projectile.velocity, Kind, Skill);
-            ChargedSniperVisuals.BeamParticles(Projectile.Center, Projectile.velocity, Length, Kind);
+            for (float distance = 0; distance < Length; distance += 16f)
+                OperatorDust.Scatter(Projectile.Center + Projectile.velocity * distance, 15, 1);
         }
     }
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
@@ -63,17 +64,12 @@ public sealed class ChargedOperatorLaser : ModProjectile
         if (Kind == ChargedOperatorKind.Ambriel && Skill == 1) OperatorStunNPC.TryApply(target, 36);
         if (Kind == ChargedOperatorKind.Andreana && Skill == 2) OperatorStunNPC.TryApply(target, 60);
         float along = Math.Clamp(Vector2.Dot(target.Center - Projectile.Center, Projectile.velocity), 0, Length);
-        ChargedSniperVisuals.HitBurst(Projectile.Center + Projectile.velocity * along, Projectile.velocity, Kind, true, hit.Crit);
+        OperatorDust.Scatter(Projectile.Center + Projectile.velocity * along, 6, 4);
     }
     public override void CutTiles()
     {
         DelegateMethods.tilecut_0 = TileCuttingContext.AttackProjectile;
         Utils.PlotTileLine(Projectile.Center, Projectile.Center + Projectile.velocity * Length, 16 * Projectile.scale, DelegateMethods.CutTiles);
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        ChargedSniperVisuals.DrawBeam(Projectile.Center, Projectile.velocity, Length, Projectile.scale,
-            ChargedOperatorRules.ColorFor(Kind), Projectile.timeLeft / (float)Lifetime);
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }

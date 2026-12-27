@@ -62,12 +62,7 @@ public sealed class MagallanCommand : ModProjectile
         Main.EntitySpriteDraw(art, hand - Main.screenPosition, null, light.Value,
             aim.SpriteRotation(tilt, 0), grip, .8f, aim.Effects);
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        var player = Main.player[Projectile.owner];
-        if (player.HeldItem.ModItem is MagallanController) Pose(player, lightColor);
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }
 
 

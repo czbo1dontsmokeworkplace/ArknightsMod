@@ -33,7 +33,7 @@ public sealed class DefenderArtsShard : ModProjectile
     public override void OnKill(int timeLeft) => DefenderSkillVisuals.Burst(Projectile.Center, new Color(185, 90, 145), 4);
     public override bool PreDraw(ref Color lightColor)
     {
-        OperatorTextureEffects.Glow(Projectile.Center, 16f, new Color(230, 130, 190), .7f);
-        return false;
+        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
+            Terraria.ID.ProjectileID.IceBolt, lightColor);
     }
 }

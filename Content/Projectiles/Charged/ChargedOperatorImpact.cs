@@ -30,7 +30,7 @@ public sealed class ChargedOperatorImpact : ModProjectile
         Projectile.DamageType = ChargedOperatorRules.IsMelee(Kind) ? DamageClass.Melee : DamageClass.Ranged;
         if (Projectile.timeLeft == 20)
         {
-            ChargedOperatorVfx.Burst(Projectile.Center, Kind, 20, Radius);
+            OperatorDust.Scatter(Projectile.Center, 6, 8);
             if (Kind == ChargedOperatorKind.Firewatch && !Main.dedServ && ChargedOperatorVfx.Visible(Projectile.Center))
             {
                 for (int i = 0; i < 28; i++)
@@ -44,28 +44,9 @@ public sealed class ChargedOperatorImpact : ModProjectile
             if (!Main.dedServ) SoundEngine.PlaySound(SoundID.Item14 with { Volume = .32f, Pitch = .2f }, Projectile.Center);
         }
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        float life = 1 - Projectile.timeLeft / 20f;
-        Color color = ChargedOperatorRules.ColorFor(Kind);
-        if (Kind == ChargedOperatorKind.Firewatch)
-        {
-            StrikeLight.Ring(Projectile.Center, Radius * MathF.Sqrt(life), 0, .54f, Color.Orange, 1 - life);
-            StrikeLight.Star(Projectile.Center, Radius * (1 - life), .2f, ArtsPulse.Flame, 1 - life);
-        }
-        string body = Kind switch { ChargedOperatorKind.Melantha => "ImpactPetals", ChargedOperatorKind.Matoimaru => "CrystalVortex",
-            ChargedOperatorKind.Franka => "ForwardFlame", ChargedOperatorKind.Andreana => "CrystalVortex", _ => "RuptureRing" };
-        using (var bodyPass = new ChargedOperatorVfx.Pass(false))
-            ChargedOperatorVfx.Sprite(body, Projectile.Center, new Vector2(Radius * 2 * (.35f + .65f * life)),
-                Color.Lerp(new Color(18, 12, 28), color, .25f) * (1 - life) * .55f, Projectile.identity * .7f);
-        using var pass = new ChargedOperatorVfx.Pass(true);
-        ChargedOperatorVfx.Sprite(body, Projectile.Center, new Vector2(Radius * 2 * (.35f + .65f * life)), color * (1 - life) * .6f, Projectile.identity * .7f);
-        ChargedOperatorVfx.Sprite("StarCore", Projectile.Center, new Vector2(Radius * .7f), Color.Lerp(color, Color.White, .25f) * (1 - life) * .5f);
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }
 
-// Firewatch staggers three vertical strikes. Nearl keeps the persistent Blazing Sun.
 public sealed class ChargedOperatorField : ModProjectile
 {
     public override string Texture => "Terraria/Images/MagicPixel";
@@ -129,30 +110,7 @@ public sealed class ChargedOperatorField : ModProjectile
         if (owner.HeldItem.ModItem is not ChargedOperatorWeapon weapon || weapon.Kind != Kind ||
             (Projectile.owner == Main.myPlayer && ChargedOperatorPlayer.ActiveSkill(owner) != 3) || age > Projectile.ai[2])
         { Projectile.Kill(); return; }
-        if (age % 30 == 1) ChargedOperatorVfx.Burst(Projectile.Center, Kind, 8, 100);
+        if (age % 30 == 1) OperatorDust.Scatter(Projectile.Center, 6, 8);
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        if (Projectile.ai[1] == 2)
-        {
-            StrikeLight.Ring(Projectile.Center, 68 - 38 * Fall, 0, .4f, new Color(106,251,161), .75f);
-            if (age < Launch) return false;
-            Vector2 tip = Tip, axis = Axis, normal = new(-axis.Y, axis.X);
-            var stripe = new Color(159, 238, 187);
-            ArtsPulse.Line(tip - axis * 31, tip, 10, new Color(34,57,56), 1, true);
-            ArtsPulse.Line(tip - axis * 29, tip - axis * 4, 3, stripe, 1);
-            for (int side = -1; side <= 1; side += 2)
-                ArtsPulse.Line(tip - axis * 19, tip - axis * 37 + normal * side * 10, 5, new Color(33,66,66), 1, true);
-            StrikeLight.Star(tip - axis * 34, 28, .2f, ArtsPulse.Flame, .92f);
-            using var glow = new ChargedOperatorVfx.Pass(true);
-            ChargedOperatorVfx.Line(tip - axis * 34, tip - axis * (68 + 61 * Fall), new Color(255,151,46) * .6f, 9);
-            ChargedOperatorVfx.Line(tip - axis * 34, tip - axis * (60 + 35 * Fall), Color.LightYellow, 4);
-            return false;
-        }
-        using var pass = new ChargedOperatorVfx.Pass(true);
-        Color color = ChargedOperatorRules.ColorFor(Kind);
-        ChargedOperatorVfx.Sprite("RuptureRing", Projectile.Center, new Vector2(240, 80), color * .3f);
-        ChargedOperatorVfx.Sprite("StarCore", Projectile.Center - new Vector2(0, 42), new Vector2(48, 120), color * .65f, MathHelper.PiOver2);
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }

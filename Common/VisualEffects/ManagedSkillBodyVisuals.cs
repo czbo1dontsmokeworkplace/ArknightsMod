@@ -20,7 +20,8 @@ public sealed class ManagedSkillBodyPlayer : ModPlayer
         if (Player.whoAmI != Main.myPlayer) return;
         WeaponPlayer state = Player.GetModPlayer<WeaponPlayer>();
         string name = Player.HeldItem.ModItem?.Name;
-        bool eligible = !Player.dead && !Player.CCed && !Player.noItems && name != null
+        bool eligible = global::ArknightsMod.Content.Projectiles.OperatorGrip.Mode(Player.HeldItem) == global::ArknightsMod.Content.Projectiles.Grip.None
+            && !Player.dead && !Player.CCed && !Player.noItems && name != null
             && state.SkillActive && state.CurrentSkill?.Key.Item == name
             && ManagedSkillVisualCatalog.Eligible(name, state.CurrentSkill)
             && !(name == "TyphonBow" && state.Skill == 1 && Player.GetModPlayer<TyphonBow.TyphonState>().S2ActivationCount >= 2)

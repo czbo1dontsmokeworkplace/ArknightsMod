@@ -13,9 +13,6 @@ namespace ArknightsMod.Content.Projectiles.Caster.Mostima;
 public sealed class MostimaFocus : ModProjectile
 {
     private Vector2 target;
-    private float poseAge;
-    private void Animate(Player owner, Color? light) => StaffCast.Apply(owner, Projectile.rotation.ToRotationVector2(),
-        (poseAge % MostimaClockwork.BeatTicks) / MostimaClockwork.BeatTicks, owner.GetModPlayer<WeaponPlayer>().SkillActive, light);
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Caster/Mostima/MostimaStaff";
     public override void SetDefaults()
     {
@@ -64,10 +61,7 @@ public sealed class MostimaFocus : ModProjectile
         if (owner.HeldItem.ModItem is MostimaStaff)
         {
             owner.ChangeDir(System.MathF.Cos(Projectile.rotation) < 0f ? -1 : 1);
-            owner.heldProj = Projectile.whoAmI;
             owner.itemTime = owner.itemAnimation = 2;
-            poseAge++;
-            Animate(owner, null);
         }
     }
     public override void SendExtraAI(BinaryWriter writer) { writer.Write(target.X); writer.Write(target.Y); }
@@ -80,10 +74,5 @@ public sealed class MostimaFocus : ModProjectile
         Main.spriteBatch.Draw(texture, center - Main.screenPosition, null, color, angle + MathHelper.PiOver4,
             new Vector2(8, texture.Height - 8), scale, SpriteEffects.None, 0);
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        Player owner = Main.player[Projectile.owner];
-        if (owner.HeldItem.ModItem is MostimaStaff) Animate(owner, lightColor);
-        return false;
-    }
+    public override bool PreDraw(ref Color lightColor) => false;
 }

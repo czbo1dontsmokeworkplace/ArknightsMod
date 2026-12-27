@@ -37,9 +37,5 @@ public sealed class UlpianusAnchorExplosion : ModProjectile
         if (Projectile.ai[0]++ == 0) UlpianusExplosionVisuals.Burst(Projectile);
         UlpianusExplosionVisuals.Light(Projectile);
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor)
-    {
-        UlpianusExplosionVisuals.Draw(Projectile);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }

@@ -97,8 +97,7 @@ public sealed class ArchettoBow : ArcherBow
         NPC first = ArchettoSalvo.Target(player.MountedCenter, Main.MouseWorld, 880f);
         if (first == null) return;
         Vector2 axis = (first.Center - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction);
-        Vector2 muzzle = global::ArknightsMod.Content.Projectiles.Sniper.Crossbows.CrossbowRecovery.Begin(
-            player, player.GetSource_ItemUse(Item), axis);
+        Vector2 muzzle = global::ArknightsMod.Content.Projectiles.Sniper.Crossbows.CrossbowPose.Muzzle(player, axis);
         ArchettoSalvo.Fire(player, player.GetSource_ItemUse(Item), muzzle, first, 5,
             (int)(player.GetWeaponDamage(Item) * ArchettoSalvo.HuntPower(state)), Item.knockBack, true);
         state.DelStockCount();
@@ -109,9 +108,8 @@ public sealed class ArchettoBow : ArcherBow
         Vector2 velocity, int type, int damage, float knockback)
     {
         if (player.whoAmI != Main.myPlayer) return false;
-        // Reuse Blue Poison's crossbow pose through the existing single-shot holdout.
         // The item still picks and spends one arrow per use, including twin volleys.
-        Vector2 muzzle = global::ArknightsMod.Content.Projectiles.Sniper.Crossbows.CrossbowRecovery.Begin(player, source, velocity);
+        Vector2 muzzle = global::ArknightsMod.Content.Projectiles.Sniper.Crossbows.CrossbowPose.Muzzle(player, velocity.SafeNormalize(Vector2.UnitX * player.direction));
         var state = player.GetModPlayer<WeaponPlayer>();
         if (!state.SkillActive && state.Skill is 1 or 2) state.OffensiveRecovery();
         if (state.SkillActive && state.Skill == 2)

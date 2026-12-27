@@ -340,31 +340,10 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 			SpawnFinalBlast();
 		}
 
-		// Rework: close-range blast of the original S3 ending. Orange-white core (6f), red shock ring (18f), scorch (60f).
 		private void SpawnFinalBlast() {
 			Vector2 c = Owner.MountedCenter;
-			global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
-				global::ArknightsMod.Common.VisualEffects.RfxKind.Bloom, c, Vector2.Zero, new Vector2(ExplosionRadius * 1.3f),
-				new Color(255, 236, 190), 6, 0f, 1f, 1.06f);
-			global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
-				global::ArknightsMod.Common.VisualEffects.RfxKind.Bloom, c, Vector2.Zero, new Vector2(ExplosionRadius * 0.8f),
-				Color.White, 5);
-			global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
-				global::ArknightsMod.Common.VisualEffects.RfxKind.Ring, c, Vector2.Zero, new Vector2(ExplosionRadius * 0.6f),
-				new Color(235, 20, 40), 18, 0f, 1f, 1.075f);
-			for (int i = 0; i < 12; i++)
-				BlazeVisuals.SpawnContactSparks(c + Main.rand.NextVector2Circular(ExplosionRadius * 0.6f, ExplosionRadius * 0.4f),
-					Main.rand.NextVector2Unit(), i % 4 == 0);
-			Vector2? ground = global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.GroundBelow(Owner.Bottom - new Vector2(0f, 8f), 6);
-			if (ground.HasValue)
-				global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
-					global::ArknightsMod.Common.VisualEffects.RfxKind.Smoke, ground.Value - new Vector2(0f, 2f), Vector2.Zero,
-					new Vector2(ExplosionRadius * 1.5f, 22f), new Color(30, 14, 10) * 0.75f, 60);
-			for (int i = 0; i < 10; i++)
-				global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
-					global::ArknightsMod.Common.VisualEffects.RfxKind.Smoke, c + Main.rand.NextVector2Circular(30f, 20f),
-					Main.rand.NextVector2Circular(2.5f, 1.5f) + new Vector2(0f, -0.6f), new Vector2(Main.rand.NextFloat(36f, 56f)),
-					new Color(70, 50, 45) * 0.45f, Main.rand.Next(40, 60), 0f, 0.95f, 1.02f, fadeIn: true);
+			OperatorDust.Scatter(c, Terraria.ID.DustID.Torch, 22);
+			OperatorDust.Scatter(c, Terraria.ID.DustID.Smoke, 8);
 		}
 
 		private void PaySelfCost() {
@@ -394,79 +373,6 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 			}
 		}
 
-		public override bool PreDraw(ref Color lightColor) {
-			if (Main.dedServ)
-				return false;
-
-			Texture2D weapon = TextureAssets.Item[ModContent.ItemType<BlazeGreatsword>()].Value;
-			Texture2D glow = TextureAssets.Extra[ExtrasID.ThePerfectGlow].Value;
-			bool faceLeft = MathF.Cos(sawAngle) < 0f;
-			int frame = BlazeChainsawSprite.FrameAt(age, 2);
-			bool showHandheld = global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) == null;
-            if (age < DetonationTick && showHandheld) {
-				BaseHeldMeleeSupport.BeginAdditive(Main.spriteBatch);
-				Color edge = new Color(244, 12, 35, 150) * (0.58f + Ramp * 0.24f) * Spool * 1.5f;
-				for (int i = 0; i < 8; i++) {
-					Vector2 offset = (MathHelper.TwoPi * i / 8f).ToRotationVector2() * (1.8f + Ramp * 0.6f);
-					BlazeChainsawSprite.DrawHeld(weapon, handWorld + offset, sawAngle, faceLeft,
-						CuttingReach, edge, frame);
-				}
-				BaseHeldMeleeSupport.EndAdditive(Main.spriteBatch);
-				BlazeChainsawSprite.DrawHeld(weapon, handWorld, sawAngle, faceLeft, CuttingReach, lightColor, frame);
-			}
-
-			BaseHeldMeleeSupport.BeginAdditive(Main.spriteBatch);
-			if (age < DetonationTick) {
-				if (showHandheld) BlazeChainsawSprite.DrawHeld(weapon, handWorld, sawAngle, faceLeft, CuttingReach,
-					new Color(235, 26, 38, 110) * MathHelper.Lerp(0.14f, 0.34f, Ramp), frame);
-				BlazeVisuals.DrawBladeHeat(handWorld, tipWorld, Ramp, chainPhase,
-					MathHelper.Lerp(0.55f, 0.92f, Spool), extended: true);
-				BlazeVisuals.DrawScarletTears(Vector2.Lerp(handWorld, tipWorld, 0.7f), sawAngle,
-					MathHelper.Lerp(0.85f, 1.55f, Ramp), MathHelper.Lerp(0.32f, 0.76f, Ramp));
-
-				float breathing = 0.5f + MathF.Sin(age * 0.12f) * 0.5f;
-				float auraRadius = 35f + Ramp * 32f + breathing * (4f + Ramp * 7f);
-				BlazeVisuals.DrawRing(Owner.Center, auraRadius, 2f + Ramp * 2.5f,
-					new Color(220, 12, 38), 0.16f + Ramp * 0.34f, 44, age * 0.008f);
-				BlazeVisuals.DrawRing(Owner.Center, auraRadius * 0.72f, 1.5f + Ramp * 2f,
-					new Color(255, 125, 30), 0.12f + Ramp * 0.3f, 40, -age * 0.011f);
-
-				if (pulseVisualTicks > 0) {
-					float pulseProgress = 1f - pulseVisualTicks
-						/ (float)Math.Max(1, pulseVisualDuration);
-					float fade = 1f - pulseProgress;
-					BlazeVisuals.DrawRing(EffectMuzzle, MathHelper.Lerp(12f, 58f, pulseProgress),
-						MathHelper.Lerp(8f, 1.5f, pulseProgress), new Color(255, 38, 49), fade * 0.78f, 34);
-					BlazeVisuals.DrawRadialRays(EffectMuzzle, 6f, MathHelper.Lerp(28f, 82f, pulseProgress),
-						8, MathHelper.Lerp(4f, 1f, pulseProgress), new Color(255, 175, 55), fade * 0.55f,
-						age * 0.03f);
-					BlazeVisuals.DrawBurstTextures(EffectMuzzle, pulseProgress, age * 0.035f, false);
-				}
-			}
-
-			if (age >= DetonationTick) {
-				float finalProgress = MathHelper.Clamp((age - DetonationTick) / (float)SecondTicks, 0f, 1f);
-				float fade = 1f - finalProgress;
-				float radius = MathHelper.Lerp(18f, ExplosionRadius * 1.15f, MathF.Sqrt(finalProgress));
-				BlazeVisuals.DrawRing(Owner.Center, radius, MathHelper.Lerp(18f, 2f, finalProgress),
-					new Color(232, 8, 36), fade * 0.94f, 58, age * 0.018f);
-				BlazeVisuals.DrawRing(Owner.Center, radius * 0.72f, MathHelper.Lerp(12f, 2f, finalProgress),
-					new Color(255, 132, 30), fade * 0.82f, 52, -age * 0.023f);
-				BlazeVisuals.DrawRadialRays(Owner.Center, 14f, radius * 1.12f, 16,
-					MathHelper.Lerp(7f, 1f, finalProgress), new Color(255, 230, 175), fade * 0.75f,
-					age * 0.01f);
-				BlazeVisuals.DrawBurstTextures(Owner.Center, finalProgress, age * 0.018f, true);
-
-				Main.spriteBatch.Draw(glow, Owner.Center - Main.screenPosition, null,
-					new Color(238, 16, 42) * (fade * 0.92f), 0f, glow.Size() * 0.5f,
-					MathHelper.Lerp(1.15f, 2.7f, finalProgress), SpriteEffects.None, 0f);
-				Main.spriteBatch.Draw(glow, Owner.Center - Main.screenPosition, null,
-					new Color(255, 165, 45) * (fade * 0.82f), 0f, glow.Size() * 0.5f,
-					MathHelper.Lerp(0.65f, 1.55f, finalProgress), SpriteEffects.None, 0f);
-			}
-
-			BaseHeldMeleeSupport.EndAdditive(Main.spriteBatch);
-			return false;
-		}
+		public override bool PreDraw(ref Color lightColor) => false;
 	}
 }

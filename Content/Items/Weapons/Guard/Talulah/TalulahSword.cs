@@ -36,20 +36,6 @@ public sealed class TalulahSword : ExpansionWeaponBase
     public override bool CanUseItem(Player player) => player.altFunctionUse != 2
         && !player.GetModPlayer<TalulahCombatPlayer>().CoronaActive && !ArknightsKeybinds.SkillActivatePressed(player);
 
-    internal static bool IdleBlade(Player player) =>
-        player.HeldItem.ModItem is TalulahSword && !player.dead && !player.CCed && player.itemAnimation == 0
-        && player.ownedProjectileCounts[ModContent.ProjectileType<TalulahSwing>()] == 0;
-
-    internal static float IdleAngle(Player player) =>
-        (player.direction < 0 ? MathHelper.Pi : 0f) + .64f * player.direction * player.gravDir;
-
-    public override void HoldItem(Player player)
-    {
-        base.HoldItem(player);
-        if (IdleBlade(player) && !player.GetModPlayer<TalulahCombatPlayer>().CoronaChanneling)
-            BladeSwingTemplate.Pose(player, IdleAngle(player));
-    }
-
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
         Vector2 velocity, int type, int damage, float knockback)
     {

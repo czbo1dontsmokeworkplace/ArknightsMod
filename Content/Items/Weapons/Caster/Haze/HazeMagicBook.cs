@@ -1,13 +1,10 @@
-using ArknightsMod.Content.Projectiles.Caster.CoreCasters;
-using ArknightsMod.Content.Items.Weapons.Caster.CoreCasters;
-using ArknightsMod.Content.Projectiles.Caster.Haze;
+﻿using ArknightsMod.Content.Projectiles.Caster.Haze;
 using ArknightsMod.Content.Items.Material;
 using ArknightsMod.Content.Tiles.Infrastructure;
 using ArknightsMod.Players;
 using ArknightsMod.Content;
 
 using Microsoft.Xna.Framework;
-using ArknightsMod.Content.OperatorSupport;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
@@ -17,11 +14,10 @@ using Terraria.Audio;
 
 namespace ArknightsMod.Content.Items.Weapons.Caster.Haze
 {
-	public class HazeMagicBook : ExpansionWeaponBase
+	public class HazeMagicBook : UpgradeWeaponBase
 	{
-		protected override int[] EliteDamage => [49, 53, 57];
-		public override string Texture => "ArknightsMod/Content/Items/Weapons/Caster/Haze/HazeMagicBook";
-		public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
+		private float Skill = 0;
+		private static int BaseUseTime ; 
 		private static SoundStyle SkillActiveSound;
 
 		public override void Load()
@@ -34,13 +30,13 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Haze
         }
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 50;
+			Item.mana = 6;
 			Item.knockBack = 3;
-            CoreCasterCadence.Apply(Item);
+			Item.useAnimation = 48;
+			Item.useTime = 48;
 			Item.shootSpeed = 8;
-			Item.width = Item.height = 40;
-			Item.autoReuse = true;
-			Item.channel = false;
+			BaseUseTime = Item.useTime;
 
 			Item.shoot = ModContent.ProjectileType<Haze_Magicball>();
 			Item.DamageType = DamageClass.Magic;
@@ -52,38 +48,60 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Haze
 			Item.noMelee = true;
 		}
     
-		public override void AddRecipes() => CreateRecipe()
-			.AddIngredient<global::ArknightsMod.Content.Items.Material.RMA7012>()
-			.AddIngredient<global::ArknightsMod.Content.Items.Material.OrirockCube>(2)
-			.AddIngredient(ItemID.DemonScythe)
-			.AddIngredient(ItemID.Book)
-			.AddCondition(Condition.Hardmode)
-			.AddTile(TileID.MythrilAnvil).Register();
-
-        public override bool AltFunctionUse(Player player) => true;
-
-		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
-		    => CoreCasterCast.Begin(player, source, velocity, (tip, aim) =>
-		        Release(player, source, tip, aim * Item.shootSpeed, type, damage, knockback));
-
-		private bool Release(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
-		{
-            var skills = player.GetModPlayer<WeaponPlayer>();
-            bool crimson = skills.SkillActive && skills.Skill == 1;
-            CoreCasterVisuals.Muzzle(position, velocity.SafeNormalize(Vector2.UnitX), CoreCasterKind.Haze, skills.SkillActive, crimson ? 2 : 0);
-            Projectile.NewProjectile(source, position, velocity,
-                crimson ? ModContent.ProjectileType<Haze_Crimsonball>() : ModContent.ProjectileType<Haze_Magicball>(),
-                damage, knockback, player.whoAmI, 0, 0, skills.SkillActive ? 2 : 0);
-            return false;
+		public override void AddRecipes()
+        {
+            Recipe recipe = CreateRecipe()
+                .AddIngredient<global::ArknightsMod.Content.Items.Material.RMA7012>(1)
+                .AddIngredient<global::ArknightsMod.Content.Items.Material.OrirockCube>(2)
+                .AddIngredient(ItemID.DemonScythe)
+                .AddIngredient(ItemID.Book);
+            recipe.AddTile(ModContent.TileType<FactoryTile>());
+            recipe.Register();
         }
 
-        public override bool CanUseItem(Player player)
+        public override bool AltFunctionUse(Player player) => false;
+
+		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
+        {
+            var modPlayer = player.GetModPlayer<WeaponPlayer>();
+            if (modPlayer.Skill == 0 && modPlayer.SkillActive)
+            {
+                Projectile.NewProjectile(
+                    source, position, velocity,
+                    ModContent.ProjectileType<Haze_Magicball>(),
+                    damage, knockback, player.whoAmI,
+                    0f, 0f, 2f);
+                return false;
+            }
+            else if (modPlayer.Skill == 1 && modPlayer.SkillActive)
+            {
+                Projectile.NewProjectile(
+                    source, position, velocity,
+                    ModContent.ProjectileType<Haze_Crimsonball>(),
+                    damage, knockback, player.whoAmI,
+                    0f, 0f, 2f);
+                return false;
+            }
+			else{
+				Projectile.NewProjectile(
+					source, position, velocity,
+					ModContent.ProjectileType<Haze_Magicball>(),
+					damage, knockback, player.whoAmI,
+					0f, 0f, 0f);
+				return false;
+			}
+            
+		}
+
+		public override bool CanUseItem(Player player)
         {
             if (Main.myPlayer != player.whoAmI)
                 return base.CanUseItem(player);
 
             var modPlayer = player.GetModPlayer<WeaponPlayer>();
 
+            Item.useTime = BaseUseTime;
+            Item.useAnimation = BaseUseTime;
             Item.UseSound = SoundID.Item9;
 
             if (ArknightsKeybinds.SkillActivatePressed(player))
@@ -107,13 +125,17 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Haze
                 return false;
             }
 
-            if (player.itemAnimation <= 0) CoreCasterCadence.Apply(Item);
+            if (modPlayer.Skill == 1 && modPlayer.SkillActive)
+            {
+                Item.useTime = 30;
+                Item.useAnimation = Item.useTime;
+            }
+
             return base.CanUseItem(player);
         }
 
         public override void ModifyWeaponDamage(Player player, ref StatModifier damage)
         {
-            base.ModifyWeaponDamage(player, ref damage);
             if (Main.myPlayer != player.whoAmI) return;
             var modPlayer = player.GetModPlayer<WeaponPlayer>();
             if (modPlayer.Skill == 0 && modPlayer.SkillActive) damage *= 1.8f;
@@ -148,10 +170,8 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Haze
             // 上一帧打的标，本帧执行
             if (_pendingHeal)
             {
-                if (OperatorMedicalSupport.TryGetFieldOwner(Player, out Player owner))
-                    OperatorMedicalSupport.RestoreFieldOwner(owner, (int)System.Math.Min((long)owner.statLife * 4, owner.statLifeMax2));
-                else
-                    Player.GetModPlayer<global::ArknightsMod.Players.IncomingHealingPlayer>().RestoreLife(Player.statLife * 4);
+                int newLife = Player.statLife * 4;
+                Player.GetModPlayer<global::ArknightsMod.Players.IncomingHealingPlayer>().RestoreLife(newLife);
                 _pendingHeal = false;
             }
 

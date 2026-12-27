@@ -120,12 +120,7 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 		}
 
 		public override bool PreDraw(ref Color lightColor)
-		{
-			FiammettaVisuals.DrawShellTrail(Projectile, new Color(255, 22, 13),
-				new Color(255, 230, 138), 40f);
-			FiammettaVisuals.DrawFlyingCore(Projectile.Center, Projectile.rotation, 0.82f);
-			return false;
-		}
+		=> true;
 	}
 
 	/// <summary>灼痕只记录位置与倒计时；它本身没有碰撞，倒计时结束后才生成伤害爆炸。</summary>
@@ -175,9 +170,6 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Fiammetta
 			Projectile.Kill();
 		}
 
-		public override bool PreDraw(ref Color lightColor)
-		{
-			return false;
-		}
+		public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 	}
 }

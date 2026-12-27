@@ -42,7 +42,7 @@ public sealed class ChargedOperatorPlayer : ModPlayer, global::ArknightsMod.Play
             skills.SkillActive = true; skills.SkillTimer = 0; skills.DelStockCount();
             int skill = skills.Skill + 1;
             if (!Main.dedServ) SoundEngine.PlaySound(SoundID.Item4 with { Volume = .55f }, Player.Center);
-            ChargedOperatorVfx.Burst(Player.Center, weapon.Kind, 12, 36f);
+            global::ArknightsMod.Content.Projectiles.OperatorDust.Scatter(Player.Center, 15, 6);
             if (weapon.Kind == ChargedOperatorKind.Matoimaru && skill == 1)
             { Player.Heal((int)(OperatorMedicalSupport.SelfRecipient(Player).statLifeMax2 * .5f)); skills.SkillActive = false; }
             if (weapon.Kind == ChargedOperatorKind.NearlRadiant && skill == 2) shields = 4;
@@ -111,7 +111,7 @@ public sealed class ChargedOperatorPlayer : ModPlayer, global::ArknightsMod.Play
             || weapon.Kind != ChargedOperatorKind.NearlRadiant || ActiveSkill(Player) != 2) return false;
         shields--;
         Player.immune = true; Player.immuneTime = 30;
-        ChargedOperatorVfx.Burst(Player.Center, weapon.Kind, 10, 48);
+        global::ArknightsMod.Content.Projectiles.OperatorDust.Scatter(Player.Center, 15, 6);
         return true;
     }
     public override void OnHurt(Player.HurtInfo info) => UnhurtTicks = 0;

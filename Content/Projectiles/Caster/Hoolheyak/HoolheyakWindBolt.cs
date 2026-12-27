@@ -113,7 +113,7 @@ public sealed class HoolheyakWindBolt : ModProjectile, ICoreCasterGuidance
 
     public override bool PreDraw(ref Color lightColor)
     {
-        CoreCasterVisuals.Bolt(Projectile, CoreCasterKind.Hoolheyak, Mode);
-        return false;
+        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
+            Terraria.ID.ProjectileID.IceBolt, lightColor);
     }
 }

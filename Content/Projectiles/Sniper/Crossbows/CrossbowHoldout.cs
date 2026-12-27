@@ -61,7 +61,8 @@ public sealed class CrossbowHoldout : ModProjectile
         Projectile.rotation = direction.ToRotation();
         Projectile.direction = Projectile.spriteDirection = direction.X >= 0 ? 1 : -1;
         player.ChangeDir(Projectile.direction);
-        player.heldProj = Projectile.whoAmI;
+        bool nativeGrip = OperatorGrip.Mode(player.HeldItem) != Grip.None;
+        if (!nativeGrip) player.heldProj = Projectile.whoAmI;
         player.itemTime = player.itemAnimation = 2;
         Projectile.timeLeft = 2;
         if (owner && weapon.Cadence.Ready(Main.GameUpdateCount))
@@ -85,7 +86,7 @@ public sealed class CrossbowHoldout : ModProjectile
                     MaxInstances = 4, PitchVariance = .08f }, Projectile.Center);
         }
         else if (recovery < CrossbowPose.Recovery) recovery++;
-        CrossbowPose.Apply(player, direction, recovery);
+        if (!nativeGrip) CrossbowPose.Apply(player, direction, recovery);
         recoil *= .78f;
     }
 

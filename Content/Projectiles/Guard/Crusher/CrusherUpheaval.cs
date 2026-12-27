@@ -123,9 +123,5 @@ public sealed class CrusherUpheaval : ModProjectile
             target.netUpdate = true;
         }
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        if (!Waiting) CrusherUpheavalVisuals.Draw(Projectile, Kind, history, samples);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }

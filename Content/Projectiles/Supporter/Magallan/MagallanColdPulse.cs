@@ -43,7 +43,7 @@ public sealed class MagallanColdPulse : ModProjectile
         if (Projectile.localAI[0]++ == 0 && !Main.dedServ)
             SoundEngine.PlaySound(SoundID.Item28 with { Volume = 0.35f, Pitch = -0.35f, MaxInstances = 3 }, Projectile.Center);
         if (Projectile.localAI[0] <= 21f && ((int)Projectile.localAI[0] - 1) % 4 == 0)
-            MagallanVisuals.ColdMist(Projectile.Center, Math.Max(12f, Radius), Projectile.ai[2] > 0);
+            DroneDust.Mist(Projectile.Center, Math.Max(12f, Radius), Projectile.ai[2] > 0);
     }
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
@@ -60,7 +60,7 @@ public sealed class MagallanColdPulse : ModProjectile
             target.AddBuff(ModContent.BuffType<MagallanChill>(), 75);
             if (Projectile.ai[2] > 0) target.AddBuff(ModContent.BuffType<MagallanBind>(), 45);
         }
-        MagallanVisuals.Puff(target.Center, new Vector2(0f, 0.6f), new Color(186, 220, 235),
+        DroneDust.Puff(target.Center, new Vector2(0f, 0.6f), new Color(186, 220, 235),
             MathHelper.Clamp(target.width * 0.6f, 18f, 40f), 24, 0.35f, 0.02f);
     }
 
@@ -107,5 +107,29 @@ public sealed class MagallanColdGlobalNPC : GlobalNPC
         if (!npc.HasBuff<MagallanChill>() && !npc.HasBuff<MagallanBind>()) return;
         drawColor = Color.Lerp(drawColor, new Color(160, 220, 255), 0.35f);
         // Residual frost stays subtle; ongoing mist is emitted from AI, never from draw calls.
+    }
+}
+
+internal static class DroneDust
+{
+    internal static void Puff(Vector2 center, Vector2 velocity, Color tint, float diameter, int lifetime = 40,
+        float opacity = .55f, float lift = -.015f)
+    {
+        if (Main.dedServ) return;
+        var dust = Dust.NewDustPerfect(center, Terraria.ID.DustID.FireworksRGB,
+            velocity + Vector2.UnitY * (lift * lifetime), 90, tint, MathHelper.Clamp(diameter / 28, .65f, 1.3f));
+        dust.noGravity = true;
+    }
+    internal static void Mist(Vector2 center, float radius, bool boosted)
+    {
+        if (Main.dedServ) return;
+        int count = boosted ? 8 : 4;
+        for (int i = 0; i < count; i++)
+        {
+            var dir = Main.rand.NextVector2Unit();
+            var d = Dust.NewDustPerfect(center + dir * radius * Main.rand.NextFloat(.4f, 1),
+                Terraria.ID.DustID.IceTorch, -dir - Vector2.UnitY, 70, default, 1f);
+            d.noGravity = true;
+        }
     }
 }

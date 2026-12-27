@@ -13,25 +13,13 @@ internal static partial class HornVisuals
     internal static readonly Color Gold = new(255, 206, 100), White = new(255, 250, 215);
     internal static void Sparks(Vector2 center, int count, float speed)
     {
-        if (Main.dedServ) return;
-        for (int i = 0; i < count; i++)
-        {
-            Vector2 velocity = Main.rand.NextVector2Circular(speed, speed);
-            Dust dust = Dust.NewDustPerfect(center, i % 4 == 0 ? DustID.Smoke : DustID.Torch,
-                velocity, 100, default, Main.rand.NextFloat(.8f, 1.6f));
-            dust.noGravity = i % 4 != 0;
-            if (i % 4 == 1) OperatorTextureEffects.Mote(center, velocity, Gold, Main.rand.NextFloat(6f, 13f));
-        }
+        if (!Terraria.Main.dedServ)
+            Terraria.Dust.NewDustPerfect(center, Terraria.ID.DustID.Torch, null, 100, default, 0.85f);
     }
     internal static void Muzzle(Vector2 center, Vector2 aim, bool counter)
     {
-        if (Main.dedServ) return;
-        for (int i = 0; i < (counter ? 12 : 7); i++)
-        {
-            Vector2 velocity = aim.RotatedByRandom(.3f) * Main.rand.NextFloat(2f, 7f);
-            OperatorTextureEffects.Mote(center, velocity, i % 2 == 0 ? Gold : White, Main.rand.NextFloat(8f, 16f), 14);
-        }
-        OperatorTextureEffects.Puff(center, aim * .7f - Vector2.UnitY * .5f, new Color(92, 86, 76), 23f, 24);
+        if (!Terraria.Main.dedServ)
+            Terraria.Dust.NewDustPerfect(center, Terraria.ID.DustID.Torch, null, 100, default, 0.85f);
     }
     internal static void Detonation(Vector2 center, float radius)
     {

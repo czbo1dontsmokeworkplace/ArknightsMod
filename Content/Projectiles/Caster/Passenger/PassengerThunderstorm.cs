@@ -34,6 +34,7 @@ public sealed class PassengerThunderstorm : ModProjectile
 
     public override void AI()
     {
+        if (Age%4==0) OperatorDust.Scatter(Projectile.Center,15,4);
         Player owner = Main.player[Projectile.owner];
         // 收起武器即撤去雷暴，防止切换别的装备后继续后台输出。
         if (!owner.active || owner.dead || owner.HeldItem.ModItem is not PassengerConductor || Age >= Lifetime)
@@ -55,7 +56,7 @@ public sealed class PassengerThunderstorm : ModProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
-        ChainArt.Storm(Projectile.Center, Radius, Age, Lifetime, Projectile.identity);
+
         return false;
     }
 

@@ -5,7 +5,6 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
@@ -13,7 +12,6 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using ArknightsMod.Content;
-using ArknightsMod.Content.Items.Weapons.Guard.BladeRoutes;
 
 namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 {
@@ -37,7 +35,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
             Item.knockBack = 9f;
             Item.value = Item.buyPrice(0, 0, 80, 0);
             Item.useTurn = false;
-            Item.autoReuse = true;
+            Item.autoReuse = false;
             Item.DamageType = DamageClass.Melee;
             Item.shoot = ModContent.ProjectileType<sw_Proj_2>();
             Item.useStyle = ItemUseStyleID.HiddenAnimation;
@@ -61,38 +59,22 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 
 		}
 		private ChenSword_Style testv = ChenSword_Style.Normal;
-		private bool skill2KeyHeld;
-        public override void HoldItem(Player player)
-        {
-            base.HoldItem(player);
-            bool pressed = ArknightsKeybinds.SkillActivatePressed(player);
-            var state = player.GetModPlayer<WeaponPlayer>();
-            if (player.whoAmI == Main.myPlayer && pressed && !skill2KeyHeld && state.Skill == 1
-                && state.StockCount > 0 && !state.SkillActive && !state.SummonMode && !player.dead && !player.CCed)
-            {
-                state.DelStockCount(); state.SkillActive = true; state.SkillTimer = 0;
-                Vector2 axis = (Main.MouseWorld - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction);
-                Projectile.NewProjectile(player.GetSource_ItemUse(Item), player.MountedCenter, axis,
-                    ModContent.ProjectileType<ChenSkillTwoOverlay>(), player.GetWeaponDamage(Item) * 5,
-                    player.GetWeaponKnockback(Item), player.whoAmI);
-            }
-            skill2KeyHeld = pressed;
-        }
-        public override float UseSpeedMultiplier(Player player)
-        {
-            var skill = player.GetModPlayer<WeaponPlayer>();
-            return skill.SkillActive && skill.Skill != 0 ? 1 : 2;
-        }
 		public override bool AltFunctionUse(Player player) => false;
 		public override bool CanUseItem(Player player) {
-			foreach (Projectile active in Main.ActiveProjectiles)
-				if (active.owner == player.whoAmI && active.ModProjectile is sw_Proj_1 or sw_Proj_2) return false;
-			var modPlayer = player.GetModPlayer<WeaponPlayer>();
+			var modPlayer = Main.LocalPlayer.GetModPlayer<WeaponPlayer>();
 			if (Main.myPlayer == player.whoAmI) {
-				if (ArknightsKeybinds.SkillActivatePressed(player) && modPlayer.Skill != 1) {
+				if (ArknightsKeybinds.SkillActivatePressed(player)) {
 					if (!modPlayer.SummonMode) {
+						//s2
+						if (modPlayer.Skill == 1 && modPlayer.StockCount > 0 && !modPlayer.SkillActive) {
+							player.controlUseItem = false;
+							modPlayer.SkillActive = true;
+							modPlayer.SkillTimer = 0;
+
+							modPlayer.DelStockCount();
+						}
 						//s3
-						if (modPlayer.Skill == 2 && modPlayer.StockCount > 0 && !modPlayer.SkillActive) {
+						else if (modPlayer.Skill == 2 && modPlayer.StockCount > 0 && !modPlayer.SkillActive) {
 							modPlayer.SkillActive = true;
 							modPlayer.SkillTimer = 0;
 							modPlayer.DelStockCount();
@@ -135,8 +117,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
 			{
 			///写在这 这是一个简单的四种方式轮流使用的样例
-			if (player.whoAmI != Main.myPlayer) return false;
-			var modPlayer = player.GetModPlayer<WeaponPlayer>();
+			var modPlayer = Main.LocalPlayer.GetModPlayer<WeaponPlayer>();
 
 			//CreatProj(ChenSword_Style.Normal, player, source, position, velocity, type, (int)(damage * 5), knockback);
 
@@ -148,11 +129,13 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 				CreatProj(ChenSword_Style.Skill_1, player, source, position, velocity, type, (int)(damage * 3.2), knockback);
 
 			}
-			else if (modPlayer.Skill == 1) {
-                SoundEngine.PlaySound(NS, player.position);
-                CreatProj(ChenSword_Style.Normal, player, source, position, velocity, type, damage, knockback);
-            }
-            else if (modPlayer.Skill == 2 && modPlayer.SkillActive) {
+			else if (modPlayer.Skill == 1 && modPlayer.SkillActive) {
+				CreatProj(ChenSword_Style.Skill_2, player, source, position, velocity, type, (int)(damage * 5), knockback);
+				//CreatProj(ChenSword_Style.Skill_2, player, source, position, velocity, type, (int)(damage * 5), knockback);
+
+				modPlayer.StockCount = 0;
+			}
+			else if (modPlayer.Skill == 2 && modPlayer.SkillActive) {
 				CreatProj(ChenSword_Style.Skill_3, player, source, position, velocity, type, (int)(damage * 3.2), knockback);
 
 				modPlayer.StockCount = 0;
@@ -228,10 +211,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
         private bool SettingScreenPos = false;
         public bool CanBeDamaged = true;
         public void SetScreenPos(Vector2 toPos)
-        {
-            ToVec = toPos;
-            SettingScreenPos = true;
-        }
+{  }
         public override bool ConsumableDodge(Player.HurtInfo info)
         {
             bool c = !CanBeDamaged;
@@ -240,34 +220,9 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
             return base.ConsumableDodge(info) || c;
         }
         public override void PreUpdate()
-        {
-            if (SettingScreenPos)
-            {
-                NowPos = Vector2.Lerp(NowPos, ToVec, LerpStep);
-                LerpStep = MathHelper.Lerp(LerpStep, 1, 0.03f);
-            }
-            else
-            {
-                NowPos = Vector2.Lerp(NowPos, Player.Center, 1 - LerpStep);
-                LerpStep = MathHelper.Lerp(LerpStep, 0, 0.03f);
-            }
-            SettingScreenPos = false;
-
-            base.PreUpdate();
-        }
+{  }
         public override void ModifyScreenPosition()
-        {
-            if (SettingScreenPos)
-                Main.screenPosition = NowPos - Main.ScreenSize.ToVector2() * 0.5f;
-            else
-            {
-                if (Vector2.Distance(NowPos, Player.Center) > 40)
-                    Main.screenPosition = NowPos - Main.ScreenSize.ToVector2() * 0.5f;
-                else
-                    NowPos = Player.Center;
-            }
-            base.ModifyScreenPosition();
-        }
+{  }
     }
 
     /// <summary>
@@ -303,8 +258,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 										  //Swing_AI
 		}
 		public override void OnSpawn(IEntitySource source) {
-			Sword_Style = (ChenSword_Style)(int)Projectile.ai[2];
-			if (Sword_Style is ChenSword_Style.Normal or ChenSword_Style.Skill_1) Projectile.extraUpdates = 1;
 
 			if (Projectile.ai[2] == 0) {
 				Projectile.timeLeft = 76;
@@ -320,10 +273,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 				Projectile.timeLeft = 80;
 
 		}
-        public override void OnKill(int timeLeft)
-        {
-            if (Sword_Style == ChenSword_Style.Skill_2) ChenSwordRules.EndSkill(player, 1);
-        }
 		public override void SetStaticDefaults()
         {
             ProjectileID.Sets.TrailingMode[Type] = 2;
@@ -336,9 +285,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
         private void Swing_AI()
         {
 			//Main.NewText(Projectile.ai[0]);
-            // Only halve S1's reverse red blade startup; keep its strike speed.
-            float startupRate = Sword_Style == ChenSword_Style.Skill_1 && Projectile.ai[0] < 74 ? 2 : 1;
-            Projectile.ai[0] += startupRate;
+            Projectile.ai[0]++;
             if (Projectile.ai[0] >= 39)
             {
 				if (Sword_Style == 0)
@@ -385,7 +332,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 
                 }
 				if (time < 17)
-					Projectile.ai[0] += startupRate;
+					Projectile.ai[0]++;
 
 				Swing_DrawScale = Vector2.Lerp(Swing_DrawScale, new Vector2(1), 0.1f);
             }
@@ -397,130 +344,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
             }
         }
         private void Swing_Draw(SpriteBatch sb, GraphicsDevice gd)
-        {
-            if (Projectile.ai[0] > 72)
-            {
-                Main.spriteBatch.End();
-                Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.AnisotropicClamp, DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-                {
-                    List<Vertex> vertices = [];
-                    var count = Math.Clamp(Projectile.ai[0] - 13, 1, Projectile.oldRot.Length - 7);
-                    var Vertex_Num = 0.1f;
-
-                    for (float i = 0; i < count; i++)
-                    {
-                        for (float j = 0.0f; j <= 1f; j += Vertex_Num)
-                        {
-                            Color coordColor = Color.OrangeRed;
-                            coordColor.A = 0;
-                            float ro = Projectile.oldRot[(int)i].AngleLerp(Projectile.oldRot[(int)i + 1], j);
-
-
-
-                            vertices.Add(new Vertex(Projectile.Center - Main.screenPosition + new Vector2(0, -1).RotatedBy(ro) * 90f,
-                            new Vector3((float)(i + j) / count, 1, 1),
-                            coordColor));
-                            vertices.Add(new Vertex(Projectile.Center - Main.screenPosition + new Vector2(0, -1).RotatedBy(ro) * (80f - 60 * (1 - (i + j) / count)),
-                                                    new Vector3((float)(i + j + 1) / count, 0, 1),
-                                                    coordColor));
-
-                            //Main.NewText(a);
-                        }
-
-
-                    }
-                    if (vertices.Count >= 3)
-                    {
-                        //Main.NewText(Color.Red.ToVector3());
-                        gd.Textures[0] = LightCircle_1;
-                        gd.DrawUserPrimitives(PrimitiveType.TriangleStrip, vertices.ToArray(), 0, vertices.Count - 2);
-
-                    }
-                }
-                //if(false)
-                {
-                    List<Vertex> vertices = [];
-                    var count = Math.Clamp(Projectile.ai[0] - 13, 1, Projectile.oldRot.Length - 5);
-                    var Vertex_Num = 0.1f;
-
-                    for (float i = 0; i < count; i++)
-                    {
-                        for (float j = 0.0f; j < 1f; j += Vertex_Num)
-                        {
-                            Color coordColor = Color.Lerp(Color.Red, Color.Silver, (i + j) / count);
-
-                            float ro = Projectile.oldRot[(int)i].AngleLerp(Projectile.oldRot[(int)i + 1], j);
-
-
-
-                            vertices.Add(new Vertex(Projectile.Center - Main.screenPosition + new Vector2(0, -1).RotatedBy(ro) * 80f,
-                            new Vector3((float)(i + j) / count, 1, 1),
-                            coordColor));
-                            vertices.Add(new Vertex(Projectile.Center - Main.screenPosition + new Vector2(0, -1).RotatedBy(ro) * 30f,
-                                                    new Vector3((float)(i + j) / count, 0, 1),
-                                                    coordColor));
-
-                            //Main.NewText(a);
-                        }
-
-
-                    }
-                    if (vertices.Count >= 3)
-                    {
-                        //Main.NewText(Color.Red.ToVector3());
-                        gd.Textures[0] = SwordLightTex;
-                        gd.DrawUserPrimitives(PrimitiveType.TriangleStrip, vertices.ToArray(), 0, vertices.Count - 2);
-
-                    }
-                }
-                // if (false)
-
-                {
-                    List<Vertex> vertices = [];
-                    var count = Math.Clamp(Projectile.ai[0] - 13, 1, Projectile.oldRot.Length - 8);
-                    var Vertex_Num = 0.1f;
-
-                    for (float i = 0; i < count; i++)
-                    {
-                        for (float j = 0.0f; j < 1f; j += Vertex_Num)
-                        {
-                            Color coordColor = Color.Lerp(Color.SkyBlue, Color.White, (i + j) / count);
-
-                            float ro = Projectile.oldRot[(int)i].AngleLerp(Projectile.oldRot[(int)i + 1], j);
-
-
-
-                            vertices.Add(new Vertex(Projectile.Center - Main.screenPosition + new Vector2(0, -1).RotatedBy(ro) * 80f,
-                            new Vector3((float)(i + j) / count, 1, 1),
-                            coordColor));
-                            vertices.Add(new Vertex(Projectile.Center - Main.screenPosition + new Vector2(0, -1).RotatedBy(ro) * 70f,
-                                                    new Vector3((float)(i + j) / count, 0, 1),
-                                                    coordColor));
-
-                            //Main.NewText(a);
-                        }
-
-
-                    }
-                    if (vertices.Count >= 3)
-                    {
-                        //Main.NewText(Color.Red.ToVector3());
-                        gd.Textures[0] = SwordLightTex;
-                        gd.DrawUserPrimitives(PrimitiveType.TriangleStrip, vertices.ToArray(), 0, vertices.Count - 2);
-
-                    }
-                }
-
-                Main.spriteBatch.End();
-                Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointWrap, DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-
-            }
-
-
-
-            Projectile.KZ_QuicklyDraw_Proj(Swing_DrawScale, spE: player.direction == -1 ? SpriteEffects.None : SpriteEffects.FlipHorizontally);
-
-        }
+{ Projectile.KZ_QuicklyDraw_Proj(Swing_DrawScale); }
         private bool Swing_Coll(Rectangle projHitbox, Rectangle targetHitbox)
         {
 			//Main.NewText(Projectile.ai[0]);
@@ -673,24 +497,27 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
                     d.scale = 0.2f;
                 }
             }
-			if (Projectile.ai[1] == 0 && Projectile.owner == Main.myPlayer) {
+			if (Projectile.ai[1] == 0) {
 				Projectile.velocity = (Main.MouseWorld - player.MountedCenter).SafeNormalize(Vector2.Zero);
 				if (Projectile.velocity.X > 0)
 					player.direction = 1;
 				else
 					player.direction = -1;
 			}
-            if (Projectile.ai[0] + 1 >= ChenSwordRules.Skill2StartupTicks)
+			if (Main.mouseRight && Projectile.ai[1] == 0)
+            {
+				Projectile.timeLeft = 10;
+            }
+            else if (Projectile.ai[0] > 20)
             {
                 if (Projectile.ai[1] == 0)
                 {
-					Projectile.netUpdate = true;
 					SoundStyle S2 = new SoundStyle("ArknightsMod/Sounds/ChenSwordSkill2") {
 
 						MaxInstances = 2
 					};
 					SoundEngine.PlaySound(S2, player.position);
-					Projectile.timeLeft = ChenSwordRules.Skill2FadeTicks;
+					Projectile.timeLeft = 35;
                     Dust.NewDustPerfect(player.Center - Projectile.velocity * 40, ModContent.DustType<Skill_2_Release_Dust_1>(), Projectile.velocity * 50);
 
 					//222黄
@@ -751,43 +578,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
             Projectile.ai[0]++;
         }
         private void Skill_2_Draw(SpriteBatch sb)
-        {
-            Projectile.KZ_QuicklyDraw_Proj(Swing_DrawScale);
-            if (Projectile.ai[1] > 0)
-            {
-                var ControlVal = 13f * .7f;
-                var val = Math.Clamp(Projectile.ai[1], 0, ControlVal * 2);
-                var posx = Math.Clamp(Projectile.ai[1], 0, ControlVal) / ControlVal;
-                var invert_posx = 1f - posx;
-                val = Math.Abs(val - ControlVal);
-                val = ControlVal - val;
-                val /= ControlVal;
-                var col = Color.Red * val;
-                col.A = 0;
-				var ro = Projectile.velocity.ToRotation();
-
-				sb.Draw(Skill_1_Release_Effect_1, Projectile.Center - Main.screenPosition, null, col, ro + Projectile.rotation + MathHelper.PiOver2, Skill_1_Release_Effect_1.Size() / 2f, new Vector2(1, 0.5f), default, 0);
-                float Skill_1_Release_Effect_2_Scale = 2;
-                {
-                    sb.Draw(Skill_1_Release_Effect_2, Projectile.Center + new Vector2(300 * posx, 0).RotatedBy(ro) - Main.screenPosition, null, col, ro /*+ player.direction == 1 ? 0 : MathHelper.Pi*/, Skill_1_Release_Effect_2.Size() / 2f, new Vector2(1.4f, 0.7f * invert_posx) * Skill_1_Release_Effect_2_Scale, default, 0);
-                    sb.Draw(Skill_1_Release_Effect_2, Projectile.Center + new Vector2(300 * posx, 0).RotatedBy(ro) - Main.screenPosition, null, col, ro/* + player.direction == 1 ? MathHelper.Pi : 0*/, Skill_1_Release_Effect_2.Size() / 2f, new Vector2(1, 0.7f * invert_posx) * Skill_1_Release_Effect_2_Scale, SpriteEffects.FlipVertically, 0);
-
-                }
-                sb.Draw(Skill_1_Release_Effect_1, Projectile.Center + new Vector2(100, 0).RotatedBy(ro) - Main.screenPosition, null, col, ro , Skill_1_Release_Effect_1.Size() / 2f, new Vector2(2, 1f * invert_posx), default, 0);
-
-                col = Color.White * val;
-                col.A = 0;
-                sb.Draw(Skill_1_Release_Effect_1, Projectile.Center - Main.screenPosition, null, col, ro + Projectile.rotation + MathHelper.PiOver2, Skill_1_Release_Effect_1.Size() / 2f, new Vector2(1, 0.3f), default, 0);
-                sb.Draw(Skill_1_Release_Effect_1, Projectile.Center + new Vector2(100, 0).RotatedBy(ro)  - Main.screenPosition, null, col, ro, Skill_1_Release_Effect_1.Size() / 2f, new Vector2(2, 1f * invert_posx) * 0.95f, default, 0);
-
-                {
-                    sb.Draw(Skill_1_Release_Effect_2, Projectile.Center + new Vector2(300 * posx, 0).RotatedBy(ro)  - Main.screenPosition, null, col, ro/* + player.direction == 1 ? 0 : MathHelper.Pi*/, Skill_1_Release_Effect_2.Size() / 2f, new Vector2(1.4f, 0.7f * invert_posx) * 0.94f * Skill_1_Release_Effect_2_Scale, default, 0);
-                    sb.Draw(Skill_1_Release_Effect_2, Projectile.Center + new Vector2(300 * posx, 0).RotatedBy(ro) - Main.screenPosition, null, col, ro /*+ player.direction == 1 ? MathHelper.Pi : 0*/, Skill_1_Release_Effect_2.Size() / 2f, new Vector2(1, 0.7f * invert_posx) * 0.94f * Skill_1_Release_Effect_2_Scale, SpriteEffects.FlipVertically, 0);
-
-                }
-
-            }
-        }
+{ Projectile.KZ_QuicklyDraw_Proj(Swing_DrawScale); }
         #endregion
 
         #region 技能3
@@ -796,7 +587,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
             Projectile.rotation = (-MathHelper.Pi + 0.9f) * player.direction;
             Projectile.Center = player.MountedCenter + new Vector2(21 * player.direction, -20);
 
-            Projectile.ai[0]++;
+            if (!Main.mouseRight)
+                Projectile.ai[0]++;
             if (Projectile.ai[0] == 0)
             {
                 Swing_DrawScale = new Vector2(0.9f);
@@ -809,7 +601,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
             foreach (var p in Main.projectile)
             {
                 if (p.active && p != null)
-                    if (p.owner == Projectile.owner && p.type == ModContent.ProjectileType<sw_Proj_2>())
+                    if (p.type == ModContent.ProjectileType<sw_Proj_2>())
                     {
                         return;
                     }
@@ -818,15 +610,12 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 
         }
         private void Skill_3_Draw()
-        {
-            Projectile.KZ_QuicklyDraw_Proj(Swing_DrawScale);
-        }
+{ Projectile.KZ_QuicklyDraw_Proj(Swing_DrawScale); }
 
         #endregion
 
         public override void AI()
         {
-			if (!player.active || player.dead || player.CCed || player.HeldItem.ModItem is not ChenSword_Item) { Projectile.Kill(); return; }
 			if (Sword_Style == ChenSword_Style.Normal) {
 				Swing_AI();
 			}
@@ -835,7 +624,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 					Projectile.ai[0] = 39;
 				}
 				Swing_AI();
-                if (Projectile.ai[0] >= 84) ChenSwordRules.FinishSkillOne(Projectile);
 
 			}
 			if (Sword_Style == ChenSword_Style.Skill_2) {
@@ -918,7 +706,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
     /// <summary>
     /// 灰色的剑
     /// </summary>
-    public partial class sw_Proj_2 : ModProjectile
+    public class sw_Proj_2 : ModProjectile
     {
         Texture2D SwordLightTex => sw_Proj_1.SwordLightTex;
         public static Texture2D LightCircle_1;
@@ -951,8 +739,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 
 		}
 		public override void OnSpawn(IEntitySource source) {
-			Sword_Style = (ChenSword_Style)(int)Projectile.ai[2];
-			if (Sword_Style is ChenSword_Style.Normal or ChenSword_Style.Skill_1) Projectile.extraUpdates = 1;
+
 			if (Projectile.ai[2] == 0) {
 				Projectile.timeLeft = 76;
 				Projectile.ai[0] = 0;
@@ -1018,7 +805,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
                 player.heldProj = Projectile.whoAmI;
                 Projectile.Center = player.MountedCenter + new Vector2(5).RotatedBy(Projectile.rotation - MathHelper.PiOver2);
                 player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, Projectile.rotation + MathHelper.Pi);
-                player.itemAnimation = player.itemTime = Sword_Style == ChenSword_Style.Normal ? 3 : 6;
+                player.itemAnimation = player.itemTime = 6;
 
 			}
 			else if (Sword_Style == 0)
@@ -1066,141 +853,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 			Projectile.ai[0]++;
         }
         private void Swing_Draw(SpriteBatch sb, GraphicsDevice gd)
-        {
-            if (Projectile.ai[0] > 13 && Projectile.ai[0] < 38)
-            {
-                Main.spriteBatch.End();
-                Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.AnisotropicClamp, DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-                {
-                    List<Vertex> vertices = [];
-                    var count = Math.Clamp(Projectile.ai[0] - 13, 1, Projectile.oldRot.Length - 7);
-                    var Vertex_Num = 0.1f;
-
-                    for (float i = 0; i < count; i++)
-                    {
-                        for (float j = 0.0f; j <= 1f; j += Vertex_Num)
-                        {
-                            Color coordColor = Color.SkyBlue;
-                            coordColor.A = 0;
-                            float ro = Projectile.oldRot[(int)i].AngleLerp(Projectile.oldRot[(int)i + 1], j);
-
-
-
-                            vertices.Add(new Vertex(Projectile.Center - Main.screenPosition + new Vector2(0, -1).RotatedBy(ro) * 90f,
-                            new Vector3((float)(i + j) / count, 1, 1),
-                            coordColor));
-                            vertices.Add(new Vertex(Projectile.Center - Main.screenPosition + new Vector2(0, -1).RotatedBy(ro) * (80f - 60 * (1 - (i + j) / count)),
-                                                    new Vector3((float)(i + j + 1) / count, 0, 1),
-                                                    coordColor));
-
-                            //Main.NewText(a);
-                        }
-
-
-                    }
-                    if (vertices.Count >= 3)
-                    {
-                        //Main.NewText(Color.Red.ToVector3());
-                        gd.Textures[0] = LightCircle_1;
-                        gd.DrawUserPrimitives(PrimitiveType.TriangleStrip, vertices.ToArray(), 0, vertices.Count - 2);
-
-                    }
-                }
-
-                {
-                    List<Vertex> vertices = [];
-                    var count =  Math.Clamp(Projectile.ai[0] - 13, 1, Projectile.oldRot.Length - 5);
-                    var Vertex_Num = 0.1f;
-
-                    for (float i = 0; i < count; i++)
-                    {
-                        for (float j = 0.0f; j < 1f; j += Vertex_Num)
-                        {
-                            Color coordColor = Color.Lerp(Color.DarkRed, Color.Silver, (float)Math.Clamp((i) * 0.07, 0, 1));
-
-                            float ro = Projectile.oldRot[(int)i].AngleLerp(Projectile.oldRot[(int)i + 1], j);
-
-
-
-                            vertices.Add(new Vertex(Projectile.Center - Main.screenPosition + new Vector2(0, -1).RotatedBy(ro) * 80f,
-                            new Vector3((float)(i + j) / count, 1, 1),
-                            coordColor));
-                            vertices.Add(new Vertex(Projectile.Center - Main.screenPosition + new Vector2(0, -1).RotatedBy(ro) * 30f,
-                                                    new Vector3((float)(i + j) / count, 0, 1),
-                                                    coordColor));
-
-                            //Main.NewText(a);
-                        }
-
-
-                    }
-                    if (vertices.Count >= 3)
-                    {
-                        //Main.NewText(Color.Red.ToVector3());
-                        gd.Textures[0] = SwordLightTex;
-                        gd.DrawUserPrimitives(PrimitiveType.TriangleStrip, vertices.ToArray(), 0, vertices.Count - 2);
-
-                    }
-                }
-                {
-                    List<Vertex> vertices = [];
-                    var Vertex_Num = 0.1f;
-
-                    for (float j = 0.0f; j <= 1.1f; j += Vertex_Num)
-                    {
-                        Color coordColor = Color.Lerp(Color.IndianRed, Color.White, j);
-                        coordColor.A = 0;
-                        float ro = Projectile.rotation.AngleLerp(Projectile.oldRot[4], j);
-
-
-
-                        vertices.Add(new Vertex(Projectile.Center - Main.screenPosition + new Vector2(0, -1).RotatedBy(ro) * 83f,
-                        new Vector3((float)j, 1, 1),
-                        coordColor));
-                        vertices.Add(new Vertex(Projectile.Center - Main.screenPosition + new Vector2(0, -1).RotatedBy(ro) * 70f,
-                                                new Vector3((float)j, 0, 1),
-                                                coordColor));
-
-                        //Main.NewText(a);
-                    }
-                    if (vertices.Count >= 3)
-                    {
-                        //Main.NewText(Color.Red.ToVector3());
-                        gd.Textures[0] = LightCircle_1;
-                        //for(int i = 0; i < 2; i ++)
-                        gd.DrawUserPrimitives(PrimitiveType.TriangleStrip, vertices.ToArray(), 0, vertices.Count - 2);
-
-                    }
-                }
-
-                Main.spriteBatch.End();
-                Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointWrap, DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-
-            }
-
-            Projectile.KZ_QuicklyDraw_Proj(Swing_DrawScale);
-            //第一段刺出去的效果
-            if (Projectile.ai[0] <= 6)
-            {
-                var ex = LightCircle_1;
-                var time = (Projectile.ai[0]) / 6f;
-                var scale = new Vector2(0.6f, 1 +  time);
-                if (time > 0)
-                    scale = new Vector2(0.6f * (1f - time), 1);
-
-                scale *= new Vector2(0.1f,1);
-                scale *= 0.9f;
-                var c = Color.DarkRed;
-                c.A = 0;
-                c *= 0.7f;
-                sb.Draw(ex, player.Center - Main.screenPosition, null, c, Projectile.ai[1], ex.Size() / 2f, scale, default, 0);
-                c = Color.White;
-                c.A = 0;
-                scale *= 0.5f;
-                sb.Draw(ex, player.Center - Main.screenPosition, null, c, Projectile.ai[1], ex.Size() / 2f, scale, default, 0);
-
-            }
-        }
+{ Projectile.KZ_QuicklyDraw_Proj(Swing_DrawScale); }
         private bool Swing_Coll(Rectangle projHitbox, Rectangle targetHitbox)
         {
             if (Projectile.ai[0] < 36)
@@ -1237,7 +890,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
             foreach (var p in Main.projectile)
             {
                 if(p.active && p != null)
-                    if(p.owner == Projectile.owner && p.type == ModContent.ProjectileType<sw_Proj_1>())
+                    if(p.type == ModContent.ProjectileType<sw_Proj_1>())
                     {
                         return;
                     }
@@ -1245,9 +898,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
             Projectile.Kill();
         }
         private void Skill_2_Draw()
-        {
-            Projectile.KZ_QuicklyDraw_Proj(Swing_DrawScale);
-        }
+{ Projectile.KZ_QuicklyDraw_Proj(Swing_DrawScale); }
         #endregion
 
         #region 技能3
@@ -1457,11 +1108,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
             }
             public override void AI()
             {
-                if (RecordPos.Count == 0) {
-                    HeadPos = Projectile.Center;
-                    RecordPos.Add(HeadPos);
-                }
                 if (Projectile.ai[1] == 0)
+
                     Projectile.timeLeft = 40;
                 if(RecordPos.Count > 13)
                 {
@@ -1470,16 +1118,21 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
                 foreach (var p in Main.projectile)
                 {
                     if (p.active && p != null)
-                        if (p.owner == Projectile.owner && p.ModProjectile is sw_Proj_2 controller && controller.Sword_Style == ChenSword_Style.Skill_3)
+                        if (p.type == ModContent.ProjectileType<sw_Proj_2>())
                         {
                             var player = Main.player[Projectile.owner];
                             if(player != null)
                             {
-                                if (Projectile.ai[1] == 0 && p.localAI[0] > 0) {
-                                    AttackPos = controller.AttackPos;
-                                    Projectile.ai[1] = 1;
+                                if (!Main.mouseRight)
+                                {
+                                    if (Projectile.ai[1] == 0 && p.ai[0] > 80)
+                                    {
+                                        if (Vector2.Distance(Main.MouseWorld, HeadPos) > 500)
+                                            AttackPos = HeadPos + new Vector2(500, 0).RotatedBy((Main.MouseWorld - HeadPos).ToRotation());
+                                        else AttackPos = Main.MouseWorld;
+                                    }
+                                    Projectile.ai[1]++;
                                 }
-                                else if (Projectile.ai[1] > 0) Projectile.ai[1]++;
                                 if (Projectile.ai[1] > 0)
                                 {
 
@@ -1531,7 +1184,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
                                 }
                                 OldHeadPos = RecordPos[Math.Clamp(RecordPos.Count - 3, 0, 15)];
 
-                                if (p.localAI[0] == 0)
+                                if (p.ai[0] == 80)
                                 {
                                     var d = Dust.NewDustPerfect(HeadPos, ModContent.DustType<Skill_3_Dust_1>());
                                 }
@@ -1545,8 +1198,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
             }
             public override bool PreDraw(ref Color lightColor)
             {
-                // Spawn can precede the first AI sample. Do not change the batch until the trail exists.
-                if (RecordPos.Count == 0) return false;
                 var sb = Main.spriteBatch;
                 var gd = Main.graphics.GraphicsDevice;
 
@@ -1661,36 +1312,14 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
             {
                 T_Count = Main.rand.Next(0, 4);
                 RecordCenter = Projectile.Center;
-                float speed = MathF.Max(1, Projectile.ai[1]);
-                swingDuration = ChenSwordRules.Skill3SlashDuration(speed);
-                Projectile.timeLeft = swingDuration;
-                // Preserve the original 45-tick reach while compressing time.
-                travel = Projectile.velocity / speed * (9 * (1 - MathF.Pow(.9f, 45)));
                 base.OnSpawn(source);
             }
             private Vector2 RecordCenter = Vector2.Zero;
-            private Vector2 travel;
-            private int swingDuration;
-            private float VisualTime => 45 * Math.Clamp(1 - Projectile.ai[0] / swingDuration, 0, 1);
-            public override void SendExtraAI(BinaryWriter writer)
-            {
-                writer.Write(RecordCenter.X); writer.Write(RecordCenter.Y);
-                writer.Write(travel.X); writer.Write(travel.Y);
-                writer.Write(swingDuration); writer.Write(T_Count);
-            }
-            public override void ReceiveExtraAI(BinaryReader reader)
-            {
-                RecordCenter = new Vector2(reader.ReadSingle(), reader.ReadSingle());
-                travel = new Vector2(reader.ReadSingle(), reader.ReadSingle());
-                swingDuration = Math.Clamp(reader.ReadInt32(), 1, ChenSwordRules.Skill3SlashTicks);
-                T_Count = Math.Clamp(reader.ReadInt32(), 0, 3);
-            }
             public override void AI()
             {
+                Projectile.velocity *= 0.9f;
+                Projectile.rotation = Projectile.velocity.ToRotation();
                 Projectile.ai[0]++;
-                float progress = ChenSwordRules.Skill3SwingProgress(Projectile.ai[0] / swingDuration);
-                Projectile.velocity = RecordCenter + travel * progress - Projectile.Center;
-                Projectile.rotation = travel.ToRotation();
 
 				/*switch (T_Count)
                 {
@@ -1716,7 +1345,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 
 						for (float i = 0; i <= 1; i += 0.1f) {
 							var p = Vector2.Lerp(Projectile.Center, RecordCenter, i) - Main.screenPosition;
-							var col = Color.Lerp(Color.White, Color.Red, Math.Clamp(i * 2, 0, 1)) * (VisualTime / 20f);
+							var col = Color.Lerp(Color.White, Color.Red, Math.Clamp(i * 2, 0, 1)) * (Projectile.timeLeft / 20f);
 							// col = Color.Lerp(col, Color.Orange, Math.Clamp((i - 0.3f) * 2, 0, 1))
 							vertices.Add(new Vertex(p + new Vector2(0, -23).RotatedBy(Projectile.rotation), new Vector3(((float)i), 0, 0), col));
 
@@ -1736,7 +1365,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 					}
 
 				}
-				var a = VisualTime / 25f;
+				var a = Projectile.timeLeft / 25f;
 
 				{
 					var plaCopy = player.clientClone();
@@ -1801,17 +1430,11 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
             {
                 return !Target.Contains(target);
             }
-            public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
-            {
-                float distance = 0;
-                return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
-                    Projectile.Center - Projectile.velocity, Projectile.Center, 30, ref distance);
-            }
         }
         private Vector2 AttackPos = Vector2.Zero;
 		private bool _playedSkill3Sound = false;
 		NPC Skill_3_Target = null;
-		private void Legacy_Skill_3_AI()
+		private void Skill_3_AI()
         {
             var rand = Main.rand;
             player.heldProj = Projectile.whoAmI;
@@ -1822,7 +1445,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 			//Main.NewText(player.MountedCenter);
 			StatModifier meleeDamageMod = player.GetTotalDamage(DamageClass.Melee);
 
-			int baseDamage = Common.WeaponPanels.BaseDamage(player.HeldItem);
+			int baseDamage = player.HeldItem.damage;
 
 			float finalDamage = meleeDamageMod.ApplyTo(baseDamage);
 
@@ -2113,7 +1736,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
         #endregion
         public override void AI()
         {
-			if (!player.active || player.dead || player.CCed || player.HeldItem.ModItem is not ChenSword_Item) { Projectile.Kill(); return; }
 			if (Sword_Style == ChenSword_Style.Normal) {
 				Swing_AI();
 			}

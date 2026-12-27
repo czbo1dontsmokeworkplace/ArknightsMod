@@ -104,11 +104,7 @@ public sealed class NecrassSoulBolt : NecrassAttack
         else NecrassVisuals.Embers(Projectile.Center, 12, 3);
         if (NecrassCourt.Authority) NecrassImpact.Spawn(Projectile, Projectile.Center, Vector2.Zero, 0, 3, 40);
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        NecrassVisuals.Bolt(Projectile);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile, Terraria.ID.ProjectileID.MagicMissile, lightColor);
 }
 
 public sealed class NecrassImpact : NecrassAttack
@@ -162,28 +158,7 @@ public sealed class NecrassImpact : NecrassAttack
                     Pitch = Mode == 2 ? .3f : -.65f, MaxInstances = 4 }, Projectile.Center);
         }
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        if (Mode == 1)
-        {
-            float t=Math.Clamp(age/32f,0,1);
-            OperatorAreaPulse.Paint(Projectile.Center, t, false);
-            float spread=225f*(1-(1-t)*(1-t));
-            float light=MathF.Sin(MathF.PI*t);
-            Vector2 pos=Projectile.Center;
-            for (int i=0;i<5;i++)
-            {
-                float angle=MathHelper.TwoPi*i/5+t*1.3f;
-                CombatLight.Arc(pos,angle,spread,spread,-.55f,1.06f,9,NecrassVisuals.Violet,light*.84f,12);
-                Vector2 needle=pos+angle.ToRotationVector2()*spread;
-                CombatLight.Spot(needle,15,45+spread*.33f,angle+.65f,NecrassVisuals.Violet,light);
-                CombatLight.Glint(needle,angle,26,Color.Plum,light);
-            }
-            NecrassVisuals.Seal(pos,spread*.72f,-t*2,light*.76f);
-        }
-        else NecrassVisuals.Impact(Projectile.Center, Projectile.velocity, age / 32f, Radius, Mode);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }
 
 public sealed class NecrassSleep : ModProjectile
@@ -217,15 +192,7 @@ public sealed class NecrassSleep : ModProjectile
             if (p.owner == owner && p.ModProjectile is NecrassSleep && (int)p.ai[0] == target.whoAmI) return true;
         return false;
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        NPC target = Target;
-        if (target == null) return false;
-        float pulse = .65f + .2f * MathF.Sin(age * .07f);
-        NecrassVisuals.Seal(Projectile.Center, Math.Min(85, target.width * .55f + 22), age * -.025f, pulse);
-        NecrassVisuals.Crown(target.Top + new Vector2(0, -18), 18, age * .015f, pulse, 3);
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }
 
 public sealed class NecrassSleepState : GlobalNPC

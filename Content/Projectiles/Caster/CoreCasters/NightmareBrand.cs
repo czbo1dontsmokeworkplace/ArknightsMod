@@ -50,15 +50,7 @@ public sealed class NightmareBrand : ModProjectile
             distance = 0;
         }
     }
-    public override bool PreDraw(ref Color lightColor)
-    {
-        if (Main.npc.IndexInRange((int)Projectile.ai[0]))
-        {
-            NPC target = Main.npc[(int)Projectile.ai[0]];
-            CoreCasterVisuals.Brand(target.Center, Math.Min(65, target.width * .5f + 18), age / 60f, Projectile.timeLeft / 20f);
-        }
-        return false;
-    }
+    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
 }
 
 public sealed class NightmareFetter : ModBuff

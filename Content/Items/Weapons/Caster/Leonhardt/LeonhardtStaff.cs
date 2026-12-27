@@ -69,7 +69,6 @@ public sealed class LeonhardtStaff : ExpansionWeaponBase
         Microsoft.Xna.Framework.Vector2 position, Microsoft.Xna.Framework.Vector2 velocity,
         int type, int damage, float knockback)
     {
-        StaffCast.Begin(player, source);
         if (player.whoAmI == Main.myPlayer)
         {
             DelayedArts.Place(player,source,2,damage,knockback);
