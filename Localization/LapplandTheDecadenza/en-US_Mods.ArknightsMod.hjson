@@ -1,0 +1,21 @@
+Items: {
+	LapplandTheDecadenzaDefault: {
+		DisplayName: Lappland the Decadenza Default
+		Tooltip: ""
+	}
+
+	LapplandTheDecadenzaHead: {
+		DisplayName: Lappland the Decadenza Head
+		Tooltip: ""
+	}
+
+	LapplandTheDecadenzaBody: {
+		DisplayName: Lappland the Decadenza Body
+		Tooltip: ""
+	}
+
+	LapplandTheDecadenzaLegs: {
+		DisplayName: Lappland the Decadenza Legs
+		Tooltip: ""
+	}
+}

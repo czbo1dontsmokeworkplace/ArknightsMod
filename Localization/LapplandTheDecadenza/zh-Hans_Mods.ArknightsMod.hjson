@@ -1,0 +1,21 @@
+Items: {
+	LapplandTheDecadenzaDefault: {
+		DisplayName: 荒芜拉普兰德的服饰（常规）
+		Tooltip: ""
+	}
+
+	LapplandTheDecadenzaHead: {
+		DisplayName: 荒芜拉普兰德的头套
+		Tooltip: ""
+	}
+
+	LapplandTheDecadenzaBody: {
+		DisplayName: 荒芜拉普兰德的上衣
+		Tooltip: ""
+	}
+
+	LapplandTheDecadenzaLegs: {
+		DisplayName: 荒芜拉普兰德的下装
+		Tooltip: ""
+	}
+}

@@ -1,0 +1,21 @@
+Items: {
+	LogosDefault: {
+		DisplayName: 逻各斯的服饰（常规）
+		Tooltip: ""
+	}
+
+	LogosHead: {
+		DisplayName: 逻各斯的头套
+		Tooltip: ""
+	}
+
+	LogosBody: {
+		DisplayName: 逻各斯的上衣
+		Tooltip: ""
+	}
+
+	LogosLegs: {
+		DisplayName: 逻各斯的下装
+		Tooltip: ""
+	}
+}

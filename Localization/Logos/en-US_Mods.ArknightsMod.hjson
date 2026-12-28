@@ -1,0 +1,21 @@
+Items: {
+	LogosDefault: {
+		DisplayName: Logos Default
+		Tooltip: ""
+	}
+
+	LogosHead: {
+		DisplayName: Logos Head
+		Tooltip: ""
+	}
+
+	LogosBody: {
+		DisplayName: Logos Body
+		Tooltip: ""
+	}
+
+	LogosLegs: {
+		DisplayName: Logos Legs
+		Tooltip: ""
+	}
+}
