@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using ArknightsMod.Content.Items.Weapons.Caster.CoreCasters;
 using Microsoft.Xna.Framework;
@@ -88,7 +88,7 @@ public sealed class CoreCasterBolt : ModProjectile, ICoreCasterGuidance
         Projectile.rotation = Projectile.velocity.ToRotation();
         if (!Main.dedServ)
         {
-            var color = Kind == CoreCasterKind.Eyjafjalla ? Color.Orange : Color.CornflowerBlue;
+            var color = CoreCastArt.Hue(Kind, Mode);
             Lighting.AddLight(Projectile.Center, color.ToVector3() * .42f);
             particleDistance += Projectile.velocity.Length();
             if (particleDistance >= (Volcano ? 64 : 30))
@@ -127,8 +127,8 @@ public sealed class CoreCasterBolt : ModProjectile, ICoreCasterGuidance
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
-            Terraria.ID.ProjectileID.IceBolt, lightColor);
+        CoreCasterVisuals.Bolt(Projectile, Kind, Mode);
+        return false;
     }
 }
 

@@ -46,7 +46,11 @@ public sealed class HarmonieBurst : ModProjectile
         SoundEngine.PlaySound(SoundID.Item26 with { Volume = .19f, Pitch = .35f, MaxInstances = 3 }, Projectile.Center);
         HarmonieVisuals.Scatter(Projectile.Center, 8, 3.5f * MysticChargeRules.BurstScale(Projectile));
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        HarmonieVisuals.Explosion(Projectile.Center, (26f - Projectile.timeLeft) / 26f, 48f * MysticChargeRules.BurstScale(Projectile), Projectile.identity);
+        return false;
+    }
 }
 
 public sealed class HarmonieOrbit : ModProjectile
@@ -84,5 +88,21 @@ public sealed class HarmonieOrbit : ModProjectile
         if (Projectile.ai[1] > 0 && (int)Projectile.localAI[0] % 7 == 0)
             HarmonieVisuals.Scatter(Projectile.Center + Main.rand.NextVector2Circular(28f, 32f), 1, .5f);
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        float age = Projectile.localAI[0];
+        int count = Math.Clamp((int)Projectile.ai[0], 0, 3);
+        if (count > 0) HarmonieVisuals.Staff(Projectile.Center + new Vector2(0, -29f), 95f, age, .6f);
+        for (int i = 0; i < count; i++)
+        {
+            float angle = age * .018f + i * MathHelper.TwoPi / 3f;
+            Vector2 offset = new(MathF.Cos(angle) * 35f, -38f + MathF.Sin(angle) * 10f);
+            Vector2 center = Projectile.Center + offset;
+            HarmonieVisuals.Note(center, (7f + bloom * 1.5f) * MysticChargeRules.VisualMultiplier(i), age, i + Projectile.owner * 3,
+                -MathHelper.PiOver2 + MathF.Sin(age * .025f + i) * .14f, .95f);
+        }
+        if (Projectile.ai[1] > 0)
+            HarmonieVisuals.SkillAura(Projectile.Center, age, (int)Projectile.ai[1], bloom);
+        return false;
+    }
 }

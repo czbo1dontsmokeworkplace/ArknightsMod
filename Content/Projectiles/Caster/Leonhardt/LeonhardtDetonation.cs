@@ -71,9 +71,21 @@ public sealed class LeonhardtDetonation : ModProjectile
             { Volume = .62f, Pitch = -.24f, MaxInstances = 3 }, Projectile.Center);
         SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with
             { Volume = .29f, Pitch = .16f }, Projectile.Center);
-        OperatorDust.Scatter(Projectile.Center, 15, 14);
         Lighting.AddLight(Projectile.Center, .1f, .45f, .65f);
     }
 
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if (Projectile.ai[1] > 0f) DelayedArts.Panel(Projectile.Center, Age);
+        else
+        {
+            float t=Age/Lifetime, fade=1-t;
+            Color c=Color.Lerp(ArtsPulse.Gold,ArtsPulse.Mint,MathHelper.Clamp(1.9f*t,0,1));
+            for(int k=0;k<4;k++)
+                StrikeLight.Ring(Projectile.Center,Radius*(.51f+.5f*t+k*.05f),k*.67f+t*2.4f,.51f,c,fade);
+            StrikeLight.Halo(Projectile.Center,Radius*2,c,fade*.6f);
+            StrikeLight.Star(Projectile.Center,97,t,c,fade);
+        }
+        return false;
+    }
 }

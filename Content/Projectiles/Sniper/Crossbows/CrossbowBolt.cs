@@ -78,6 +78,7 @@ public sealed class CrossbowBolt : ModProjectile
         {
             Color color = CrossbowVisuals.ColorFor(Kind);
             Lighting.AddLight(Projectile.Center, color.ToVector3() * .16f);
+            CrossbowFlightVfx.Wake(Projectile, Kind);
             if (Kind == CrossbowKind.Schwarz && Projectile.ai[1] == 3 && Projectile.numUpdates == 0)
                 SchwarzTerminalFlight.Emit(Projectile);
         }
@@ -163,7 +164,25 @@ public sealed class CrossbowBolt : ModProjectile
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
-            Terraria.ID.ProjectileID.WoodenArrowFriendly, lightColor);
+        if(Kind is CrossbowKind.Schwarz or CrossbowKind.Provence)
+        {
+            Vector2 axis=Projectile.velocity.SafeNormalize(Vector2.UnitX);
+            bool terminal=Kind==CrossbowKind.Schwarz && Projectile.ai[1]==3;
+            Color beam=Kind==CrossbowKind.Provence?new Color(164,64,255):new Color(255,22,36);
+            Vector2 mid=Projectile.Center-axis*50;
+            if(terminal) StrikeLight.Ray(mid,axis.ToRotation(),163,41,new Color(18,2,12),.98f,true);
+            StrikeLight.Ray(mid,axis.ToRotation(),141,terminal?22:9,beam,1,true);
+            StrikeLight.Ray(mid,axis.ToRotation(),115,terminal?9:4,beam,.96f);
+        }
+        if (Kind == CrossbowKind.Schwarz && Projectile.ai[1] == 3)
+        {
+            // Keep the terminal skill artwork and layer the shared branch trail beneath it.
+            KroosLegacyVfx.Draw(Projectile, Kind, null, false);
+            SchwarzTerminalFlight.Draw(Projectile);
+            return false;
+        }
+        if (Kind >= CrossbowKind.Melanite) { CrossbowBranchSkills.Draw(Projectile, Kind); return false; }
+        CrossbowVisuals.DrawBolt(Projectile, Kind, age);
+        return false;
     }
 }

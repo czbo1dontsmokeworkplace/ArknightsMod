@@ -145,5 +145,19 @@ public sealed class PPWaterShot:ModProjectile
         PPArt.Spawn(Projectile,at,aim,2,large?2:1,reach);
         PPArt.Audio(large?"p_imp_bigwatercannon":"p_imp_watercannon_s",at,SoundID.Item21,Mode==3?.64f:.92f);
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile, Terraria.ID.ProjectileID.WaterBolt, lightColor);
+    public override bool PreDraw(ref Color color)
+    {
+        bool large=Mode>=2;
+        Vector2 q=Projectile.Center, dir=Projectile.velocity.SafeNormalize(Vector2.UnitX);
+        Color c=PPArt.ColorFor(2,large); c.A=0;
+        float a=dir.ToRotation();
+        for(int i=0;i<4;i++)
+        {
+            Vector2 p=q-dir*i*(large?17:11);
+            PPArt.Line(p-dir*12,p,c*(1-i/4f)*.29f,(large?15:8)*(1-i/4f));
+            PPArt.Tex("sweep",2,p,a,large?68-i*10:42-i*7,c,(1-i/4f)*.53f);
+        }
+        PPArt.Arc(q,a+MathHelper.PiOver2,large?29:17,.53f,-.72f,1.42f,new Color(192,255,248,0)*.82f,large?3.2f:2.2f);
+        return false;
+    }
 }

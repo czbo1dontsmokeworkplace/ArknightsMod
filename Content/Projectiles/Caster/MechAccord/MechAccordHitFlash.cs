@@ -26,16 +26,12 @@ public sealed class MechAccordHitFlash : ModProjectile
     public override bool ShouldUpdatePosition() => false;
     public override void AI()
     {
-        if (emitted || Main.dedServ) return;
-        emitted = true;
-        int count = Math.Clamp((int)(Projectile.ai[1] / 4), 6, 18);
-        for (int i = 0; i < count; i++)
-        {
-            var v = (MathHelper.TwoPi * i / count).ToRotationVector2() * Main.rand.NextFloat(1f, 3f);
-            var d = Dust.NewDustPerfect(Projectile.Center, Terraria.ID.DustID.FireworksRGB, v,
-                60, Projectile.ai[0] > 0 ? Color.Violet : Color.Orange, 1.1f);
-            d.noGravity = true;
-        }
+        if (!emitted) { emitted = true; MechAccordVisuals.Emit(Projectile.Center, Projectile.ai[0] > 0); }
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        MechAccordVfx.DrawBurst(Projectile.Center, (18f - Projectile.timeLeft) / 18f,
+            Projectile.ai[0] > 0, Math.Clamp(Projectile.ai[1], 24f, 72f));
+        return false;
+    }
 }

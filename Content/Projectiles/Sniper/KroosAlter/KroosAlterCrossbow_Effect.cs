@@ -1,4 +1,5 @@
-﻿using ArknightsMod.Players;
+﻿using ArknightsMod.Content.Projectiles.Sniper.Crossbows;
+using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System.Collections.Generic;
@@ -27,7 +28,10 @@ namespace ArknightsMod.Content.Projectiles.Sniper.KroosAlter
             Projectile.velocity -= Projectile.velocity * 0.1f;
             Projectile.Opacity -= 0.1f;
 
-            Lighting.AddLight(Projectile.Center, 0.35f, 0.93f, 0.81f);
+            if (KroosLegacyVfx.IsSharedStyle(Skill))
+                Lighting.AddLight(Projectile.Center, KroosLegacyVfx.EffectColor(KroosLegacyVfx.UnpackStyle(Skill)).ToVector3() * .6f);
+            else
+                Lighting.AddLight(Projectile.Center, 0.35f, 0.93f, 0.81f);
 
             base.AI();
         }
@@ -39,7 +43,13 @@ namespace ArknightsMod.Content.Projectiles.Sniper.KroosAlter
             Vector2 position = Projectile.Center - Main.screenPosition;
 
             Color color;
-            if (modPlayer.Skill == 0 && modPlayer.SkillActive)
+            if (KroosLegacyVfx.IsSharedStyle(Skill))
+            {
+                color = KroosLegacyVfx.EffectColor(KroosLegacyVfx.UnpackStyle(Skill));
+                color.A = 0;
+                color *= Projectile.Opacity;
+            }
+            else if (modPlayer.Skill == 0 && modPlayer.SkillActive)
             {
                 color = new Color(204, 126, 57, 0) * Projectile.Opacity;
             }
@@ -120,7 +130,13 @@ namespace ArknightsMod.Content.Projectiles.Sniper.KroosAlter
             Vector2 position = Projectile.Center - Main.screenPosition;
 
             Color color;
-            if (modPlayer.Skill == 0 && modPlayer.SkillActive)
+            if (KroosLegacyVfx.IsSharedStyle(Skill))
+            {
+                color = KroosLegacyVfx.EffectColor(KroosLegacyVfx.UnpackStyle(Skill));
+                color.A = 0;
+                color *= Projectile.Opacity;
+            }
+            else if (modPlayer.Skill == 0 && modPlayer.SkillActive)
             {
                 color = new Color(204, 126, 57, 0) * Projectile.Opacity;
             }
@@ -192,7 +208,13 @@ namespace ArknightsMod.Content.Projectiles.Sniper.KroosAlter
             Vector2 position = Projectile.Center - Main.screenPosition;
 
             Color color;
-            if (modPlayer.Skill == 0 && modPlayer.SkillActive)
+            if (KroosLegacyVfx.IsSharedStyle(Skill))
+            {
+                color = KroosLegacyVfx.EffectColor(KroosLegacyVfx.UnpackStyle(Skill));
+                color.A = 0;
+                color *= Projectile.Opacity;
+            }
+            else if (modPlayer.Skill == 0 && modPlayer.SkillActive)
             {
                 color = new Color(204, 126, 57, 0) * Projectile.Opacity;
             }

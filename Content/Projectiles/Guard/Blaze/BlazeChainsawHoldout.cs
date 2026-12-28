@@ -109,7 +109,8 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 			Projectile.spriteDirection = direction.X < 0f ? -1 : 1;
 			player.ChangeDir(direction.X < 0f ? -1 : 1);
 			player.itemTime = 2;
-			if (player.itemAnimation <= 1) player.itemAnimation = player.itemAnimationMax;
+			player.itemAnimation = 2;
+			BaseHeldMeleeSupport.HoldAndPose(player, Projectile, handWorld, direction.X < 0f);
 
 			UpdateBiteCycle();
 			UpdateMotorEffects(direction, normal);
@@ -131,7 +132,16 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 			Projectile.ai[1] = state;
 			Projectile.netUpdate = true;
 			if (state > 0.5f && !Main.dedServ) {
-				OperatorDust.Scatter(handWorld, Terraria.ID.DustID.Smoke, 6);
+				// Visual only: S2 deploys with a burst of red mechanical exhaust from the saw housing.
+				for (int i = 0; i < 8; i++)
+					global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
+						global::ArknightsMod.Common.VisualEffects.RfxKind.Smoke, handWorld + Main.rand.NextVector2Circular(8f, 8f),
+						new Vector2(-player.direction * Main.rand.NextFloat(0.5f, 2f), -Main.rand.NextFloat(0.6f, 1.8f)),
+						new Vector2(Main.rand.NextFloat(18f, 30f)), new Color(190, 60, 55) * 0.5f, Main.rand.Next(28, 40),
+						0f, 0.95f, 1.03f, fadeIn: true);
+				global::ArknightsMod.Common.VisualEffects.OperatorReworkVfx.Spawn(
+					global::ArknightsMod.Common.VisualEffects.RfxKind.Bloom, handWorld, Vector2.Zero, new Vector2(60f),
+					new Color(255, 60, 40) * 0.6f, 10);
 			}
 		}
 
@@ -246,7 +256,24 @@ namespace ArknightsMod.Content.Projectiles.Guard.Blaze
 			}
 		}
 
-		public override bool PreDraw(ref Color lightColor) => false;
+		public override bool PreDraw(ref Color lightColor) {
+			if (Main.dedServ)
+				return false;
+
+			Texture2D weapon = BlazeChainsawSprite.GetTexture(Extended);
+			bool faceLeft = MathF.Cos(aimAngle) < 0f;
+			int frame = BlazeChainsawSprite.FrameAt(age, Extended ? 3 : 4);
+			DrawSawOutline(weapon, faceLeft, frame);
+			BlazeChainsawSprite.DrawHeld(weapon, drawHandWorld, aimAngle, faceLeft, Reach, lightColor, frame);
+
+			BaseHeldMeleeSupport.BeginAdditive(Main.spriteBatch);
+			BlazeChainsawSprite.DrawHeld(weapon, drawHandWorld, aimAngle, faceLeft, Reach,
+				new Color(214, 24, 34, 95) * (0.18f + spool * 0.12f), frame);
+			BlazeVisuals.DrawBladeHeat(handWorld, tipWorld, spool, chainPhase,
+				opacity: 0.55f + spool * 0.25f, extended: Extended);
+			BaseHeldMeleeSupport.EndAdditive(Main.spriteBatch);
+			return false;
+		}
 
 		private void DrawSawOutline(Texture2D weapon, bool faceLeft, int frame) {
 			BaseHeldMeleeSupport.BeginAdditive(Main.spriteBatch);

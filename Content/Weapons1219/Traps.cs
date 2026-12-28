@@ -198,5 +198,21 @@ public sealed class FieldTrap : ModProjectile
             F==1 || F==3&&Mode==1?target:-1);
         Projectile.Kill();
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile, Terraria.ID.ProjectileID.Grenade, lightColor);
+    public override bool PreDraw(ref Color lightColor)
+    {
+        int id=F switch {1=>ItemID.LandMine,2=>ItemID.Detonator,_=>ItemID.MechanicalLens};
+        Main.instance.LoadItem(id);
+        Texture2D texture=TextureAssets.Item[id].Value;
+        float fade=Math.Min(1,Projectile.timeLeft/36f);
+        var c=FieldDraw.Hue(F);
+        Vector2 at=Projectile.Center;
+        float glow=Ready?.62f+.15f*MathF.Sin(Age*.09f):.23f;
+        CombatLight.Spot(at,57,20,0,c,glow*fade);
+        Main.EntitySpriteDraw(texture,at+new Vector2(0,9)-Main.screenPosition,null,
+            Color.Lerp(lightColor,Color.White,.75f)*fade,0,new Vector2(texture.Width/2,texture.Height),
+            27f/Math.Max(texture.Width,texture.Height),SpriteEffects.None);
+        CombatLight.Arc(at+new Vector2(0,6),0,19,5,0,MathHelper.TwoPi*Math.Min(1,Age/(float)Delay),4,c,fade*.9f);
+        if(Ready)CombatLight.Glint(at-new Vector2(0,7),0,13,c,glow*fade);
+        return false;
+    }
 }

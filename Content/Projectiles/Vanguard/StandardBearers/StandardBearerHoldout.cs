@@ -89,5 +89,21 @@ public sealed class StandardBearerHoldout : ModProjectile
         return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
             Vector2.Lerp(grip, tip, .55f), tip, 12, ref point);
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        Player owner = Main.player[Projectile.owner];
+        if (owner.HeldItem.ModItem is not StandardBearerWeapon item || (int)item.Kind != (int)Projectile.ai[0]) return false;
+        Texture2D texture = ModContent.Request<Texture2D>(item.Texture).Value;
+        // Native PNG coordinates (pole, not cloth). Preserve both endpoints under mirroring.
+        var (origin, head) = StandardBearerRules.Pole(item.Kind);
+        // Keep loose cloth above the shaft while thrusting, behind the player when upright.
+        bool mirror = (owner.direction * owner.gravDir < 0) ^ (item.Kind is not (StandardBearerKind.Jacint or StandardBearerKind.Wanqing));
+        if (mirror) { origin.X = texture.Width - origin.X; head.X = texture.Width - head.X; }
+        Vector2 pole = head - origin;
+        Main.EntitySpriteDraw(texture, grip + Vector2.UnitY * owner.gfxOffY - Main.screenPosition, null,
+            lightColor * (StandardBearerPlayer.IsPhased(owner) ? .45f : 1),
+            Projectile.rotation - pole.ToRotation(), origin, Projectile.scale,
+            mirror ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
+        return false;
+    }
 }

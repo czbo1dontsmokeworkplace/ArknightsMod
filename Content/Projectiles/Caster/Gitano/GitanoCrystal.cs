@@ -62,7 +62,7 @@ public sealed class GitanoCrystal : ModProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
-        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
-            Terraria.ID.ProjectileID.IceBolt, lightColor);
+        GitanoVisuals.DrawCrystal(Projectile);
+        return false;
     }
 }

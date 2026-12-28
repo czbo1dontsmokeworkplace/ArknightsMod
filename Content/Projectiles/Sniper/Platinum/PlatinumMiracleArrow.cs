@@ -77,7 +77,21 @@ public sealed class PlatinumMiracleArrow : ModProjectile
         }
     }
 
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => true;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        PlatinumMiracleVisuals.Trail(Projectile);
+        Texture2D art = TextureAssets.Projectile[Type].Value;
+        Vector2 center = Projectile.Center - Main.screenPosition;
+        for (int i = 0; i < 8; i++)
+        {
+            Vector2 off = (MathHelper.TwoPi * i / 8f).ToRotationVector2() * (3f * Projectile.scale);
+            Main.EntitySpriteDraw(art, center + off, null, new Color(255, 255, 255, 0) * .30f,
+                Projectile.rotation, art.Size() / 2f, Projectile.scale, SpriteEffects.None, 0);
+        }
+        Main.EntitySpriteDraw(art, center, null, Color.White, Projectile.rotation, art.Size() / 2f,
+            Projectile.scale, SpriteEffects.None, 0);
+        return false;
+    }
 }
 
 public sealed class PlatinumMiracleWisp : ModProjectile
@@ -138,7 +152,11 @@ public sealed class PlatinumMiracleWisp : ModProjectile
         if (target != null) Projectile.velocity = Steer(Projectile.velocity, target.Center - Projectile.Center, Age);
     }
 
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        PlatinumMiracleVisuals.Wisp(Projectile);
+        return false;
+    }
 }
 
 internal static class PlatinumMiracleVisuals
@@ -156,7 +174,9 @@ internal static class PlatinumMiracleVisuals
         Vector2 tip = projectile.Center + forward * 13f;
         Vector2 across = forward.RotatedBy(MathHelper.PiOver2);
         if (Math.Cos(projectile.rotation) < 0f) across *= -1f;
-        if (Main.rand.NextBool(4)) OperatorDust.Scatter(projectile.Center, 15, 1);
+        if (Main.rand.NextBool(4) && ParticleManager.activeParticles.Count < 900)
+            new NitrogenLight(tip + across * 4.3f, -Vector2.UnitY.RotatedByRandom(.39f) * Main.rand.NextFloat(.4f, 1.6f),
+                Color.White, .28f * projectile.scale, 25, projectile.scale).Spawn();
         Lighting.AddLight(tip, Color.White.ToVector3() * .39f);
     }
 

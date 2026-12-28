@@ -1,102 +1,151 @@
-using System;
+using ArknightsMod.Content.Items.Weapons.Guard.Chen;
 using ArknightsMod.Content.Items.Weapons.Guard.Frostleaf;
-using ArknightsMod.Content.Projectiles.BasePROJ;
-using ArknightsMod.Content.Projectiles.Guard.BladeRoutes;
+using ArknightsMod.Content.SwingHelper;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using System;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
+using Terraria.GameInput;
 using Terraria.ModLoader;
 
-namespace ArknightsMod.Content.Projectiles.Guard.Frostleaf;
-
-public sealed class Frostleaf_Axe : ModProjectile
+namespace ArknightsMod.Content.Projectiles.Guard.Frostleaf
 {
-    private BladeRouteCombat.FrostleafAttack attack;
-    private Vector2 hand, tip;
-    private float angle;
-    private bool released;
-    private Player Owner => Main.player[Projectile.owner];
-    public override string Texture => "ArknightsMod/Content/Items/Weapons/Guard/Frostleaf/FrostleafAxe";
+	public class Frostleaf_Axe : ModProjectile
+	{
+		public SwingHelper.SwingHelper helper;
+		public Player player => Main.player[Projectile.owner];
+		public override void SetDefaults() {
+			Projectile.width = 10;
+			Projectile.height = 10; // ?�������?��?�
+			Projectile.friendly = true; // ?������?��?���
+			Projectile.penetrate = -1; // ?�������?�?
+			Projectile.tileCollide = false; // ?���?����?��?
+			Projectile.usesLocalNPCImmunity = true; // ?��?�����?
+			Projectile.ownerHitCheck = true; // ?��?�����?���������?�����??�?�����?�?��?����?�?
+			Projectile.DamageType = DamageClass.MeleeNoSpeed; // ?����?��??����
+			Projectile.ignoreWater = true;
+			Projectile.localNPCHitCooldown = 14;
+		}
 
-    public override void SetDefaults()
-    {
-        Projectile.width = Projectile.height = 12;
-        Projectile.friendly = true;
-        Projectile.DamageType = DamageClass.Melee;
-        Projectile.penetrate = -1;
-        Projectile.tileCollide = false;
-        Projectile.ownerHitCheck = true;
-        Projectile.usesLocalNPCImmunity = true;
-        Projectile.localNPCHitCooldown = -1;
-    }
+		private enum WeaponState{Move,Swing,Stab}
+		public override void OnSpawn(IEntitySource source) {
+			helper = new SwingHelper.SwingHelper(14, 2)
+				.SetPlayer(player)
+				.SetProj(Projectile)
+				.SetTex(TextureAssets.Projectile[Projectile.type].Value)
+				.SetSwingRad(MathF.PI);
+			helper.SetSetoff(new Vector2(-12, 0));
+			helper.handleLength = new Vector2(36, 10);
+			helper.swordLength = new Vector2(70, 10);
+			helper.SetScale(new Vector2(1f,1f));
+			helper.lagTime = 8;
+			helper.MaxChargetime = 10;
+			// combat1 = new StepSkill(false);
+			// combat2 = new StepSkill(false);
+			// combat3 = new StepSkill(true);
+			//
+			// combat1.Func = () => {
+			// 	if (helper.Swing()) {
+			// 		helper.ReloadIndex();
+			// 		helper.ResetTime(0);
+			// 		combat1.IsOver(true);
+			// 		return StepResult.Next;
+			// 	}
+			// 	return StepResult.Back;
+			// };
+			// combat1.Next = combat2;
+			// combat2.Func = () => {
+			// 	if (helper.Swing(RotationHelper.SwingDir.minus)) {
+			// 		helper.ReloadIndex();
+			// 		helper.ResetTime(0);
+			// 		combat2.IsOver(true);
+			// 		return StepResult.Next;
+			// 	}
+			// 	return StepResult.Back;
+			// };
+			// combat2.Next = combat3;
+			// combat3.Func = () => {
+			// 	if (helper.Swing()) {
+			// 		helper.ReloadIndex();
+			// 		helper.ResetTime(8);
+			// 		combat3.IsOver(true);
+			// 		helper.SetSwingAction(null);
+			// 		state = WeaponState.Move;
+			// 		return StepResult.Next;
+			// 	}
+			// 	return StepResult.Back;
+			// };
+			// runner = new StepSkillRunner(combat1);
+		}
+		// private StepSkillRunner runner;
+		// private StepSkill combat1;
+		// private StepSkill combat2;
+		// private StepSkill combat3;
 
-    public override void OnSpawn(IEntitySource source)
-    {
-        Projectile.timeLeft = Math.Max(4, (int)Projectile.ai[1]) + 2;
-        if (Owner.active) attack = new BladeRouteCombat.FrostleafAttack(Owner);
-    }
+		private int attack = 0;
+		private bool press = false;
+		private WeaponState state = WeaponState.Move;
+		public override void AI() {
+			if(player.dead||player.HeldItem.type != ModContent.ItemType<FrostleafAxe>())
+				Projectile.Kill();
+			switch (state) {
+				case WeaponState.Move:
+					helper.Move();
+					if (PlayerInput.MouseInfo.LeftButton == ButtonState.Pressed && !press) {
+						press = true;
+						Vector2 mouse = Main.MouseWorld - player.Center;
+						helper.PointMouseRad(MathF.Atan2(mouse.Y, mouse.X));
+						helper.SetStabRad(MathF.Atan2(mouse.Y, mouse.X));
+						if (attack == 0) {
+							helper.ResetTime(8);
+							state = WeaponState.Swing;
+							attack += 1;helper.SetSwingAction(() => {
+							if ((helper.swingTime / (float)helper.SwingUseTime) == 0.5f) {
+								Projectile.NewProjectile(Projectile.GetSource_FromAI(), player.Center,
+									Main.MouseScreen.SafeNormalize(Vector2.One)
+									, ModContent.ProjectileType<Frostleaf_Projectile>(), Projectile.damage,
+									Projectile.knockBack);
+							}
+							});
+						}
+						else {
+							helper.ResetTime(8);
+							state = WeaponState.Stab;
+							attack =0;
+						}
+					}
+					break;
+				case WeaponState.Swing:
+					if (helper.Swing()) {
+						state = WeaponState.Move;
+						helper.ReloadIndex();
+					}
+					break;
+				case WeaponState.Stab:
+					if (helper.Stab()) {
+						helper.ReloadIndex();
+						helper.ResetTime(8);
+						helper.SetScale(new Vector2(1f, 1f));
+						state = WeaponState.Move;
+					}
+					break;
+			}
+			if(press&&PlayerInput.MouseInfo.LeftButton==ButtonState.Pressed)
+				press = false;
+		}
 
-    public override bool ShouldUpdatePosition() => false;
-    public override void AI()
-    {
-        Player player = Owner;
-        if (!player.active || player.dead || player.CCed || player.noItems || player.HeldItem.ModItem is not FrostleafAxe)
-        {
-            Projectile.Kill();
-            return;
-        }
-        int duration = Math.Max(4, (int)Projectile.ai[1]);
-        float progress = MathHelper.Clamp(Projectile.localAI[0]++ / duration, 0, 1);
-        bool stab = Projectile.ai[2] == 1;
-        float aim = Projectile.ai[0];
-        int facing = MathF.Cos(aim) >= 0 ? 1 : -1;
-        player.ChangeDir(facing);
-        float eased = MathHelper.SmoothStep(0, 1, progress);
-        angle = stab ? aim : aim + facing * MathHelper.Lerp(-2.05f, 2.05f, eased);
-        Vector2 axis = angle.ToRotationVector2();
-        float reach = stab ? 8 + 24 * MathF.Sin(progress * MathHelper.Pi) : 10;
-        hand = player.MountedCenter + axis * reach;
-        tip = hand + axis * (62 * Projectile.scale);
-        Projectile.Center = hand;
-        Projectile.rotation = angle;
-        player.heldProj = Projectile.whoAmI;
-        player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full,
-            player.gravDir * angle - MathHelper.PiOver2);
-        if (!released && progress >= .45f)
-        {
-            released = true;
-            if (!stab && Projectile.owner == Main.myPlayer &&
-                player.GetModPlayer<LordShotClock>().TryRelease(Main.GameUpdateCount))
-            {
-                Vector2 aimDir = Projectile.ai[0].ToRotationVector2();
-                FrostleafQueenWave.Spawn(Projectile, player.MountedCenter + aimDir * 26,
-                    aimDir * 8, Math.Max(1, (int)(Projectile.damage * .8f)), attack);
-            }
-        }
-        if (progress >= 1) Projectile.Kill();
-    }
+		public override bool PreDraw(ref Color lightColor) {
+			SpriteBatch sb = Main.spriteBatch;
+			helper.DrawBlade(sb);
+			if(state == WeaponState.Swing)
+				helper.DrawTrip(SwingHelper.SwingHelper.SwingEffect.Zero,lightColor,sb);
+			return false;
+		}
 
-    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
-    {
-        float point = 0;
-        return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
-            hand, tip, 18 * Projectile.scale, ref point);
-    }
-
-    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
-    {
-        if (attack != null) BladeRouteCombat.FrostleafHit(Owner, target, attack);
-    }
-
-    public override bool PreDraw(ref Color lightColor)
-    {
-        if (Main.dedServ) return false;
-        var texture = TextureAssets.Item[ModContent.ItemType<FrostleafAxe>()].Value;
-        var profile = new WeaponSpriteProfile(new Vector2(.12f, .88f), new Vector2(.88f, .12f),
-            -MathHelper.PiOver4, 62, 18);
-        BaseHeldMeleeSupport.DrawHeld(texture, hand, angle, MathF.Cos(Projectile.ai[0]) < 0,
-            profile, Projectile.scale, lightColor);
-        return false;
-    }
+		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) => helper.Colliding(targetHitbox);
+	}
 }
+

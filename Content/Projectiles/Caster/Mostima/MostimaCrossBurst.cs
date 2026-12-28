@@ -135,7 +135,11 @@ public sealed class MostimaCrossBurst : ModProjectile
         { Projectile.localAI[0] = 1f; SoundEngine.PlaySound(AppearSound, Projectile.Center); }
         if (Mode == 1) Lighting.AddLight(Projectile.Center, .1f, .3f, .5f);
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if (Mode == 1) MostimaLockArt.Draw(Projectile.Center, Age, Visibility);
+        return false;
+    }
 }
 
 public sealed class MostimaDetonation : ModProjectile
@@ -176,5 +180,18 @@ public sealed class MostimaDetonation : ModProjectile
         if (Age == 0) SoundEngine.PlaySound(MostimaCrossBurst.StrikeSound, Projectile.Center);
         Lighting.AddLight(Projectile.Center, .1f, .3f, .5f);
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        Vector2 center = Projectile.Center;
+        for (int i = 0; i <= Age / Interval; i++)
+        {
+            float t = (Age - i * Interval) / (float)(Lifetime - i * Interval);
+            float fade = (1 - t) * (1 - i * .23f);
+            float ring = Radius * (1 - .92f * System.MathF.Pow(1 - t, 4));
+            if (i == 0 && !Square) StrikeLight.Lens(center, ring, new Color(8,75,206), fade * .78f, t * .5f);
+            StrikeLight.Ring(center, ring, 0, 1, ArtsPulse.Ice, fade);
+            StrikeLight.Star(center, 125 - i * 20, -.16f + i * .55f, ArtsPulse.Azure, fade);
+        }
+        return false;
+    }
 }

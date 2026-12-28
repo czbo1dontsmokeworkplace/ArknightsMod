@@ -61,10 +61,20 @@ public sealed class GavialSawSpark : ModProjectile
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        var sprite = Terraria.GameContent.TextureAssets.Projectile[Terraria.ID.ProjectileID.Bullet].Value;
-        Terraria.Main.EntitySpriteDraw(sprite, Projectile.Center - Terraria.Main.screenPosition, null,
-            lightColor, Projectile.velocity.ToRotation() + Microsoft.Xna.Framework.MathHelper.PiOver2,
-            sprite.Size() * 0.5f, Projectile.scale, Microsoft.Xna.Framework.Graphics.SpriteEffects.None);
+        if (Main.dedServ) return false;
+        SpriteBatch batch = Main.spriteBatch;
+        float fade = Math.Min(Math.Clamp(Age / 4f, 0, 1), Math.Clamp(Projectile.timeLeft / 10f, 0, 1));
+        BaseHeldMeleeSupport.BeginAdditive(batch);
+        for (int i = Projectile.oldPos.Length - 1; i >= 1; i--)
+        {
+            if (Projectile.oldPos[i] == Vector2.Zero) continue;
+            float tail = 1 - i / (float)Projectile.oldPos.Length;
+            BaseHeldMeleeSupport.DrawSharpTear(Projectile.oldPos[i] + Projectile.Size / 2, Projectile.rotation,
+                new Color(255, 144, 36), 20 * Projectile.scale, 3.5f * Projectile.scale, fade * tail * .35f);
+        }
+        BaseHeldMeleeSupport.DrawSharpTear(Projectile.Center, Projectile.rotation, new Color(255, 158, 42), 31 * Projectile.scale, 6 * Projectile.scale, fade);
+        BaseHeldMeleeSupport.DrawSharpTear(Projectile.Center, Projectile.rotation, new Color(255, 242, 174), 18 * Projectile.scale, 2 * Projectile.scale, fade);
+        BaseHeldMeleeSupport.EndAdditive(batch);
         return false;
     }
     internal static void SpawnFromSaw(Projectile saw, Vector2 origin, Vector2 forward)

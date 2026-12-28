@@ -247,5 +247,72 @@ public sealed class RangedFxPulse1218:ModProjectile
     public override void SetDefaults(){Projectile.width=Projectile.height=2;Projectile.timeLeft=27;Projectile.tileCollide=false;Projectile.hide=false;}
     public override bool? CanDamage()=>false;
     public override bool ShouldUpdatePosition()=>false;
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        int r=(int)Projectile.ai[0],mode=(int)Projectile.ai[1];
+        float t=1f-Projectile.timeLeft/27f,angle=Projectile.ai[2],opacity=(1f-t)*(1f-t);
+        Vector2 c=Projectile.Center;Color col=RangedFx1218.Colors[r];
+        Vector2 axis=angle.ToRotationVector2(), side=new(-axis.Y,axis.X);
+        if(r==2){ColdshotLight.Pulse(c,angle,mode,t);return false;}
+        float u=1-opacity;
+        if(mode==0)
+        {
+            if(r>=5)
+                CombatLight.Arc(c,angle,18+21*u,13+12*u,-1.55f,3.1f,5,col,.65f*opacity);
+            else
+            {
+                float length=r==0?46:r==1?39:r==2?31:r==3?27:36;
+                CombatLight.Spot(c+axis*8,length+14,16,angle,col,opacity*.66f);
+                CombatLight.Beam(c,c+axis*length*(1-t),4,Color.White,opacity*.9f);
+                for(int i=-1;i<=1;i+=2)
+                    CombatLight.Beam(c+axis*3,c+axis*(length*.47f)+side*(i*(5+u*12)),2.7f,col,opacity*.82f);
+            }
+        }
+        else
+        {
+            float radius=(mode>=3?60:28)*(.34f+.81f*u);
+            if(mode>=4 && r==4)
+            {
+                if(mode==6)
+                {
+                    for(int j=0;j<4;j++)
+                        CombatLight.Arc(c,.44f*j+.54f,radius,radius*.49f,j*1.2f,3.8f,4,col,.94f*opacity);
+                }
+                else
+                {
+                    int rays=mode==8?7:4;
+                    for(int j=0;j<rays;j++)
+                    {
+                        Vector2 ray=axis.RotatedBy((j-(rays-1)*.5f)*.49f);
+                        float d=radius*(j%2==0?.82f:1.22f);
+                        CombatLight.Beam(c+ray*(d*.46f),c+ray*d,4,col,opacity);
+                        CombatLight.Glint(c+ray*d,angle,.24f*d,col,opacity);
+                    }
+                }
+                CombatLight.Glint(c,angle+.28f,radius*1.52f,col,opacity);
+            }
+            else if(r==1 || r==3) // Harpoon teeth and a separate cold fracture.
+            {
+                for(int j=0;j<3;j++)
+                {
+                    Vector2 dir=axis.RotatedBy((j-1)*.66f);
+                    CombatLight.Beam(c+dir*4,c+dir*radius,4-j*.53f,col,opacity*.91f);
+                    CombatLight.Beam(c+dir*radius,c+dir*radius*.69f+side*4,2,Color.White,opacity*.63f);
+                }
+            }
+            else if(r==0||r==2||r==4)
+            {
+                CombatLight.Arc(c,angle,radius*.5f,radius,-1.9f,3.8f,6,col,opacity*.84f);
+                CombatLight.Glint(c,angle+.32f,radius*1.35f,col,opacity*.81f);
+            }
+            else
+            {
+                for(int j=0;j<(r==7?3:2);j++)
+                    CombatLight.Arc(c,angle+t*3+j*2.4f,radius,radius*(r==6?.41f:.8f),-.85f,2.4f,4,col,opacity*.85f);
+            }
+            RangedFx1218.Draw(r,mode>=3?4:2,c,new Vector2(radius*1.4f,radius),angle+t*.7f,RangedFx1218.Glow(col,opacity*.46f),t);
+        }
+        return false;
+    }
 }
+

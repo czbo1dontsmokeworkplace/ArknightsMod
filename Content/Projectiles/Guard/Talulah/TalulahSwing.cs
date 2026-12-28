@@ -49,8 +49,10 @@ public sealed class TalulahSwing : ModProjectile
 
     private float AngleAt(float progress)
     {
-        float cut = MathHelper.Clamp((progress - WindupEnd) / (CutEnd - WindupEnd), 0f, 1f);
-        float offset = MathHelper.Lerp(-1.75f, 1.55f, cut);
+        float windup = MathHelper.SmoothStep(0f, .36f, Math.Clamp(progress / WindupEnd, 0f, 1f));
+        float cut = Math.Clamp((progress - WindupEnd) / (CutEnd - WindupEnd), 0f, 1f);
+        float offset = -1.39f - windup + 3.19f * (1f - MathF.Pow(1f - cut, 3))
+            - .25f * MathHelper.SmoothStep(0f, 1f, Math.Clamp((progress - CutEnd) / (1f - CutEnd), 0f, 1f));
         return Forward.ToRotation() + offset * direction * Main.player[Projectile.owner].gravDir;
     }
 
@@ -136,5 +138,25 @@ public sealed class TalulahSwing : ModProjectile
                 TalulahImpactKind.WhiteNight, (int)(Projectile.damage * 1.65f));
     }
 
-    public override bool PreDraw(ref Color lightColor) => false;
+    internal void DrawArc()
+    {
+        if (direction != 0)
+            TalulahVisuals.Arc(grip, angle, AngleAt, Progress, WindupEnd, CutEnd, Reach, false, WhiteNight);
+    }
+
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if (age > 0 && Progress>WindupEnd && Progress<CutEnd+.20f)
+        {
+            float t=Math.Clamp((Progress-WindupEnd)/(CutEnd-WindupEnd),0,1);
+            float f=Math.Clamp(t*4,0,1)*Math.Clamp(1-(Progress-CutEnd)*5,0,1);
+            float sweep=AngleAt(WindupEnd+(CutEnd-WindupEnd)*(.32f+.35f*t));
+            StrikeLight.Slash(grip,Reach*1.08f,sweep,new Color(181,33,8),new Color(255,135,44),f);
+            StrikeLight.Slash(grip,Reach*.97f,sweep,new Color(239,77,24),Color.White,f*.72f);
+            StrikeLight.Star(grip+angle.ToRotationVector2()*Reach,31,angle,ArtsPulse.Flame,f);
+        }
+        if (age > 0)
+            TalulahVisuals.Blade(grip, angle, Reach, direction < 0, WhiteNight ? .70f : .38f, lightColor);
+        return false;
+    }
 }

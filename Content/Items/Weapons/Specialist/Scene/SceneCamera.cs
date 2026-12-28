@@ -49,6 +49,8 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Scene
 			=> Language.GetTextValue("Mods.ArknightsMod.Items.SceneCamera.SkillActivateKey", ArknightsKeybinds.SkillActivateKeyDisplay);
 
 		// 左键：魔法攻击；右键：召唤摄影车；技能开启键：释放选中的技能。
+		public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
+
 		public override bool AltFunctionUse(Player player) => true;
 
 		public override bool CanUseItem(Player player) {
@@ -63,9 +65,6 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Scene
 			}
 			return true;
 		}
-
-		// 仅左键自动连发，右键部署需逐次点击。
-		public override bool? CanAutoReuseItem(Player player) => player.altFunctionUse != 2;
 
 		// 右键部署不消耗魔法，仅左键消耗。
 		public override void ModifyManaCost(Player player, ref float reduce, ref float mult) {

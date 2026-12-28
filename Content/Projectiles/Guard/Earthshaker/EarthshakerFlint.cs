@@ -53,8 +53,10 @@ public sealed class EarthshakerFlintSlash:ModProjectile
         float t=age/6f,fade=Math.Clamp(t/.6f,0,1)*Math.Clamp((1-t)/.4f,0,1);
         SpriteEffects effects=Projectile.ai[1]>=0?SpriteEffects.None:SpriteEffects.FlipVertically;
         Vector2 at=Projectile.Center-Main.screenPosition;float scale=Projectile.scale*1.1f;
-        Main.EntitySpriteDraw(texture, at, frame, lightColor * fade, Projectile.rotation, origin, scale, effects);
-        return false;
+        Main.EntitySpriteDraw(texture,at,frame,new Color(227,177,140)*fade,Projectile.rotation-Projectile.ai[1]*MathHelper.PiOver4*(1-t),origin,scale*.975f,effects);
+        Main.EntitySpriteDraw(texture,at,frame,new Color(255,230,120)*(fade*.7f),Projectile.rotation,origin,scale*.975f,effects);
+        Main.EntitySpriteDraw(texture,at,frame,Color.White*(fade*.3f),Projectile.rotation,origin,scale*.8f,effects);
+        Main.EntitySpriteDraw(texture,at,texture.Frame(1,4,0,3),Color.White*(fade*.15f),Projectile.rotation,origin,scale,effects);return false;
     }
     public override void SendExtraAI(BinaryWriter w){w.Write((byte)Status);w.Write((byte)hits);}
     public override void ReceiveExtraAI(BinaryReader r){Status=r.ReadByte();hits=Math.Clamp((int)r.ReadByte(),0,2);}

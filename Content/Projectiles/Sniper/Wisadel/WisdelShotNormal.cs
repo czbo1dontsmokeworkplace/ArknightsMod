@@ -1,15 +1,10 @@
-using System.Linq;
-using ArknightsMod.Common.Particle;
+﻿using ArknightsMod.Common.Particle;
 using ArknightsMod.Content.Buffs;
 using ArknightsMod.Content.Buffs.ArmorSets;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
-using Terraria.GameContent;
-using Terraria.Graphics;
-using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -146,7 +141,46 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Wisadel
 			}
 		}
 		public static void HitEffect(Projectile Projectile)
-{ SoundEngine.PlaySound(Wisdel_Probe.ShootBlast.WithVolumeScale(1.5f), Projectile.position); Projectile.NewProjectile(new EntitySource_Parent(Projectile), Projectile.Center, Vector2.Zero, ModContent.ProjectileType<WisdelHitNormal>(), Projectile.damage / 2, Projectile.knockBack, Projectile.owner, ai0: 666); if (!Main.dedServ) for (int i = 0; i < 8; i++) Dust.NewDust(Projectile.position, Projectile.width, Projectile.height, DustID.PinkTorch); }
+		{
+			SoundEngine.PlaySound(Wisdel_Probe.ShootBlast.WithVolumeScale(1.5f), Projectile.position);
+
+			Projectile.NewProjectile
+				(new EntitySource_Parent(Projectile), Projectile.Center, Vector2.Zero,
+				ModContent.ProjectileType<WisdelHitNormal>(), Projectile.damage / 2,
+				Projectile.knockBack, Projectile.owner, ai0: 666);
+
+			for (int i = 0; i < 6; i++) {
+				Vector2 newVelocity = Projectile.velocity.RotatedByRandom(MathHelper.ToRadians(30));
+				newVelocity *= Main.rand.NextFloat(0.1f, 0.35f) * 3f;
+				Vector2 offset = new Vector2(Main.rand.Next(-Projectile.width, Projectile.width),
+					Main.rand.Next(-Projectile.height, Projectile.height)) / 8f;
+				var p = new DefaultParticleNonPre(Projectile.Center + offset,
+				newVelocity, 90, Main.rand.NextFloat(0.35f, 0.5f) * 4f, Color.Black, true);
+				p.Deformation = new Vector2(0.1f, 0.6f) * Main.rand.NextFloat(1, 2);
+				p.Spawn();
+			}
+			for (int i = 0; i < 6; i++) {
+				Vector2 newVelocity = Projectile.velocity.RotatedByRandom(MathHelper.ToRadians(30));
+				newVelocity *= Main.rand.NextFloat(0.1f, 0.35f) * 3f;
+				Vector2 offset = new Vector2(Main.rand.Next(-Projectile.width, Projectile.width),
+					Main.rand.Next(-Projectile.height, Projectile.height)) / 8f;
+				var p = new DefaultParticle(Projectile.Center + offset,
+				newVelocity, 90, Main.rand.NextFloat(0.35f, 0.5f) * 4f, new Color(249, 90, 100), true);
+				p.Deformation = new Vector2(0.1f, 0.6f) * Main.rand.NextFloat(1, 2);
+				p.Spawn();
+			}
+			for (int i = 0; i < Main.rand.Next(6, 12); i++) {
+				Vector2 newVelocity = Vector2.One.RotatedByRandom(MathHelper.ToRadians(360));
+				newVelocity *= Main.rand.NextFloat(0.1f, 0.35f) * 10;
+				Vector2 offset = new Vector2(Main.rand.Next(-Projectile.width, Projectile.width),
+					Main.rand.Next(-Projectile.height, Projectile.height)) / 8f;
+
+				var p = new DefaultParticle(Projectile.Center + offset,
+				newVelocity, 90, Main.rand.NextFloat(0.2f, 0.5f) * 3.5f, new Color(249, 90, 100), true);
+				p.Deformation = new Vector2(0.35f, 0.4f) * Main.rand.NextFloat(1, 2);
+				p.Spawn();
+			}
+		}
 		public override bool? CanDamage()
 		{
 			return !hasHit;
@@ -160,9 +194,12 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Wisadel
 			Aftershock(Projectile, Main.player[Projectile.owner], Projectile.damage, target);
 			hasHit = true;
         }
-		public override bool PreDraw(ref Color lightColor) { return true; }
-        public override void PostDraw(Color lightColor)
-{  }
-		private float transitToDark;
+		public override void Unload() => WisdelShotDrawing.Unload();
+
+		public override bool PreDraw(ref Color lightColor)
+		{
+			WisdelShotDrawing.Round(Projectile, large: false, collided: hasCollide);
+			return false;
+		}
 	}
 }

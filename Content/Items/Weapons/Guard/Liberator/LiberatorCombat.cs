@@ -84,7 +84,13 @@ public sealed class LiberatorHeld : ModProjectile
             p.SetCompositeArmFront(true,Player.CompositeArmStretchAmount.Full,ready*p.gravDir-MathHelper.PiOver2);
         }
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color light)
+    {
+        Player p=Main.player[Projectile.owner];var st=p.GetModPlayer<LiberatorPlayer>();
+        if(!LiberatorSlash.Exists(p))LiberatorArt.Held(p,Kind,RemoteMode,elapsed,light);
+        if(p.whoAmI==Main.myPlayer)LiberatorArt.Readout(p,Kind,st);
+        return false;
+    }
 }
 
 public sealed class LiberatorSlash : ModProjectile
@@ -119,17 +125,7 @@ public sealed class LiberatorSlash : ModProjectile
         int first=LiberatorRules.Contact(Kind,Mode);
         bool second=Kind==LiberatorKind.Mlynar&&Mode==2&&Age==LiberatorRules.ReturnHit;
         if(Projectile.owner==Main.myPlayer&&(Age==first||second))Strike(p,st,aim,second);
-        if(Age==first||second)
-        {
-            LiberatorArt.SwingSound(Kind,Mode,Projectile.Center,second);
-            int steps = Mode == 3 ? 12 : 7;
-            float length = Math.Min(135f, LiberatorRules.Reach(Kind,Mode));
-            for(int i=0;i<steps;i++)
-            {
-                var direction=aim.RotatedBy(MathHelper.Lerp(-.78f,.78f,i/(float)(steps-1)));
-                LiberatorArt.Wisp(Projectile.Center+direction*length,Kind,1,1.6f);
-            }
-        }
+        if(Age==first||second)LiberatorArt.SwingSound(Kind,Mode,Projectile.Center,second);
     }
     private void Strike(Player player,LiberatorPlayer st,Vector2 aim,bool second)
     {
@@ -182,7 +178,12 @@ public sealed class LiberatorSlash : ModProjectile
             Projectile.NewProjectile(Projectile.GetSource_FromThis(),npc.Center,Vector2.Zero,
                 ModContent.ProjectileType<LiberatorContact>(),hit,Projectile.knockBack,Projectile.owner,npc.whoAmI,(int)Kind*4+Mode,Token);
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color light)
+    {
+        Player p=Main.player[Projectile.owner];
+        LiberatorArt.Slash(p,Kind,Mode,Age,Projectile.velocity.SafeNormalize(new(p.direction,0)),light);
+        return false;
+    }
 }
 
 public sealed class LiberatorContact : ModProjectile
@@ -219,10 +220,13 @@ public sealed class LiberatorContact : ModProjectile
             if(npc.life<=0&&npc.lifeMax>5&&npc.type!=NPCID.TargetDummy)st.CountKill();
             if(Kind==LiberatorKind.Leizi&&Mode==2)st.Thunder();
         }
-        LiberatorArt.Wisp(npc.Center,Kind,Mode==3?8:5,3.1f);
         if(!Main.dedServ)LiberatorArt.HitSound(Kind,Mode,npc.Center);
     }
-    public override bool PreDraw(ref Color light) => false;
+    public override bool PreDraw(ref Color light)
+    {
+        LiberatorArt.Contact(Kind,Mode,Projectile.Center,13-Projectile.timeLeft);
+        return false;
+    }
 }
 
 public sealed class LiberatorCurrent : ModProjectile
@@ -254,7 +258,6 @@ public sealed class LiberatorCurrent : ModProjectile
         if(!Valid()){Projectile.Kill();return;}
         age++;
         last=Projectile.Center;
-        LiberatorArt.Wisp(last,LiberatorKind.Leizi,2,1.2f);
         float nx=Projectile.velocity.X;
         Vector2 search=last+new Vector2(nx,(Lane>=2&&age<9)?-11f:0);
         bool grounded=LiberatorGround.Find(search,Lane>=2?29:19,27,out Vector2 floor);
@@ -276,7 +279,11 @@ public sealed class LiberatorCurrent : ModProjectile
             global::ArknightsMod.Content.Buffs.OperatorStunNPC.TryApply(target,180);
         if(!Main.dedServ)LiberatorArt.Snd(target.Center,"p_atk_lzxqlkl_ls",.45f);
     }
-    public override bool PreDraw(ref Color light) => false;
+    public override bool PreDraw(ref Color light)
+    {
+        LiberatorArt.Current(Projectile.Center,last,age,Lane);
+        return false;
+    }
 }
 public sealed class LiberatorCurrentImmunity : GlobalNPC
 {

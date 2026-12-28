@@ -1,4 +1,6 @@
 using System;
+using ArknightsMod.Content.Projectiles.BossArsenal;
+using ArknightsMod.Content.Projectiles.Guard.Reaper.Phoenix;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -8,6 +10,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.BladeRoutes;
 
 public sealed class LapplandNoxShard : ModProjectile
 {
+    private PhoenixMotionFx visual;
     public override string Texture => "Terraria/Images/MagicPixel";
     public override void SetStaticDefaults()
     {
@@ -29,7 +32,8 @@ public sealed class LapplandNoxShard : ModProjectile
         // Scalar acceleration only; neither a target search nor a steering angle.
         Projectile.velocity *= MathF.Pow(1.008f, 1f / Projectile.MaxUpdates);
         Projectile.rotation = Projectile.velocity.ToRotation();
-        if (Projectile.numUpdates == 0) OperatorDust.Scatter(Projectile.Center, DustID.IceTorch, 1);
+        if (!Main.dedServ) visual ??= NoxPreludeVisuals.Create(Projectile, true);
+        LordLightingBolts.Flight(Projectile);
     }
     public override bool? Colliding(Rectangle a, Rectangle b)
     {
@@ -38,10 +42,11 @@ public sealed class LapplandNoxShard : ModProjectile
             Projectile.Center - Projectile.velocity, Projectile.Center, 14, ref at);
     }
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
-    { OperatorDust.Scatter(Projectile.Center, DustID.IceTorch, 6); }
+    { if (!Main.dedServ) NoxPreludeVisuals.Impact(Projectile, true); }
+    public override void OnKill(int timeLeft) => visual?.Stop();
     public override bool PreDraw(ref Color lightColor)
     {
-        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
-            Terraria.ID.ProjectileID.IceBolt, lightColor);
+        BossArsenalPolishVisuals.IceMissile(Projectile, new Color(198, 211, 246));
+        return false;
     }
 }

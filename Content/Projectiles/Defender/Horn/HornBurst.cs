@@ -51,7 +51,15 @@ public sealed class HornBurst : ModProjectile
         => Vector2.DistanceSquared(Projectile.Center,
             Vector2.Clamp(Projectile.Center, targetHitbox.TopLeft(), targetHitbox.BottomRight())) <= Projectile.ai[0] * Projectile.ai[0]
             && HornCombat.Clear(Projectile.Center, targetHitbox.ClosestPointInRect(Projectile.Center));
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if (Projectile.ai[1] == 0)
+        {
+            HornVisuals.Explosion(Projectile.Center, 1f - Projectile.timeLeft / 28f, Projectile.ai[0]);
+            HornVisuals.SkillExplosion(Projectile.Center, 1f - Projectile.timeLeft / 28f, Projectile.ai[0], (int)Projectile.ai[2]);
+        }
+        return false;
+    }
 }
 
 public sealed class HornFlare : ModProjectile
@@ -78,5 +86,9 @@ public sealed class HornFlare : ModProjectile
             dust.noGravity = true;
         }
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        HornVisuals.Flare(Projectile.Center, Projectile.ai[0], Projectile.timeLeft);
+        return false;
+    }
 }

@@ -118,7 +118,16 @@ namespace ArknightsMod.Content.Projectiles.Guard.Entelechia
 				owner.GetModPlayer<ReaperPlayer>().OnCut(target, damageDone);
 		}
 
-		public override bool PreDraw(ref Color lightColor) { if (helper != null) helper.DrawBlade(Main.spriteBatch); return false; }
+		public override bool PreDraw(ref Color lightColor) {
+			if (helper == null)
+				return false;
+
+			helper.DrawBlade(Main.spriteBatch);
+			if (swinging)
+				helper.DrawTrip(SwingHelper.SwingHelper.SwingEffect.Zero, TrailColors, Main.spriteBatch,
+					300, 32, SwingHelper.SwingHelper.TripTex.Streamline);
+			return false;
+		}
 
 		public override void SendExtraAI(BinaryWriter writer) => writer.Write(swingDuration);
 		public override void ReceiveExtraAI(BinaryReader reader) => swingDuration = Math.Max(1, reader.ReadInt32());

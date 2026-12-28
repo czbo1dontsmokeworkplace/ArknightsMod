@@ -194,7 +194,26 @@ public sealed class SiegeDraw1218:ModProjectile
         float snap=Age<=release?0:Math.Clamp(1-(Age-release-1)/14f,0,1);
         return (.18f*snap*snap+.24f*wind*wind,snap*snap);
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        int release=Route==0?(Mode==2?54:46):Mode>=3?7:16; float f=Math.Clamp(Age/(float)release,0f,1f);
+        Vector2 p=Projectile.Center,axis=Projectile.rotation.ToRotationVector2();
+        Color c=RangedFx1218.Colors[Route];float snap=Age<=release?1f:Math.Clamp(1-(Age-release)/14f,0,1);
+        var (lift,kick)=Pose(release);
+        RangedFx1218.Held(Main.player[Projectile.owner],Route,axis,lift,5*kick,Age>=release?0:f);
+        if(Age<release)
+        {
+            var side=new Vector2(-axis.Y,axis.X);
+            for(int i=-1;i<=1;i+=2)
+                CombatLight.Beam(p-axis*14+side*i*10,p-axis*(15+f*19),2,c,.64f*f);
+            CombatLight.Glint(p-axis*3,Projectile.rotation,19*f,c,f*.8f);
+        }
+        RangedFx1218.Draw(Route,6,p-axis*8,new Vector2(14+39*f,16+24*f),Projectile.rotation,
+            RangedFx1218.Glow(c,snap*(.22f+.65f*f)));
+        RangedFx1218.Draw(Route,2,p+axis*(f*11),new Vector2(13+11*f),Projectile.rotation-f,RangedFx1218.Glow(Color.White,.6f*f*snap));
+        if(Mode==2)RangedFx1218.Tether(Route,5,p-axis*20,p+axis*17,4+5*f,RangedFx1218.Glow(c,f*snap*.68f));
+        return false;
+    }
 }
 public sealed class SiegeShot1218:ModProjectile
 {
@@ -237,7 +256,17 @@ public sealed class SiegeShot1218:ModProjectile
         }
         return true;
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile, Terraria.ID.ProjectileID.WoodenArrowFriendly, lightColor);
+    public override bool PreDraw(ref Color lightColor)
+    {
+        Vector2 axis=Projectile.velocity.SafeNormalize(Vector2.UnitX),p=Projectile.Center;float len=Route==0?122:101;Color c=RangedFx1218.Colors[Route];
+        len=Math.Min(len,(91-Projectile.timeLeft)*Projectile.velocity.Length());
+        CombatLight.Beam(p-axis*len,p,Mode==2?12:8,c,.44f);
+        CombatLight.Beam(p-axis*len*.68f,p,2.2f,Color.White,.73f);
+        RangedFx1218.Tether(Route,1,p-axis*len,p,Mode==2?17:11,RangedFx1218.Glow(c,.39f));
+        RangedFx1218.Tether(Route,5,p-axis*(len*.62f),p+axis*16f,Mode==2?13:7,RangedFx1218.Glow(Color.Lerp(c,Color.White,.60f),.70f));
+        RangedFx1218.Draw(Route,0,p,new Vector2(Route==0?51:32,Route==0?25:18),Projectile.rotation,Color.White);
+        return false;
+    }
 }
 public sealed class ToddiFuse1218:ModProjectile
 {
@@ -260,7 +289,14 @@ public sealed class ToddiFuse1218:ModProjectile
     }
     public override bool? Colliding(Rectangle a,Rectangle target)
         =>Vector2.DistanceSquared(Projectile.Center,Vector2.Clamp(Projectile.Center,new Vector2(target.Left,target.Top),new Vector2(target.Right,target.Bottom)))<=96f*96f;
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if(Projectile.timeLeft<=6)return false; float t=1f-Projectile.timeLeft/96f;
+        Vector2 p=Projectile.Center;
+        RangedFx1218.Draw(0,3,p,new Vector2(23+18*t),t*.6f,Color.White*(.65f+.22f*MathF.Sin(t*35)));
+        RangedFx1218.Draw(0,4,p,new Vector2(12+31*t),-t*2,RangedFx1218.Glow(RangedFx1218.Colors[0],.28f+t*.45f));
+        return false;
+    }
 }
 public sealed class RosaBind1218:ModProjectile
 {
@@ -300,5 +336,36 @@ public sealed class RosaBind1218:ModProjectile
         if(Projectile.owner==Main.myPlayer)RangedFx1218.Flash(Projectile.GetSource_FromThis(),Projectile.owner,target.Center,1,1,0);
     }
     public override void OnKill(int timeLeft)=>RangedFx1218.Sound("p_skill_bound3_end",Projectile.Center,.54f);
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        Player owner=Main.player[Projectile.owner];Vector2 p=Projectile.Center;
+        // Only one fork owns the hand while all other cables leave its muzzle.
+        Vector2 dir=(p-owner.MountedCenter).SafeNormalize(Vector2.UnitX);
+        bool first=true;
+        foreach(var q in Main.ActiveProjectiles)
+        {
+            if(q.whoAmI>=Projectile.whoAmI)break;
+            if(q.owner==Projectile.owner && q.type==Type)
+            {first=false;dir=(q.Center-owner.MountedCenter).SafeNormalize(dir);break;}
+        }
+        if(first && owner.HeldItem.ModItem is RosaHarpoon && owner.ownedProjectileCounts[ModContent.ProjectileType<SiegeDraw1218>()]==0)
+            RangedFx1218.Held(owner,1,dir,0,0);
+        // Rosa's cable exits the upper barrel, above the yellow reel.
+        Vector2 start=RangedFx1218.RosaBore(owner,dir);
+        Color c=RangedFx1218.Colors[1]; float f=Math.Clamp(((int)Projectile.ai[1]-Age)/9f,0f,1f);
+        Vector2 pull=(p-start).SafeNormalize(Vector2.UnitX);
+        float dist=Vector2.Distance(p,start);
+        CombatLight.Beam(start,p,5,c,.4f*f);
+        for(int j=0;j<4;j++)
+        {
+            float u=(Age/35f+j*.25f)%1;
+            CombatLight.Spot(start+pull*dist*u,14,3,pull.ToRotation(),Color.White,f*.85f);
+        }
+        CombatLight.Arc(p,Age*.047f,22,14,0,5.9f,3,c,.76f*f);
+        RangedFx1218.Tether(1,5,start,p,2,RangedFx1218.Glow(Color.White,.38f*f));
+        RangedFx1218.Draw(1,0,p,new Vector2(37,25),(p-start).ToRotation(),Color.White*f);
+        RangedFx1218.Draw(1,4,p,new Vector2(36+6*MathF.Sin(Age*.23f)),Age*.04f,RangedFx1218.Glow(c,.58f*f));
+        return false;
+    }
 }
+

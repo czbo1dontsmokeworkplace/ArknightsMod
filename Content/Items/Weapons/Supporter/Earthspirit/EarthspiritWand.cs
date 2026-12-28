@@ -1,6 +1,7 @@
 using ArknightsMod.Content.Items.Weapons;
 using ArknightsMod.Players;
 using Terraria;
+using Microsoft.Xna.Framework;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -30,13 +31,23 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Earthspirit
 			Item.rare = ItemRarityID.Green;
 			Item.autoReuse = true;
 			Item.noMelee = true;
-			Item.shoot = ProjectileID.MagicMissile;
+			Item.shoot = ModContent.ProjectileType<EarthspiritBolt>();
 			Item.mana = 7;
 			Item.crit = 4;
 			Item.shootSpeed = 9f;
 			Item.useStyle = ItemUseStyleID.Shoot;
 			Item.staff[Item.type] = true;
 		}
+
+		public override void AddRecipes() => CreateRecipe()
+			.AddIngredient<global::ArknightsMod.Content.Items.Material.OrironCluster>(1)
+			.AddIngredient<global::ArknightsMod.Content.Items.Material.Oriron>(2)
+			.AddIngredient(ItemID.MagicMissile)
+			.AddIngredient(ItemID.MeteoriteBar, 10)
+			.AddIngredient(ItemID.FallenStar, 5)
+			.AddIngredient(ItemID.ManaCrystal)
+			.AddTile(TileID.WorkBenches)
+			.Register();
 
 		public override bool AltFunctionUse(Player player) => false;
 
@@ -48,12 +59,12 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Earthspirit
 					mp.SkillActive = true;
 					mp.SkillTimer = 0;
 					mp.DelStockCount();
-					SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+					if (!EarthspiritOriginalAudio.TryPlay(player.whoAmI, player.Center, true))
+						SoundEngine.PlaySound(SkillActiveSfx, player.Center);
 				}
 				return false;
 			}
 
-			// S2 流沙化：停止攻击
 			if (mp.SkillActive && mp.Skill == 1) return false;
 
 			mp.OffensiveRecovery();
@@ -71,24 +82,11 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Earthspirit
 		public override void HoldItem(Player player) {
 			base.HoldItem(player);
 			var mp = player.GetModPlayer<WeaponPlayer>();
-			// S2 流沙化：每 1.4 秒（84 tick）对附近敌人施加减速
-			if (mp.SkillActive && mp.Skill == 1 && mp.SkillTimer % 84 == 0) {
-				foreach (NPC npc in Main.npc) {
-					if (!npc.active || npc.friendly) continue;
-					if (Terraria.Utils.Distance(npc.Center, player.Center) < 300f)
-						npc.AddBuff(BuffID.Slow, 90);
-				}
-			}
-		}
-
-		public override void AddRecipes() => CreateRecipe()
-			.AddIngredient<global::ArknightsMod.Content.Items.Material.OrironCluster>(1)
-			.AddIngredient<global::ArknightsMod.Content.Items.Material.Oriron>(2)
-			.AddIngredient(ItemID.MagicMissile)
-			.AddIngredient(ItemID.MeteoriteBar, 10)
-			.AddIngredient(ItemID.FallenStar, 5)
-			.AddIngredient(ItemID.ManaCrystal)
-			.AddTile(TileID.WorkBenches)
-			.Register();
-}
+			if (player.whoAmI != Main.myPlayer || !mp.SkillActive || mp.Skill != 1) return;
+            int field = ModContent.ProjectileType<EarthspiritQuicksand>();
+            if (player.ownedProjectileCounts[field] == 0)
+                Projectile.NewProjectile(player.GetSource_ItemUse(Item), player.Center, Vector2.Zero,
+                    field, player.GetWeaponDamage(Item), 0f, player.whoAmI);
+        }
+    }
 }

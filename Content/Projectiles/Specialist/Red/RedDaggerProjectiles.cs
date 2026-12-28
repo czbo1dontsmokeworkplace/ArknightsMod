@@ -77,18 +77,6 @@ public sealed class RedDaggerHoldout : ModProjectile
         Vector2 directionVector = Projectile.velocity.SafeNormalize(new Vector2(Owner.direction, 0));
         float rotation = directionVector.ToRotation();
         Owner.ChangeDir(directionVector.X < 0 ? -1 : 1);
-        if (!IsGravel)
-        {
-            Owner.itemTime = 2;
-            if (Owner.itemAnimation <= 1)
-            {
-                var speed = RedDagger.AttackSpeedBonus * Owner.GetModPlayer<RedDaggerPlayer>().AttackSpeedMultiplier;
-                Owner.itemAnimationMax = Math.Max(2, (int)MathF.Round(SlashInterval(Owner.GetTotalAttackSpeed(DamageClass.Melee), speed)));
-                Owner.itemAnimation = Owner.itemAnimationMax;
-            }
-            age++;
-            return;
-        }
         Owner.heldProj = Projectile.whoAmI;
         Owner.itemTime = Owner.itemAnimation = 2;
         Owner.itemRotation = rotation + (Owner.direction < 0 ? MathHelper.Pi : 0);
@@ -102,7 +90,16 @@ public sealed class RedDaggerHoldout : ModProjectile
         Owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, backAngle);
         age++;
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        // 砾与红共用匕首挥动贴图，背包物品图标不参与手持绘制。
+        Texture2D knife = ModContent.Request<Texture2D>(Texture).Value;
+        DrawKnife(knife, Owner.GetBackHandPosition(Player.CompositeArmStretchAmount.Full, backAngle),
+            backAngle, lightColor * .7f);
+        DrawKnife(knife, Owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, frontAngle),
+            frontAngle, lightColor);
+        return false;
+    }
     private static void DrawKnife(Texture2D knife, Vector2 hand, float arm, Color color)
     {
         Main.spriteBatch.Draw(knife, hand - Main.screenPosition, null, color,
@@ -174,7 +171,23 @@ public sealed class RedDaggerSlash : ModProjectile
         if (damageDone > 0)
             RedDaggerVisuals.Hit(target.Center, Empowered, IsGravel);
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if(IsGravel){
+            Vector2 axis=Projectile.ai[0].ToRotationVector2();
+            Vector2 tip=Projectile.Center+axis*20;
+            OperatorStroke.Prism(Owner.MountedCenter,tip,Color.Gold,4,1);
+            foreach(int sign in new[]{-1,1})
+                OperatorStroke.Line(tip,tip-axis.RotatedBy(.42f*sign)*28,Color.LightGoldenrodYellow,2,.88f);
+            return false;
+        }
+        float p = Math.Clamp(Age / (float)Lifetime, 0, 1);
+        float envelope = MathF.Sin(p * MathHelper.Pi);
+        float angle = Projectile.ai[0] + MathF.Sign(Projectile.ai[1]) * (-1.2f + (1f - MathF.Pow(1f - p, 3f)) * 4.3f);
+        RedDaggerVisuals.DrawSlash(Projectile.Center, angle, Size * (Empowered ? 1.25f : 1f),
+            envelope, Projectile.ai[1] < 0, IsGravel);
+        return false;
+    }
 }
 
 public sealed class RedWolfPulse : ModProjectile
@@ -252,7 +265,9 @@ internal static class RedDaggerVisuals
         if (Main.dedServ || Main.gameMenu)
             return;
         for (int i = 0; i < (empowered ? 8 : 5); i++)
-            OperatorDust.Scatter(point, 6, 1);
+            new T_Streak_Particle(point, Main.rand.NextVector2Circular(4f, 3f), 10 + i % 4, .32f,
+                i % 4 == 0 ? new Color(225, 225, 225) : (gravel ? new Color(150, 150, 150) : new Color(210, 25, 57)), true)
+                { Deformation = new Vector2(.25f, 2f) }.Spawn();
         Dust dust = Dust.NewDustPerfect(point, gravel ? DustID.Smoke : DustID.Blood, Main.rand.NextVector2Circular(2, 2), Scale: .7f);
         dust.noGravity = true;
     }

@@ -1,4 +1,6 @@
-﻿using ArknightsMod.Content.Projectiles.Sniper.Adnachiel;
+using ArknightsMod.Content.Projectiles.Sniper.Adnachiel;
+using ArknightsMod.Content.Projectiles.Sniper.Crossbows;
+using ArknightsMod.Content.OperatorSupport;
 using ArknightsMod.Content.Tiles.Infrastructure;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
@@ -27,10 +29,11 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Adnachiel
 		}
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
+			ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 19;
+			Item.damage = 28;
 			Item.DamageType = DamageClass.Ranged;
 			Item.width = 120;
 			Item.height = 60;
@@ -41,10 +44,10 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Adnachiel
 			Item.consumeAmmoOnLastShotOnly = true;
 			Item.useStyle = ItemUseStyleID.Shoot;
 			Item.noMelee = true;
-			Item.channel = true; //Channel so that you can held the weapon [Important]
+			Item.noUseGraphic = true;
 			Item.knockBack = 2;
 			Item.shoot = ProjectileID.WoodenArrowFriendly;
-			Item.shootSpeed = 15f;
+			Item.shootSpeed = 19.5f;
 			Item.useAmmo = AmmoID.Arrow;
 
 
@@ -52,9 +55,9 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Adnachiel
 			Item.value = Item.sellPrice(0, 0, 3, 20);
 			Item.UseSound = KroosCrossbowS1;
 		}
-		public override bool AltFunctionUse(Player player) => false;
+		public override bool AltFunctionUse(Player player) => true;
 		public override bool CanUseItem(Player player) {
-			var modPlayer = Main.LocalPlayer.GetModPlayer<WeaponPlayer>();
+			var modPlayer = player.GetModPlayer<WeaponPlayer>();
 			if (Main.myPlayer == player.whoAmI) {
 				if (!ArknightsKeybinds.SkillActivatePressed(player)) {
 					Item.UseSound = KroosCrossbowS1;
@@ -82,7 +85,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Adnachiel
 			return base.CanUseItem(player);
 		}
 		public override void ModifyWeaponDamage(Player player, ref StatModifier damage) {
-			var modPlayer = Main.LocalPlayer.GetModPlayer<WeaponPlayer>();
+			var modPlayer = player.GetModPlayer<WeaponPlayer>();
 			if (Main.myPlayer == player.whoAmI) {
 				if (modPlayer.Skill == 0 && modPlayer.SkillActive == true) {
 					damage *= 1.5f;
@@ -91,17 +94,13 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Adnachiel
 		}
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
-			Projectile.NewProjectile(source, position, velocity, ModContent.ProjectileType<Adnachiel_Arrow>(), damage, knockback, player.whoAmI);
+			if (player.whoAmI != Main.myPlayer) return false;
+			position = CrossbowRecovery.Begin(player, source, velocity);
+			int projectile = OperatorAmmoLoadout.UseSelectedArrow(player, source.AmmoItemIdUsed)
+				? type : ModContent.ProjectileType<Adnachiel_Arrow>();
+			Projectile.NewProjectile(source, position, velocity, projectile, damage, knockback, player.whoAmI);
 			return false;
 		}
-		public override Vector2? HoldoutOffset() {
-			return new Vector2(-3f, 0f);
-		}
-
-		// This method lets you adjust position of the gun in the player's hands. Play with these values until it looks good with your graphics.
-		//public override Vector2? HoldoutOffset() {
-		//	return new Vector2(-2f, -2f);
-		//}
 
 		public override void AddRecipes() {
 			Recipe recipe = CreateRecipe()

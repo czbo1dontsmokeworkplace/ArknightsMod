@@ -113,7 +113,7 @@ public class MechAccordHeldStaff : ModProjectile
             phase = 0;
             return;
         }
-        if (Kind == UnitKind.Goldenglow) player.heldProj = Projectile.whoAmI;
+        player.heldProj = Projectile.whoAmI;
         player.itemTime = player.itemAnimation = 2;
         float release = Kind switch
         {
@@ -165,7 +165,7 @@ public class MechAccordHeldStaff : ModProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
-        if (Kind == UnitKind.Goldenglow && (Casting || Mode == 3 || exitAge > 0)) AccordArt.Staff(this, Main.player[Projectile.owner]);
+        if (Casting || Mode == 3 || exitAge > 0) AccordArt.Staff(this, Main.player[Projectile.owner]);
         return false;
     }
 }

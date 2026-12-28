@@ -62,7 +62,7 @@ public sealed class PhalanxFocus : ModProjectile
     {
         opacity = reader.ReadSingle(); layers = reader.ReadInt32();
         int next = reader.ReadInt32();
-        if (next != serial) { flash = 1; OperatorDust.Scatter(Projectile.Center, 15, 7); }
+        if (next != serial) { flash = 1; PhalanxVisuals.Burst(Projectile.Center, (int)Projectile.ai[0], 26, 6); }
         serial = next; attacking = reader.ReadBoolean();
         chargeFrames = Math.Clamp((int)reader.ReadByte(), 0, PhalanxCycle.ChargeDuration - 1);
         int nextRelease = reader.ReadInt32();
@@ -85,7 +85,7 @@ public sealed class PhalanxFocus : ModProjectile
         {
             if (serial != state.FlashSerial)
             {
-                flash = 1; OperatorDust.Scatter(Projectile.Center, 15, 7);
+                flash = 1; PhalanxVisuals.Burst(player.Center, (int)Projectile.ai[0], 30, 6);
             }
             int tier = state.Staff?.Tier ?? (int)Projectile.ai[0];
             int nextLayers = state.Shield.Remaining(tier);
@@ -112,13 +112,56 @@ public sealed class PhalanxFocus : ModProjectile
         {
             Lighting.AddLight(player.Center, PhalanxVisuals.Palette((int)Projectile.ai[0]).ToVector3() * .35f);
         }
-        if (!Main.dedServ && ChargingForEffects && chargeFrames % 4 == 0)
+        if (!Main.dedServ && ChargingForEffects) PhalanxChargeEffects.Tick(this);
+    }
+    public override bool PreDraw(ref Color lightColor)
+    {
+        Player player = Main.player[Projectile.owner];
+        int tier = (int)Projectile.ai[0];
+        PhalanxVisuals.Shield(Projectile.Center, tier, opacity, flash, layers);
+        Vector2 focus = Vector2.Zero;
+        if (HoldingForDraw(player) && player.HeldItem.ModItem is PhalanxStaff staff)
         {
-            Vector2 tip = player.MountedCenter + player.itemRotation.ToRotationVector2() * (player.direction * 32);
-            var spark = Dust.NewDustPerfect(tip, 15, Main.rand.NextVector2Circular(1,1), 100, default, 1.25f);
-            spark.noGravity = true;
+            var texture = ModContent.Request<Microsoft.Xna.Framework.Graphics.Texture2D>(staff.HeldTexture).Value;
+            float scale = 58f / System.Math.Max(texture.Width, texture.Height);
+            float rotation = staff.VerticalRotation * player.direction * player.gravDir;
+            Vector2 center = VerticalStaffBase.HeldStaffCenter(player, staff);
+            if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) == null)
+                VerticalStaffBase.DrawHeldStaff(player, texture, center,
+                    lightColor, Vector2.Zero, rotation, staff.VerticalOrigin, scale);
+            focus = FocusPosition() - Main.screenPosition;
         }
+        if (HoldingForDraw(player) && chargeFrames > 0)
+        {
+            DrawCharge(focus, tier, chargeFrames / (float)PhalanxCycle.ChargeDuration);
+            PhalanxSignatureVisuals.DrawCharge(Projectile.Center - Main.screenPosition, focus, tier,
+                chargeFrames / (float)PhalanxCycle.ChargeDuration, Main.GlobalTimeWrappedHourly);
+        }
+        if (HoldingForDraw(player) && releaseFlash > 0)
+        {
+            Color color = PhalanxVisuals.Palette(tier); color.A = 0;
+            PhalanxVisuals.Glow(focus, new Vector2(28 + (1 - releaseFlash) * 95), color * releaseFlash * .6f);
+            PhalanxVisuals.Glow(focus, new Vector2(18 + (1 - releaseFlash) * 32), new Color(255, 255, 255, 0) * releaseFlash);
+        }
+        return false;
     }
     private static bool HoldingForDraw(Player player) => player.HeldItem.ModItem is PhalanxStaff && !player.CCed && !player.noItems;
-    public override bool PreDraw(ref Color lightColor) => false;
+    private static void DrawCharge(Vector2 focus, int tier, float progress)
+    {
+        // Discrete motes converge along spirals. No lines, stretched pixels, or inventory overlays.
+        Color color = PhalanxVisuals.Palette(tier); color.A = 0;
+        float intensity = progress * progress;
+        float time = Main.GlobalTimeWrappedHourly;
+        PhalanxVisuals.Glow(focus, new Vector2(24 + progress * 50), color * (.1f + intensity * .55f));
+        PhalanxVisuals.Glow(focus, new Vector2(5 + progress * 17), new Color(255, 245, 225, 0) * progress * .85f);
+        for (int i = 0; i < 18; i++)
+        {
+            float travel = (progress * 3 + i / 18f) % 1;
+            float angle = i * 2.399963f + travel * 1.8f + time * .35f;
+            float radius = 8 + (1 - travel) * (78 - progress * 22);
+            Vector2 mote = focus + angle.ToRotationVector2() * radius;
+            float fade = MathF.Sin(travel * MathHelper.Pi) * Math.Min(1, progress * 5);
+            PhalanxVisuals.Glow(mote, new Vector2(4 + progress * 5), color * fade * (.35f + progress * .5f));
+        }
+    }
 }

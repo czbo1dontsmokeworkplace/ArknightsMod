@@ -67,28 +67,20 @@ public sealed class VanguardSpearHoldout : ModProjectile
         { Projectile.Kill(); return; }
         Vector2 direction = Projectile.velocity.SafeNormalize(Vector2.UnitX * owner.direction);
         Projectile.Center = owner.MountedCenter; Projectile.direction = direction.X < 0 ? -1 : 1;
-        owner.ChangeDir(Projectile.direction);
+        owner.ChangeDir(Projectile.direction); owner.heldProj = Projectile.whoAmI;
+        owner.itemTime = owner.itemAnimation = 2;
+        owner.itemRotation = (direction * owner.direction).ToRotation();
         poseProgress = Projectile.ai[2] / duration;
         MeleePose(owner, poseProgress, out grip, out tip, out _, out var stretch, out float armRotation);
-        if (VanguardSpearVfx.Classic(Kind))
-        {
-            owner.itemTime = 2;
-            if (owner.itemAnimation <= 1) owner.itemAnimation = 2;
-        }
-        else
-        {
-            owner.heldProj = Projectile.whoAmI;
-            owner.itemTime = owner.itemAnimation = 2;
-            owner.itemRotation = (direction * owner.direction).ToRotation();
-            owner.SetCompositeArmFront(true, stretch, armRotation);
-        }
+        owner.SetCompositeArmFront(true, stretch, armRotation);
         bool release = IsBagpipe ? poseProgress >= VanguardSpearRules.BagpipeVentProgress : VanguardSpearRules.Active(poseProgress);
         if (release && !soundPlayed)
         {
             soundPlayed = true;
             if (!Main.dedServ) SoundEngine.PlaySound(SoundID.Item1 with { Volume = .45f, Pitch = -.1f }, grip);
             if (!Main.dedServ && Kind is (VanguardSpearKind.Grani or VanguardSpearKind.Vigna))
-                OperatorDust.Scatter(tip, Kind == VanguardSpearKind.Grani ? DustID.IceTorch : DustID.Torch, 4);
+                OperatorStroke.Flash(tip, Kind == VanguardSpearKind.Grani ?
+                    new Color(96, 228, 255) : new Color(255, 138, 141), 24);
             if (IsBagpipe && !Main.dedServ)
             {
                 if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner)==null)

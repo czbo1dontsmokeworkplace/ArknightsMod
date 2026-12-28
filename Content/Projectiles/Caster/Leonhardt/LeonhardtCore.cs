@@ -75,7 +75,7 @@ public sealed class LeonhardtCore : ModProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
-        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
-            Terraria.ID.ProjectileID.IceBolt, lightColor);
+        LeonhardtVisuals.DrawCore(Projectile, Charge);
+        return false;
     }
 }

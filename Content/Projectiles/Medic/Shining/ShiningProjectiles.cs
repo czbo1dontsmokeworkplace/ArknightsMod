@@ -268,7 +268,8 @@ namespace ArknightsMod.Content.Projectiles.Medic.Shining
 
 		public override bool PreDraw(ref Color lightColor)
 		{
-			return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile, ProjectileID.IceBolt, Color.LightGreen);
+			ShiningVisuals.DrawBladeProjectile(Projectile, Mode, Age, VisualOpacity);
+			return false;
 		}
 	}
 
@@ -417,9 +418,9 @@ namespace ArknightsMod.Content.Projectiles.Medic.Shining
 
 		public override bool PreDraw(ref Color lightColor)
 		{
-        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
-            Terraria.ID.ProjectileID.IceBolt, Microsoft.Xna.Framework.Color.LightGreen);
-    }
+			ShiningVisuals.DrawHealingWisp(Projectile, Age, GetVisualOpacity(), Phase == 1f);
+			return false;
+		}
 	}
 
 	public sealed class ShiningBarrierProjectile : ModProjectile
@@ -427,8 +428,8 @@ namespace ArknightsMod.Content.Projectiles.Medic.Shining
 		private float lastReceivedHp = -1f;
 		public override string Texture => ArknightsMod.noTexture;
 
-
-
+		public override void Load() => ShiningBarrierRenderer.Load();
+		public override void Unload() => ShiningBarrierRenderer.Unload();
 
 		public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 360;
 
@@ -485,7 +486,6 @@ namespace ArknightsMod.Content.Projectiles.Medic.Shining
 
 			Projectile.Center = owner.MountedCenter;
 			Projectile.rotation += 0.011f;
-            if (!Main.dedServ && Main.rand.NextBool(3)) ShiningVisuals.SpawnBarrierParticles(Projectile.Center, true, 2);
 			Lighting.AddLight(Projectile.Center, 0.18f, 0.21f, 0.28f);
 		}
 
@@ -512,7 +512,8 @@ namespace ArknightsMod.Content.Projectiles.Medic.Shining
 		public override bool PreDraw(ref Color lightColor)
 		{
 			float ratio = Projectile.ai[1] > 0f ? Projectile.ai[0] / Projectile.ai[1] : 0f;
-			
+			ShiningBarrierRenderer.Draw(Projectile.Center, ratio,
+				Projectile.ai[2], Projectile.rotation, 158f);
 			return false;
 		}
 
@@ -594,55 +595,535 @@ namespace ArknightsMod.Content.Projectiles.Medic.Shining
 			float duration = Math.Max(1f, Lifetime);
 			float fadeIn = MathHelper.Clamp(Age / 24f, 0f, 1f);
 			float fadeOut = MathHelper.Clamp((duration - Age) / 30f, 0f, 1f);
-			
+			ShiningVisuals.DrawSanctuary(Projectile.Center, Age, Math.Min(fadeIn, fadeOut));
 			return false;
 		}
 	}
 
-    internal static class ShiningVisuals
-    {
-        private static void DustBurst(Vector2 center, int count, float speed)
-        {
-            if (Main.dedServ) return;
-            for (int i = 0; i < count; i++)
-            {
-                Dust dust = Dust.NewDustPerfect(center, DustID.IceTorch,
-                    Main.rand.NextVector2Circular(speed, speed), 100, default, 0.9f);
-                dust.noGravity = true;
-            }
-        }
-        internal static void SpawnBladeTrail(Projectile p, int age, float opacity)
-        {
-            if (age % 6 == 0) DustBurst(p.Center, 1, 0.7f);
-        }
-        internal static void SpawnBladeImpact(Vector2 c, Vector2 v, int mode, int hitCount, bool finalHit)
-            => DustBurst(c, finalHit ? 9 : 5, 2f);
-        internal static void SpawnBladeDissolveStart(Vector2 c, Vector2 v, int mode) => DustBurst(c, 4, 1.5f);
-        internal static void SpawnBladeDissolveMote(Vector2 c, Vector2 v, float opacity) => DustBurst(c, 1, 0.7f);
-        internal static void SpawnHealingTrail(Projectile p, int age)
-        {
-            if (age % 6 == 0) DustBurst(p.Center, 1, 0.5f);
-        }
-        internal static void SpawnHealingArrival(Vector2 c) => DustBurst(c, 6, 1.5f);
-        internal static void SpawnBarrierParticles(Vector2 c, bool inward, int count)
-        {
-            if (Main.dedServ) return;
-            for (int i = 0; i < Math.Min(count, 8); i++)
-            {
-                Vector2 radial = Main.rand.NextVector2Unit();
-                Dust dust = Dust.NewDustPerfect(c + radial * 65f, DustID.IceTorch,
-                    radial * (inward ? -0.6f : 1.8f), 100, default, 0.85f);
-                dust.noGravity = true;
-            }
-        }
-        internal static void SpawnBarrierHit(Vector2 c, bool broken) => DustBurst(c, broken ? 12 : 5, 2f);
-        internal static void SpawnBladeFragments(Vector2 c, Vector2 v, int count) => DustBurst(c, count, 2f);
-        internal static void SpawnSanctuaryMote(Vector2 c, float radius)
-        {
-            if (Main.dedServ) return;
-            Dust dust = Dust.NewDustPerfect(c + new Vector2(Main.rand.NextFloat(-radius, radius), 0f),
-                DustID.IceTorch, new Vector2(0f, -0.8f), 100, default, 1f);
-            dust.noGravity = true;
-        }
-    }
+	internal static class ShiningBarrierRenderer
+	{
+		private static Asset<Effect> effect;
+		private static Asset<Texture2D> noise;
+		private static bool shaderFaulted;
+
+		internal static void Load()
+		{
+			if (Main.dedServ)
+				return;
+
+			const string effectPath = "ArknightsMod/Assets/Effects/ShiningBarrierSurface";
+			const string noisePath = "ArknightsMod/Content/Projectiles/Medic/Shining/NoiseSoft";
+			try
+			{
+				if (!ModContent.RequestIfExists(effectPath, out Asset<Effect> barrierEffect,
+						AssetRequestMode.ImmediateLoad) ||
+					!ModContent.RequestIfExists(noisePath, out Asset<Texture2D> barrierNoise,
+						AssetRequestMode.ImmediateLoad))
+				{
+					shaderFaulted = true;
+					return;
+				}
+
+				effect = barrierEffect;
+				noise = barrierNoise;
+			}
+			catch
+			{
+				effect = null;
+				noise = null;
+				shaderFaulted = true;
+			}
+		}
+
+		internal static void Unload()
+		{
+			effect = null;
+			noise = null;
+			shaderFaulted = false;
+		}
+
+		internal static void Draw(Vector2 center, float charge, float hitFlash, float rotation, float diameter)
+		{
+			charge = MathHelper.Clamp(charge, 0f, 1f);
+			hitFlash = MathHelper.Clamp(hitFlash, 0f, 1f);
+			bool drawn = false;
+			if (!Main.dedServ && !shaderFaulted && effect?.Value != null && noise?.Value != null)
+				drawn = TryDrawShader(center, charge, hitFlash, rotation, diameter);
+
+			DrawOverlay(center, charge, hitFlash, rotation, diameter, drawn ? 0.76f : 1f);
+		}
+
+		private static bool TryDrawShader(Vector2 center, float charge, float hitFlash,
+			float rotation, float diameter)
+		{
+			GraphicsDevice device = Main.instance.GraphicsDevice;
+			Texture previousTexture1 = device.Textures[1];
+			SamplerState previousSampler1 = device.SamplerStates[1];
+			bool ended = false;
+			bool started = false;
+			try
+			{
+				Effect shader = effect.Value;
+				Set(shader, "globalTime", Main.GlobalTimeWrappedHourly);
+				Set(shader, "uShieldColor", new Vector3(0.025f, 0.035f, 0.065f));
+				Set(shader, "uEdgeColor", Vector3.Lerp(new Vector3(0.48f, 0.62f, 0.78f),
+					Vector3.One, hitFlash * 0.78f));
+				Set(shader, "uCoreColor", new Vector3(0.92f, 0.97f, 1f));
+				Set(shader, "uCharge", MathF.Sqrt(charge));
+				Set(shader, "uHitFlash", hitFlash);
+				Set(shader, "uOpacity", 0.70f + charge * 0.16f);
+				Set(shader, "uRotation", rotation);
+				device.Textures[1] = noise.Value;
+				device.SamplerStates[1] = SamplerState.LinearWrap;
+
+				Main.spriteBatch.End();
+				ended = true;
+				Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp,
+					DepthStencilState.None, RasterizerState.CullNone, shader,
+					Main.GameViewMatrix.TransformationMatrix);
+				started = true;
+
+				Texture2D canvas = noise.Value;
+				Vector2 origin = canvas.Size() * 0.5f;
+				Vector2 position = center - Main.screenPosition;
+				float pulse = 1f + MathF.Sin(Main.GlobalTimeWrappedHourly * 2.1f) * 0.018f;
+				Vector2 scale = Vector2.One * (diameter * pulse) / canvas.Size();
+
+				Set(shader, "uLayer", 0f);
+				shader.CurrentTechnique.Passes[0].Apply();
+				Main.spriteBatch.Draw(canvas, position, null, Color.White, 0f, origin, scale,
+					SpriteEffects.None, 0f);
+				Set(shader, "uLayer", 1f);
+				shader.CurrentTechnique.Passes[0].Apply();
+				Main.spriteBatch.Draw(canvas, position, null, Color.White, 0f, origin, scale * 1.025f,
+					SpriteEffects.None, 0f);
+				return true;
+			}
+			catch
+			{
+				shaderFaulted = true;
+				return false;
+			}
+			finally
+			{
+				if (started)
+					Main.spriteBatch.End();
+				if (ended)
+					Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend,
+						Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullNone,
+						null, Main.GameViewMatrix.TransformationMatrix);
+				device.Textures[1] = previousTexture1;
+				device.SamplerStates[1] = previousSampler1;
+			}
+		}
+
+		private static void DrawOverlay(Vector2 center, float charge, float hitFlash,
+			float rotation, float diameter, float opacity)
+		{
+			ShiningVisuals.BeginAdditive();
+			float radius = diameter * 0.49f;
+			ShiningVisuals.DrawEllipse(center, radius, radius, 2.4f,
+				new Color(195, 222, 242), opacity * (0.34f + charge * 0.24f));
+			ShiningVisuals.DrawEllipse(center, radius * (0.76f - hitFlash * 0.34f),
+				radius * (0.76f - hitFlash * 0.34f), 3.4f, Color.White,
+				opacity * hitFlash * 0.86f);
+			for (int i = 0; i < 6; i++)
+			{
+				float angle = rotation + MathHelper.TwoPi * i / 6f;
+				Vector2 direction = angle.ToRotationVector2();
+				Vector2 tangent = new(-direction.Y, direction.X);
+				Vector2 point = center + direction * radius * 0.88f;
+				ShiningVisuals.DrawLine(point - tangent * 7f, point + tangent * 7f, 2f,
+					Color.White * (opacity * 0.42f));
+			}
+			ShiningVisuals.EndAdditive();
+		}
+
+		private static void Set(Effect shader, string name, float value)
+			=> shader.Parameters[name]?.SetValue(value);
+		private static void Set(Effect shader, string name, Vector3 value)
+			=> shader.Parameters[name]?.SetValue(value);
+	}
+
+	internal static class ShiningVisuals
+	{
+		private const string BladePetalTexturePath = "ArknightsMod/Content/Textures/trace_03";
+		private const string BladeArcTexturePath = "ArknightsMod/Content/Textures/slash_04";
+		private const string SoftParticleTexturePath = "ArknightsMod/Common/Particle/DefaultParticle";
+
+		internal static void BeginAdditive()
+		{
+			Main.spriteBatch.End();
+			Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.LinearClamp,
+				DepthStencilState.None, RasterizerState.CullNone, null,
+				Main.GameViewMatrix.TransformationMatrix);
+		}
+
+		internal static void EndAdditive()
+		{
+			Main.spriteBatch.End();
+			Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+				DepthStencilState.None, RasterizerState.CullNone, null,
+				Main.GameViewMatrix.TransformationMatrix);
+		}
+
+		internal static void DrawBladeProjectile(Projectile projectile, int mode, float age, float opacity)
+		{
+			if (opacity <= 0.001f)
+				return;
+
+			Vector2 direction = projectile.velocity.SafeNormalize(Vector2.UnitX);
+			Vector2 center = projectile.Center;
+			float length = mode == 3 ? 76f : 62f;
+			float width = mode == 3 ? 9f : 7f;
+
+			for (int i = projectile.oldPos.Length - 1; i >= 0; i--)
+			{
+				if (projectile.oldPos[i] == Vector2.Zero)
+					continue;
+				float fade = 1f - i / (float)projectile.oldPos.Length;
+				Vector2 oldCenter = projectile.oldPos[i] + projectile.Size * 0.5f;
+				Vector2 oldDirection = projectile.oldRot[i].ToRotationVector2();
+				DrawSoftInkStreak(oldCenter - oldDirection * length * 0.10f, oldDirection,
+					length * MathHelper.Lerp(0.22f, 0.62f, fade),
+					Math.Max(1f, width * 0.72f * fade), 0.46f * fade * opacity);
+			}
+
+			DrawConvergingPetals(center, direction, age, opacity, mode == 3 ? 1.16f : 1f, false);
+			DrawInkBladeShape(center, direction, length, width, opacity, false);
+
+			BeginAdditive();
+			for (int i = projectile.oldPos.Length - 1; i >= 0; i--)
+			{
+				if (projectile.oldPos[i] == Vector2.Zero)
+					continue;
+				float fade = 1f - i / (float)projectile.oldPos.Length;
+				Vector2 oldCenter = projectile.oldPos[i] + projectile.Size * 0.5f;
+				Vector2 oldDirection = projectile.oldRot[i].ToRotationVector2();
+				DrawLine(oldCenter - oldDirection * length * 0.46f, oldCenter + oldDirection * length * 0.18f,
+					Math.Max(1f, width * 0.34f * fade),
+					new Color(135, 161, 190) * (0.30f * fade * opacity));
+			}
+			DrawLine(center - direction * length * 0.46f, center + direction * length * 0.50f,
+				width * 0.56f, new Color(145, 169, 196) * (0.78f * opacity));
+			DrawLine(center - direction * length * 0.34f, center + direction * length * 0.54f,
+				Math.Max(1.4f, width * 0.20f), Color.White * (0.96f * opacity));
+			EndAdditive();
+		}
+
+		private static void DrawConvergingPetals(Vector2 center, Vector2 direction, float age,
+			float opacity, float sizeMultiplier, bool healing)
+		{
+			Texture2D petal = ModContent.Request<Texture2D>(BladePetalTexturePath).Value;
+			float convergence = MathHelper.SmoothStep(0f, 1f,
+				MathHelper.Clamp(age / (healing ? 55f : 92f), 0f, 1f));
+			float radius = MathHelper.Lerp(healing ? 16f : 25f, healing ? 4.5f : 7f, convergence);
+			// 四片尖刺的位置随飞行方向旋转并向轴心收拢，尖端始终与当前速度平行。
+			float orbit = direction.ToRotation() + MathHelper.PiOver4;
+			float petalLength = MathHelper.Lerp(healing ? 28f : 44f, healing ? 19f : 29f,
+				convergence) * sizeMultiplier;
+			float petalWidth = (healing ? 4.2f : 6.2f) * sizeMultiplier;
+
+			for (int i = 0; i < 4; i++)
+			{
+				Vector2 radial = (orbit + MathHelper.PiOver2 * i).ToRotationVector2();
+				Vector2 position = center + radial * radius;
+				Vector2 scale = new(petalWidth / petal.Width, petalLength / petal.Height);
+				Main.spriteBatch.Draw(petal, position - Main.screenPosition, null,
+					new Color(2, 3, 7) * (opacity * (healing ? 0.66f : 0.82f)),
+					direction.ToRotation() + MathHelper.PiOver2, petal.Size() * 0.5f,
+					scale, SpriteEffects.None, 0f);
+			}
+		}
+
+		private static void DrawInkBladeShape(Vector2 center, Vector2 direction, float length,
+			float width, float opacity, bool healing)
+		{
+			Texture2D arc = ModContent.Request<Texture2D>(BladeArcTexturePath).Value;
+			float rotation = direction.ToRotation();
+			Vector2 arcScale = new(length / 440f, width / 92f);
+			Color shellColor = new Color(2, 3, 7) * (opacity * (healing ? 0.62f : 0.82f));
+			// 同一条透明弧上下镜像，组成两端尖、中央留有呼吸空间的剑叶轮廓。
+			Main.spriteBatch.Draw(arc, center - Main.screenPosition, null, shellColor,
+				rotation, arc.Size() * 0.5f, arcScale, SpriteEffects.None, 0f);
+			Main.spriteBatch.Draw(arc, center - Main.screenPosition, null, shellColor,
+				rotation, arc.Size() * 0.5f, arcScale, SpriteEffects.FlipVertically, 0f);
+
+			DrawSoftInkStreak(center - direction * length * 0.02f, direction,
+				length * (healing ? 0.48f : 0.68f), width * (healing ? 0.82f : 1.04f),
+				opacity * (healing ? 0.44f : 0.58f));
+		}
+
+		private static void DrawSoftInkStreak(Vector2 center, Vector2 direction, float length,
+			float width, float opacity)
+		{
+			if (opacity <= 0.001f || length <= 0.1f || width <= 0.1f)
+				return;
+			Texture2D soft = ModContent.Request<Texture2D>(SoftParticleTexturePath).Value;
+			Vector2 scale = new(length / 56f, width / 28f);
+			Main.spriteBatch.Draw(soft, center - Main.screenPosition, null,
+				new Color(3, 4, 9) * opacity, direction.ToRotation(), soft.Size() * 0.5f,
+				scale, SpriteEffects.None, 0f);
+		}
+
+		internal static void SpawnBladeTrail(Projectile projectile, int age, float opacity)
+		{
+			if (opacity <= 0.08f)
+				return;
+			Vector2 forward = projectile.velocity.SafeNormalize(Vector2.UnitX);
+			Vector2 normal = new(-forward.Y, forward.X);
+			Vector2 tail = projectile.Center - forward * 16f;
+			// 每个游戏帧留下一片非加法墨羽，密度接近连续采样；银屑只负责勾边。
+			if (age % 2 == 0)
+			{
+				float side = age % 8 == 0 ? -1f : 1f;
+				new T_Ink_Particle(tail + normal * side * Main.rand.NextFloat(1f, 4f),
+					-forward * Main.rand.NextFloat(0.45f, 0.82f) + normal * side * 0.38f,
+					Main.rand.Next(16, 24), Main.rand.NextFloat(0.34f, 0.52f), opacity, projectile).Spawn();
+			}
+			if (age % 6 == 0)
+				new T_Barrier_Shard_Particle(tail, -forward * 0.6f,
+					new Color(145, 154, 170), 16, 0.22f, projectile).Spawn();
+			if (age % 12 == 0)
+			{
+				Dust dust = Dust.NewDustPerfect(tail + normal * Main.rand.NextFloat(-3f, 3f),
+					DustID.Smoke, -forward * 0.35f, 40, new Color(9, 10, 15), 0.65f);
+				dust.noGravity = true;
+				dust.noLight = true;
+			}
+		}
+
+		internal static void SpawnBladeImpact(Vector2 center, Vector2 velocity, int mode,
+			int hitCount, bool finalHit)
+		{
+			Vector2 forward = velocity.SafeNormalize(Vector2.UnitX);
+			float strength = (mode == 3 ? 1.15f : 1f) * (finalHit ? 1.2f : 1f);
+			new T_Ink_Pulse_Particle(center, forward.ToRotation(), 17,
+				strength, finalHit ? 0.82f : 0.66f).Spawn();
+
+			int inkCount = 5 + hitCount * 2;
+			for (int i = 0; i < inkCount; i++)
+			{
+				Vector2 inkVelocity = (-forward).RotatedBy(Main.rand.NextFloat(-1.15f, 1.15f))
+					* Main.rand.NextFloat(1.2f, finalHit ? 5.8f : 4.4f);
+				new T_Ink_Particle(center + Main.rand.NextVector2Circular(4f, 4f), inkVelocity,
+					Main.rand.Next(13, 22), Main.rand.NextFloat(0.28f, 0.56f) * strength,
+					finalHit ? 1f : 0.86f).Spawn();
+			}
+
+			int shardCount = finalHit ? 8 : 4 + hitCount;
+			for (int i = 0; i < shardCount; i++)
+			{
+				Vector2 shardVelocity = forward.RotatedBy(Main.rand.NextFloat(-1.2f, 1.2f))
+					* Main.rand.NextFloat(1.8f, finalHit ? 7f : 4.8f);
+				new T_Barrier_Shard_Particle(center, shardVelocity,
+					i % 3 == 0 ? Color.White : new Color(128, 151, 178),
+					Main.rand.Next(10, 19), Main.rand.NextFloat(0.26f, 0.55f) * strength).Spawn();
+			}
+		}
+
+		internal static void SpawnBladeDissolveStart(Vector2 center, Vector2 velocity, int mode)
+		{
+			Vector2 forward = velocity.SafeNormalize(Vector2.UnitX);
+			new T_Ink_Pulse_Particle(center, forward.ToRotation(), 22,
+				mode == 3 ? 1.25f : 1f, 0.58f).Spawn();
+			for (int i = 0; i < 4; i++)
+			{
+				Vector2 outward = (MathHelper.PiOver4 + MathHelper.PiOver2 * i).ToRotationVector2();
+				new T_Ink_Particle(center + outward * 5f, outward * Main.rand.NextFloat(0.8f, 2.2f),
+					Main.rand.Next(18, 27), Main.rand.NextFloat(0.30f, 0.48f), 0.74f).Spawn();
+			}
+		}
+
+		internal static void SpawnBladeDissolveMote(Vector2 center, Vector2 velocity, float opacity)
+		{
+			Vector2 direction = velocity.SafeNormalize(Main.rand.NextVector2Unit())
+				.RotatedBy(Main.rand.NextFloat(-0.9f, 0.9f));
+			new T_Ink_Particle(center + Main.rand.NextVector2Circular(5f, 5f),
+				direction * Main.rand.NextFloat(0.5f, 1.8f), Main.rand.Next(12, 19),
+				Main.rand.NextFloat(0.24f, 0.40f), opacity).Spawn();
+		}
+
+		internal static void SpawnHealingTrail(Projectile projectile, int age)
+		{
+			Vector2 forward = projectile.velocity.SafeNormalize(Vector2.UnitY);
+			Vector2 normal = new(-forward.Y, forward.X);
+			Vector2 tail = projectile.Center - forward * 7f;
+			if (age % 3 == 0)
+			{
+				float side = age % 6 == 0 ? -1f : 1f;
+				new T_Ink_Particle(tail + normal * side * 2f,
+					-forward * 0.35f + normal * side * 0.24f, Main.rand.Next(13, 20),
+					Main.rand.NextFloat(0.20f, 0.33f), 0.66f, projectile).Spawn();
+			}
+			if (age % 7 == 0)
+				new T_Barrier_Shard_Particle(tail, -forward * 0.28f,
+					new Color(156, 198, 195), 14, 0.16f, projectile).Spawn();
+		}
+
+		internal static void DrawHealingWisp(Projectile projectile, float age,
+			float opacity, bool absorbing)
+		{
+			if (opacity <= 0.001f)
+				return;
+			Vector2 direction = projectile.velocity.LengthSquared() > 0.01f
+				? projectile.velocity.SafeNormalize(Vector2.UnitY)
+				: projectile.rotation.ToRotationVector2();
+			Vector2 center = projectile.Center;
+			for (int i = projectile.oldPos.Length - 1; i >= 0; i--)
+			{
+				if (projectile.oldPos[i] == Vector2.Zero)
+					continue;
+				float fade = 1f - i / (float)projectile.oldPos.Length;
+				Vector2 oldCenter = projectile.oldPos[i] + projectile.Size * 0.5f;
+				DrawSoftInkStreak(oldCenter - direction * 1.5f, direction,
+					MathHelper.Lerp(4f, 13f, fade), Math.Max(1f, 4.5f * fade),
+					0.42f * fade * opacity);
+			}
+
+			DrawConvergingPetals(center, direction, absorbing ? 55f : age,
+				opacity, absorbing ? 0.72f : 0.84f, true);
+			DrawInkBladeShape(center, direction, 24f, 5.5f, opacity, true);
+
+			BeginAdditive();
+			Texture2D soft = ModContent.Request<Texture2D>(SoftParticleTexturePath).Value;
+			float pulse = 1f + MathF.Sin(age * 0.18f) * 0.10f;
+			float absorbScale = absorbing ? MathHelper.Lerp(1f, 0.45f,
+				MathHelper.Clamp(age / 18f, 0f, 1f)) : 1f;
+			Main.spriteBatch.Draw(soft, center - Main.screenPosition, null,
+				new Color(150, 202, 198) * (0.72f * opacity), projectile.rotation,
+				soft.Size() * 0.5f, 0.42f * pulse * absorbScale, SpriteEffects.None, 0f);
+			Main.spriteBatch.Draw(soft, center - Main.screenPosition, null,
+				Color.White * (0.82f * opacity), projectile.rotation,
+				soft.Size() * 0.5f, 0.18f * absorbScale, SpriteEffects.None, 0f);
+			EndAdditive();
+		}
+
+		internal static void SpawnHealingArrival(Vector2 center)
+		{
+			new T_Ink_Pulse_Particle(center, 0f, 20, 0.82f, 0.52f).Spawn();
+			for (int i = 0; i < 8; i++)
+			{
+				Vector2 direction = (MathHelper.TwoPi * i / 8f).ToRotationVector2();
+				Vector2 position = center + direction * Main.rand.NextFloat(24f, 42f);
+				new T_Ink_Particle(position, -direction * Main.rand.NextFloat(1.8f, 3.8f),
+					Main.rand.Next(13, 20), Main.rand.NextFloat(0.22f, 0.38f), 0.72f).Spawn();
+				if (i % 2 == 0)
+					new T_Barrier_Shard_Particle(position, -direction * Main.rand.NextFloat(2f, 4.5f),
+						new Color(170, 218, 208), 16, 0.28f).Spawn();
+			}
+		}
+
+		internal static void DrawSanctuary(Vector2 center, float age, float opacity)
+		{
+			if (opacity <= 0f)
+				return;
+			BeginAdditive();
+			float pulse = 1f + MathF.Sin(age * 0.045f) * 0.035f;
+			Vector2 floor = center + new Vector2(0f, 58f);
+			DrawEllipse(floor, 216f * pulse, 47f * pulse, 7f,
+				new Color(42, 52, 76), opacity * 0.72f);
+			DrawEllipse(floor, 174f * pulse, 34f * pulse, 2.5f,
+				Color.White, opacity * 0.46f);
+			DrawEllipse(center, 205f * pulse, 145f * pulse, 2f,
+				new Color(128, 150, 180), opacity * 0.30f);
+			for (int i = 0; i < 12; i++)
+			{
+				float angle = MathHelper.TwoPi * i / 12f + age * 0.006f;
+				Vector2 point = floor + new Vector2(MathF.Cos(angle) * 184f, MathF.Sin(angle) * 38f);
+				DrawLine(point - Vector2.UnitY * 8f, point - Vector2.UnitY * (38f + i % 3 * 12f),
+					i % 3 == 0 ? 4f : 2f, (i % 2 == 0 ? Color.White : new Color(85, 104, 136))
+					* (opacity * 0.38f));
+			}
+			EndAdditive();
+		}
+
+		internal static void DrawEllipse(Vector2 worldCenter, float radiusX, float radiusY,
+			float width, Color color, float opacity, int segments = 64)
+		{
+			Vector2 previous = worldCenter + new Vector2(radiusX, 0f);
+			for (int i = 1; i <= segments; i++)
+			{
+				float angle = MathHelper.TwoPi * i / segments;
+				Vector2 current = worldCenter + new Vector2(MathF.Cos(angle) * radiusX,
+					MathF.Sin(angle) * radiusY);
+				DrawLine(previous, current, width, color * opacity);
+				previous = current;
+			}
+		}
+
+		internal static void DrawLine(Vector2 worldStart, Vector2 worldEnd, float width, Color color)
+		{
+			Vector2 start = worldStart - Main.screenPosition;
+			Vector2 end = worldEnd - Main.screenPosition;
+			Vector2 delta = end - start;
+			if (delta.LengthSquared() < 0.01f)
+				return;
+			Texture2D pixel = TextureAssets.MagicPixel.Value;
+			Main.spriteBatch.Draw(pixel, start, new Rectangle(0, 0, 1, 1), color,
+				delta.ToRotation(), new Vector2(0f, 0.5f), new Vector2(delta.Length(), width),
+				SpriteEffects.None, 0f);
+		}
+
+		internal static void SpawnBarrierParticles(Vector2 center, bool inward, int count)
+		{
+			if (Main.dedServ)
+				return;
+			for (int i = 0; i < count; i++)
+			{
+				Vector2 direction = Main.rand.NextVector2Unit();
+				Vector2 position = inward ? center + direction * Main.rand.NextFloat(44f, 82f) : center;
+				Vector2 velocity = direction * Main.rand.NextFloat(inward ? -4.4f : 2.6f,
+					inward ? -1.5f : 7.2f);
+				new T_Barrier_Shard_Particle(position, velocity,
+					i % 4 == 0 ? Color.White : new Color(98, 122, 158),
+					Main.rand.Next(18, 30), Main.rand.NextFloat(0.55f, 1.15f)).Spawn();
+			}
+			for (int i = 0; i < Math.Max(2, count / 5); i++)
+			{
+				Dust dust = Dust.NewDustPerfect(center + Main.rand.NextVector2Circular(32f, 42f),
+					DustID.SilverFlame, Main.rand.NextVector2Circular(2.2f, 2.2f), 60,
+					Color.White, Main.rand.NextFloat(0.65f, 1.05f));
+				dust.noGravity = true;
+			}
+		}
+
+		internal static void SpawnBarrierHit(Vector2 center, bool broken)
+			=> SpawnBarrierParticles(center, false, broken ? 22 : 10);
+
+		internal static void SpawnBladeFragments(Vector2 center, Vector2 velocity, int count)
+		{
+			if (Main.dedServ)
+				return;
+			Vector2 direction = velocity.SafeNormalize(Vector2.UnitX);
+			for (int i = 0; i < count; i++)
+			{
+				Vector2 shardVelocity = direction.RotatedBy(Main.rand.NextFloat(-1.1f, 1.1f))
+					* Main.rand.NextFloat(1.4f, 5.5f);
+				new T_Barrier_Shard_Particle(center, shardVelocity,
+					i % 3 == 0 ? Color.White : new Color(90, 110, 142),
+					Main.rand.Next(12, 22), Main.rand.NextFloat(0.35f, 0.72f)).Spawn();
+			}
+		}
+
+		internal static void SpawnSanctuaryMote(Vector2 center, float radius)
+		{
+			if (Main.dedServ)
+				return;
+			float angle = Main.rand.NextFloat(MathHelper.TwoPi);
+			Vector2 position = center + new Vector2(MathF.Cos(angle) * radius,
+				MathF.Sin(angle) * radius * 0.24f + 48f);
+			new T_Barrier_Shard_Particle(position, new Vector2(0f, Main.rand.NextFloat(-1.8f, -0.7f)),
+				Main.rand.NextBool(3) ? Color.White : new Color(85, 104, 136),
+				Main.rand.Next(26, 42), Main.rand.NextFloat(0.32f, 0.62f)).Spawn();
+		}
+	}
+
+	/// <summary>非加法混合的细墨羽：黑色不会在 Additive 下消失，复用现有单帧粒子纹理。</summary>
+
+
+	/// <summary>使用透明弧形贴图的黑色命中波；保持 AlphaBlend，避免黑色在加法层中消失。</summary>
+
+
+
 }

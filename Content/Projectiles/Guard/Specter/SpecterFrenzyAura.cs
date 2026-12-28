@@ -57,6 +57,18 @@ namespace ArknightsMod.Content.Projectiles.Guard.Specter
 				SpecterVisuals.SpawnFrenzyMotes(owner.Center, 3);
 		}
 
-		public override bool PreDraw(ref Color lightColor) => false;
+		public override bool PreDraw(ref Color lightColor) {
+			if (Main.dedServ)
+				return false;
+
+			float fadeIn = MathHelper.Clamp(Projectile.localAI[0] / 12f, 0f, 1f);
+			float fadeOut = Projectile.ai[0] > 0f
+				? 1f - MathHelper.Clamp(Projectile.localAI[1] / 20f, 0f, 1f)
+				: 1f;
+			BaseHeldMeleeSupport.BeginAdditive(Main.spriteBatch);
+			SpecterVisuals.DrawFrenzyAura(Projectile.Center, Projectile.rotation, fadeIn * fadeOut);
+			BaseHeldMeleeSupport.EndAdditive(Main.spriteBatch);
+			return false;
+		}
 	}
 }

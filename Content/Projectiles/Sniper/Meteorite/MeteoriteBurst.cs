@@ -63,5 +63,10 @@ public sealed class MeteoriteBurst : ModProjectile
         if (Mode == 2) target.AddBuff(BuffID.BrokenArmor, 8 * 60);
     }
 
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        MeteoriteBurstVisuals.Draw(Projectile.Center, Projectile.width,
+            MathHelper.Clamp(Age / (float)Lifetime, 0f, 1f));
+        return false;
+    }
 }

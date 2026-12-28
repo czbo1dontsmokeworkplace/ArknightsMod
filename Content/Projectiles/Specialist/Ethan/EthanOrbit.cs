@@ -76,5 +76,15 @@ public sealed class EthanOrbit : ModProjectile
         EthanCombat.Hit(Projectile, target);
         if (Projectile.owner == Main.myPlayer) EthanSpinningYoyo.Pulse(Projectile, Projectile.damage);
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color light)
+    {
+        var middle = Vector2.Lerp(hand, Projectile.Center, .57f) + Vector2.UnitY * 8f;
+        var tint = new Color(111,223,169) * .78f;
+        global::ArknightsMod.Content.Projectiles.Charged.ChargedOperatorVfx.Line(hand, middle, tint, 1.6f);
+        global::ArknightsMod.Content.Projectiles.Charged.ChargedOperatorVfx.Line(middle, Projectile.Center, tint, 1.6f);
+        var tex = TextureAssets.Projectile[ProjectileID.Chik].Value;
+        Main.EntitySpriteDraw(tex, Projectile.Center - Main.screenPosition, null, Color.Lerp(light, Color.White, .38f),
+            Projectile.rotation, tex.Size() * .5f, 1.15f, Microsoft.Xna.Framework.Graphics.SpriteEffects.None);
+        return false;
+    }
 }

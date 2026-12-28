@@ -95,7 +95,16 @@ public sealed class EbenholzCube : ModProjectile
     public override bool PreDraw(ref Color lightColor)
     {
         if (Projectile.ai[2] > 0f) return false;
-        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
-            Terraria.ID.ProjectileID.IceBolt, lightColor);
+        EbenholzVisuals.Trail(Projectile, Wisp);
+        float fade = MathHelper.Clamp(Projectile.timeLeft / 15f, 0f, 1f);
+        if (Wisp)
+        {
+            EbenholzVisuals.Soft(Projectile.Center, 6f, Color.Black * fade);
+            EbenholzVisuals.Arc(Projectile.Center, 5f, Projectile.rotation - 1.3f, 2.6f, 1f,
+                EbenholzVisuals.Light(EbenholzVisuals.Gold, fade * .7f), 1f);
+        }
+        else EbenholzVisuals.Cube(Projectile.Center, MysticChargeRules.IsStored(Projectile) ? 10f * MysticChargeRules.VisualScale(Projectile) : 7.5f, age,
+            Projectile.identity, fade);
+        return false;
     }
 }

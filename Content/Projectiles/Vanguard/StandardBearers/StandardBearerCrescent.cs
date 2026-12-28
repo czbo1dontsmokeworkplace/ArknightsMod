@@ -72,6 +72,8 @@ public sealed class StandardBearerCrescent : ModProjectile
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        return ClassicWeaponSprite.Draw(Projectile, ProjectileID.EnchantedBeam, lightColor);
+        StandardBearerCrescentMaterial.Draw(Projectile.Center, Projectile.rotation,
+            (StandardBearerKind)(int)Projectile.ai[0], Projectile.ai[2]);
+        return false;
     }
 }

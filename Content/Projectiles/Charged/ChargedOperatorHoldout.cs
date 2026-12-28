@@ -26,7 +26,12 @@ public sealed class ChargedOperatorHoldout : ModProjectile
     private float power;
     private int VisualDuration => AutomaticShot ? ChargedOperatorRules.SniperLeftInterval + 1
         : Melee ? recovery : SniperReleaseHoldTicks + 1;
-    private Vector2 GunAim => Projectile.velocity.SafeNormalize(Vector2.UnitX);
+    private int RecoilDuration => !Melee && !AutomaticShot ? SniperReleaseHoldTicks : recovery;
+    // Visual recoil never changes the direction captured for the actual shot.
+    private float Recoil => Projectile.ai[2] <= 1 ? 0 : MathF.Sin(MathF.Min(1, (Projectile.ai[2] - 1) / 3f) * MathHelper.PiOver2)
+        * MathF.Pow(1 - Math.Clamp((Projectile.ai[2] - 4) / Math.Max(1, RecoilDuration - 4), 0, 1), 2);
+    private Vector2 GunAim => Projectile.velocity.SafeNormalize(Vector2.UnitX).RotatedBy(-Projectile.direction
+        * Main.player[Projectile.owner].gravDir * (heavy ? .23f : .10f) * Recoil);
     private FirearmMount Rifle => RifleFor(Kind);
     internal static FirearmMount RifleFor(ChargedOperatorKind kind) => kind switch
     {
@@ -35,7 +40,9 @@ public sealed class ChargedOperatorHoldout : ModProjectile
         ChargedOperatorKind.Fartooth => new(12, 15, 38, 9, 72f / 42),
         _ => new(20, 19, 58, 9, 72f / 60)
     };
-    private Player.CompositeArmStretchAmount Extension => Player.CompositeArmStretchAmount.Full;
+    private Player.CompositeArmStretchAmount Extension => Recoil > .68f && heavy
+        ? Player.CompositeArmStretchAmount.Quarter : Recoil > .26f
+            ? Player.CompositeArmStretchAmount.ThreeQuarters : Player.CompositeArmStretchAmount.Full;
     private Vector2 RifleHand(Player p) => FirearmMount.Hand(p, GunAim.ToRotation(), Extension);
     private Vector2 RifleTip(Player p) => Rifle.Tip(RifleHand(p), GunAim.ToRotation(), FirearmMount.Flip(p));
     private Item boundItem;
@@ -80,12 +87,12 @@ public sealed class ChargedOperatorHoldout : ModProjectile
         Vector2 direction = Projectile.velocity.SafeNormalize(Vector2.UnitX * owner.direction);
         Projectile.Center = owner.MountedCenter;
         Projectile.direction = direction.X >= 0 ? 1 : -1;
-        owner.ChangeDir(Projectile.direction);
+        owner.ChangeDir(Projectile.direction); owner.heldProj = Projectile.whoAmI;
         owner.itemTime = owner.itemAnimation = 2;
         if (Melee)
         {
             owner.itemRotation = (direction * owner.direction).ToRotation();
-
+            owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, BladeAngle - MathHelper.PiOver2);
         }
         else PoseRifle(owner);
         Projectile.timeLeft = 2;
@@ -109,14 +116,15 @@ public sealed class ChargedOperatorHoldout : ModProjectile
                     // Vanilla gun-cocking cue for the charged sniper rifles.
                     if (!Main.dedServ) SoundEngine.PlaySound((RequiresFullSniperCharge ? SoundID.Item149 : SoundID.MaxMana)
                         with { Volume = RequiresFullSniperCharge ? .75f : .55f }, owner.Center);
-                    OperatorDust.Scatter(Muzzle(owner), 15, 6);
+                    ChargedOperatorVfx.Burst(Muzzle(owner), Kind, 12, 28);
                 }
                 if (!Main.dedServ && Main.GameUpdateCount % 8 == 0)
                 {
                     float angle = (float)Main.GameUpdateCount * .08f;
                     Vector2 tip = Muzzle(owner);
                     Vector2 radial = angle.ToRotationVector2();
-                    OperatorDust.Scatter(tip, 15, 1);
+                    ChargedOperatorVfx.Sparkle(tip + radial * (24 - 16 * Completion), -radial * .6f,
+                        ChargedOperatorRules.ColorFor(Kind), angle, .6f + Completion * .4f);
                 }
             }
         }
@@ -125,7 +133,7 @@ public sealed class ChargedOperatorHoldout : ModProjectile
             if (!playedRelease) PlayReleaseEffects(owner);
             Projectile.ai[2]++;
             if (!Melee && !AutomaticShot && Projectile.ai[2] < VisualDuration && (int)Projectile.ai[2] % 3 == 0)
-                OperatorDust.Scatter(Muzzle(owner), Terraria.ID.DustID.Smoke, 1);
+                ChargedSniperVisuals.MuzzleSmoke(Muzzle(owner), GunAim, Kind, 1);
             if (Projectile.ai[2] >= VisualDuration)
             {
                 if (!Melee && !AutomaticShot)
@@ -141,10 +149,10 @@ public sealed class ChargedOperatorHoldout : ModProjectile
     }
     private void PoseRifle(Player owner)
     {
-
+        // Match the same recoil age used by PreDraw, including the frame the shot is released.
         owner.itemRotation = (GunAim * owner.direction).ToRotation();
-
-
+        owner.SetCompositeArmFront(true, Extension, GunAim.ToRotation() * owner.gravDir - MathHelper.PiOver2);
+        owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.ThreeQuarters, GunAim.ToRotation() * owner.gravDir - MathHelper.PiOver2 + .15f * owner.direction);
     }
     private Vector2 Muzzle(Player player)
     {
@@ -162,7 +170,7 @@ public sealed class ChargedOperatorHoldout : ModProjectile
             Vector2 radial = axis.RotatedBy(i * MathHelper.TwoPi / 6);
             Vector2 at = tip + radial * (cancelled ? 7f : 24f);
             Vector2 speed = cancelled ? radial * 1.2f - axis * 1.6f : radial * -1.25f;
-            OperatorDust.Scatter(at, 15, 1);
+            ChargedOperatorVfx.Sparkle(at, speed, tint, radial.ToRotation(), cancelled ? .45f : .72f);
         }
     }
     private void Release(Player owner, ChargedOperatorWeapon weapon)
@@ -218,6 +226,8 @@ public sealed class ChargedOperatorHoldout : ModProjectile
         Projectile.netUpdate = true;
         if (!Melee && !AutomaticShot)
         {
+            // Keep the same sprite and grip through the short recoil; do not hand off to native drawing.
+            weapon.Item.noUseGraphic = true;
             PlayReleaseEffects(owner);
         }
     }
@@ -236,11 +246,11 @@ public sealed class ChargedOperatorHoldout : ModProjectile
                 ? new SoundStyle("ArknightsMod/Assets/Sounds/ChargedSniper/RailgunShoot") : SoundID.Item40)
                 with { Volume = .65f, Pitch = heavy ? Melee ? -.25f : -.15f : .1f }, owner.Center);
         }
-        if (Melee) OperatorDust.Scatter(Muzzle(owner), 15, 6);
+        if (Melee) ChargedOperatorVfx.Burst(Muzzle(owner), Kind, heavy ? 18 : 6, heavy ? 48 : 20);
         else
         {
-            OperatorDust.Scatter(Muzzle(owner), 6, 5);
-            if (!AutomaticShot) OperatorDust.Scatter(Muzzle(owner), Terraria.ID.DustID.Smoke, 3);
+            ChargedSniperVisuals.MuzzleBurst(Muzzle(owner), Projectile.velocity.SafeNormalize(Vector2.UnitX), Kind, heavy);
+            if (!AutomaticShot) ChargedSniperVisuals.MuzzleSmoke(Muzzle(owner), GunAim, Kind, 3);
         }
     }
     private NPC FindSupportTarget(Player owner)
@@ -297,5 +307,59 @@ public sealed class ChargedOperatorHoldout : ModProjectile
                 Projectile.owner, (int)Kind, target.whoAmI);
         }
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        Player owner = Main.player[Projectile.owner];
+        if (owner.HeldItem.ModItem is not ChargedOperatorWeapon weapon || weapon.Kind != Kind) return false;
+        Color color = ChargedOperatorRules.ColorFor(Kind);
+        Vector2 aim = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+        Main.instance.LoadItem(owner.HeldItem.type);
+        Texture2D texture = TextureAssets.Item[owner.HeldItem.type].Value;
+        if (Melee)
+        {
+            float angle = BladeAngle;
+            float length = Projectile.ai[2] == 0 ? 82 : Reach;
+            // Vanilla sword art runs diagonally from lower-left grip to upper-right tip.
+            Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition, null, lightColor, angle + MathF.Atan2(texture.Height, texture.Width),
+                new Vector2(0, texture.Height), length / texture.Size().Length(), SpriteEffects.None);
+            using var pass = new ChargedOperatorVfx.Pass(true);
+            if (Projectile.ai[2] > 0 && SwingProgress < 1)
+            {
+                float fade = MathF.Sin(SwingProgress * MathHelper.Pi);
+                // A broad material band follows only the already-traversed blade arc.
+                int segments = 20;
+                float span = Math.Min(SwingProgress * 3f, heavy ? 1.25f : .7f);
+                for (int i = 0; i < segments; i++)
+                {
+                    float t = i / (segments - 1f);
+                    float a = angle - t * span * Projectile.direction;
+                    Vector2 point = Projectile.Center + a.ToRotationVector2() * (Reach - 14);
+                    ChargedOperatorVfx.Sprite(Kind == ChargedOperatorKind.Franka ? "ForwardFlame" : "OrbitSmear", point,
+                        new Vector2(heavy ? 40 : 22, heavy ? 25 : 12), color * (fade * (1 - t) * .38f), a + MathHelper.PiOver2);
+                }
+                if (Kind == ChargedOperatorKind.NearlRadiant)
+                    ChargedOperatorVfx.Sprite("StarCore", Projectile.Center + angle.ToRotationVector2() * Reach,
+                        new Vector2(64, 28), color * fade * .7f, angle);
+            }
+            else
+            {
+                string motif = Kind switch { ChargedOperatorKind.Melantha => "ImpactPetals", ChargedOperatorKind.Matoimaru => "CrystalVortex",
+                    ChargedOperatorKind.Franka => "ForwardFlame", _ => "StarCore" };
+                ChargedOperatorVfx.Sprite(motif, Muzzle(owner), new Vector2(16 + 28 * Completion), color * (.2f + Completion * .5f), angle);
+            }
+        }
+        else
+        {
+            bool flip = FirearmMount.Flip(owner);
+            Main.EntitySpriteDraw(texture, RifleHand(owner) - Main.screenPosition, null, lightColor,
+                GunAim.ToRotation(), Rifle.Origin(texture, flip), Rifle.Scale,
+                flip ? SpriteEffects.FlipVertically : SpriteEffects.None);
+            if (Projectile.ai[2] == 0 && !AutomaticShot)
+            {
+                ChargedSniperVisuals.DrawSight(Muzzle(owner), aim, Kind, ChargedOperatorPlayer.ActiveSkill(owner), Completion);
+            }
+            else ChargedSniperVisuals.DrawMuzzle(Muzzle(owner), GunAim, color, heavy, Projectile.ai[2]);
+        }
+        return false;
+    }
 }

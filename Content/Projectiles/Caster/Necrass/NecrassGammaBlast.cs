@@ -33,8 +33,15 @@ public sealed class NecrassGammaBlast : NecrassAttack
         Projectile.localNPCHitCooldown = -1;
     }
 
-    public override void OnSpawn(IEntitySource source) =>
-        OperatorDust.Scatter(Projectile.Center, Terraria.ID.DustID.MagicMirror, 5);
+    public override void OnSpawn(IEntitySource source)
+    {
+        if (Main.dedServ) return;
+        Vector2 p = Projectile.Center;
+        float angle = Projectile.velocity.ToRotation();
+        OperatorReworkVfx.Spawn(RfxKind.Star, p, Vector2.Zero, new(9, 44), Lilac, 10, angle);
+        OperatorReworkVfx.Spawn(RfxKind.Ring, p, Vector2.Zero, new(12, 28), Violet, 13, angle, grow: 1.06f);
+        NecrassVisuals.Embers(p, 5, 1.8f);
+    }
 
     public override void AI()
     {
@@ -43,9 +50,26 @@ public sealed class NecrassGammaBlast : NecrassAttack
             Steer();
         Projectile.rotation = Projectile.velocity.ToRotation();
         if (Main.dedServ || !fullTick) return;
+
         float scale = IsNormalCast ? VisualScale : 1f;
         Lighting.AddLight(Projectile.Center, .19f * scale, .08f * scale, .38f * scale);
-        OperatorDust.Scatter(Projectile.Center, Terraria.ID.DustID.MagicMirror, 2);
+        Vector2 dir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+        Vector2 side = new(-dir.Y, dir.X);
+        int tick = (int)Projectile.localAI[0]++;
+        float phase = tick * .55f;
+        // Add one extra curl each tick, plus a fourth every third tick (2 -> 3 1/3 on average).
+        int curls = IsNormalCast ? 3 + (tick % 3 == 0 ? 1 : 0) : 2;
+        for (int i = 0; i < curls; i++)
+        {
+            float separation = i < 2 ? (i == 0 ? -1f : 1f) * MathF.Sin(phase) :
+                MathF.Sin(phase + (i == 2 ? 1.55f : -1.55f));
+            Vector2 offset = side * (separation * 5f * scale);
+            OperatorReworkVfx.Spawn(RfxKind.Tear, Projectile.Center + offset, -dir * .6f + offset * .07f,
+                new Vector2(4, 32) * scale, i % 2 == 0 ? Violet : Lilac * .7f, 10,
+                Projectile.rotation, grow: .94f);
+        }
+        if (tick % 3 == 2)
+            NecrassVisuals.LingeringWake(Projectile.Center, Projectile.velocity);
     }
 
     private void Steer()
@@ -74,9 +98,44 @@ public sealed class NecrassGammaBlast : NecrassAttack
         Projectile.velocity = (bearing + turn).ToRotationVector2() * Projectile.velocity.Length();
     }
 
-    public override bool PreDraw(ref Color lightColor) =>
-        ClassicWeaponSprite.Draw(Projectile, Terraria.ID.ProjectileID.MagicMissile, lightColor);
-
-    public override void OnKill(int timeLeft) =>
-        OperatorDust.Scatter(Projectile.Center, Terraria.ID.DustID.MagicMirror, 10);
+    public override bool PreDraw(ref Color lightColor)
+    {
+        Vector2 p = Projectile.Center, dir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+        float a = Projectile.rotation, t = Projectile.localAI[0] * .24f;
+        float scale = IsNormalCast ? VisualScale : 1f;
+        // Two converging wisps make the normal cast legible against bright skies.
+        Vector2 side=new(-dir.Y,dir.X);
+        for(int lane=-1;lane<=1;lane+=2)
+        {
+            Vector2 last=p;
+            for(int i=1;i<=9;i++)
+            {
+                float u=i/9f;
+                Vector2 point=p-dir*u*60f+side*lane*(MathF.Sin(t-u*6)*9*u);
+                CombatLight.Beam(last,point,3.7f-u*2,Violet,.82f*(1-u));
+                last=point;
+            }
+        }
+        StrikeLight.Fleck(p - dir * (8f * scale), new Vector2(39, 13) * scale, a, Ink, 1);
+        StrikeLight.Slash(p - dir * (7f * scale), 14f * scale, a + .15f, Ink, Violet, 1, .6f);
+        StrikeLight.Ray(p - dir * (16f * scale), a, 56f * scale, 7f * scale, Violet, .9f);
+        StrikeLight.Star(p, 17f * scale, t, Lilac, .95f);
+        return false;
+    }
+    public override void OnKill(int timeLeft)
+    {
+        if (Main.dedServ) return;
+        Vector2 p = Projectile.Center;
+        float a = Projectile.rotation;
+        NecrassVisuals.Embers(p, 10, 3.2f);
+        NecrassVisuals.SoulAsh(p, Projectile.velocity, 3);
+        OperatorReworkVfx.Spawn(RfxKind.Star, p, Vector2.Zero, new(12, 63), Lilac, 15, a + .43f);
+        OperatorReworkVfx.Spawn(RfxKind.Bloom, p, Vector2.Zero, new(65), Violet, 20, grow: 1.025f);
+        for (int i = 0; i < 3; i++)
+        {
+            float turn = a + i * MathHelper.TwoPi / 3;
+            OperatorReworkVfx.Crescent(p, 27, turn, 1.54f, 5, Violet, Lilac, 15);
+            OperatorReworkVfx.Spawn(RfxKind.Tear, p, turn.ToRotationVector2() * 3.4f, new(5, 28), Violet, 18, turn);
+        }
+    }
 }

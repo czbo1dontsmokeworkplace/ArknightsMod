@@ -17,5 +17,10 @@ public sealed class MostimaClockHit : ModProjectile
         Projectile.netImportant = true;
     }
     public override bool? CanDamage() => false;
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if (SpreadVfxBudget.Visible(Projectile.Center, 160f))
+            MostimaGoldArt.Hit(Projectile.Center, 24 - Projectile.timeLeft, Projectile.ai[0]);
+        return false;
+    }
 }

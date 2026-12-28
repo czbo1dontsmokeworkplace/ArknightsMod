@@ -20,9 +20,21 @@ internal static class VectorVisualEffects
         new T_Vector_Material(at,velocity,color,variant,size,life,rotation,gravity,opacity,spin).Spawn();
     }
     internal static void Flight(Vector2 at,Vector2 velocity,int sample)
-{ if (sample % 6 == 0) global::ArknightsMod.Content.Projectiles.ClassicWeaponVisuals.DustAt(at, VectorArt.RoundColor, 1); }
+    {
+        Emit(at,-velocity*.025f,VectorArt.RoundColor,0,30,12,velocity.ToRotation());
+        if(sample%7==0)Emit(at,-velocity*.015f,VectorArt.RoundColor,1,6,8,velocity.ToRotation(),opacity:.65f);
+    }
     internal static void Contact(Vector2 at,Vector2 reverse,bool wall)
-{ global::ArknightsMod.Content.Projectiles.ClassicWeaponVisuals.DustAt(at, VectorArt.RoundColor, wall ? 4 : 3); }
+    {
+        // Amendment = precision kinetic: 14 directed sparks, 8..24 size, 9..24 ticks, gravity .13.
+        Color color=new(255,195,103);
+        for(int i=0;i<14;i++) {
+            Vector2 velocity=reverse.RotatedBy(Main.rand.NextFloat(-1.2f,1.2f))*Main.rand.NextFloat(2,11);
+            Emit(at,velocity,i%5==0?Color.Lerp(color,Color.White,.7f):color,1,
+                Main.rand.NextFloat(8,24),Main.rand.Next(9,25),gravity:.13f);
+        }
+        if(wall)Emit(at,-reverse*.5f,Color.White,4,27,26,Main.rand.Next(4));
+    }
     internal static void Wings(Player owner,int mode,VectorWingPose pose)
     {
         Vector2 center = owner.MountedCenter + Vector2.UnitY * owner.gfxOffY;

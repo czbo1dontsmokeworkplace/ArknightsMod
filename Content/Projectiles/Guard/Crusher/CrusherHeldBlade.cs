@@ -26,6 +26,7 @@ public sealed class CrusherHeldBlade : ModProjectile
     private float swingCharge;
     private float restAngle, entryOffset;
     private Item boundItem;
+    private Func<float, float> sampleAngle;
     private Vector2 grip, tip, previousTip, previousCenter, sweepStartCenter, sweepEndCenter;
     private readonly bool[] effectHits = new bool[Main.maxNPCs];
     private readonly bool[] exploded = new bool[Main.maxNPCs];
@@ -191,6 +192,10 @@ public sealed class CrusherHeldBlade : ModProjectile
             if (ThrowsAnchor && age >= length) { ThrowAnchor(owner); return; }
             sweepStartAngle = previousAngle; sweepEndAngle = Angle;
             sweepStartCenter = previousCenter; sweepEndCenter = grip;
+            if(before < .55f && Progress>=.55f && Kind!=CrusherKind.Quartz && !Main.dedServ)
+            {
+                global::ArknightsMod.Common.VisualEffects.OperatorContactLight.RecordSweep(Kind,grip,SwingAim,CurrentRadius,facing);
+            }
             if (before < .36f && Progress >= .36f && special==3 && Kind==CrusherKind.WindChimes && Projectile.owner==Main.myPlayer)
             {
                 int wave=Projectile.NewProjectile(Projectile.GetSource_FromThis(),grip,attackAim.ToRotationVector2()*16,
@@ -223,15 +228,9 @@ public sealed class CrusherHeldBlade : ModProjectile
             if (Projectile.numUpdates == 0 && manifestAge % 4 == 0 && Outline > 0) CrusherVisuals.IdleMotes(grip, tip, Kind, Opacity * Outline);
         }
         owner.ChangeDir(MathF.Cos(aim) >= 0 ? 1 : -1); Projectile.direction = owner.direction;
-        if (Busy || state.Charging)
-        {
-            // Keep the gameplay lock while the vanilla sword animation follows the release.
-            owner.itemTime = 2;
-            float rate = swingCharge >= 1 ? 1.5f : 1f;
-            owner.itemAnimationMax = Math.Max(2, (int)MathF.Ceiling(length / rate));
-            owner.itemAnimation = age < 0 ? owner.itemAnimationMax
-                : Math.Max(1, (int)MathF.Ceiling((length - age) / rate));
-        }
+        owner.heldProj = Projectile.whoAmI;
+        if (Busy || state.Charging) owner.itemTime = owner.itemAnimation = 2;
+        BladeSwingTemplate.Pose(owner, Angle, true);
         previousAngle = Angle; previousCenter = grip;
         if (!Main.dedServ) Lighting.AddLight(tip, CrusherRules.Tint(Kind).ToVector3() * .65f * Opacity * Outline);
     }
@@ -278,7 +277,27 @@ public sealed class CrusherHeldBlade : ModProjectile
         Main.player[Projectile.owner].GetModPlayer<CrusherPlayer>().ApplyHitEffects(target, skillMode, skillLevel);
         if (special == 3 && !target.boss && target.realLife < 0 && target.knockBackResist > 0) OperatorStunNPC.TryApply(target, 60);
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if (!CrusherVisuals.Visible(Projectile.Center)) return false;
+        sampleAngle ??= AngleAt;
+        if (age >= 0) DreadnoughtArcTrail.Draw(grip, SwingAim, facing, Progress, CurrentRadius,
+            CrusherRules.Tint(Kind), CrusherRules.Tint(Kind) * .2f, CrusherRules.Edge(Kind), Opacity * MathHelper.Lerp(.35f, 1, swingCharge), sampleAngle);
+        if (Swinging)
+        {
+            for(int layer=0;layer<3;layer++)
+            {
+                float sample=Progress-.085f*layer;
+                if (sample<=0) continue;
+                float glow=MathF.Sin(MathHelper.Pi*sample)*Math.Clamp((1-Progress)*7,0,1);
+                ArtsPulse.Arc(grip,AngleAt(sample),CurrentRadius*(.94f-.09f*layer),1.46f,
+                    32-layer*7,CrusherRules.Tint(Kind),CrusherRules.Edge(Kind),glow*(.78f-.2f*layer));
+            }
+        }
+        if (global::ArknightsMod.Content.OperatorSupport.OperatorWeaponRuntime.Performance(Projectile.owner) == null)
+            CrusherVisuals.DrawBlade(grip, tip, Kind, Opacity, Swinging && swingCharge >= 1, Outline);
+        return false;
+    }
     public override void SendExtraAI(BinaryWriter w)
     {
         w.Write(age); w.Write(length); w.Write(idle); w.Write(sequence);

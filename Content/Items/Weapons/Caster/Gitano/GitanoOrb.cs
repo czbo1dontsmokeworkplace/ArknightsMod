@@ -63,6 +63,7 @@ public sealed class GitanoOrb : ExpansionWeaponBase
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source,
         Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
+        StaffCast.Begin(player, source);
         if (player.whoAmI != Main.myPlayer) return false;
         WeaponPlayer skills = player.GetModPlayer<WeaponPlayer>();
         bool fate = skills.SkillActive && skills.Skill == 1

@@ -257,8 +257,20 @@ public sealed class NecrassServant : ModProjectile
         float scale = Special ? .88f + Level * .012f : .88f;
         float opacity = Dying ? 1 - timer / 36f : 1;
         Vector2 feet = Projectile.Bottom + new Vector2(0, MathF.Sin(Main.GlobalTimeWrappedHourly * 3 + Projectile.identity) * 2);
+        NecrassVisuals.Seal(feet + new Vector2(0, 4), Special ? 44 : 28, Main.GlobalTimeWrappedHourly, opacity * .45f);
         Color color = Color.Lerp(lightColor, Color.White, .48f) * opacity;
+        for (int i = 3; i > 0; i--)
+        {
+            Vector2 offset = new Vector2(MathF.Sin(Main.GlobalTimeWrappedHourly * 2 + i) * 2, -i * 2);
+            Main.EntitySpriteDraw(texture, feet - Main.screenPosition + offset, source,
+                NecrassVisuals.Glow(NecrassVisuals.Violet, opacity * .09f), 0, origin, scale, effect);
+        }
         Main.EntitySpriteDraw(texture, feet - Main.screenPosition, source, color, 0, origin, scale, effect);
+        if (flash > 0) Main.EntitySpriteDraw(texture, feet - Main.screenPosition, source,
+            NecrassVisuals.Glow(Color.White, flash / 18f), 0, origin, scale, effect);
+        if (Special || Level > 0)
+            NecrassVisuals.Crown(feet + new Vector2(0, Special ? -84 : -65), Special ? 20 : 12,
+                Main.GlobalTimeWrappedHourly, opacity, Special ? Level : 1);
         if (HealthRatio < .99f && !Dying) NecrassVisuals.Health(feet + new Vector2(0, 12), HealthRatio, Special ? 40 : 28);
         return false;
     }

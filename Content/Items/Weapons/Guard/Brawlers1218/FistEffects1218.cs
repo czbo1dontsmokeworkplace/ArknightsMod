@@ -72,7 +72,30 @@ public sealed class FistBeat1218 : ModProjectile
                 FistFx1218.Audio("p_imp_tigerpunch_s_2",Projectile.Center,.61f,SoundID.Item1);
         }
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        var s=Score;
+        var p=Main.player[Projectile.owner];
+        if(p.HeldItem.ModItem is not Fists1218 glove || glove.Actor!=Actor)return false;
+        int slot=ActiveSlot(s);
+        float prep=MathF.Sin(MathHelper.Clamp(1f-Math.Abs(Age-s.At(slot))/3.2f,0f,1f)*MathHelper.PiOver2);
+        float angle=VectorFor(slot).ToRotation()+Side(slot)*(.75f-.73f*prep);
+        var stretch=prep>.5f?Player.CompositeArmStretchAmount.Full:Player.CompositeArmStretchAmount.ThreeQuarters;
+        var hand=p.GetFrontHandPosition(stretch,angle*p.gravDir-MathHelper.PiOver2);
+        var tex=TextureAssets.Item[p.HeldItem.type].Value;
+        float length=Actor switch {0=>16,1=>22,2=>21,_=>18};
+        bool flip=Axis.X*p.gravDir<0;
+        Main.EntitySpriteDraw(tex,hand-Main.screenPosition,null,Color.Lerp(lightColor,Color.White,.59f),
+            angle,tex.Size()*new Vector2(.29f,.50f),length/tex.Width,flip?SpriteEffects.FlipVertically:SpriteEffects.None);
+        for(int i=0;i<3;i++)
+        {
+            int beat=s.At(i);
+            if(beat<0||Age<beat-3||Age>beat+5)continue;
+            float intensity=1f-Math.Abs(Age-beat)/6f;
+            FistFx1218.DrawStroke(Actor,Mode,i,Projectile.Center,VectorFor(i),s.Reach,intensity,Age-beat,Side(i));
+        }
+        return false;
+    }
 }
 
 public sealed class FistContact1218 : ModProjectile
@@ -154,7 +177,12 @@ public sealed class FistImpact1218 : ModProjectile
     }
     public override bool ShouldUpdatePosition()=>false;
     public override bool? CanDamage()=>false;
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        FistFx1218.DrawImpact((int)Projectile.ai[0],(FistMode)(int)Projectile.ai[1],(int)Projectile.ai[2],
+            Projectile.Center,Projectile.velocity,Math.Clamp((17-Projectile.timeLeft)/17f,0,1));
+        return false;
+    }
 }
 
 internal static class FistFx1218
@@ -361,7 +389,13 @@ public sealed class FistAura1218:ModProjectile
     public override void SetDefaults(){Projectile.width=Projectile.height=2;Projectile.tileCollide=false;Projectile.timeLeft=25;}
     public override bool ShouldUpdatePosition()=>false;
     public override bool? CanDamage()=>false;
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        var p=Main.player[Projectile.owner];
+        if(p.active)FistFx1218.DrawAura((int)Projectile.ai[0],(FistMode)(int)Projectile.ai[1],p.Center,
+            (25-Projectile.timeLeft)/25f,Projectile.ai[2]>0);
+        return false;
+    }
 }
 
 

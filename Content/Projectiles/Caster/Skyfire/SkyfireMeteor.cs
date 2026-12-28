@@ -13,8 +13,14 @@ namespace ArknightsMod.Content.Projectiles.Caster.Skyfire;
 /// <summary>真正的陨石弹幕；飞行、撞墙和命中只触发一次范围火焰冲击。</summary>
 public sealed class SkyfireMeteor : ModProjectile
 {
-    public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.BallofFire;
+    public override string Texture => "ArknightsMod/Content/Projectiles/Caster/Skyfire/SkyfireMeteor";
     private bool Skyfall => Projectile.ai[0] > 0f;
+
+    public override void SetStaticDefaults()
+    {
+        ProjectileID.Sets.TrailCacheLength[Type] = 28;
+        ProjectileID.Sets.TrailingMode[Type] = 2;
+    }
 
     public override void SetDefaults()
     {
@@ -55,7 +61,7 @@ public sealed class SkyfireMeteor : ModProjectile
         Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver4;
         if (Main.dedServ) return;
         Lighting.AddLight(Projectile.Center, new Vector3(.9f, .33f, .06f));
-        if (Projectile.numUpdates == 0) OperatorDust.Scatter(Projectile.Center, 6, 2);
+        if (Projectile.numUpdates == 0) SkyfireVisuals.FlightParticles(Projectile.Center, Projectile.velocity, (int)Projectile.localAI[0]++);
     }
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
@@ -83,4 +89,9 @@ public sealed class SkyfireMeteor : ModProjectile
                 { Volume = .52f, Pitch = Skyfall ? -.42f : -.24f }, Projectile.Center);
     }
 
+    public override bool PreDraw(ref Color lightColor)
+    {
+        SkyfireVisuals.DrawMeteor(Projectile, Skyfall);
+        return false;
+    }
 }

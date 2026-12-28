@@ -1,5 +1,6 @@
-using ArknightsMod.Content.Items.Weapons;
+﻿using ArknightsMod.Content.Items.Weapons;
 using ArknightsMod.Content.Projectiles.Specialist.Gravel;
+using ArknightsMod.Content.Projectiles.Specialist.Red;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -13,13 +14,7 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Gravel
 {
 	public class GravelDualBlades : ExpansionWeaponBase
 	{
-        public override void AddRecipes() => CreateRecipe()
-			.AddIngredient<global::ArknightsMod.Content.Items.Material.OrirockCluster>(1)
-			.AddIngredient<global::ArknightsMod.Content.Items.Material.Polyketon>(2)
-			.AddIngredient(ItemID.ThrowingKnife, 50).AddIngredient(ItemID.StoneBlock, 100)
-			.AddTile(ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>()).Register();
-
-		protected override int[] EliteDamage => [25, 30, 36];
+		protected override int[] EliteDamage => [15, 15, 15];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -38,13 +33,20 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Gravel
 			Item.value = Item.sellPrice(silver: 25);
 			Item.rare = ItemRarityID.Green;
 			Item.autoReuse = true;
+			Item.channel = true;
 			Item.useStyle = ItemUseStyleID.Shoot;
 			Item.noMelee = true;
 			Item.noUseGraphic = true;
-			Item.shoot = ModContent.ProjectileType<GravelSlash>();
+			Item.shoot = ModContent.ProjectileType<RedDaggerHoldout>();
 			Item.shootSpeed = 1f;
 			Item.crit = 4;
 		}
+
+		public override void AddRecipes() => CreateRecipe()
+			.AddIngredient<global::ArknightsMod.Content.Items.Material.OrirockCluster>(1)
+			.AddIngredient<global::ArknightsMod.Content.Items.Material.Polyketon>(2)
+			.AddIngredient(ItemID.ThrowingKnife, 50).AddIngredient(ItemID.StoneBlock, 100)
+			.AddTile(ModContent.TileType<global::ArknightsMod.Content.Tiles.Infrastructure.FactoryTile>()).Register();
 
 		public override bool AltFunctionUse(Player player) => false;
 
@@ -67,38 +69,21 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Gravel
                     MathHelper.Max(1f, (mp.CurrentSkill?.CurrentLevelData.ActiveTime ?? (mp.Skill == 1 ? 10f : 12f)) * 60f));
         }
 
-		public override bool CanUseItem(Player player) {
-			var mp = player.GetModPlayer<WeaponPlayer>();
-
-			if (ArknightsKeybinds.SkillActivatePressed(player)) {
-				if (mp.StockCount > 0 && !mp.SkillActive) {
-					mp.SkillActive = true;
-					mp.SkillTimer = 0;
-					mp.DelStockCount();
-					SoundEngine.PlaySound(SkillActiveSfx, player.Center);
-
-					if (mp.Skill == 1) {
-						// S2 激活：初始化护盾值
-						var sp = player.GetModPlayer<GravelShieldPlayer>();
-						sp.ShieldMax = (int)(player.statLifeMax * 1.5f);
-						sp.ShieldHp = sp.ShieldMax;
-
-						// 生成护盾 VFX
-						if (player.ownedProjectileCounts[ModContent.ProjectileType<GravelShieldVfx>()] <= 0)
-							Projectile.NewProjectile(player.GetSource_FromThis(), player.Center, Vector2.Zero,
-								ModContent.ProjectileType<GravelShieldVfx>(), 0, 0f, player.whoAmI);
-					}
-				}
-				return false;
-			}
-
-			return player.ownedProjectileCounts[ModContent.ProjectileType<GravelSlash>()] <= 0
-				&& base.CanUseItem(player);
-		}
+        public override bool CanUseItem(Player player) {
+            if (ArknightsKeybinds.SkillActivatePressed(player)) {
+                TryActivateSkill(player);
+                return false;
+            }
+            return player.ownedProjectileCounts[ModContent.ProjectileType<RedDaggerHoldout>()] <= 0
+                && base.CanUseItem(player);
+        }
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
-			Projectile.NewProjectile(source, player.Center, velocity,
-				ModContent.ProjectileType<GravelSlash>(), damage, knockback, player.whoAmI);
+			// 与红的匕首保持同一联机生成路径：只由拥有者客户端创建持握体，
+			// 避免服务器和客户端各生成一枚后互相阻止 CanUseItem。
+			if (player.whoAmI == Main.myPlayer)
+				Projectile.NewProjectile(source, player.MountedCenter, velocity,
+					ModContent.ProjectileType<RedDaggerHoldout>(), damage, knockback, player.whoAmI);
 			return false;
 		}
 
@@ -118,13 +103,13 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Gravel
 				var sp = player.GetModPlayer<GravelShieldPlayer>();
 				float duration = (mp.CurrentSkill?.CurrentLevelData.ActiveTime ?? 10f) * 60f;
 				float remaining = 1f - System.Math.Min(mp.SkillTimer / duration, 1f);
-				int shieldCap = (int)(sp.ShieldMax * remaining);
+				int shieldCap = (int)(player.statLifeMax2 * 1.5f * remaining);
 
 				// 护盾值只能随时间或伤害减少，不回升
 				if (sp.ShieldHp > shieldCap) sp.ShieldHp = shieldCap;
 
 				// 让 ResetEffects 不会清零（每帧写入 ShieldMax）
-				sp.ShieldMax = (int)(player.statLifeMax * 1.5f);
+				sp.ShieldMax = (int)(player.statLifeMax2 * 1.5f);
 			}
 		}
 	}

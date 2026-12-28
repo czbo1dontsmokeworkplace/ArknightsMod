@@ -1,7 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using ArknightsMod.Content.Projectiles.Guard.Reaper.Phoenix;
@@ -15,10 +14,6 @@ public class ExusiaiVector_Bullet : ModProjectile
     private Vector2 contactPoint,contactReverse;
     private bool contact,wall;
     private PhoenixMotionFx dragonfly;
-    // ai[1] is the synced one-based lane for musket tracers. Zero keeps the original flight effect.
-    private bool ShortTracer => Projectile.ai[1] > 0;
-    private Vector2 launch;
-    public override void OnSpawn(IEntitySource source) => launch = Projectile.Center;
     public override void SetDefaults()
     {
         Projectile.width = Projectile.height = 8;
@@ -29,9 +24,20 @@ public class ExusiaiVector_Bullet : ModProjectile
         Projectile.usesLocalNPCImmunity = true; Projectile.localNPCHitCooldown = -1;
     }
     public override void AI()
-{ Projectile.rotation = Projectile.velocity.ToRotation(); if (!Main.dedServ && Projectile.numUpdates == 0 && Projectile.timeLeft % 6 == 0) global::ArknightsMod.Content.Projectiles.ClassicWeaponVisuals.DustAt(Projectile.Center, VectorArt.RoundColor, 1); }
-    public override bool PreDraw(ref Color lightColor)
-{ return true; }
+    {
+        Projectile.rotation = Projectile.velocity.ToRotation();
+        if (!Main.dedServ && dragonfly==null)
+        {
+            var style = PhoenixFx.Original();
+            style.SpriteStretch = new Vector2(.75f, 1.8f);
+            style.SpriteBackwardStretch = 3f;
+            style.SpriteTrailOrigin = Projectile.Center;
+            dragonfly=new PhoenixMotionFx(45,Projectile,style);
+        }
+        if (Projectile.numUpdates == 0)
+            Lighting.AddLight(Projectile.Center, VectorArt.RoundColor.ToVector3() * .3f);
+    }
+    public override bool PreDraw(ref Color lightColor) => false;
     public override void OnHitNPC(NPC target,NPC.HitInfo hit,int damageDone)
     {
         contact=true;
@@ -65,7 +71,14 @@ public sealed class VectorImpact : ModProjectile
     public override bool? CanDamage() => false;
     public override bool ShouldUpdatePosition() => false;
     public override void AI()
-{ if (Projectile.localAI[0]++ == 0) global::ArknightsMod.Content.Projectiles.ClassicWeaponVisuals.DustAt(Projectile.Center, VectorArt.RoundColor, 4); }
+    {
+        if (Main.dedServ || Projectile.localAI[0]++ != 0) return;
+        // The imported graph also contains a shake; only a confirmed skill hit may shake the owner.
+        var style = PhoenixFx.Original();
+        style.SuppressShake = true;
+        PhoenixFx.Burst("emitter.player.weapon.45.impact.sparks",Projectile.Center,
+            Projectile.velocity.SafeNormalize(Vector2.UnitX), style);
+    }
     public override bool PreDraw(ref Color lightColor)
     {
         // The source impact graph is drawn by the shared renderer.

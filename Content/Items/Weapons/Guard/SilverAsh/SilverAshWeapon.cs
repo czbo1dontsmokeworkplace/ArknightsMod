@@ -1,4 +1,4 @@
-﻿using ArknightsMod.Content.Tiles.Infrastructure;
+using ArknightsMod.Content.Tiles.Infrastructure;
 using ArknightsMod.Content.Projectiles;
 using ArknightsMod.Players;
 using Microsoft.CodeAnalysis;
@@ -21,22 +21,21 @@ using Terraria.ModLoader;
 using static Terraria.Graphics.VertexStrip;
 using Color = Microsoft.Xna.Framework.Color;
 using ArknightsMod.Content.Rarities;
+using ArknightsMod.Content.Projectiles.Guard.BladeRoutes;
 
 
 namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 {
     public class SilverAshWeapon : UpgradeWeaponBase
 	{
-		public override void AddRecipes() {
-			Recipe recipe = CreateRecipe()
-				.AddIngredient<global::ArknightsMod.Content.Items.Material.D32Steel>(1)
-				.AddIngredient<global::ArknightsMod.Content.Items.Material.WhiteHorseKohl>(2)
-				.AddIngredient(ItemID.TrueExcalibur)
-				.AddIngredient(ItemID.Feather, 3)
-				.AddIngredient(ItemID.SnowBlock, 20);
-			recipe.AddTile(ModContent.TileType<FactoryTile>());
-			recipe.Register();
-		}
+        public override void AddRecipes() => CreateRecipe()
+            .AddIngredient<global::ArknightsMod.Content.Items.Material.D32Steel>()
+            .AddIngredient<global::ArknightsMod.Content.Items.Material.WhiteHorseKohl>(2)
+            .AddIngredient(ItemID.TrueExcalibur)
+            .AddIngredient(ItemID.Feather, 3)
+            .AddIngredient(ItemID.SnowBlock, 20)
+            .AddCondition(Condition.DownedPlantera)
+            .AddTile(TileID.MythrilAnvil).Register();
 		public override bool MeleePrefix() => true;
         public override void SetDefaults()
         {
@@ -45,8 +44,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
             Item.width = 52;//丢出体积
             Item.height = 48;//丢出体积
             Item.scale = 1;//图片缩放
-            Item.useTime = 39;//使用一次时间 
-            Item.useAnimation = 39;//动画显示时间
+            Item.useTime = BladeRouteRules.LordTicks;// 1.3 s × 60 / 2
+            Item.useAnimation = Item.useTime;
 			Item.knockBack = 2f;//击退
             Item.value = 200000;//大概是价格吧 
             Item.rare = ModContent.RarityType<ArknightsRarities>();//稀有度
@@ -59,6 +58,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 			Item.UseSound = NoSound;
             Item.useStyle = 13;//?
             Item.channel = true;
+            Item.channel=false;Item.useStyle=ItemUseStyleID.Swing;Item.shootsEveryUse=true;
+            Item.shoot=ModContent.ProjectileType<OperatorBladeSwing>();Item.shootSpeed=BladeRouteRules.WaveSpeed;
             //SoundStyle zji = new SoundStyle("Slashsoul/bgms/yc");
             //Item.UseSound = zji;
         }
@@ -96,9 +97,9 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 				MaxInstances = 4,
 			};
 		}
-		public override bool AltFunctionUse(Player player) => false;
+		public override bool AltFunctionUse(Player player) => true;
 		public override bool CanUseItem(Player player) {
-			var modPlayer = Main.LocalPlayer.GetModPlayer<WeaponPlayer>();
+			var modPlayer = player.GetModPlayer<WeaponPlayer>();
 			if (Main.myPlayer == player.whoAmI) {
 				if (ArknightsKeybinds.SkillActivatePressed(player)) {
 					if (!modPlayer.SummonMode) {
@@ -109,6 +110,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 
 							modPlayer.DelStockCount();
 							player.GetModPlayer<yinhui2player>().yinhui2 = true;
+							SilverAshVfx.IceArmor(player, true);
 							Item.UseSound = SkillActive3;
 							SoundEngine.PlaySound(Item.UseSound.Value, player.Center);
 						}
@@ -116,6 +118,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 							modPlayer.SkillActive = false;
 							modPlayer.StockCount = 0;
 							player.GetModPlayer<yinhui2player>().yinhui2 = false;
+							SilverAshVfx.IceArmor(player, false);
 							Item.UseSound = SkillActive1;
 							SoundEngine.PlaySound(Item.UseSound.Value, player.Center);
 
@@ -125,6 +128,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 							modPlayer.SkillTimer = 0;
 							player.GetModPlayer<yinhui3player>().yinhui3 = true;
 							modPlayer.DelStockCount();
+							SilverAshVfx.TruesilverStart(player);
 
 							Item.UseSound = SkillActive1;
 							SoundEngine.PlaySound(Item.UseSound.Value, player.Center);
@@ -167,10 +171,15 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 					}
 				}
 			}
-			return base.CanUseItem(player);
+			return !BladeRouteCombat.Swinging(player) && base.CanUseItem(player);
 		}
 		public override void HoldItem(Player player) {
-			var modPlayer = Main.LocalPlayer.GetModPlayer<WeaponPlayer>();
+			var modPlayer = player.GetModPlayer<WeaponPlayer>();
+			if (Main.myPlayer == player.whoAmI && player.ownedProjectileCounts[ModContent.ProjectileType<SilverAshEagle>()] <= 0) {
+				// Snow eagle companion (visual only).
+				Projectile.NewProjectile(player.GetSource_ItemUse(Item), player.MountedCenter + new Vector2(0, -84), Vector2.Zero,
+					ModContent.ProjectileType<SilverAshEagle>(), 0, 0, player.whoAmI);
+			}
 			if (Main.myPlayer == player.whoAmI) {
 				if (modPlayer.Skill == 1 && modPlayer.SkillActive && Item.type == ModContent.ItemType<SilverAshWeapon>()) {
 					player.GetModPlayer<yinhui2player>().yinhui2 = true;
@@ -196,9 +205,15 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 				}
 			}
 		}
-		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
+        public override bool Shoot(Player player,EntitySource_ItemUse_WithAmmo source,Vector2 position,Vector2 velocity,int type,int damage,float knockback)
         {
-			var modPlayer = Main.LocalPlayer.GetModPlayer<WeaponPlayer>();
+            SoundEngine.PlaySound(yinhuiA,player.Center);
+            LordReworkCombat.Swing(player,source,7,damage,knockback);return false;
+        }
+        // Historical shooting graphs and their projectile types remain archived.
+		private bool LegacyShoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
+        {
+			var modPlayer = player.GetModPlayer<WeaponPlayer>();
 			SoundStyle zji2 = new SoundStyle("ArknightsMod/Sounds/yinh1")
             {
                 MaxInstances = 4

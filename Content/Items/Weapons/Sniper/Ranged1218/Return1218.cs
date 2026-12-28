@@ -250,8 +250,31 @@ public sealed class OrbitDisc1218:ModProjectile
     public override bool PreDraw(ref Color lc)
     {
         Vector2 center=Projectile.Center;
+        Color tint=RangedFx1218.Colors[R];int step=R==5?2:1;
+        for(int i=step;i<Projectile.oldPos.Length;i+=step)
+        {
+            Vector2 a=Projectile.oldPos[i-step],b=Projectile.oldPos[i];
+            if(a==Vector2.Zero||b==Vector2.Zero)continue;
+            float f=1-i/(float)Projectile.oldPos.Length;
+            Vector2 mid=(a+b)*.5f+Projectile.Size*.5f;
+            RangedFx1218.Draw(R,1,mid,new Vector2((a-b).Length()+13,4+9*f),(a-b).ToRotation(),RangedFx1218.Glow(tint,.52f*f));
+        }
         float size=(R==7?41:35)+(Mode>0?4:0);float angle=Projectile.rotation;
+        RangedFx1218.Draw(R,0,center,new Vector2(size,size*.78f),angle,RangedFx1218.Glow(tint,.55f));
         RangedFx1218.DrawWeapon(R,center,new Vector2(size,R==5?size:R==6?size*.52f:size*.56f),angle,Color.White);
+        float spin=angle*(Returning?-1:1);
+        float r=size*.52f;
+        int blades=R==5?2:R==6?1:3;
+        for(int i=0;i<blades;i++)
+        {
+            float arc=spin+i*MathHelper.TwoPi/blades;
+            CombatLight.Arc(center,arc,r,r*(R==6?.61f:1f),-1.8f,2.22f,Mode>0?5:3,tint,.84f,10);
+            CombatLight.Spot(center+arc.ToRotationVector2()*r,6,10,arc,Color.White,.73f);
+        }
+        if(Returning)CombatLight.Arc(center,spin,r+4,r+4,1,3,2,Color.White,.64f);
+
+        if(R!=5||Mode>0)RangedFx1218.Draw(R,3,center,new Vector2(size*.71f),angle+.5f,RangedFx1218.Glow(Color.White,.36f));
+        if(Attached>=0)RangedFx1218.Draw(6,4,center,new Vector2(size+24),angle,RangedFx1218.Glow(tint,.64f));
         return false;
     }
 }

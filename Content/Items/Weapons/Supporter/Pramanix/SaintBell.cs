@@ -76,6 +76,11 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Pramanix
 				return false;
 			}
 
+            if (player.whoAmI == Main.myPlayer) {
+                Vector2 axis=(Main.MouseWorld-player.MountedCenter).SafeNormalize(new Vector2(player.direction,0));
+                Projectile.NewProjectile(source,player.MountedCenter+axis*12f,axis*14f,
+                    ModContent.ProjectileType<BellChime>(),damage,knockback,player.whoAmI);
+            }
 			return false;
 		}
 
@@ -130,7 +135,9 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Pramanix
 				return base.CanUseItem(player);
 			}
 
-			return false;
+            if (sb.Skill2Active || sb.Skill3Active) return false;
+            Item.UseSound=SoundID.Item28;
+            return base.CanUseItem(player);
 		}
 	}
 }

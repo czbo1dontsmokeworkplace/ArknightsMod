@@ -42,20 +42,21 @@ public sealed class ChargedOperatorShot : ModProjectile
                 new Color(67,194,255),1.22f);
             gleam.noGravity=true;
         }
-        if (!Main.dedServ && Projectile.timeLeft == 297) OperatorDust.Scatter(Projectile.Center, 6, 1);
+        if (!Main.dedServ && Projectile.timeLeft == 297) ChargedSniperVisuals.BulletLaunchParticles(Projectile, Kind);
         distance += Projectile.velocity.Length();
         if (distance >= ChargedOperatorRules.ShotRange(Kind, Skill)) { Projectile.Kill(); return; }
         Projectile.rotation = Projectile.velocity.ToRotation();
         if (!Main.dedServ && ChargedSniperFlightVisuals.UsesHelix(Kind))
+            ChargedSniperFlightVisuals.EmitHelix(Projectile, Kind, distance - Projectile.velocity.Length());
         if (Projectile.numUpdates == 0 && !Main.dedServ)
         {
             Color color = ChargedOperatorRules.ColorFor(Kind);
             Lighting.AddLight(Projectile.Center, color.ToVector3() * .35f);
-            OperatorDust.Scatter(Projectile.Center, 6, 1);
+            ChargedSniperVisuals.BulletParticles(Projectile, Kind);
         }
         else if (!Main.dedServ && Projectile.ai[1] == 0 && Projectile.numUpdates % 2 == 0
             && Kind is ChargedOperatorKind.Ambriel or ChargedOperatorKind.Andreana or ChargedOperatorKind.Firewatch)
-            OperatorDust.Scatter(Projectile.Center, 6, 1);
+            ChargedSniperVisuals.BulletLineParticles(Projectile, Kind);
     }
     public override bool? CanHitNPC(NPC target) => Kind == ChargedOperatorKind.Andreana && Skill == 2 && target.life <= target.lifeMax * .5f ? false : null;
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
@@ -85,15 +86,12 @@ public sealed class ChargedOperatorShot : ModProjectile
                     0,new Color(32,11,49),Main.rand.NextFloat(1.3f,2.7f));
                 ink.noLight=true;
             }
-        OperatorDust.Scatter(target.Center, 6, 4);
+        ChargedSniperVisuals.HitBurst(target.Hitbox.ClosestPointInRect(Projectile.Center), Projectile.velocity.SafeNormalize(Vector2.UnitX), Kind, false, hit.Crit);
     }
-    public override void OnKill(int timeLeft) => OperatorDust.Scatter(Projectile.Center, 6, 4);
+    public override void OnKill(int timeLeft) => ChargedOperatorVfx.Burst(Projectile.Center, Kind, 6, 18);
     public override bool PreDraw(ref Color lightColor)
     {
-        var shot = Terraria.GameContent.TextureAssets.Projectile[Type].Value;
-        Main.EntitySpriteDraw(shot, Projectile.Center - Main.screenPosition, null, lightColor,
-            Projectile.velocity.ToRotation() + MathHelper.PiOver2, shot.Size() * .5f,
-            new Vector2(1f, .22f) * Projectile.scale, Microsoft.Xna.Framework.Graphics.SpriteEffects.None);
+        ChargedSniperVisuals.DrawThemedBullet(Projectile, Kind);
         return false;
     }
 }
@@ -123,13 +121,14 @@ public sealed class DreadnoughtFragment : ModProjectile
     }
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     { if (Kind == ChargedOperatorKind.Franka) target.AddBuff(BuffID.OnFire3, 120); }
-    public override void OnKill(int timeLeft) => OperatorDust.Scatter(Projectile.Center, 6, 4);
+    public override void OnKill(int timeLeft) => ChargedOperatorVfx.Burst(Projectile.Center, Kind, 5, 16);
     public override bool PreDraw(ref Color lightColor)
     {
-        var sprite = Terraria.GameContent.TextureAssets.Projectile[Terraria.ID.ProjectileID.Bullet].Value;
-        Terraria.Main.EntitySpriteDraw(sprite, Projectile.Center - Terraria.Main.screenPosition, null,
-            lightColor, Projectile.velocity.ToRotation() + Microsoft.Xna.Framework.MathHelper.PiOver2,
-            sprite.Size() * 0.5f, Projectile.scale, Microsoft.Xna.Framework.Graphics.SpriteEffects.None);
+        Color color = ChargedOperatorRules.ColorFor(Kind);
+        ChargedOperatorVfx.Trail(Projectile, color, 8);
+        using var pass = new ChargedOperatorVfx.Pass(true);
+        ChargedOperatorVfx.Sprite(Kind == ChargedOperatorKind.Melantha ? "ImpactPetals" : "ForwardFlame", Projectile.Center,
+            new Vector2(32, 16), color * Math.Min(1, Projectile.timeLeft / 10f), Projectile.rotation);
         return false;
     }
 }

@@ -36,7 +36,7 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
         Item.DamageType = Melee ? DamageClass.Melee : DamageClass.Ranged;
         Item.useStyle = Melee ? ItemUseStyleID.Swing : ItemUseStyleID.Shoot;
         Item.useTime = Item.useAnimation = Melee ? DreadnoughtRules.BaseSwingTicks : 60;
-        Item.noMelee = true; Item.noUseGraphic = false;
+        Item.noMelee = true; Item.noUseGraphic = Melee;
         Item.channel = false;
         Item.autoReuse = true;
         Item.useTurn = Melee;
@@ -86,7 +86,13 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
     public override void HoldItem(Player player)
     {
         base.HoldItem(player);
-        Item.noUseGraphic = false;
+        if (!Melee)
+        {
+            Item.noUseGraphic = false;
+            foreach (Projectile p in Main.ActiveProjectiles)
+                if (p.owner == player.whoAmI && p.ModProjectile is ChargedOperatorHoldout)
+                { Item.noUseGraphic = true; break; }
+        }
         if (Melee) return;
         if (player.whoAmI != Main.myPlayer) return;
         var state = player.GetModPlayer<ChargedOperatorPlayer>();
@@ -106,7 +112,7 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
         Projectile.NewProjectile(player.GetSource_ItemUse(Item), player.MountedCenter, aim,
             holdoutType, player.GetWeaponDamage(Item), player.GetWeaponKnockback(Item),
             player.whoAmI, (int)Kind);
-
+        Item.noUseGraphic = true;
     }
     public override string GetSkillActivateKeyHint() => string.IsNullOrEmpty(ArknightsKeybinds.SkillActivateKeyDisplay)
         ? Language.GetTextValue("Mods.ArknightsMod.ChargedArsenal.Unbound")
@@ -146,7 +152,7 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
                 int index = Projectile.NewProjectile(source, muzzle, aim * 22, ModContent.ProjectileType<ChargedOperatorShot>(),
                     Math.Max(1, (int)(damage * ChargedOperatorPlayer.DamageMultiplier(Kind, skill))), knockback, player.whoAmI, (int)Kind, 0, skill);
                 if (Main.projectile.IndexInRange(index)) Main.projectile[index].CritChance = player.GetWeaponCrit(Item);
-                global::ArknightsMod.Content.Projectiles.OperatorDust.Scatter(tip, 6, 4);
+                ChargedSniperVisuals.MuzzleBurst(tip, aim, Kind, false);
             }
             return false;
         }
@@ -162,6 +168,50 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
             blade.CritChance = crit;
         }
         return false;
+    }
+    public override Vector2? HoldoutOffset() => Melee ? null : new Vector2(-ChargedOperatorHoldout.RifleFor(Kind).X, 0);
+    // UseStyle can run before the composite arm has been set on the first firing frame.
+    // Calculate the same angle from input and animation for both hooks.
+    private float RifleRotation(Player player)
+    {
+        if (player.whoAmI != Main.myPlayer)
+        {
+            // Cache the received aim once per animation; never feed recoil back into next frame's aim.
+            if (lastRemoteAnimation == 0 || player.itemAnimation > lastRemoteAnimation)
+                remoteAim = (player.itemRotation + (player.direction < 0 ? MathHelper.Pi : 0)).ToRotationVector2();
+            lastRemoteAnimation = player.itemAnimation;
+        }
+        Vector2 aim = player.whoAmI == Main.myPlayer
+            ? (Main.MouseWorld - player.Center).SafeNormalize(Vector2.UnitX * player.direction)
+            : remoteAim.SafeNormalize(Vector2.UnitX * player.direction);
+        if (player.whoAmI == Main.myPlayer) player.ChangeDir(aim.X < 0 ? -1 : 1);
+        int age = Math.Max(0, player.itemAnimationMax - player.itemAnimation);
+        float decay = Math.Max(0f, 1f - age * 2f / Math.Max(1, player.itemAnimationMax));
+        float recoil = Math.Min(1f, age / 3f) * decay * decay;
+        return aim.ToRotation() - .45f * recoil * player.direction * player.gravDir;
+    }
+    public override void UseItemFrame(Player player)
+    {
+        if (Melee || Item.noUseGraphic) return;
+        float rotation = RifleRotation(player) * player.gravDir - MathHelper.PiOver2;
+        float progress = 1 - player.itemAnimation / (float)Math.Max(1, player.itemAnimationMax);
+        player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, rotation);
+        if (progress > .5f)
+            player.SetCompositeArmBack(true, MathF.Sin(MathHelper.Pi * (progress - .5f) / .36f) > .5f
+                ? Player.CompositeArmStretchAmount.Full : Player.CompositeArmStretchAmount.Quarter, rotation + .52f * player.direction);
+    }
+    public override void UseStyle(Player player, Rectangle heldItemFrame)
+    {
+        if (Melee || Item.noUseGraphic) return;
+        float rotation = RifleRotation(player);
+        // Vanilla Shoot mirrors X around HoldoutOffset and anchors Y at half height.
+        player.itemRotation = rotation + (player.direction < 0 ? MathHelper.Pi : 0);
+        var mount = ChargedOperatorHoldout.RifleFor(Kind);
+        float half = heldItemFrame.Height / 2;
+        var hand = player.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full,
+            rotation * player.gravDir - MathHelper.PiOver2);
+        player.itemLocation = hand - Vector2.UnitY * half - Vector2.UnitY.RotatedBy(player.itemRotation)
+            * ((mount.Y - half) * player.gravDir * player.GetAdjustedItemScale(Item));
     }
     internal bool ReleaseAmmo(Player player, out int damage, out float knockback, out int ammo)
     {

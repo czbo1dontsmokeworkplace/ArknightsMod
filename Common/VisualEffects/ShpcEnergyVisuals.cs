@@ -14,8 +14,65 @@ namespace ArknightsMod.Common.VisualEffects;
 public sealed class ShpcEnergyVisuals : ModSystem
 {
     internal const string Assets = "ArknightsMod/Content/Textures/ShpcEnergy/";
-
+    private static Effect trail;
     private static VertexPositionColorTexture[] strip = new VertexPositionColorTexture[256];
+    private readonly List<Projectile> visible = new();
+    private static BlendState glowBlend;
+    private static BlendState GlowBlend => glowBlend ??= new() {
+        ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One,
+        AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One
+    };
+    public override void Unload()
+    {
+        Effect old = trail; BlendState oldBlend = glowBlend; trail = null; glowBlend = null;
+        Main.QueueMainThreadAction(() => { old?.Dispose(); oldBlend?.Dispose(); });
+    }
+    public override void PostDrawTiles()
+    {
+        if (Main.dedServ || Main.gameMenu) return;
+        visible.Clear();
+        foreach (Projectile p in Main.ActiveProjectiles)
+            // Ch'en's ChalterSplitOrb now draws its own water look (no cyan energy streak/core).
+            if (p.ModProjectile is PhalanxChargeSoul
+                && OperatorFlightVfx.Finite(p.Center)
+                && p.Center.X > Main.screenPosition.X - 420 && p.Center.X < Main.screenPosition.X + Main.screenWidth + 420
+                && p.Center.Y > Main.screenPosition.Y - 420 && p.Center.Y < Main.screenPosition.Y + Main.screenHeight + 420)
+                visible.Add(p);
+        if (visible.Count == 0) return;
+        var device = Main.instance.GraphicsDevice;
+        trail ??= new Effect(device, Mod.GetFileBytes("Assets/Effects/ShpcEnergy/SoulTrail.fxc"));
+        BlendState oldBlend = device.BlendState;
+        RasterizerState oldRaster = device.RasterizerState;
+        DepthStencilState oldDepth = device.DepthStencilState;
+        Texture oldTexture = device.Textures[1];
+        SamplerState oldSampler = device.SamplerStates[1];
+        try
+        {
+            device.BlendState = GlowBlend;
+            device.RasterizerState = RasterizerState.CullNone;
+            device.DepthStencilState = DepthStencilState.None;
+            device.SamplerStates[1] = SamplerState.LinearWrap;
+            trail.Parameters["uTime"].SetValue(Main.GlobalTimeWrappedHourly);
+            trail.Parameters["uWorldViewProjection"].SetValue(Main.GameViewMatrix.TransformationMatrix
+                * Matrix.CreateOrthographicOffCenter(0, device.Viewport.Width, device.Viewport.Height, 0, -1, 1));
+            foreach (Projectile p in visible)
+            {
+                if (p.ModProjectile is PhalanxChargeSoul soul)
+                {
+                    DrawTrail(device, p, soul.Tint, 24 * p.scale, p.oldPos.Length, "ScarletDevilStreak", false);
+                    DrawTrail(device, p, Color.Lerp(soul.Tint, Color.White, .85f), 14 * p.scale, 8, "SylvestaffStreak", false);
+                }
+            }
+        }
+        finally
+        {
+            Main.pixelShader.CurrentTechnique.Passes[0].Apply();
+            device.Textures[1] = oldTexture; device.SamplerStates[1] = oldSampler;
+            device.BlendState = oldBlend; device.RasterizerState = oldRaster; device.DepthStencilState = oldDepth;
+        }
+    }
+    private static void DrawTrail(GraphicsDevice device, Projectile p, Color tint, float width, int limit, string material, bool streak)
+        => DrawRibbon(device, trail, ModContent.Request<Texture2D>(Assets + material).Value, p, tint, width, limit, streak);
     internal static void DrawRibbon(GraphicsDevice device, Effect effect, Texture2D texture, Projectile p,
         Color tint, float width, int limit, bool streak)
     {
@@ -57,7 +114,7 @@ public sealed class ShpcEnergyVisuals : ModSystem
         float length = distance[last];
         if (length < .5f) return;
         if (strip.Length < 2 * (last + 1)) Array.Resize(ref strip, 2 * (last + 1));
-        float opacity = 1f;
+        float opacity = p.ModProjectile is PhalanxChargeSoul ? p.Opacity : 1f;
         float bendLimit = width;
         for (int i = 0; i <= last; i++)
         {

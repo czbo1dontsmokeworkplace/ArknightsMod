@@ -64,7 +64,8 @@ public abstract class ArcanaWeapon : ExpansionWeaponBase
                 {wp.DelStockCount();mode=1;}
                 if(ArcanaPlayer.Active(p,this,2))mode=3;
             }
-            ArcanaCast.Begin(p,source,a,damage,kb,Route,mode);
+            if(ArcanaFx.Spawn(p,source,ModContent.ProjectileType<ArcanaWindup>(),p.MountedCenter,a,damage,kb,
+                (int)Route,mode)<0)return false;
         }
         return false;
     }
@@ -373,3 +374,4 @@ public sealed class ArcanaSummon : GlobalProjectile
 
     }
 }
+

@@ -37,7 +37,31 @@ public sealed class ShawPose : ModProjectile
     public override bool? CanDamage() => false;
 
     private (Vector2 Hand, float Angle) Pose(ShawAim aim, int frame, bool animate = false)
-{ float phase = MathHelper.Clamp(frame / (float)Math.Max(1, Duration), 0, 1); float angle = Action == ShawAction.Swing ? MathHelper.Lerp(-2, 2, phase) : 0; return (aim.Hand(Owner, angle, animate), angle); }
+    {
+        Vector3 sample = ShawAxeTracks.Sample(aim, Action == ShawAction.Swing, Action == ShawAction.Swing ? frame * 72f / ShawAxe.SwingTime : frame);
+        float tilt = MathF.Atan2(sample.Y, Math.Max(4f, sample.X));
+        return (aim.Hand(Owner, tilt, animate), sample.Z);
+    }
+
+    private void DrawSwingTrail(ShawAim aim)
+    {
+        if (Age < SwingHit - 4 || Age > SwingHit + 6) return;
+        // Trace the head using the same transformed grip as the visible axe, including reverse gravity.
+        Vector2 last = default;
+        float fade = Math.Clamp((SwingHit + 6 - Age) / 5f, 0, 1);
+        for (int offset = 0; offset <= 5; offset++)
+        {
+            var (hand, angle) = Pose(aim, Age - offset);
+            Vector2 point = hand + aim.Axis(angle) * 31f;
+            if (offset > 0)
+            {
+                float alpha = fade * (6 - offset) / 6f;
+                ChargedOperatorVfx.Line(last, point, new Color(68, 130, 252) * (alpha * .55f), 7f);
+                ChargedOperatorVfx.Line(last, point, new Color(144, 230, 255) * alpha, 2f);
+            }
+            last = point;
+        }
+    }
 
     public override void AI()
     {
@@ -103,9 +127,16 @@ public sealed class ShawPose : ModProjectile
     }
 
     public override bool PreDraw(ref Color lightColor)
-{ ShawAim aim = Aim; var (hand, angle) = Pose(aim, Age); bool axe = Action == ShawAction.Swing;
-var tex = ModContent.Request<Texture2D>(axe ? Texture : ShawAxe.Art + "ShawWaterCannon").Value;
-Vector2 grip = new(tex.Width * (axe ? .09f : .36f), tex.Height * (axe ? .91f : .61f));
-Main.EntitySpriteDraw(tex, hand - Main.screenPosition, null, lightColor, aim.SpriteRotation(angle, axe ? -MathHelper.PiOver4 : 0f),
-aim.TextureGrip(grip, tex.Width, tex.Height), axe ? .87f : .78f, aim.Effects); return false; }
+    {
+        ShawAim aim = Aim;
+        var (hand, angle) = Pose(aim, Age);
+        bool axe = Action == ShawAction.Swing;
+        if (axe) DrawSwingTrail(aim);
+        var tex = ModContent.Request<Texture2D>(axe ? Texture : ShawAxe.Art + "ShawWaterCannon").Value;
+        Vector2 grip = new(tex.Width * (axe ? .09f : .36f), tex.Height * (axe ? .91f : .61f));
+        Main.EntitySpriteDraw(tex, hand - Main.screenPosition, null, lightColor,
+            aim.SpriteRotation(angle, axe ? -MathHelper.PiOver4 : 0f), aim.TextureGrip(grip, tex.Width, tex.Height),
+            axe ? .87f : .78f, aim.Effects);
+        return false;
+    }
 }

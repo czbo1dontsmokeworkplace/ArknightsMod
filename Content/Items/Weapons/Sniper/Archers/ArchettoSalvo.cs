@@ -89,7 +89,7 @@ public sealed class ArchettoSalvo : ModProjectile
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         int count = (int)Projectile.ai[1];
-        global::ArknightsMod.Content.Projectiles.OperatorDust.Scatter(target.Center, Terraria.ID.DustID.Torch, 4);
+        OperatorStroke.Flash(target.Center, Color.Gold, 19);
         if (++impacts == 1 && Projectile.ai[2] == 1 && count > 1 && Projectile.owner == Main.myPlayer)
         {
             visited.Add(target.whoAmI);
@@ -102,7 +102,15 @@ public sealed class ArchettoSalvo : ModProjectile
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
-            Terraria.ID.ProjectileID.WoodenArrowFriendly, lightColor);
+        if (!attached) ArcherWake.Draw(Projectile, origin, 3);
+        else
+        {
+            Vector2 axis = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+            Vector2 offset = axis.RotatedBy(MathHelper.PiOver2) * (timer % 4 - 2) * 5f;
+            OperatorStroke.Prism(Projectile.Center - axis * 58 + offset, Projectile.Center + axis * 12,
+                Color.Orange, 5, .85f);
+        }
+        if (timer <= 10) OperatorStroke.Ring(origin, 5 + timer * 3, Color.Gold, 1 - timer / 11f);
+        return false;
     }
 }

@@ -59,7 +59,7 @@ public sealed class EarthshakerHeldHammer : ModProjectile
         p.GetModPlayer<EarthshakerPlayer>().Released();
         if(!full&&!Main.dedServ)SoundEngine.PlaySound(SoundID.Item1 with{Volume=.6f},p.Center);
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)=>false;
     public override void SendExtraAI(BinaryWriter w){w.Write((byte)phase);w.Write(age);w.Write(charge);w.Write((sbyte)direction);w.Write(threshold);w.Write(range);w.Write((byte)status);w.Write((byte)pulses);}
     public override void ReceiveExtraAI(BinaryReader r){phase=r.ReadByte();age=r.ReadInt32();charge=r.ReadInt32();direction=r.ReadSByte();threshold=Math.Clamp(r.ReadInt32(),1,60);range=Math.Clamp(r.ReadSingle(),1,2);status=r.ReadByte();pulses=Math.Clamp((int)r.ReadByte(),1,5);}
 }

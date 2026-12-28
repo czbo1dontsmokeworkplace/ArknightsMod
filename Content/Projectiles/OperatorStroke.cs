@@ -75,5 +75,35 @@ public sealed class OperatorAreaPulse : ModProjectile
                 dust.noGravity=true;
             }
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor){
+        Paint(Projectile.Center,1-Projectile.timeLeft/26f,true,Gravity);
+        return false;
+    }
+    internal static void Paint(Vector2 c,float t,bool feather,float gravity=1){
+        float fade=Math.Clamp(1-t,0,1);
+        Vector2 size=feather?new(160,320):new(640,480);
+        var bl=c+new Vector2(-size.X,size.Y*gravity)*.5f;
+        Color tint=feather?new(236,219,255):new(175,135,255);
+        Vector2 dx=new(size.X,0),dy=new(0,-size.Y*gravity);
+        Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value,c-Main.screenPosition,new Rectangle(0,0,1,1),new Color(18,8,25)*(.34f*fade),0,new Vector2(.5f),size,SpriteEffects.None);
+        for(int i=0;i<2;i++){
+            OperatorStroke.Line(bl+dy*i,bl+dy*i+dx,tint,3,fade);
+            OperatorStroke.Line(bl+dx*i,bl+dx*i+dy,Color.White,2,fade);
+        }
+        for(int j=0;j<(feather?17:32);j++){
+            float f=(j*.618034f)%1;
+            var start=bl+dx*f;
+            float u=Math.Clamp((t-(j%4)*.03f)*2.1f,0,1);
+            Vector2 tip=start+dy*(.45f+.55f*((j*7)%13)/12)*u;
+            if(feather){
+                var off=new Vector2((j%5-2)*9,0);tip+=off*u;
+                Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value,tip-Main.screenPosition,new Rectangle(0,0,1,1),Color.Black*fade,
+                    (start-tip).ToRotation(),new Vector2(0,.5f),new Vector2(45,5),SpriteEffects.None);
+                OperatorStroke.Prism(tip,Vector2.Lerp(tip,start,.35f),tint,3,fade*.65f);
+            }else{
+                OperatorStroke.Prism(start,tip,tint,7,fade*.75f);
+                if(j%4==0)OperatorStroke.Ring(start+dy*((j*5)%9/9f),u*74,tint,fade,.38f);
+            }
+        }
+    }
 }

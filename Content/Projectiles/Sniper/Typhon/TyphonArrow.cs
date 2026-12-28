@@ -1,4 +1,4 @@
-using ArknightsMod.Content.Buffs;
+﻿using ArknightsMod.Content.Buffs;
 using ArknightsMod.Content.Items.Weapons.Sniper.Typhon;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -410,10 +410,122 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
         }
 
         public override bool PreDraw(ref Color lightColor)
-{ return true; }
+        {
+            if (ShouldDrawSkillTrailVisual())
+                TyphonArrowSkillTrailEffects.DrawSkillArrowTrails(this, Projectile);
+
+            if (_s3RainHitCrossFlashTicks > 0 && Stuck && IsS3RainMode() && !Main.dedServ)
+            {
+                int total = Math.Max(1, S3RainHitCrossFlashDurationTicks);
+                float elapsed = total - _s3RainHitCrossFlashTicks;
+                float p = MathHelper.Clamp(elapsed / total, 0f, 1f);
+
+                const float expandEnd = 0.38f;
+                float expandT = MathHelper.Clamp(p / expandEnd, 0f, 1f);
+                expandT = MathHelper.SmoothStep(0f, 1f, expandT);
+                float burstScale = MathHelper.Lerp(0.14f, 1f, expandT) * S3RainHitCrossBaseGeomScale;
+
+                const float fadeStart = 0.74f;
+                float opacity = 1f;
+                if (p > fadeStart)
+                    opacity = MathHelper.SmoothStep(1f, 0f, (p - fadeStart) / Math.Max(0.08f, 1f - fadeStart));
+
+                Vector2 screen = Projectile.Center - Main.screenPosition;
+                if (_s3RainHitLockedHexStar)
+                {
+                    float hexRot = GetS3LockedHitHexStarRotationRad(
+                        Projectile.owner,
+                        Math.Max(0, StuckNpcIndex),
+                        Projectile.identity);
+                    TyphonS3StarChargeEffects.DrawS3LockedHitHexStarFlash(screen, burstScale, opacity, hexRot);
+                }
+                else
+                    TyphonS3StarChargeEffects.DrawChargeCrossStarOnly(screen, burstScale, opacity);
+            }
+
+			/* 普攻、一技能拖尾 */
+			if (Projectile.ai[2] == 0f || Projectile.ai[2] == 2f) {
+				int count = 0;
+				for (int i = 0; i < Projectile.oldPos.Length; i++) {
+					if (i > 0 && Projectile.oldPos[i] == Vector2.Zero)
+						break;
+					count++;
+				}
+				if (count < 2)
+					return true;
+
+				Texture2D pixel = TextureAssets.MagicPixel.Value;
+				var pixelRect = new Rectangle(0, 0, 1, 1);
+				var origin = new Vector2(0.5f, 0.5f);
+
+				for (int i = 0; i < count - 1; i++) {
+					Vector2 a = Projectile.oldPos[i] + Projectile.Size / 2f - Main.screenPosition;
+					Vector2 b = Projectile.oldPos[i + 1] + Projectile.Size / 2f - Main.screenPosition;
+
+					Vector2 delta = b - a;
+					float length = delta.Length();
+					if (length < 0.5f)
+						continue;
+					float rot = delta.ToRotation();
+
+					float t = (float)i / (count - 1);
+					float opacity;
+					if (t <= 0.2f)
+						opacity = t / 0.2f;
+					else if (t <= 0.5f)
+						opacity = 1f - (t - 0.2f) / 0.3f;
+					else
+						opacity = 0f;
+
+					float thickness = MathHelper.Lerp(8f, 2f, t);
+
+					Main.spriteBatch.Draw(
+						pixel, a, pixelRect,
+						new Color(150, 80, 230) * (opacity * 0.55f),
+						rot, origin,
+						new Vector2(length, thickness * 1.6f),
+						SpriteEffects.None, 0f);
+
+					Main.spriteBatch.Draw(
+						pixel, a, pixelRect,
+						new Color(230, 180, 255) * (opacity * 0.9f),
+						rot, origin,
+						new Vector2(length, thickness * 0.5f),
+						SpriteEffects.None, 0f);
+				}
+			}
+
+			return true;
+        }
 
         public override void PostDraw(Color lightColor)
-{ return; }
+        {
+            base.PostDraw(lightColor);
+
+            if (Projectile.ai[2] != 0f || _normalAttackMuzzleCrossTicks <= 0 || Main.dedServ)
+                return;
+
+            float dur = Math.Max(1, TyphonBow.NormalAttackMuzzleCrossDurationTicks);
+            float opacity = MathHelper.Clamp(_normalAttackMuzzleCrossTicks / dur, 0.15f, 1f);
+            Vector2 scr = _normalAttackMuzzleCrossWorld - Main.screenPosition;
+            float geom = TyphonBow.NormalAttackMuzzleCrossGeometryScale * TyphonBow.NormalAttackMuzzleVisualScale;
+            TyphonS3StarChargeEffects.DrawNormalAttackMuzzleCrossOnly(scr, geom, opacity, _normalAttackMuzzleCrossRot);
+        }
+
+        private bool ShouldDrawSkillTrailVisual()
+        {
+            if (Vanity2)
+                return false;
+            if (Stuck && IsS3RainMode())
+                return SkillTrailHitShrink > 0f;
+            if (Stuck)
+                return false;
+            if (Projectile.ai[2] == 4f)
+                return SkillTrailHitShrink > 0f;
+            if (Projectile.ai[2] == 1f)
+                return Vanity;
+            return IsS3RainMode();
+        }
 
         public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
         {
@@ -751,6 +863,18 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Typhon
             }
 
             return best;
+        }
+
+        private static float GetS3LockedHitHexStarRotationRad(int owner, int stuckNpcIndex, int projectileIdentity)
+        {
+            unchecked
+            {
+                int h = owner * 374761393 + stuckNpcIndex * 668265263 + projectileIdentity * 1274126177;
+                h = (h ^ (h >> 13)) * 1274126177;
+                h ^= h >> 16;
+                uint u = (uint)h;
+                return (u & 0xFFFFFF) / (float)0x01000000 * MathHelper.TwoPi;
+            }
         }
 
         private static NPC? PickRandomEnemyInArea(Vector2 center, float radius)

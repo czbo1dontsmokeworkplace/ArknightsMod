@@ -1,12 +1,7 @@
-using System.Linq;
-using ArknightsMod.Common.Particle;
+﻿using ArknightsMod.Common.Particle;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
-using Terraria.GameContent;
-using Terraria.Graphics;
-using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -131,9 +126,51 @@ namespace ArknightsMod.Content.Projectiles.Sniper.Wisadel
 				}
 			}
 		}
-		public void HitEffect(Vector2 center) { Projectile.NewProjectile(new EntitySource_Parent(Projectile), center, Vector2.Zero, ModContent.ProjectileType<WisdelHitNormal>(), 0, 0, Projectile.owner); if (!Main.dedServ) for (int i = 0; i < 10; i++) Dust.NewDust(center, 8, 8, DustID.PinkTorch); }
-		public override bool PreDraw(ref Color lightColor) { return true; }
-		public override void PostDraw(Color lightColor) {  }
-		private float transitToDark;
+		public void HitEffect(Vector2 center) {
+
+			Projectile.NewProjectile
+				(new EntitySource_Parent(Projectile), center, Vector2.Zero,
+				ModContent.ProjectileType<WisdelHitNormal>(), 0, 0, Projectile.owner);
+
+
+			for (int i = 0; i < 12; i++) {
+				Vector2 newVelocity = Projectile.velocity.RotatedByRandom(MathHelper.ToRadians(360));
+				newVelocity *= Main.rand.NextFloat(0.1f, 0.35f) * 1.5f;
+				DefaultParticleNonPre p = new DefaultParticleNonPre(center,
+				newVelocity, 90, Main.rand.NextFloat(0.35f, 0.5f) * 4f, Color.Black, true);
+				p.Deformation = new Vector2(0.1f, 0.6f) * Main.rand.NextFloat(1, 2);
+				p.Spawn();
+			}
+			for (int i = 0; i < 12; i++) {
+				Vector2 newVelocity = Projectile.velocity.RotatedByRandom(MathHelper.ToRadians(360));
+				newVelocity *= Main.rand.NextFloat(0.1f, 0.35f) * 1.5f;
+				DefaultParticle p = new DefaultParticle(center,
+				newVelocity, 90, Main.rand.NextFloat(0.35f, 0.5f) * 4f, new Color(249, 90, 100), true);
+				p.Deformation = new Vector2(0.1f, 0.6f) * Main.rand.NextFloat(1, 2);
+				p.Spawn();
+			}
+
+			for (int i = 0; i < Main.rand.Next(6, 12); i++) {
+				Vector2 newVelocity = Vector2.One.RotatedByRandom(MathHelper.ToRadians(360));
+				newVelocity *= Main.rand.NextFloat(0.1f, 0.35f) * 10;
+				if (!Main.rand.NextBool(4)) {
+					DefaultParticle p = new DefaultParticle(center + new Vector2(Main.rand.Next(-Projectile.width, Projectile.width), Main.rand.Next(-Projectile.height, Projectile.height)) / 2f,
+					newVelocity, 90, Main.rand.NextFloat(0.2f, 0.5f) * 3.5f, new Color(249, 90, 100), true);
+					p.Deformation = new Vector2(0.35f, 0.4f) * Main.rand.NextFloat(1, 2);
+					p.Spawn();
+				}
+				else {
+					DefaultParticleNonPre p = new DefaultParticleNonPre(center + new Vector2(Main.rand.Next(-Projectile.width, Projectile.width), Main.rand.Next(-Projectile.height, Projectile.height)) / 2f,
+				newVelocity, 90, Main.rand.NextFloat(0.2f, 0.5f) * 3.5f, Color.Black, true);
+					p.Deformation = new Vector2(0.35f, 0.4f) * Main.rand.NextFloat(1, 2);
+					p.Spawn();
+				}
+			}
+		}
+		public override bool PreDraw(ref Color lightColor)
+		{
+			WisdelShotDrawing.Round(Projectile, large: true, collided: hasCollide);
+			return false;
+		}
 	}
 }

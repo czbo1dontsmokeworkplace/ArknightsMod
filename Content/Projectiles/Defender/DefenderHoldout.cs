@@ -285,10 +285,54 @@ public sealed class DefenderHoldout : ModProjectile
     }
     public override void DrawBehind(int index, List<int> behindNPCsAndTiles, List<int> behindNPCs,
         List<int> behindProjectiles, List<int> overPlayers, List<int> overWiresUI) => overPlayers.Add(index);
-
+    private void DrawSwingTrail(SpriteBatch sb)
+    {
+        if (!Attacking || trailCount < 2) return;
+        // Preserve the legacy Durnar purple ribbon and Cardigan/Cuora weapon trails
+        // on the actual common-template hand/tip history, without changing hit geometry.
+        Color color = Owner.HeldItem.ModItem?.Name switch
+        {
+            "DN_Weapon" => Color.Purple,
+            "NianWeapon" => new Color(240, 60, 50),
+            "BeagleWeapon" => Color.Gray,
+            "CardiWeapon" or "CuoraWeapon" => new Color(74, 74, 74),
+            _ => DefenderRules.Color(Owner.HeldItem)
+        };
+        var vertices = new Vertex[trailCount * 2];
+        for (int i = 0; i < trailCount; i++)
+        {
+            float progress = i / (float)trailHands.Length;
+            Color fade = color * (1f - progress);
+            vertices[i * 2] = new Vertex(trailHands[i] - Main.screenPosition, new Vector3(progress, 0, 1), fade);
+            vertices[i * 2 + 1] = new Vertex(trailTips[i] - Main.screenPosition, new Vector3(progress, 1, 1), fade);
+        }
+        sb.End();
+        sb.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.AnisotropicClamp,
+            DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+        Main.graphics.GraphicsDevice.Textures[0] = ModContent.Request<Texture2D>(
+            "ArknightsMod/Content/Projectiles/Defender/Durnar/Extra_209").Value;
+        Main.graphics.GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleStrip, vertices, 0, vertices.Length - 2);
+        sb.End();
+        sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.AnisotropicClamp,
+            DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+    }
     public override bool PreDraw(ref Color lightColor)
     {
         Player p = Owner;
+        SpriteBatch sb = Main.spriteBatch;
+        sb.End();
+        sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.AnisotropicClamp,
+            DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+        if (shieldBash && Attacking)
+        {
+            float power=MathF.Sin(MathHelper.Pi*(1-Projectile.ai[2]/duration));
+            for(int j=-2;j<=2;j++){
+                Vector2 axis=aim.ToRotationVector2().RotatedBy(j*.24f);
+                OperatorStroke.Prism(Projectile.Center-axis*17,Projectile.Center+axis*(j==0?62:38),new Color(177,64,255),5,power);
+            }
+        }
+        else if(p.HeldItem.ModItem?.Name!="BeagleWeapon") DrawSwingTrail(sb);
+        if (DefenderRules.IsFortress(p.HeldItem)) Horn.HornVisuals.SkillBodyGlow(p, hornVisual, Projectile.localAI[0]);
         if (MainWeaponInHands && !(shieldBash && Attacking) && DefenderRules.MainArt(p.HeldItem) is string path)
         {
             Texture2D texture = ModContent.Request<Texture2D>(path).Value;
@@ -307,8 +351,11 @@ public sealed class DefenderHoldout : ModProjectile
             Texture2D texture = ModContent.Request<Texture2D>(shieldBash && Attacking
                 ? "ArknightsMod/Content/Projectiles/Defender/Durnar/DN_Shield_Attack" : shieldPath).Value;
             shield.DrawShield(Projectile, p, texture, Guarding);
-
+            shield.mp.DrawEffect(texture);
         }
+        sb.End();
+        sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
+            DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
         return false;
     }
 }

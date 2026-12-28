@@ -1,5 +1,5 @@
-using ArknightsMod.Content;
-using ArknightsMod.Content.Items.Weapons;
+﻿using ArknightsMod.Content;
+using ArknightsMod.Content.Items.Weapons.Guard.Reaper;
 using ArknightsMod.Content.Projectiles.Guard.Entelechia;
 using ArknightsMod.Content.Tiles.Infrastructure;
 using ArknightsMod.Players;
@@ -19,7 +19,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Entelechia
 	// 下一次普通攻击自动变为 175% 伤害、连续两段刀光的强化攻击。
 	// S2 绯红壁合：持续型技能，激活后 12 秒内按住左键可挥出循环斩（沿用原模组的攻击特效与判定方式），替代普通攻击。
 	// S3 灵与欲的惜别：血雾期间改用更宽、更短程的刀光。
-	public sealed class EntelechiaScythe : ExpansionWeaponBase
+	public sealed class EntelechiaScythe : ScytheWeapon
 	{
 		protected override int[] EliteDamage => [114, 118, 122];
 
@@ -40,15 +40,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Entelechia
 				.Register();
 		}
 
-		public override void SetDefaults()
-        {
-            Item.damage = EliteDamage[0]; Item.DamageType = DamageClass.Melee;
-            Item.width = Item.height = 64; Item.useTime = Item.useAnimation = 30;
-            Item.knockBack = 4; Item.value = Item.sellPrice(gold: 2); Item.rare = 5; Item.crit = 4;
-            Item.noUseGraphic = Item.noMelee = true; Item.useStyle = ItemUseStyleID.Shoot;
-            Item.useTurn = Item.channel = Item.autoReuse = true;
-            Item.shootSpeed = 14; Item.shoot = ModContent.ProjectileType<EntelechiaScytheBladeWaveProjectile>();
-        }
+		internal override string HeldBladeTexture => ModContent.GetInstance<EntelechiaScythe_Projectile>().Texture;
 
 		// S3「灵与欲的惜别」激活期间：攻击力 +135%
 		public override void ModifyWeaponDamage(Player player, ref StatModifier damage) {
@@ -71,7 +63,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Entelechia
 			if (Main.myPlayer != player.whoAmI)
 				return;
 
-			
+			base.HoldItem(player);
 			var mp = player.GetModPlayer<WeaponPlayer>();
 			var scythe = player.GetModPlayer<EntelechiaScythe_Player>();
 			if (!player.dead && mp.Skill == 0 && mp.StockCount > 0 && scythe.Prime(Item)) {
@@ -114,7 +106,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Entelechia
 			if (Main.myPlayer != player.whoAmI)
 				return false;
 
-			
+			Swing(player, velocity, damage, knockback);
 			var mp = player.GetModPlayer<WeaponPlayer>();
 			if (mp.Skill == 1 && mp.SkillActive) {
 				// S2「绯红壁合」：循环斩每次命中造成 195% 攻击力

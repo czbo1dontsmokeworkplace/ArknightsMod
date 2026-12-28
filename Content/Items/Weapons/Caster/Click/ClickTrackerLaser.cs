@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using ArknightsMod.Common.VisualEffects;
 using ArknightsMod.Content.Buffs;
@@ -52,8 +52,8 @@ public sealed class ClickTrackerLaser : ModProjectile
         if(!sparked&&!Main.dedServ)
         {
             sparked=true;
-            if (Projectile.ai[1] > 0) BeamDust(start, Projectile.Center, empowered);
-            ClassicWeaponVisuals.DustAt(Projectile.Center, Color.Salmon, 5);
+            CasterSparkles.Spawn(Projectile.Center,Vector2.Zero,Color.White,.55f,12);
+            CasterSparkles.Spawn(Projectile.Center,new Vector2(0,-.25f),new Color(255,100,110),.35f,15,MathHelper.PiOver4);
         }
     }
     public override void OnHitNPC(NPC target,NPC.HitInfo hit,int damageDone)
@@ -64,7 +64,8 @@ public sealed class ClickTrackerLaser : ModProjectile
             else OperatorStunNPC.TryApply(target,24);
         }
     }
-    // Shared with RotorTrackerLaser. Click uses BeamDust only.
+    // AerialTracker: instantaneous endpoint, tapered red/white beam, cubic 15-tick fade.
+    // Rebuilt from local neutral masks: no Calamity assets, laser-burn state, or runtime dependency.
     internal static void DrawBeam(Vector2 from,Vector2 to,float fade,int count,Color? beamColor=null,float thickness=1f)
     {
         Vector2 delta=to-from;float distance=delta.Length();if(distance>1800||distance<1)return;
@@ -80,18 +81,8 @@ public sealed class ClickTrackerLaser : ModProjectile
                 MechAccordVfx.Fade(Color.White,fade*intensity),angle);
         }
     }
-    internal static void BeamDust(Vector2 from, Vector2 to, bool boosted)
-    {
-        var delta = to - from;
-        float length = delta.Length();
-        if (Main.dedServ || !float.IsFinite(length) || length < 1 || length > 2200) return;
-        int count = Math.Clamp((int)(length / (boosted ? 6 : 9)), 3, 72);
-        for (int i = 0; i <= count; i++)
-        {
-            var d = Dust.NewDustPerfect(from + delta * (i / (float)count), DustID.FireworksRGB,
-                delta / length * .3f, 40, i % 4 == 0 ? Color.White : new Color(255, 61, 74), boosted ? 1.18f : .9f);
-            d.noGravity = true;
-        }
-    }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override void DrawBehind(int index,System.Collections.Generic.List<int> a,System.Collections.Generic.List<int> b,
+        System.Collections.Generic.List<int> c,System.Collections.Generic.List<int> overPlayers,System.Collections.Generic.List<int> e)=>overPlayers.Add(index);
+    public override bool PreDraw(ref Color lightColor)
+    {if(ready&&Projectile.ai[1]>0)DrawBeam(start,Projectile.Center,MathF.Pow(Projectile.timeLeft/15f,3),targetCount,null,empowered?2f:1f);return false;}
 }

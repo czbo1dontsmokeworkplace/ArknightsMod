@@ -23,7 +23,11 @@ public abstract class PhalanxStaff : VerticalStaffBase
         Item.value = Item.sellPrice(gold: 2 + Tier * 5);
         Item.shoot = ModContent.ProjectileType<PhalanxWave>();
     }
-
+    // PhalanxFocus draws these staves even at rest. Channeled staves use HoldUp only during use.
+    public override void HoldItemFrame(Player player)
+    {
+        player.bodyFrame.Y = player.bodyFrame.Height * 2;
+    }
 
     // The always-present focus owns the continuous 90-frame charge, including while idle.
     // Keeping the normal use pipeline disabled also prevents double mana payments.
@@ -50,6 +54,11 @@ public sealed class CarnelianStaff : PhalanxStaff
     protected override Microsoft.Xna.Framework.Vector2 VerticalStaffTip => new(57.5f / 58f, .5f / 58f);
     protected override float VerticalStaffRotation => .12f;
     protected override Microsoft.Xna.Framework.Vector2 VerticalStaffOffset => new(12f, 0f);
+    public override void HoldItemFrame(Player player)
+    {
+        player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full,
+            -Microsoft.Xna.Framework.MathHelper.PiOver2 * player.direction);
+    }
     public override int Tier => 1;
     protected override int[] EliteDamage => [500, 515, 530];
     public override void AddRecipes() => CreateRecipe()

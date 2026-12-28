@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using ArknightsMod.Content.Items.Weapons.Guard.Specter;
@@ -102,7 +102,8 @@ namespace ArknightsMod.Content.Projectiles.Guard.Specter
 			Projectile.spriteDirection = direction.X < 0f ? -1 : 1;
 			player.ChangeDir(direction.X < 0f ? -1 : 1);
 			player.itemTime = 2;
-			if (player.itemAnimation <= 1) player.itemAnimation = player.itemAnimationMax;
+			player.itemAnimation = 2;
+			BaseHeldMeleeSupport.HoldAndPose(player, Projectile, handWorld, direction.X < 0f);
 
 			UpdateBiteCycle();
 			UpdateMotorEffects(direction, normal);
@@ -221,7 +222,32 @@ namespace ArknightsMod.Content.Projectiles.Guard.Specter
 			}
 		}
 
-		public override bool PreDraw(ref Color lightColor) => false;
+		public override bool PreDraw(ref Color lightColor) {
+			if (Main.dedServ)
+				return false;
+
+			Texture2D weapon = TextureAssets.Item[ModContent.ItemType<SpecterBoneSaw>()].Value;
+			bool faceLeft = MathF.Cos(aimAngle) < 0f;
+			int frame = age / 4 % 3;
+			BaseHeldMeleeSupport.BeginAdditive(Main.spriteBatch);
+			Color edge = SkillMode == 2 ? new Color(218, 20, 60, 155) : new Color(92, 196, 220, 145);
+			float pulse = 0.9f + MathF.Sin((float)Main.GlobalTimeWrappedHourly * 7f) * 0.1f;
+			for (int i = 0; i < 8; i++) {
+				Vector2 offset = (MathHelper.TwoPi * i / 8f).ToRotationVector2() * (SkillMode == 2 ? 2.4f : 1.8f);
+				DrawSaw(weapon, faceLeft, edge * (0.65f * spool * pulse * 1.5f), frame, offset);
+			}
+			BaseHeldMeleeSupport.EndAdditive(Main.spriteBatch);
+			DrawSaw(weapon, faceLeft, lightColor, frame);
+
+			BaseHeldMeleeSupport.BeginAdditive(Main.spriteBatch);
+			Color ghostLight = SkillMode == 2
+				? new Color(210, 12, 48, 105)
+				: new Color(92, 196, 220, 86);
+			DrawSaw(weapon, faceLeft, ghostLight * (0.18f + spool * 0.18f), frame);
+			SpecterVisuals.DrawSawCurrent(handWorld, tipWorld, spool, chainPhase, SkillMode);
+			BaseHeldMeleeSupport.EndAdditive(Main.spriteBatch);
+			return false;
+		}
 
 		private void DrawSaw(Texture2D sheet, bool faceLeft, Color color, int frame, Vector2 offset = default) {
 			const int frameHeight = 72;

@@ -41,7 +41,6 @@ public sealed class VanguardChargePulse : ModProjectile
     {
         if (!VanguardSpearVfx.Visible(Projectile.Center)) return false;
         var kind = (VanguardSpearKind)(int)Projectile.ai[0];
-        if (VanguardSpearVfx.Classic(kind)) return false;
         bool hit = Projectile.ai[1] == 1;
         float p = Math.Clamp(1 - Projectile.timeLeft / (float)VanguardSpearRules.PulseLifetime, 0, 1);
         if (hit) { DrawExpandingImpact(kind, p); return false; }

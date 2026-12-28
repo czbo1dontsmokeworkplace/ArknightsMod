@@ -28,17 +28,6 @@ internal static class ShawCombat
     internal static void Push(Projectile shot, NPC target, Vector2 direction, float strength)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient && shot.owner != Main.myPlayer) return;
-        PushTarget(target, direction, strength);
-    }
-
-    internal static void Push(Player owner, NPC target, Vector2 direction, float strength)
-    {
-        if (Main.netMode == NetmodeID.MultiplayerClient && owner.whoAmI != Main.myPlayer) return;
-        PushTarget(target, direction, strength);
-    }
-
-    private static void PushTarget(NPC target, Vector2 direction, float strength)
-    {
         float speed = Force(target) * strength;
         if (speed <= 0) return;
         target.velocity += Collision.TileCollision(target.position, direction * speed, target.width, target.height);

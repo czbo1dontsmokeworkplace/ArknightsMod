@@ -66,7 +66,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.Hellagur
 		private bool visualAngleReady;
 		private int healedThisSwing;
 		private bool creditedAttackRecovery;
-		public override void Unload() { return; }
+		public override void Unload() => OdachiArc.Unload();
 
 		public override string Texture => HellagurOdachi.WeaponTexturePath;
 
@@ -368,23 +368,158 @@ namespace ArknightsMod.Content.Projectiles.Guard.Hellagur
 				SpawnHealingVfx(target.Center);
 		}
 
-		private void SpawnWindupVfx(Vector2 tipWorld) { return; }
+		private void SpawnWindupVfx(Vector2 tipWorld) {
+			if (Main.dedServ)
+				return;
 
-		private void SpawnSlashVfx(Vector2 tipWorld, bool secondSlash) { return; }
+			SoundEngine.PlaySound(SoundID.Item71 with { Volume = 0.28f, Pitch = -0.48f }, HandWorld);
+			int count = SkillMode == HellagurSkillBridge.Skill3 ? 18 : 10;
+			for (int i = 0; i < count; i++) {
+				Vector2 position = Vector2.Lerp(HandWorld, tipWorld, Main.rand.NextFloat());
+				Dust dust = Dust.NewDustPerfect(position + Main.rand.NextVector2Circular(8f, 8f),
+					i % 4 == 0 ? DustID.GoldFlame : DustID.Blood,
+					Main.rand.NextVector2Circular(1.2f, 1.2f), 40, new Color(246, 74, 48), Main.rand.NextFloat(0.75f, 1.2f));
+				dust.noGravity = true;
+			}
+		}
 
-		private void SpawnBloodMoonVfx() { return; }
+		private void SpawnSlashVfx(Vector2 tipWorld, bool secondSlash) {
+			if (Main.dedServ)
+				return;
+
+			SoundEngine.PlaySound(SoundID.Item1 with {
+				Volume = secondSlash ? 0.48f : 0.38f,
+				Pitch = secondSlash ? 0.08f : -0.12f
+			}, tipWorld);
+			int count = SkillMode == HellagurSkillBridge.Normal ? 7 : 12;
+			Vector2 tangent = BaseHeldMeleeSupport.Dir(CurrentAngle + (secondSlash ? -MathHelper.PiOver2 : MathHelper.PiOver2));
+			for (int i = 0; i < count; i++) {
+				Dust dust = Dust.NewDustPerfect(tipWorld + Main.rand.NextVector2Circular(7f, 7f),
+					i % 4 == 0 ? DustID.GoldFlame : DustID.Blood,
+					tangent * Main.rand.NextFloat(1.8f, 4.8f) + Main.rand.NextVector2Circular(0.8f, 0.8f),
+					35, i % 4 == 0 ? new Color(255, 184, 92) : new Color(222, 34, 58),
+					Main.rand.NextFloat(0.8f, 1.3f));
+				dust.noGravity = true;
+			}
+
+			// 借鉴 Briny 大刀挥过时“主体线条多、亮色点缀少、白芯最稀”的配比，
+			// 但使用赫拉格自己的血月色板与本项目粒子，不引入参考武器的贴图或代码依赖。
+			int streakCount = SkillMode == HellagurSkillBridge.Normal ? 6 : 9;
+			for (int i = 0; i < streakCount; i++) {
+				float roll = Main.rand.NextFloat();
+				Color color = roll < 0.62f
+					? new Color(190, 18, 43)
+					: roll < 0.9f ? new Color(255, 157, 72) : new Color(255, 238, 192);
+				Vector2 position = Vector2.Lerp(HandWorld, tipWorld, Main.rand.NextFloat(0.38f, 1f))
+					+ Main.rand.NextVector2Circular(5f, 5f);
+				var streak = new T_Streak_Particle(position,
+					tangent * Main.rand.NextFloat(2.8f, 7.2f) + Main.rand.NextVector2Circular(0.45f, 0.45f),
+					Main.rand.Next(13, 21), Main.rand.NextFloat(0.35f, 0.72f), color, true) {
+					Deformation = new Vector2(0.3f, Main.rand.NextFloat(1.7f, 2.5f))
+				};
+				streak.Spawn();
+			}
+		}
+
+		private void SpawnBloodMoonVfx() {
+			if (Main.dedServ)
+				return;
+
+			SoundEngine.PlaySound(SoundID.Item71 with { Volume = 0.68f, Pitch = -0.42f }, Owner.Center);
+			Vector2 direction = BaseHeldMeleeSupport.Dir(AimAngle);
+			Vector2 center = Owner.MountedCenter + direction * 20f;
+			for (int i = 0; i < 28; i++) {
+				float angle = MathHelper.TwoPi * i / 28f;
+				Vector2 radial = Vector2.UnitX.RotatedBy(angle);
+				Dust dust = Dust.NewDustPerfect(center + radial * Main.rand.NextFloat(24f, 38f),
+					i % 5 == 0 ? DustID.GoldFlame : DustID.Blood,
+					radial * Main.rand.NextFloat(1.5f, 4.2f), 30,
+					new Color(255, 84, 48), Main.rand.NextFloat(0.9f, 1.45f));
+				dust.noGravity = true;
+			}
+		}
 
 		// 红的狼群爆发复用同一批短粒子与 dust；此入口只生成视觉，不施加伤害或控制。
-		internal static void SpawnHitParticles(Vector2 center, bool empowered, Vector2 slashDirection) { global::ArknightsMod.Content.Projectiles.ClassicWeaponVisuals.DustAt(center, Color.IndianRed, 5); }
+		internal static void SpawnHitParticles(Vector2 center, bool empowered, Vector2 slashDirection) {
+			if (Main.dedServ || Main.gameMenu)
+				return;
 
-		private static void SpawnHitVfx(NPC target, bool empowered, Vector2 slashDirection) { global::ArknightsMod.Content.Projectiles.ClassicWeaponVisuals.DustAt(target.Center, Color.IndianRed, 4); }
+			slashDirection = slashDirection.SafeNormalize(Vector2.UnitX);
+			Vector2 slashNormal = slashDirection.RotatedBy(MathHelper.PiOver2);
+			int glowCount = empowered ? 14 : 9;
+			for (int i = 0; i < glowCount; i++) {
+				Color color = i % 4 == 0 ? new Color(255, 205, 96) : new Color(232, 42, 45);
+				Vector2 burstVelocity = slashNormal * Main.rand.NextFloat(-6.5f, 6.5f)
+					+ slashDirection * Main.rand.NextFloat(1.2f, empowered ? 5.5f : 4.2f);
+				var glow = new T_Streak_Particle(center + Main.rand.NextVector2Circular(10f, 10f),
+					burstVelocity, empowered ? 28 : 25, Main.rand.NextFloat(0.58f, 1.08f), color, true) {
+					Deformation = new Vector2(0.46f, empowered ? 2.05f : 1.82f)
+				};
+				glow.Spawn();
+			}
+			for (int i = 0; i < (empowered ? 17 : 11); i++) {
+				Dust dust = Dust.NewDustPerfect(center, i % 5 == 0 ? DustID.GoldFlame : DustID.Blood,
+					slashNormal * Main.rand.NextFloat(-5.8f, 5.8f)
+						+ slashDirection * Main.rand.NextFloat(0.8f, empowered ? 5.2f : 4.1f),
+					20, new Color(246, 72, 45), Main.rand.NextFloat(0.98f, 1.58f));
+				dust.noGravity = true;
+			}
 
-		private void SpawnHealingVfx(Vector2 hitPosition) { global::ArknightsMod.Content.Projectiles.ClassicWeaponVisuals.DustAt(hitPosition, Color.LightGreen, 3); }
+		}
+
+		private static void SpawnHitVfx(NPC target, bool empowered, Vector2 slashDirection) {
+			if (Main.dedServ)
+				return;
+
+			slashDirection = slashDirection.SafeNormalize(Vector2.UnitX);
+            // The contact renderer supplies the gold impact here. Other users of
+            // SpawnHitParticles retain their original crimson sparks.
+
+			SoundEngine.PlaySound(SoundID.NPCHit1 with {
+				Volume = empowered ? 0.34f : 0.25f,
+				Pitch = empowered ? -0.2f : -0.06f,
+				MaxInstances = 5
+			}, target.Center);
+			if (Main.LocalPlayer.active
+				&& Vector2.DistanceSquared(Main.LocalPlayer.Center, target.Center) < 900f * 900f) {
+				Main.LocalPlayer.GetModPlayer<MushaHitShakePlayer>().Play(slashDirection, empowered);
+			}
+		}
+
+		private void SpawnHealingVfx(Vector2 hitPosition) {
+			if (Main.dedServ)
+				return;
+
+			Vector2 towardOwner = (Owner.Center - hitPosition).SafeNormalize(Vector2.UnitY);
+			for (int i = 0; i < 6; i++) {
+				Dust dust = Dust.NewDustPerfect(hitPosition + Main.rand.NextVector2Circular(8f, 8f),
+					i % 3 == 0 ? DustID.GoldFlame : DustID.LifeDrain,
+					towardOwner.RotatedByRandom(0.35f) * Main.rand.NextFloat(2.2f, 4.5f),
+					45, new Color(255, 184, 100), Main.rand.NextFloat(0.8f, 1.2f));
+				dust.noGravity = true;
+			}
+		}
 
 		protected virtual Color ArcShadow => new Color(103, 47, 12);
 		protected virtual Color ArcTint => Color.Lerp(new Color(255, 191, 38), new Color(255, 220, 60), LowHealthIntensity);
 
-
+		protected override void DrawWeaponVfxBehind(Color lightColor) {
+			int count = Math.Min(arcSamples, motionTrailCount);
+			if (Main.dedServ || count < 2 || momentum < .025f) return;
+			// Resample the actual unwrapped motion, newest first. The tail catches
+			// up during recovery, and a returning cut starts a fresh surface.
+			Span<float> angles = stackalloc float[OdachiArc.Samples];
+			float span = Math.Abs(motionAngleTrail[0] - motionAngleTrail[count - 1]);
+			if (span < .025f) return;
+			for (int j = 0; j < angles.Length; j++) {
+				float u = j * (count - 1f) / (angles.Length - 1);
+				int k = Math.Min((int)u, count - 2);
+				angles[j] = MathHelper.Lerp(motionAngleTrail[k], motionAngleTrail[k + 1], u - k);
+			}
+			float strength = MathHelper.Clamp(momentum * 1.38f, 0, 1) * Math.Min(1f, span * 3);
+			int style = ActionId is ActionHeavy or ActionSkill3 ? 2 : ActionId == ActionReverse ? 1 : 0;
+			OdachiArc.Draw(HandWorld, angles, Vector2.Distance(HandWorld, TipWorld), ArcShadow, ArcTint, strength, style);
+		}
 
 		private float LowHealthIntensity {
 			get {

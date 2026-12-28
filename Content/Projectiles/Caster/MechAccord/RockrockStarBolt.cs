@@ -104,7 +104,7 @@ public sealed class RockrockStarBolt : ModProjectile
         if (!Main.dedServ)
         {
             Lighting.AddLight(Projectile.Center, .22f, .08f, .3f);
-            if (Age % 3 == 0) ClassicWeaponVisuals.DustAt(Projectile.Center, Color.Violet, 1);
+            if (Age % 3 == 0) MechAccordVisuals.Wake(Projectile.Center, Projectile.Center - previous, Age);
         }
     }
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
@@ -116,8 +116,12 @@ public sealed class RockrockStarBolt : ModProjectile
     public override void OnKill(int timeLeft) => MechAccordHitFlash.Spawn(Projectile, Projectile.Center, true, 48f);
     public override bool PreDraw(ref Color lightColor)
     {
-        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
-            Terraria.ID.ProjectileID.IceBolt, lightColor);
+        if (!ready) return false;
+        Vector2[] points = new Vector2[historyCount]; Array.Copy(history, points, historyCount);
+        float fade = Math.Min(1f, (Age + 1) / 5f);
+        MechAccordVfx.DrawTrail(points, fade);
+        MechAccordVfx.DrawStar(Projectile.Center, Projectile.rotation, fade);
+        return false;
     }
 }
 

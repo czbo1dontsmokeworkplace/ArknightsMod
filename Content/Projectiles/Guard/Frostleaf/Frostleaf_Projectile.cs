@@ -49,7 +49,20 @@ namespace ArknightsMod.Content.Projectiles.Guard.Frostleaf
 		}
 		public Texture2D tex => TextureAssets.Projectile[Projectile.type].Value;
 		public Vector2 TexWidth => new Vector2(TextureAssets.Projectile[Projectile.type].Value.Height, 0);
+		public List<Vertex> trip = new List<Vertex>();
 		public Effect noise => SwingHelper.SwingHelper.NoiseTrail;
-		public override bool PreDraw(ref Color lightColor) { return true; }
+		public override bool PreDraw(ref Color lightColor) {
+			SpriteBatch sb = Main.spriteBatch;
+			trip.Clear();
+			sb.End();
+			sb.Begin(SpriteSortMode.Immediate, BlendState.Additive,
+				SamplerState.AnisotropicClamp, DepthStencilState.None,
+				RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+			sb.Draw( tex,Projectile.Center - Main.screenPosition,null,lightColor,Projectile.rotation, (tex.Size())/2
+				,new Vector2(1,1),SpriteEffects.None,0);
+				sb.End();
+				sb.Begin();
+			return false;
+		}
 	}
 }

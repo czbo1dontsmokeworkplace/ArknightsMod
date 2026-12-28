@@ -47,8 +47,9 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.TexasAlter
                 .AddIngredient<global::ArknightsMod.Content.Items.Material.BipolarNanoflake>(1)
                 .AddIngredient<global::ArknightsMod.Content.Items.Material.OrironBlock>(2);
             recipe.AddIngredient(ItemID.BrokenHeroSword, 2);
-            recipe.AddIngredient(ModContent.ItemType<Blueberry>());
-            recipe.AddIngredient(ModContent.ItemType<DarkChocolate>());
+            recipe.AddIngredient<global::ArknightsMod.Content.Items.Weapons.Specialist.Red.RedDagger>();
+            recipe.AddIngredient(ItemID.BlueDye);
+            recipe.AddIngredient(ItemID.BlackDye);
             recipe.AddTile(TileID.MythrilAnvil);
             //recipe.AddTile(TileID.OrichalcumAnvil);
             recipe.Register();

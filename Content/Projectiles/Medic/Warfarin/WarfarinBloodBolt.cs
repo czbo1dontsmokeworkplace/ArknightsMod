@@ -63,10 +63,34 @@ public sealed class WarfarinBloodBolt : ModProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
-        var sprite = Terraria.GameContent.TextureAssets.Projectile[Terraria.ID.ProjectileID.Bullet].Value;
-        Terraria.Main.EntitySpriteDraw(sprite, Projectile.Center - Terraria.Main.screenPosition, null,
-            lightColor, Projectile.velocity.ToRotation() + Microsoft.Xna.Framework.MathHelper.PiOver2,
-            sprite.Size() * 0.5f, Projectile.scale, Microsoft.Xna.Framework.Graphics.SpriteEffects.None);
+        Texture2D glow = TextureAssets.Extra[ExtrasID.ThePerfectGlow].Value;
+        Vector2 origin = glow.Size() * .5f;
+        float fade = MathHelper.Clamp(Projectile.timeLeft / 12f, 0f, 1f);
+        Vector2 previous = Projectile.Center;
+        for (int i = 0; i < Projectile.oldPos.Length; i++)
+        {
+            if (Projectile.oldPos[i] == Vector2.Zero)
+                continue;
+            Vector2 center = Projectile.oldPos[i] + Projectile.Size * .5f;
+            float strength = 1f - i / (float)Projectile.oldPos.Length;
+            Vector2 delta = center - previous;
+            WarfarinPlasmaAura.DrawLine(previous, center, new Color(100, 2, 24) * (fade * strength),
+                7f * strength + 1f);
+            Main.EntitySpriteDraw(glow, center - Main.screenPosition, null,
+                new Color(210, 8, 40, 0) * (strength * fade * .5f), delta.ToRotation(), origin,
+                new Vector2(22f, 12f) / glow.Size() * strength, SpriteEffects.None);
+            previous = center;
+        }
+        // 不透明暗红液核与零 Alpha 发光层分开，明亮背景下依然看得清轮廓。
+        Main.EntitySpriteDraw(glow, Projectile.Center - Main.screenPosition, null,
+            new Color(115, 0, 22) * fade, Projectile.rotation, origin,
+            new Vector2(32f, 19f) / glow.Size(), SpriteEffects.None);
+        Main.EntitySpriteDraw(glow, Projectile.Center - Main.screenPosition, null,
+            new Color(245, 24, 60, 0) * fade, Projectile.rotation, origin,
+            new Vector2(25f, 12f) / glow.Size(), SpriteEffects.None);
+        Main.EntitySpriteDraw(glow, Projectile.Center + Projectile.velocity.SafeNormalize(Vector2.UnitX) * 3f
+            - Main.screenPosition, null, new Color(255, 190, 200, 0) * fade,
+            Projectile.rotation, origin, new Vector2(10f, 5f) / glow.Size(), SpriteEffects.None);
         return false;
     }
 }

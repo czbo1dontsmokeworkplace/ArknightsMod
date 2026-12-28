@@ -91,8 +91,9 @@ public sealed class GavialChainsawHoldout : ModProjectile
         Projectile.Center = (hand + tip) * 0.5f;
         Projectile.velocity = direction;
         Projectile.rotation = aimAngle;
-        player.itemTime = 2;
-        if (player.itemAnimation <= 1) player.itemAnimation = player.itemAnimationMax;
+        player.itemTime = player.itemAnimation = 2;
+        player.itemRotation = aimAngle + (direction.X < 0f ? MathHelper.Pi : 0f);
+        BaseHeldMeleeSupport.HoldAndPose(player, Projectile, hand, direction.X < 0f);
 
         // 保留不足一帧的余量，避免把 7 / 1.3 向下取整而变成 40% 加速。
         biteTimer -= GavialBalance.AttackSpeedMultiplier;
@@ -191,7 +192,19 @@ public sealed class GavialChainsawHoldout : ModProjectile
             Owner.GetModPlayer<BlazeImpactShakePlayer>().AddImpact(4, Mode == 3 ? 2.4f : 1.5f);
     }
 
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if (Main.dedServ) return false;
+        Main.instance.LoadItem(ItemID.ButchersChainsaw);
+        Texture2D weapon = TextureAssets.Item[ItemID.ButchersChainsaw].Value;
+        GavialVisuals.DrawOutline(weapon, drawHand, aimAngle, Reach, spool, Mode);
+        GavialVisuals.DrawWeapon(weapon, drawHand, aimAngle, Reach, lightColor);
+        BaseHeldMeleeSupport.BeginAdditive(Main.spriteBatch);
+        GavialVisuals.DrawChain(hand, tip, age, spool, Mode);
+        foreach (var mark in marks) GavialVisuals.DrawCut(mark);
+        BaseHeldMeleeSupport.EndAdditive(Main.spriteBatch);
+        return false;
+    }
 
     public override void SendExtraAI(BinaryWriter writer) => writer.Write(aimAngle);
     public override void ReceiveExtraAI(BinaryReader reader)

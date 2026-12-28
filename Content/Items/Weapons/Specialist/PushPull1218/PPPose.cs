@@ -253,5 +253,27 @@ public sealed class PPPose : ModProjectile
         }
         if(hits.Count>0)PPArt.Sparks(hits[0].Center,color,8,2.1f);
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        Player p=Main.player[Projectile.owner];
+        if(p.HeldItem.ModItem is not PPWeapon w || w.Route!=Route)return false;
+        var (hand,tip,arm)=Pose(p);
+        float a=(arm+MathHelper.PiOver2)*p.gravDir;
+        int d=p.direction;
+        Texture2D tex=ModContent.Request<Texture2D>(w.Texture,AssetRequestMode.ImmediateLoad).Value;
+        var (baseWidth,anchor)=Geometry;
+        Vector2 grip=tex.Size()*anchor;
+        if(d*p.gravDir<0)grip.Y=tex.Height-grip.Y;
+        Color c=Color.Lerp(lightColor,Color.White,.55f);
+        Main.EntitySpriteDraw(tex,hand-Main.screenPosition,null,c,a,grip,baseWidth/Math.Max(1,tex.Width),
+              d*p.gravDir<0?SpriteEffects.FlipVertically:SpriteEffects.None,0);
+        var (hit,end)=PPWeapon.Timings(Route,Action);
+        if(Age>=hit-8 && Age<hit)
+        {
+            float wind=(Age-hit+8)/8f;
+            CombatLight.Spot(tip,17+19*wind,8+6*wind,a,PPArt.ColorFor(Route),wind*.64f);
+            PPArt.Tex("sweep",Route,tip,a,28+wind*16,PPArt.ColorFor(Route,Action>=4) with {A=0},wind*.38f);
+        }
+        return false;
+    }
 }

@@ -142,7 +142,15 @@ public sealed class TalulahChannel : ModProjectile
     public override void SendExtraAI(BinaryWriter writer) => writer.Write((short)age);
     public override void ReceiveExtraAI(BinaryReader reader) => age = Math.Max(age, reader.ReadInt16());
 
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    internal void DrawAura() => TalulahVisuals.Channel(Owner.Center
+        + new Vector2(0f, Owner.height * .46f * Owner.gravDir + Owner.gfxOffY), age, facing, Overload);
+
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if (age > 0)
+            TalulahVisuals.Blade(grip, Projectile.rotation, TalulahSword.IdleReach, facing < 0, .88f, lightColor);
+        return false;
+    }
 }
 
 public sealed class TalulahCinder : ModProjectile
@@ -214,6 +222,10 @@ public sealed class TalulahCinder : ModProjectile
         return nearest;
     }
 
-    public override bool PreDraw(ref Color lightColor) =>
-        ClassicWeaponSprite.Draw(Projectile, Terraria.ID.ProjectileID.BallofFire, lightColor);
+    internal void DrawFlame() => TalulahVisuals.Cinder(Projectile.Center,
+        Projectile.velocity.SafeNormalize(Vector2.UnitX), Projectile.identity, Projectile.ai[1] != 0f,
+        Math.Clamp((Lifetime - Projectile.timeLeft + 1f) / (5f * Updates), 0f, 1f)
+        * Math.Clamp(Projectile.timeLeft / (9f * Updates), 0f, 1f));
+
+    public override bool PreDraw(ref Color lightColor) => false;
 }

@@ -5,7 +5,7 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using ArknightsMod.Content;
-using ArknightsMod.Content.Projectiles.Guard.Frostleaf;
+using ArknightsMod.Content.Projectiles.Guard.BladeRoutes;
 using Terraria.DataStructures;
 using Microsoft.Xna.Framework;
 
@@ -30,8 +30,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Frostleaf
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 60;
 			Item.height = 62;
-			Item.useTime = 31;
-			Item.useAnimation = 31;
+			Item.useTime = BladeRouteRules.LordTicks;
+			Item.useAnimation = BladeRouteRules.LordTicks;
 			Item.knockBack = 7f;
 			Item.value = Item.sellPrice(silver: 35);
 			Item.rare = ItemRarityID.Green;
@@ -39,7 +39,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Frostleaf
 			Item.useStyle = ItemUseStyleID.Swing;
 			Item.crit = 4;
             Item.noMelee=Item.noUseGraphic=true;Item.shootsEveryUse=true;
-            Item.shoot=ModContent.ProjectileType<Frostleaf_Axe>();Item.shootSpeed=8f;
+            Item.shoot=ModContent.ProjectileType<LordThornsSwing>();Item.shootSpeed=BladeRouteRules.WaveSpeed;
             Item.UseSound=SoundID.Item1;
 		}
 
@@ -62,17 +62,11 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Frostleaf
 		}
 
 		public override bool CanUseItem(Player player) {
-			return !ArknightsKeybinds.SkillActivatePressed(player) && player.ownedProjectileCounts[Item.shoot] == 0;
+			return !ArknightsKeybinds.SkillActivatePressed(player) && !BladeRouteCombat.Swinging(player);
 		}
         public override bool Shoot(Player player,EntitySource_ItemUse_WithAmmo source,Vector2 position,Vector2 velocity,int type,int damage,float knockback)
         {
-            if (player.whoAmI == Main.myPlayer)
-            {
-                float aim = velocity.SafeNormalize(Vector2.UnitX * player.direction).ToRotation();
-                int mode = player.GetModPlayer<Frostleaf_Player>().NextAttack();
-                Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero, type, damage, knockback,
-                    player.whoAmI, aim, System.Math.Max(4, player.itemAnimationMax), mode);
-            }
+            LordReworkCombat.Swing(player, source, 6, damage, knockback);
             return false;
         }
 

@@ -13,7 +13,7 @@ namespace ArknightsMod.Content.Projectiles.Specialist.Phantom;
 
 public sealed class PhantomHoldout : ModProjectile
 {
-    private float timer;
+    private float timer, front, back;
     private int age, swipe;
     private Player Owner => Main.player[Projectile.owner];
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Specialist/Red/RedDagger";
@@ -53,16 +53,24 @@ public sealed class PhantomHoldout : ModProjectile
             timer--;
         }
         Vector2 aim = Projectile.velocity.SafeNormalize(new Vector2(Owner.direction, 0));
+        float angle = aim.ToRotation();
         Owner.ChangeDir(aim.X < 0 ? -1 : 1);
-        Owner.itemTime = 2;
-        if (Owner.itemAnimation <= 1)
-        {
-            Owner.itemAnimationMax = Math.Max(2, (int)MathF.Round(Interval(Owner)));
-            Owner.itemAnimation = Owner.itemAnimationMax;
-        }
+        Owner.heldProj = Projectile.whoAmI;
+        Owner.itemTime = Owner.itemAnimation = 2;
+        Owner.itemRotation = angle + (Owner.direction < 0 ? MathHelper.Pi : 0);
+        float swing = MathF.Sin(age * MathHelper.Pi / Interval(Owner)) * 1.05f;
+        front = angle - MathHelper.PiOver2 + swing;
+        back = angle - MathHelper.PiOver2 - swing;
+        Owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, front);
+        Owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, back);
         age++;
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        PhantomVisuals.DrawKnife(Owner.GetBackHandPosition(Player.CompositeArmStretchAmount.Full, back), back, .65f);
+        PhantomVisuals.DrawKnife(Owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, front), front, 1f);
+        return false;
+    }
 }
 
 public sealed class PhantomSlash : ModProjectile
@@ -150,7 +158,13 @@ public sealed class PhantomSlash : ModProjectile
     }
     public override void SendExtraAI(BinaryWriter writer) => writer.Write(spentLayer);
     public override void ReceiveExtraAI(BinaryReader reader) => spentLayer = reader.ReadBoolean();
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        float p = Age / (float)Lifetime;
+        float angle = Projectile.ai[0] + MathF.Sign(Projectile.ai[1]) * (-1.2f + (1f - MathF.Pow(1f - p, 3f)) * 4.3f);
+        PhantomVisuals.DrawSlash(Projectile.Center, angle, MathF.Sin(p * MathHelper.Pi), Projectile.ai[1] < 0, IsEcho);
+        return false;
+    }
 }
 
 public sealed class PhantomCurtain : ModProjectile
@@ -205,5 +219,9 @@ public sealed class PhantomCurtain : ModProjectile
                 }
         }
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        PhantomVisuals.DrawCurtain(Projectile.Center, Age / 30f);
+        return false;
+    }
 }

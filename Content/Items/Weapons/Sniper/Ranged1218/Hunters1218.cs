@@ -266,7 +266,21 @@ public sealed class HunterStance1218 : ModProjectile
         p.SetCompositeArmBack(true, lift > .5f ? Player.CompositeArmStretchAmount.Quarter : Player.CompositeArmStretchAmount.ThreeQuarters,
             Projectile.rotation - MathHelper.PiOver2 + (.13f + .47f * lift) * sign);
     }
-    public override bool PreDraw(ref Color lightColor) => false;
+    public override bool PreDraw(ref Color lc)
+    {
+        Player p = Main.player[Projectile.owner];
+        if (Firing(p) || p.HeldItem.ModItem is not Hunter1218 gun || gun.Index != Route) return false;
+        float lift = MathF.Sin(progress * MathHelper.Pi);
+        var aim = Projectile.velocity.SafeNormalize(Vector2.UnitX * p.direction);
+        RangedFx1218.Held(p, Route, aim, .32f * lift, lift * 2, 1 - lift);
+        if (progress > .1f && progress < .8f)
+        {
+            Vector2 axis = Projectile.rotation.ToRotationVector2();
+            Vector2 port = p.MountedCenter + axis * 15 + Vector2.UnitY * p.gravDir * (2 + 13 * (1 - progress));
+            CombatLight.Beam(port - axis * 5, port + axis * 4, 3, RangedFx1218.Colors[Route], lift);
+        }
+        return false;
+    }
 }
 
 
@@ -364,7 +378,19 @@ public sealed class HunterVolley1218:ModProjectile
     }
     private static float Kick(int elapsed,int gap) =>
         elapsed<=0?0:MathF.Pow(Math.Clamp(1-(elapsed-1)/(float)Math.Min(12,gap),0,1),2);
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lc)
+    {
+        var p=Projectile.Center;Color c=RangedFx1218.Colors[Route];
+        int lead=Route==4?Mode==5?7:8:Route==3&&Mode==1?7:3;
+        int gap=Hunter1218.Gap(Route,Mode);
+        int elapsed=age-1-lead;
+        int phase=elapsed<0 ? gap : elapsed-Math.Min(Count-1,elapsed/gap)*gap;
+        float kick=Kick(phase,gap);
+        RangedFx1218.Held(Main.player[Projectile.owner],Route,Projectile.velocity.SafeNormalize(Vector2.UnitX),
+            kick*(Route==2?Mode==2?.26f:.20f:Route==3?.085f:.15f),kick*(Route==2?7:5),1-kick);
+        CombatLight.Spot(p,22+kick*19,10+kick*8,Projectile.rotation,c,kick*.63f);
+        return false;
+    }
 }
 public sealed class HunterBolt1218:ModProjectile
 {
@@ -428,7 +454,34 @@ public sealed class HunterBolt1218:ModProjectile
         if(Projectile.owner==Main.myPlayer)RangedFx1218.Flash(Projectile.GetSource_FromThis(),Projectile.owner,Projectile.Center,Route,1,Projectile.rotation);
         return true;
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile, Terraria.ID.ProjectileID.Bullet, lightColor);
+    public override bool PreDraw(ref Color lc)
+    {
+        Vector2 axis=Projectile.velocity.SafeNormalize(Vector2.UnitX),c=Projectile.Center;
+        Color tint=RangedFx1218.Colors[Route];
+        if(Route==2){ ColdshotLight.Trail(c,axis,age,Mode);return false; }
+        float angle=axis.ToRotation(),length=Route==3?54:82;
+        Vector2 normal=new(-axis.Y,axis.X);
+        CombatLight.Beam(c-axis*length,c,Mode>0?10:6,tint,.48f);
+        CombatLight.Beam(c-axis*length*.64f,c,2.4f,Color.White,.85f);
+        if(Route==3)
+        {
+            for(int i=-1;i<=1;i+=2)
+            {
+                CombatLight.Beam(c,c-axis*26+normal*i*6,2.5f,tint,.78f);
+                if(Mode!=0)
+                    CombatLight.Beam(c-axis*26+normal*i*6,c-axis*58+normal*i*(Mode==5?10:4),3,tint,.72f);
+            }
+        }
+        else
+        {
+            CombatLight.Spot(c-axis*25,64,12,angle,new Color(255,147,54),.52f);
+            if(Mode==5 || Mode==3)
+                for(int i=-1;i<=1;i+=2)
+                    CombatLight.Arc(c-axis*37,angle,35,8+MathF.Sin(age*.75f)*3,i*.12f,i*2.7f,4,tint,.81f,10);
+        }
+        RangedFx1218.Draw(Route,0,c,new Vector2(25,11),angle,RangedFx1218.Glow(tint,.57f));
+        return false;
+    }
 }
 public sealed class RaySandZone1218:ModProjectile
 {
@@ -493,5 +546,50 @@ public sealed class RaySandZone1218:ModProjectile
         Vector2 size=crop.HasValue?crop.Value.Size():tx.Size();
         Main.EntitySpriteDraw(tx,at-Main.screenPosition,crop,tint,angle,size*.5f,dimensions/size,SpriteEffects.None);
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lc)
+    {
+        float fade=Math.Clamp(Projectile.timeLeft/20f,0f,1f);
+        Vector2 feet=new(Projectile.Center.X,groundY);
+        float phase=Math.Clamp((age-4)/15f,0f,1f);
+        float area=fade*phase;
+        // Default-token birth and aura come from btl_pfb_fx_token_2, not the hunter's generic shot sprites.
+        Sand(2,feet-new Vector2(0,1),new Vector2(30,5),0,new Color(126,82,45)*(.16f*area));
+        // The source flow is a Unity shader input, not a translucent rectangle. Break it into local swept sand traces.
+        for(int j=0;j<4;j++)
+        {
+            float g=(age+j*31)%117/117f;
+            Vector2 curl=feet+new Vector2((j-1.5f)*33f+12f*g,-3f-MathF.Sin(g*MathHelper.Pi)*(3+j%2*2));
+            Sand(3,curl,new Vector2(19f+8f*g,3f),-.05f+j*.025f,
+                 RangedFx1218.Glow(new Color(201,151,86),.15f*area*MathF.Sin(g*MathHelper.Pi)));
+        }
+        for(int i=0;i<6;i++)
+        {
+            float loop=(age+i*19)%106/106f;
+            Vector2 point=feet+new Vector2((i-2.5f)*23f+MathF.Sin(age*.07f+i)*9f,-3f-loop*(11f+i%3*5f));
+            Sand(4,point,new Vector2(6+3*i%2,4+i%2),i*.48f,
+                RangedFx1218.Glow(new Color(247,200,126),area*MathF.Sin(loop*MathHelper.Pi)*.49f),i%4);
+        }
+        if(age>=4&&age<=40)
+        {
+            float t=(age-4)/36f;
+            float puff=MathF.Sin(t*MathHelper.Pi)*fade;
+            Sand(0,feet+new Vector2(-18-26*t,-5-t*11),new Vector2(39+31*t,23+12*t),.15f-t*.18f,new Color(193,156,100)*(.53f*puff),Math.Clamp((int)(t*63),0,63));
+            Sand(0,feet+new Vector2(19+25*t,-4-t*8),new Vector2(43+40*t,24+8*t),-.14f+t*.18f,new Color(194,155,98)*(.45f*puff),Math.Clamp((int)(t*63)+6,0,63));
+            for(int i=0;i<5;i++)
+            {
+                float x=(i-2f)*(9f+t*20f);
+                float y=-5f-MathF.Sin(t*MathHelper.Pi)*(17f+(i%3)*5f);
+                Color speck=i%4==0?new Color(110,126,176):new Color(253,210,150);
+                Sand(1,feet+new Vector2(x,y),new Vector2(8f,5f)*(1f+.4f*(1f-t)),i*.31f,RangedFx1218.Glow(speck,puff*.73f));
+            }
+        }
+        int n=age<60?Math.Clamp(age/2,0,ClipLength-1):ClipLength+((age-60)/2)%ClipLength;
+        Rectangle source=new((n%Columns)*FrameWidth,(n/Columns)*FrameHeight,FrameWidth,FrameHeight);
+        bool left=Projectile.ai[1]<0;
+        Vector2 origin=new(left?FrameWidth-66.46f:66.46f,121f);
+        Color lit=Color.Lerp(lc,Color.White,.24f)*fade;
+        Main.EntitySpriteDraw(TextureAssets.Projectile[Type].Value,feet-Main.screenPosition,source,lit,0,origin,.43f,
+            left?SpriteEffects.FlipHorizontally:SpriteEffects.None);
+        return false;
+    }
 }

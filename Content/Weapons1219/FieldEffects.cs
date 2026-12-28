@@ -222,5 +222,35 @@ public sealed class FieldPulse : ModProjectile
         }
         if(F==3 && Mode==3)n.AddBuff(ModContent.BuffType<AirDrag>(),Time("sluggish"));
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        var at=Projectile.Center;
+        Color c=FieldDraw.Hue(F);
+        float t=Age/18f,power=1-t;
+        float r=Radius(F,Mode)*(1-MathF.Pow(power,4)*.88f);
+        CombatLight.Spot(at,r*2.1f,r*1.3f,0,c,.64f*power);
+        CombatLight.Glint(at,-.22f,80*power,c,power);
+        if(F==1)
+        {
+            for(int side=-1;side<=1;side+=2)
+                CombatLight.Arc(at,side*(.28f+t*1.2f),r,r*.64f,0,MathHelper.Pi,9,c,power);
+        }
+        else if(F==3 && Mode==3)
+        {
+            for(int i=0;i<4;i++)
+            {
+                var dir=(MathHelper.PiOver2*i).ToRotationVector2();
+                CombatLight.Beam(at,at+dir*r,24,c,power);
+                CombatLight.Beam(at,at+dir*r,5,Color.White,power);
+                CombatLight.Glint(at+dir*r,t,27,c,power);
+            }
+        }
+        else
+        {
+            CombatLight.Arc(at,0,r,r*.51f,-t,MathHelper.TwoPi,12,c,power,28);
+            CombatLight.Arc(at,0,r*.84f,r*.41f,t,MathHelper.TwoPi,4,Color.White,power,24);
+            if(F==0 || F==2)CombatLight.Spot(at-Vector2.UnitY*r*.3f,r*.28f,r*1.7f,0,c,power);
+        }
+        return false;
+    }
 }

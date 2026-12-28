@@ -77,8 +77,7 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
                 if (forgePhase is 2 or -2)
                     RedForgeFlare.Spawn(owner.GetSource_ItemUse(owner.HeldItem), Muzzle, axis, owner.whoAmI,
                         forgePhase > 0 ? 1 : -1);
-                bool vectorRound = type == ModContent.ProjectileType<ExusiaiVector_Bullet>();
-                bool shortTracer = vectorRound && ammo is ItemID.MusketBall or ItemID.EndlessMusketPouch;
+                // Main stays on the aim axis; secondaries diverge slightly like SHPC's beam chains.
                 int lanes = VectorBalance.Lanes(mode);
                 for (int i = 0; i < lanes; i++)
                 {
@@ -88,7 +87,7 @@ public sealed class ExusiaiVectorHoldout : ModProjectile
                     float angle = VectorBalance.LaneAngle(mode, i, i == 0 ? 0 : Main.rand.NextFloat(-1, 1));
                     Projectile shot = Projectile.NewProjectileDirect(owner.GetSource_ItemUse_WithPotentialAmmo(owner.HeldItem, ammo),
                         spawn, axis.RotatedBy(angle) * speed, type, damage, knockback, owner.whoAmI,
-                        vectorRound ? mode : 0, shortTracer ? i + 1 : 0);
+                        type == ModContent.ProjectileType<ExusiaiVector_Bullet>() ? mode : 0);
                     shot.CritChance = owner.GetWeaponCrit(owner.HeldItem);
                     shot.ArmorPenetration = owner.GetWeaponArmorPenetration(owner.HeldItem);
                 }

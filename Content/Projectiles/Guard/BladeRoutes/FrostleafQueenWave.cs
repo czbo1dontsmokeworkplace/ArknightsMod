@@ -18,6 +18,7 @@ public sealed class FrostleafQueenWave : GlobalProjectile
     public override bool AppliesToEntity(Projectile entity, bool lateInstantiation) => entity.type == ProjectileID.FrostWave;
     internal bool Bound;
     private BladeRouteCombat.FrostleafAttack attack;
+    private readonly Vector2[] trail = new Vector2[8];
     private int age;
 
     internal static Projectile Spawn(Projectile source, Vector2 origin, Vector2 velocity, int damage,
@@ -44,7 +45,19 @@ public sealed class FrostleafQueenWave : GlobalProjectile
         return true;
     }
     public override void PostAI(Projectile projectile)
-{ if (!Bound || projectile.numUpdates != 0) return; age++; if (!Main.dedServ && age % 6 == 0) { var dust = Dust.NewDustPerfect(projectile.Center, DustID.IceTorch, -projectile.velocity * .08f, 130, default, .7f); dust.noGravity = true; } }
+    {
+        if (!Bound || projectile.numUpdates != 0) return;
+        age++;
+        for (int i = trail.Length - 1; i > 0; i--) trail[i] = trail[i - 1];
+        trail[0] = projectile.Center;
+        if (!Main.dedServ && age % 3 == 0)
+        {
+            Dust dust = Dust.NewDustPerfect(projectile.Center - projectile.velocity.SafeNormalize(Vector2.UnitX) * 12,
+                DustID.IceTorch, -projectile.velocity * .08f + Main.rand.NextVector2Circular(.5f, .5f), 130,
+                new Color(124, 208, 244), .7f);
+            dust.noGravity = true;
+        }
+    }
     public override bool CanHitPlayer(Projectile projectile, Player target) => !Bound;
     public override void OnHitNPC(Projectile projectile, NPC target, NPC.HitInfo hit, int damageDone)
     {
@@ -52,7 +65,17 @@ public sealed class FrostleafQueenWave : GlobalProjectile
             BladeRouteCombat.FrostleafHit(Main.player[projectile.owner], target, attack);
     }
     public override bool PreDraw(Projectile projectile, ref Color lightColor)
-{ return true; }
+    {
+        if (!Bound) return true;
+        Main.instance.LoadProjectile(ProjectileID.FrostWave);
+        Texture2D texture = TextureAssets.Projectile[ProjectileID.FrostWave].Value;
+        Color tint = projectile.GetAlpha(lightColor);
+        for (int i = trail.Length - 1; i >= 2; i -= 2)
+            if (trail[i] != Vector2.Zero)
+                Main.EntitySpriteDraw(texture, trail[i] - Main.screenPosition, null, tint * ((1 - i / 8f) * .16f),
+                    projectile.rotation, texture.Size() * .5f, projectile.scale * (1 - i * .025f), SpriteEffects.None);
+        return true;
+    }
     public override void SendExtraAI(Projectile projectile, BitWriter bitWriter, BinaryWriter writer)
     {
         writer.Write(Bound);

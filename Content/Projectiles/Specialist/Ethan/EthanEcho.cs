@@ -69,7 +69,16 @@ public sealed class EthanEcho : ModProjectile
             EthanCombat.Hit(Projectile, target);
         }
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if (!Residue)
+        {
+            if (Projectile.ai[2] > 0f)
+                EthanVisuals.Cross(Projectile.Center, 1f - Projectile.timeLeft / 26f, Projectile.ai[1], 0f);
+            EthanVisuals.Pulse(Projectile.Center, 1f - Projectile.timeLeft / 26f, Projectile.ai[1]);
+        }
+        return false;
+    }
 }
 
 // 独立同步命中闪光，远端客户端无需读取本地玩家的技能按键或技能状态。
@@ -118,5 +127,10 @@ public sealed class EthanCrossFlash : ModProjectile
             EthanVisuals.Burst(Projectile.Center, Projectile.ai[0]);
         }
     }
-    public override bool PreDraw(ref Microsoft.Xna.Framework.Color lightColor) => false;
+    public override bool PreDraw(ref Color lightColor)
+    {
+        EthanVisuals.Cross(Projectile.Center, 1f - Projectile.timeLeft / 22f, Projectile.ai[0], Projectile.ai[1]);
+        EthanVisuals.Pulse(Projectile.Center, 1f - Projectile.timeLeft / 22f, Projectile.ai[0]);
+        return false;
+    }
 }

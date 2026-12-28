@@ -40,6 +40,8 @@ public abstract class VanguardSpearWeapon : ExpansionWeaponBase
         if (ArknightsKeybinds.SkillActivatePressed(player) || player.dead || player.CCed || player.noItems) return false;
         if (player.ownedProjectileCounts[ModContent.ProjectileType<VanguardSpearHoldout>()] != 0
             || player.ownedProjectileCounts[ModContent.ProjectileType<VanguardLanceCharge>()] != 0) return false;
+        Item.useStyle = ItemUseStyleID.Shoot;
+        Item.noUseGraphic = true;
         return player.altFunctionUse != 2 || (!player.mount.Active && player.grapCount == 0
             && player.GetModPlayer<VanguardSpearPlayer>().Cooldown.Ready);
     }

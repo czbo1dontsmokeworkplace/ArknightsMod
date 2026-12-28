@@ -93,8 +93,7 @@ public class MechAccordShot : ModProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
-        if (Age < Delay) return false;
-        return global::ArknightsMod.Content.Projectiles.ClassicWeaponSprite.Draw(Projectile,
-            Terraria.ID.ProjectileID.IceBolt, lightColor);
+        AccordArt.Shot(Kind, Start, Projectile.Center, Mode, Blast, Age - Delay, Projectile.identity);
+        return false;
     }
 }

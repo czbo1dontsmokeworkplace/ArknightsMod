@@ -36,6 +36,13 @@ internal static class KroosLegacyVfx
         _ => Color.DarkOrange
     };
 
+    // 寒芒克洛丝的弩自己也会生成这几个特效弹幕，ai[2] 里存的是技能编号（0~2），颜色按当前技能取。
+    // 其他弩借用时给配色编号加上偏移，两边互不影响。
+    private const int SharedStyleOffset = 100;
+    internal static int PackStyle(int style) => style + SharedStyleOffset;
+    internal static bool IsSharedStyle(float value) => value >= SharedStyleOffset;
+    internal static int UnpackStyle(float value) => (int)value - SharedStyleOffset;
+
     internal static void Draw(Projectile p, CrossbowKind kind, Vector2[] history, bool drawArrow)
     {
         if (Main.dedServ) return;
@@ -144,11 +151,11 @@ internal static class KroosLegacyVfx
             else velocity = Vector2.UnitX.RotatedBy(MathHelper.ToRadians(i * 72f + Main.rand.NextFloat(-24f, 24f)))
                 * Main.rand.NextFloat(2f, 4f);
             Projectile.NewProjectile(p.GetSource_FromThis(), p.Center, velocity,
-                ModContent.ProjectileType<KroosAlterCrossbow_Effect>(), 0, 0f, p.owner, 0f, 0f, style);
+                ModContent.ProjectileType<KroosAlterCrossbow_Effect>(), 0, 0f, p.owner, 0f, 0f, PackStyle(style));
         }
         Projectile.NewProjectile(p.GetSource_FromThis(), p.Center, muzzle ? aim : Vector2.Zero,
             muzzle ? ModContent.ProjectileType<KroostheKeenGlint_Crossbow_Circle1>()
                 : ModContent.ProjectileType<KroostheKeenGlint_Crossbow_Circle2>(),
-            0, 0f, p.owner, 0f, 0f, style);
+            0, 0f, p.owner, 0f, 0f, PackStyle(style));
     }
 }

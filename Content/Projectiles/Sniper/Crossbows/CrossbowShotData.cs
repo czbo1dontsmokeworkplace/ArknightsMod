@@ -24,6 +24,7 @@ public sealed class CrossbowShotData : GlobalProjectile
         visualHistory ??= new Vector2[28];
         for (int i = visualHistory.Length - 1; i > 0; i--) visualHistory[i] = visualHistory[i - 1];
         visualHistory[0] = projectile.Center;
+        CrossbowFlightVfx.Wake(projectile, (CrossbowKind)Kind);
     }
     public override bool PreDraw(Projectile projectile, ref Color lightColor)
     {

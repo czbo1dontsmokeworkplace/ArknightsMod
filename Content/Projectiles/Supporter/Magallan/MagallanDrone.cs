@@ -71,7 +71,7 @@ public sealed class MagallanDrone : ModProjectile
         Projectile.localAI[0] = 0f;
         Projectile.timeLeft = Math.Max(Projectile.timeLeft, 600);
         Projectile.netUpdate = true;
-        ClassicWeaponVisuals.DustAt(VisualCenter, MagallanVisuals.ModuleColor(Module), 6);
+        MagallanVisuals.SwitchBurst(VisualCenter, Module);
     }
 
     public override void AI()
@@ -92,7 +92,7 @@ public sealed class MagallanDrone : ModProjectile
         {
             if (observedModule < 0) cooldown = 15 + Projectile.identity % 20;
             observedModule = Module;
-            ClassicWeaponVisuals.DustAt(VisualCenter, MagallanVisuals.ModuleColor(Module), 6);
+            MagallanVisuals.SwitchBurst(VisualCenter, Module);
         }
         if (!Main.dedServ)
             Lighting.AddLight(VisualCenter, MagallanVisuals.ModuleColor(Module).ToVector3() * (Boosted ? 0.45f : 0.2f));
@@ -175,7 +175,7 @@ public sealed class MagallanDrone : ModProjectile
             toOwner.SafeNormalize(Vector2.UnitY) * speed, 0.28f);
         Projectile.spriteDirection = Projectile.velocity.X >= 0f ? 1 : -1;
         if (Projectile.localAI[0] % 3f == 0f)
-            DroneDust.Puff(VisualCenter, -Projectile.velocity * 0.07f,
+            MagallanVisuals.Puff(VisualCenter, -Projectile.velocity * 0.07f,
                 Color.Lerp(MagallanVisuals.ModuleColor(Module), new Color(160, 175, 185), 0.65f),
                 22f, 26, 0.35f);
         if (Projectile.owner != Main.myPlayer) return;
@@ -187,7 +187,7 @@ public sealed class MagallanDrone : ModProjectile
     {
         if (!Recalling || Main.dedServ) return;
         for (int i = 0; i < 5; i++)
-            DroneDust.Puff(VisualCenter + Main.rand.NextVector2Circular(7f, 7f),
+            MagallanVisuals.Puff(VisualCenter + Main.rand.NextVector2Circular(7f, 7f),
                 Main.rand.NextVector2Circular(1.2f, 1.2f),
                 Color.Lerp(MagallanVisuals.ModuleColor(Module), new Color(183, 196, 205), 0.7f),
                 Main.rand.NextFloat(18f, 31f), 28, 0.4f);
@@ -244,7 +244,16 @@ public sealed class MagallanDrone : ModProjectile
         Vector2 center = VisualCenter - Main.screenPosition;
         float scale = VisualScale * (Recalling ? MathHelper.Lerp(0.65f, 1f,
             MathHelper.Clamp(Vector2.Distance(Projectile.Center, Main.player[Projectile.owner].MountedCenter) / 96f, 0f, 1f)) : 1f);
+        Color color = MagallanVisuals.ModuleColor(Module);
+        float glow = 0.65f + MathF.Sin(idleTimer * 0.06f) * 0.1f + (Boosted ? 0.25f : 0f);
+        Texture2D outline = MagallanVisuals.OutlineMask(texture);
+        for (int i = 0; i < 8; i++)
+        {
+            Vector2 offset = (i * MathHelper.PiOver4).ToRotationVector2() * 1.5f * VisualScale;
+            Main.EntitySpriteDraw(outline, center + offset, source, color * glow, 0f, origin, scale, flip);
+        }
         Main.EntitySpriteDraw(texture, center, source, Color.Lerp(lightColor, Color.White, 0.55f), 0f, origin, scale, flip);
+        MagallanVisuals.Glow(Muzzle, color, Boosted ? 22f : 14f, 0.35f);
         return false;
     }
 }

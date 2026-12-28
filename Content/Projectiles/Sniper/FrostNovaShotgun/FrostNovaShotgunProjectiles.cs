@@ -134,6 +134,14 @@ public sealed class FrostNovaCryogenicPellet : ModProjectile
     {
         Texture2D tex = EffectAlphaMasks.ForAlphaBlend(FrostNovaCryogenicArt.Line);
         Vector2 origin = tex.Size() / 2f;
+        for (int i = Projectile.oldPos.Length - 1; i > 0; i--)
+        {
+            if (Projectile.oldPos[i] == Vector2.Zero) continue;
+            float fade = (Projectile.oldPos.Length - i) / (float)Projectile.oldPos.Length;
+            Vector2 at = Projectile.oldPos[i] + Projectile.Size * .5f - Main.screenPosition;
+            Main.EntitySpriteDraw(tex, at, null, (Ice with { A = 0 }) * (.7f * fade),
+                Projectile.oldRot[i], origin, Projectile.scale, SpriteEffects.None, 0f);
+        }
         Main.EntitySpriteDraw(tex, Projectile.Center - Main.screenPosition, null, Ice with { A = 0 },
             Projectile.rotation, origin, Projectile.scale, SpriteEffects.None, 0f);
         return false;
