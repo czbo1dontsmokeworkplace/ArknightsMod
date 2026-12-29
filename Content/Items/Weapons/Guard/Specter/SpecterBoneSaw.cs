@@ -22,7 +22,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Specter
 
 		// 五星强攻手：基础咬合略低于煌，但仍以每 7 帧一次的接触群攻作为主要输出。
 		// Pre-Hardmode: tune the shared panel for a fixed seven-frame bite cycle.
-		protected override int[] EliteDamage => [20, 20, 20];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -42,7 +41,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Specter
 		public override void Unload() => SkillActiveSfx = default;
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 28;
             Item.axe = new Item(ItemID.ButchersChainsaw).axe;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 46;

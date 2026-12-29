@@ -10,12 +10,11 @@ public sealed class PlasmaProjector : ModItem
 {
     internal const int ManaInterval = 8;
     public override string LocalizationCategory => "Items.MaterialistArsenal";
-    public override string Texture => $"Terraria/Images/Item_{ItemID.LaserRifle}";
     public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
     public override void SetDefaults()
     {
         Item.width = 46; Item.height = 28;
-        Item.damage = 47; Item.DamageType = DamageClass.Magic;
+        Item.damage = 127; Item.DamageType = DamageClass.Magic;
         Item.mana = 4; Item.useTime = Item.useAnimation = ManaInterval;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.noMelee = Item.noUseGraphic = Item.channel = true;

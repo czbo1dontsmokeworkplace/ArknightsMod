@@ -12,7 +12,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Oblivionis
 	public class OblivionisSword : ModItem
 	{
 		public override void SetDefaults() {
-			Item.damage = 145;
+			Item.damage = 397;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 36;
 			Item.height = 44;

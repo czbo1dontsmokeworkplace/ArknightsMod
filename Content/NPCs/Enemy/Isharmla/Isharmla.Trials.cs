@@ -8,11 +8,15 @@ public sealed partial class Isharmla
     internal void ClearShotsForTell()
     {
         if (!Authority) return;
-        // Retire the previous attack, never unrelated effects or actors.
+        // Soul salvos finish their flight across the screen when the head
+        // starts a new tell. Stage and encounter cleanup still own them.
         foreach (Projectile shot in Main.ActiveProjectiles)
+        {
+            if (shot.ModProjectile is IsharmlaBlueSouls) continue;
             if ((shot.ModProjectile is IsharmlaHazard hazard && hazard.OwnerIndex == NPC.whoAmI
                 && hazard.Encounter == Encounter) || OwnsBorrowedAttack(shot) || OwnsDragonPresentationShot(shot))
                 shot.Kill();
+        }
         foreach (NPC npc in Main.ActiveNPCs)
             if (npc.ModNPC is IsharmlaDrifter drift && drift.OwnerIndex == NPC.whoAmI
                 && drift.Encounter == Encounter)

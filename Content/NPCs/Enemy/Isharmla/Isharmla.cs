@@ -84,6 +84,36 @@ public sealed partial class Isharmla : ModNPC
         Anchor = new Vector2(MathHelper.Clamp(p.Center.X, 380, Main.maxTilesX * 16 - 380), FindSeaLevel(p));
         NPC.Center = Anchor - new Vector2(0, 82); Aim = p.Center;
         NPC.ai[0] = 1; NPC.ai[1] = -120; Initialized = true; NPC.netUpdate = true;
+        if (IsharmlaWorld.RetryFinale)
+        {
+            // Bind while the dragon can still create its sections. Both paths
+            // then start the same prelude with the rider and dragon at 1 HP.
+            float side = p.Center.X < Main.maxTilesX * 8f ? 1f : -1f;
+            Vector2 arrival = IsharmlaRules.BoundedAim(p.Center + new Vector2(side * 530f, 115f));
+            if (!TrySummonDragon(arrival, forFinale: true))
+            {
+                IsharmlaWorld.Deactivate(NPC);
+                return;
+            }
+            Ride(Dragon);
+            ChangeStage(TideStage.Finale, FinaleTransitionTicks, p);
+        }
+    }
+    private bool TrySummonDragon(Vector2 arrival, bool forFinale = false)
+    {
+        int index = NPC.NewNPC(NPC.GetSource_FromAI(), (int)arrival.X, (int)arrival.Y, ModContent.NPCType<IsharmlaDragon>());
+        if ((uint)index >= Main.maxNPCs || Main.npc[index] is not { active: true, ModNPC: IsharmlaDragon dragon }) return false;
+        DragonIndex = index;
+        if (forFinale)
+        {
+            dragon.NPC.life = 1;
+            dragon.NPC.damage = 0;
+            dragon.NPC.dontTakeDamage = true;
+        }
+        dragon.Bind(this);
+        DragonSummoned = true;
+        dragon.NPC.netUpdate = NPC.netUpdate = true;
+        return true;
     }
     private static float FindSeaLevel(Player player)
     {
@@ -99,6 +129,10 @@ public sealed partial class Isharmla : ModNPC
         return !CovenantNetActive && Dashing;
     }
     public override bool CanHitNPC(NPC target) => false;
+    public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers)
+    {
+        if (projectile.type == ProjectileID.FinalFractal) modifiers.FinalDamage *= .5f;
+    }
     public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
     {
         int floor = IsharmlaRules.HumanFloor(NPC.lifeMax, Stage);
@@ -106,7 +140,12 @@ public sealed partial class Isharmla : ModNPC
     }
     public override bool CheckDead()
     {
-        if (Victorious) return true;
+        if (CompletedFinale) return true;
+        if (Stage == TideStage.Finale)
+        {
+            if (Authority && NPC.life <= 0) AbortFinale();
+            return false;
+        }
         NPC.life = Math.Max(1, IsharmlaRules.HumanFloor(NPC.lifeMax, Stage)); NPC.netUpdate = true; return false;
     }
     public override void SendExtraAI(BinaryWriter w)
@@ -161,14 +200,35 @@ public sealed partial class Isharmla : ModNPC
         return nearest;
     }
 
+    internal const int FinaleTransitionTicks = 90;
     internal const int HumanBurstAt = IsharmlaRules.FinaleTime - 10;
     private bool deathBurstPlayed;
+    internal bool FinaleActorsPresent => NPC.life > 0 && (Transition == 0 && Timer >= IsharmlaFinale.DragonExitAt ||
+        Dragon is { NPC.life: > 0 });
+    private bool CompletedFinale => Victorious && Stage == TideStage.Finale && Transition == 0 &&
+        Timer >= IsharmlaRules.FinaleTime;
+
+    private void AbortFinale()
+    {
+        if (!Authority || NPC.ModNPC != this) return;
+        NPC.active = false;
+        Cleanup(true);
+        IsharmlaWorld.Deactivate(NPC);
+    }
 
     private void RunEncounterAI()
     {
         if (ShoreFrenzy.Source == this) ShoreFrenzy.Source = null;
         if (!Initialized) return;
+        // A forced removal must not get healed by the stage HP floor or
+        // silently skip the dragon's remaining attacks.
         int target = FindCombatTarget(NPC.Center);
+        if (Authority && Stage == TideStage.Finale && (!FinaleActorsPresent || target < 0 ||
+            IsharmlaFinale.For(Main.player[target]) != this))
+        {
+            AbortFinale();
+            return;
+        }
         NPC.timeLeft = 1800;
         if (target < 0)
         {
@@ -269,6 +329,13 @@ public sealed partial class Isharmla : ModNPC
         if (stage == TideStage.Leviathan) Portal = IsharmlaRules.BoundedAim(p.Center + new Vector2(0, 500));
         // The killing hit can change stages before the rider's next AI tick.
         if (stage is TideStage.LastNet or TideStage.Finale) NPC.life = 1;
+        if (stage == TideStage.Finale)
+        {
+            NPC.dontTakeDamage = true;
+            NPC.damage = 0;
+            NPC.velocity = Vector2.Zero;
+            IsharmlaWorld.WatchFinale(this);
+        }
         NPC.netUpdate = true;
     }
     private void RunTransition(Player p)
@@ -305,12 +372,7 @@ public sealed partial class Isharmla : ModNPC
             {
                 Portal = IsharmlaRules.BoundedAim(p.Center + new Vector2(0, 500));
                 Vector2 arrival = IsharmlaRules.BoundedAim(Portal + new Vector2(0, 680));
-                DragonIndex = NPC.NewNPC(NPC.GetSource_FromAI(), (int)arrival.X, (int)arrival.Y, ModContent.NPCType<IsharmlaDragon>());
-                if ((uint)DragonIndex < Main.maxNPCs && Main.npc[DragonIndex].ModNPC is IsharmlaDragon dragon)
-                {
-                    dragon.Bind(this); DragonSummoned = true; Main.npc[DragonIndex].netUpdate = true;
-                    NPC.netUpdate = true;
-                }
+                TrySummonDragon(arrival);
             }
             // A temporarily full NPC pool can reject the spawn. Don't leave
             // the intro for an invulnerable stage with no dragon to fight.
@@ -362,7 +424,11 @@ public sealed partial class Isharmla : ModNPC
             normal.OnSuccess(accessory);
         loot.Add(normal);
     }
-    public override void OnKill() { if (Victorious) IsharmlaWorld.MarkDowned(); }
+    public override void OnKill()
+    {
+        if (CompletedFinale) IsharmlaWorld.MarkDowned();
+        else if (Stage == TideStage.Finale) AbortFinale();
+    }
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
         if (!CovenantNetActive && (Stage != TideStage.Finale || Timer < HumanBurstAt))

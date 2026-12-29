@@ -9,7 +9,7 @@ namespace ArknightsMod.Content.Projectiles.BossArsenal;
 
 public sealed class BasaltRollingMeteor : ModProjectile
 {
-    public override string Texture => "ArknightsMod/Content/Projectiles/PmpSlugEggFly";
+    public override string Texture => "ArknightsMod/Content/Projectiles/BossArsenal/BasaltMeteor";
     public override void SetDefaults() {
         Projectile.width = Projectile.height = 20; Projectile.friendly = true; Projectile.DamageType = DamageClass.Melee;
         Projectile.penetrate = -1; Projectile.timeLeft = 180; Projectile.tileCollide = true; Projectile.ignoreWater = true;
@@ -41,8 +41,7 @@ public sealed class BasaltRollingMeteor : ModProjectile
             ModContent.ProjectileType<BasaltImpactFlash>(), 0, 0, Projectile.owner);
     }
     public override bool PreDraw(ref Color lightColor) {
-        string art = Projectile.ai[0] == 0 ? Texture : "ArknightsMod/Content/Projectiles/PmpSlugEggLand";
-        Texture2D body = ModContent.Request<Texture2D>(art).Value;
+        Texture2D body = Terraria.GameContent.TextureAssets.Projectile[Type].Value;
         Main.EntitySpriteDraw(body, Projectile.Center - Main.screenPosition, null, Color.White * Projectile.Opacity,
             Projectile.rotation, body.Size() * .5f, 1, SpriteEffects.None); return false;
     }

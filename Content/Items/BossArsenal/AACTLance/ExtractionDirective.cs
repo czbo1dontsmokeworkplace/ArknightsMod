@@ -12,7 +12,6 @@ namespace ArknightsMod.Content.Items.BossArsenal.AACTLance;
 
 public sealed class ExtractionDirective : ModItem
 {
-    internal const int Damage = 84;
     internal const int CommandInterval = 24;
     internal const int BurstShotInterval = 7;
     internal const float BladeThrowSpeed = 17.5f;
@@ -24,7 +23,7 @@ public sealed class ExtractionDirective : ModItem
     public override void SetDefaults()
     {
         Item.width = Item.height = 68;
-        Item.damage = Damage;
+        Item.damage = 98;
         Item.DamageType = DamageClass.Melee;
         Item.useStyle = ItemUseStyleID.Swing;
         Item.useTime = BurstShotInterval;

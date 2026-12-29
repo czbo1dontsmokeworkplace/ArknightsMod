@@ -28,7 +28,7 @@ public sealed class MedicSkillPlayer : ModPlayer
         Rank = Math.Clamp((state.CurrentSkill.ForceReplaceLevel ?? state.CurrentSkill.Level) - 1, 0, 9);
         if (weapon.ProfileId == 5 && state.Skill == 1)
             Player.GetModPlayer<ShiningStaffPlayer>().GrantShield(.15f, (int)(state.CurrentSkill.CurrentLevelData.ActiveTime * 60 * WeaponPlayer.ActiveDurationMultiplier));
-        MedicArtsVfx.Cast(Player.MountedCenter, -Vector2.UnitY, weapon.ProfileId, true);
+        MedicArtsVfx.Cast(Player.MountedCenter, -Vector2.UnitY * Player.gravDir, weapon.ProfileId, state.Skill);
         MedicArtsAudio.Play(Player.Center, weapon.ProfileId, MedicSoundCue.Skill);
     }
     public override void PostUpdate()

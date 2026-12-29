@@ -26,8 +26,6 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.Closure
 	//            每次特殊攻击统一只播一次攻击音效；攻击时显示手持武器贴图但不做枪口上抬后坐力。
 	public class ClosureScanGun : ExpansionWeaponBase
 	{
-		// 白板（未精英化）伤害 120，精英化阶段按原比例抬升
-		protected override int[] EliteDamage => [120, 145, 174];
 
 		private const int UseTimeNormal   = 28;
 		private const int UseTimeWindup   = 46; // 仅首发使用：给自定义特效资源留出加载时间
@@ -98,7 +96,7 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.Closure
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 850;
 			Item.DamageType = DamageClass.Ranged;
 			Item.width = 44;
 			Item.height = 26;

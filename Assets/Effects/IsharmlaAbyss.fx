@@ -2,6 +2,7 @@
 // The four noise channels are seamless at different spatial frequencies.
 sampler2D waves : register(s0);
 float4 View;       // aspect, time, surface, horizontal parallax
+float Dusk;
 float4 Mood;       // energy, exposure, fade, vertical parallax
 
 float glint(float x) { return 1/(1+x*x); }
@@ -47,6 +48,11 @@ float4 Abyss(float4 color:COLOR0,float2 uv:TEXCOORD0):COLOR0 {
     sea += float3(.009,.073,.131)*current*(.16+.67*depth)*(.5+foam.g);
     float plankton = dust(p+wind*.44,28,t)*.62 + dust(p+wind*.87,13,t)*.52;
     sea += float3(.34,1,.95)*plankton;
+    // Twilight keeps the horizon blue. Let the high-frequency caustics
+    // recede behind the silhouette, retaining a few softly lit particles.
+    float3 twilight = lerp(float3(.005,.018,.072),float3(.036,.115,.243),intensity*intensity);
+    twilight += float3(.018,.043,.082)*cloud + float3(.08,.30,.46)*plankton;
+    sea = lerp(sea, twilight + sea*float3(.075,.105,.16), Dusk);
     sea *= 1-.79*Mood.y;
     return float4(saturate(sea),1)*Mood.z;
 }

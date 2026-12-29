@@ -7,7 +7,6 @@ using ArknightsMod.Content.Items.Weapons.Medic.Shining;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
@@ -428,9 +427,6 @@ namespace ArknightsMod.Content.Projectiles.Medic.Shining
 		private float lastReceivedHp = -1f;
 		public override string Texture => ArknightsMod.noTexture;
 
-		public override void Load() => ShiningBarrierRenderer.Load();
-		public override void Unload() => ShiningBarrierRenderer.Unload();
-
 		public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 360;
 
 		public override void SetDefaults()
@@ -512,7 +508,7 @@ namespace ArknightsMod.Content.Projectiles.Medic.Shining
 		public override bool PreDraw(ref Color lightColor)
 		{
 			float ratio = Projectile.ai[1] > 0f ? Projectile.ai[0] / Projectile.ai[1] : 0f;
-			ShiningBarrierRenderer.Draw(Projectile.Center, ratio,
+			PhysicianSkillAccents.DrawBarrier(Projectile.Center, ratio,
 				Projectile.ai[2], Projectile.rotation, 158f);
 			return false;
 		}
@@ -600,149 +596,17 @@ namespace ArknightsMod.Content.Projectiles.Medic.Shining
 		}
 	}
 
-	internal static class ShiningBarrierRenderer
+	// Reuse the burst sprite from shining_skill_02_start for shield feedback.
+	internal sealed class ShiningBarrierGlint : Particle
 	{
-		private static Asset<Effect> effect;
-		private static Asset<Texture2D> noise;
-		private static bool shaderFaulted;
+		public override string TexturePath => PhysicianSkillAccents.Root + "star_36";
 
-		internal static void Load()
+		public override void Update()
 		{
-			if (Main.dedServ)
-				return;
-
-			const string effectPath = "ArknightsMod/Assets/Effects/ShiningBarrierSurface";
-			const string noisePath = "ArknightsMod/Content/Projectiles/Medic/Shining/NoiseSoft";
-			try
-			{
-				if (!ModContent.RequestIfExists(effectPath, out Asset<Effect> barrierEffect,
-						AssetRequestMode.ImmediateLoad) ||
-					!ModContent.RequestIfExists(noisePath, out Asset<Texture2D> barrierNoise,
-						AssetRequestMode.ImmediateLoad))
-				{
-					shaderFaulted = true;
-					return;
-				}
-
-				effect = barrierEffect;
-				noise = barrierNoise;
-			}
-			catch
-			{
-				effect = null;
-				noise = null;
-				shaderFaulted = true;
-			}
+			Velocity *= .955f;
+			Opacity = MathF.Pow(1f - LifetimeRatio, 1.25f);
+			Rotation += .045f;
 		}
-
-		internal static void Unload()
-		{
-			effect = null;
-			noise = null;
-			shaderFaulted = false;
-		}
-
-		internal static void Draw(Vector2 center, float charge, float hitFlash, float rotation, float diameter)
-		{
-			charge = MathHelper.Clamp(charge, 0f, 1f);
-			hitFlash = MathHelper.Clamp(hitFlash, 0f, 1f);
-			bool drawn = false;
-			if (!Main.dedServ && !shaderFaulted && effect?.Value != null && noise?.Value != null)
-				drawn = TryDrawShader(center, charge, hitFlash, rotation, diameter);
-
-			DrawOverlay(center, charge, hitFlash, rotation, diameter, drawn ? 0.76f : 1f);
-		}
-
-		private static bool TryDrawShader(Vector2 center, float charge, float hitFlash,
-			float rotation, float diameter)
-		{
-			GraphicsDevice device = Main.instance.GraphicsDevice;
-			Texture previousTexture1 = device.Textures[1];
-			SamplerState previousSampler1 = device.SamplerStates[1];
-			bool ended = false;
-			bool started = false;
-			try
-			{
-				Effect shader = effect.Value;
-				Set(shader, "globalTime", Main.GlobalTimeWrappedHourly);
-				Set(shader, "uShieldColor", new Vector3(0.025f, 0.035f, 0.065f));
-				Set(shader, "uEdgeColor", Vector3.Lerp(new Vector3(0.48f, 0.62f, 0.78f),
-					Vector3.One, hitFlash * 0.78f));
-				Set(shader, "uCoreColor", new Vector3(0.92f, 0.97f, 1f));
-				Set(shader, "uCharge", MathF.Sqrt(charge));
-				Set(shader, "uHitFlash", hitFlash);
-				Set(shader, "uOpacity", 0.70f + charge * 0.16f);
-				Set(shader, "uRotation", rotation);
-				device.Textures[1] = noise.Value;
-				device.SamplerStates[1] = SamplerState.LinearWrap;
-
-				Main.spriteBatch.End();
-				ended = true;
-				Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp,
-					DepthStencilState.None, RasterizerState.CullNone, shader,
-					Main.GameViewMatrix.TransformationMatrix);
-				started = true;
-
-				Texture2D canvas = noise.Value;
-				Vector2 origin = canvas.Size() * 0.5f;
-				Vector2 position = center - Main.screenPosition;
-				float pulse = 1f + MathF.Sin(Main.GlobalTimeWrappedHourly * 2.1f) * 0.018f;
-				Vector2 scale = Vector2.One * (diameter * pulse) / canvas.Size();
-
-				Set(shader, "uLayer", 0f);
-				shader.CurrentTechnique.Passes[0].Apply();
-				Main.spriteBatch.Draw(canvas, position, null, Color.White, 0f, origin, scale,
-					SpriteEffects.None, 0f);
-				Set(shader, "uLayer", 1f);
-				shader.CurrentTechnique.Passes[0].Apply();
-				Main.spriteBatch.Draw(canvas, position, null, Color.White, 0f, origin, scale * 1.025f,
-					SpriteEffects.None, 0f);
-				return true;
-			}
-			catch
-			{
-				shaderFaulted = true;
-				return false;
-			}
-			finally
-			{
-				if (started)
-					Main.spriteBatch.End();
-				if (ended)
-					Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend,
-						Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullNone,
-						null, Main.GameViewMatrix.TransformationMatrix);
-				device.Textures[1] = previousTexture1;
-				device.SamplerStates[1] = previousSampler1;
-			}
-		}
-
-		private static void DrawOverlay(Vector2 center, float charge, float hitFlash,
-			float rotation, float diameter, float opacity)
-		{
-			ShiningVisuals.BeginAdditive();
-			float radius = diameter * 0.49f;
-			ShiningVisuals.DrawEllipse(center, radius, radius, 2.4f,
-				new Color(195, 222, 242), opacity * (0.34f + charge * 0.24f));
-			ShiningVisuals.DrawEllipse(center, radius * (0.76f - hitFlash * 0.34f),
-				radius * (0.76f - hitFlash * 0.34f), 3.4f, Color.White,
-				opacity * hitFlash * 0.86f);
-			for (int i = 0; i < 6; i++)
-			{
-				float angle = rotation + MathHelper.TwoPi * i / 6f;
-				Vector2 direction = angle.ToRotationVector2();
-				Vector2 tangent = new(-direction.Y, direction.X);
-				Vector2 point = center + direction * radius * 0.88f;
-				ShiningVisuals.DrawLine(point - tangent * 7f, point + tangent * 7f, 2f,
-					Color.White * (opacity * 0.42f));
-			}
-			ShiningVisuals.EndAdditive();
-		}
-
-		private static void Set(Effect shader, string name, float value)
-			=> shader.Parameters[name]?.SetValue(value);
-		private static void Set(Effect shader, string name, Vector3 value)
-			=> shader.Parameters[name]?.SetValue(value);
 	}
 
 	internal static class ShiningVisuals
@@ -1067,24 +931,19 @@ namespace ArknightsMod.Content.Projectiles.Medic.Shining
 
 		internal static void SpawnBarrierParticles(Vector2 center, bool inward, int count)
 		{
-			if (Main.dedServ)
+			if (Main.dedServ || ParticleManager.activeParticles.Count >= 1200)
 				return;
 			for (int i = 0; i < count; i++)
 			{
 				Vector2 direction = Main.rand.NextVector2Unit();
-				Vector2 position = inward ? center + direction * Main.rand.NextFloat(44f, 82f) : center;
-				Vector2 velocity = direction * Main.rand.NextFloat(inward ? -4.4f : 2.6f,
-					inward ? -1.5f : 7.2f);
-				new T_Barrier_Shard_Particle(position, velocity,
-					i % 4 == 0 ? Color.White : new Color(98, 122, 158),
-					Main.rand.Next(18, 30), Main.rand.NextFloat(0.55f, 1.15f)).Spawn();
-			}
-			for (int i = 0; i < Math.Max(2, count / 5); i++)
-			{
-				Dust dust = Dust.NewDustPerfect(center + Main.rand.NextVector2Circular(32f, 42f),
-					DustID.SilverFlame, Main.rand.NextVector2Circular(2.2f, 2.2f), 60,
-					Color.White, Main.rand.NextFloat(0.65f, 1.05f));
-				dust.noGravity = true;
+				new ShiningBarrierGlint
+				{
+					Position = center + direction * Main.rand.NextFloat(44f, 82f),
+					Velocity = direction * (inward ? -Main.rand.NextFloat(1.5f, 4.4f) : Main.rand.NextFloat(2.6f, 7.2f)),
+					Lifetime = Main.rand.Next(18, 30),
+					Color = new Color(255, 228, 174, 0),
+					Scale = Main.rand.NextFloat(.035f, .085f)
+				}.Spawn();
 			}
 		}
 

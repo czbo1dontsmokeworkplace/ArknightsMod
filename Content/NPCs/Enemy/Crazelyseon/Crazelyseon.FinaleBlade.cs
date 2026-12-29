@@ -1,18 +1,20 @@
 using System;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 
-// A single networked projectile represents the whole cut, including both arms of
-// a cross. Show the exact same swept segments which can hit, once per player.
+// Each slash has a networked origin. Render, dodge detection and damage
+// all sample the very same segment, including its end caps.
 internal static class FinaleBlade
 {
     internal const int Hold = 6, Sweep = 68;
     internal const int Crossing = Hold / 2;
-    internal const float Reach = 412, Width = 84;
-    internal const float ClockInner = 166, ClockOuter = 922, ClockWidth = 44;
+    internal const float Reach = 824, Width = 160;
+    internal const float ClockInner = 228, ClockOuter = 922, ClockWidth = 34;
     internal static Vector2 Mirror(Vector2 axis) => new(-axis.X, axis.Y);
 
     internal static float Distance(float run) =>
@@ -27,7 +29,7 @@ internal static class FinaleBlade
         if (h.Kind == HazardKind.FinaleClock)
         {
             float progress = Crazelyseon.Smooth(h.FlightTime / (Sweep - 1));
-            Vector2 hand = h.Axis.RotatedBy(i * MathHelper.TwoPi / 3 + h.Turn * progress * 1.85f);
+            Vector2 hand = h.Axis.RotatedBy(i * MathHelper.TwoPi / 3 + h.Turn * progress * 1.32f);
             start = center + hand * ClockInner;
             end = center + hand * ClockOuter;
             width = ClockWidth;
@@ -60,36 +62,45 @@ internal static class FinaleBlade
 
 public sealed class CrazelyseonTimeShear : ModPlayer
 {
-    private Vector2 original, scaled;
-    private bool applied;
 
-    public override void PreUpdateMovement()
+    public override void Kill(double damage, int hitDirection, bool pvp, PlayerDeathReason damageSource)
+        => CrazelyseonWorld.RecordFinaleDeath(Player);
+
+}
+
+// Only the world simulation slows. Keep input, menus and presentation at
+// their normal rate. No global speed setting survives the owning projectile.
+public sealed class FinaleSlowMotion : ModSystem
+{
+    private int fraction;
+    public override void Load()
     {
-        applied = false;
-        if (Main.dedServ || Player.whoAmI != Main.myPlayer || Player.dead || Player.ghost) return;
-        int index = NPC.FindFirstNPC(ModContent.NPCType<Crazelyseon>());
-        if (index < 0 || Main.npc[index].ModNPC is not Crazelyseon { Attack: Crazelyseon.Move.Death } boss) return;
-        foreach (var p in Main.ActiveProjectiles)
-        {
-            if (p.ModProjectile is not CrazelyseonHazard { Kind: HazardKind.FinaleCut } blade ||
-                blade.Parent != boss || blade.FlightTime >= 0) continue;
-            float focus = FinaleBlade.Focus(blade, Player.Center);
-            if (focus <= 0) continue;
-            // Only scale this tick's displacement, before vanilla tile collision.
-            // Input, wing controls, immunity and every other player's clock keep running.
-            original = Player.velocity;
-            scaled = Player.velocity = original * (1f - .52f * focus);
-            applied = true;
-            return;
-        }
+        if (!Main.dedServ) On_Main.DoUpdateInWorld += UpdateWorld;
+    }
+    public override void Unload()
+    {
+        if (!Main.dedServ) On_Main.DoUpdateInWorld -= UpdateWorld;
     }
 
-    public override void PostUpdate()
+    private void UpdateWorld(On_Main.orig_DoUpdateInWorld orig, Main self, System.Diagnostics.Stopwatch timer)
     {
-        if (!applied) return;
-        applied = false;
-        // A stop, rebound or knockback owns that component. Never undo it.
-        if (Player.velocity.X == scaled.X) Player.velocity.X = original.X;
-        if (Player.velocity.Y == scaled.Y) Player.velocity.Y = original.Y;
+        if (Main.netMode == NetmodeID.SinglePlayer && !Main.gameMenu && !Main.gamePaused &&
+            Crazelyseon.FinaleFor(Main.LocalPlayer) is { } boss &&
+            boss.CurrentCut() is { FlightTime: < 0 } cut)
+        {
+            // The hit test includes the whole player, including the ends of the line.
+            if (!FinaleBlade.Hits(cut, Main.LocalPlayer.Hitbox))
+                cut.LaunchNow();
+            else
+            {
+                fraction += 3;
+                if (fraction < 10) return;
+                fraction -= 10;
+                orig(self, timer);
+                return;
+            }
+        }
+        fraction = 0;
+        orig(self, timer);
     }
 }

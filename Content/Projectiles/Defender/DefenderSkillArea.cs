@@ -139,6 +139,12 @@ public sealed class DefenderSkillArea : ModProjectile
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         hits.Add(target.realLife >= 0 ? target.realLife : target.whoAmI);
+        if ((Kind == DefenderAreaKind.Impact || Orbit) && ContentSamples.ItemsByType.TryGetValue((int)Projectile.ai[2], out var source)
+            && !DefenderRules.IsFortress(source) && !DefenderRules.IsSentinel(source))
+        {
+            Vector2 axis = (target.Center - HitCenter).SafeNormalize(Vector2.UnitX);
+            DefenderImpact.Emit(source.ModItem?.Name, target.Hitbox.ClosestPointInRect(HitCenter), axis, true, .85f);
+        }
         if (follow && Kind == DefenderAreaKind.Arts && Owner.HeldItem.ModItem?.Name == "HoshigumaBlazingBlade")
             Owner.GetModPlayer<DefenderCombatPlayer>().HealSelf(System.Math.Min(.04f, damageDone * .15f / System.Math.Max(1, OperatorMedicalSupport.SelfRecipient(Owner).statLifeMax2)), 30);
     }
@@ -147,7 +153,7 @@ public sealed class DefenderSkillArea : ModProjectile
         if (Orbit)
         {
             var texture = ModContent.Request<Microsoft.Xna.Framework.Graphics.Texture2D>(
-                "ArknightsMod/Content/Projectiles/Defender/Nian/NianShield").Value;
+                "ArknightsMod/Content/Projectiles/Defender/Equipment/22Shield").Value;
             Main.EntitySpriteDraw(texture, HitCenter - Main.screenPosition, null, Color.White,
                 age * .15f, texture.Size() * .5f, .9f, Microsoft.Xna.Framework.Graphics.SpriteEffects.None);
         }

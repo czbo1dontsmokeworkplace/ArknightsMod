@@ -25,7 +25,7 @@ public sealed class IsharmlaScreen : ModSystem
     internal static float ArrivalIntensity(TideStage stage, int remaining, bool dragonSummoned)
     {
         if (stage == TideStage.Cantor) return .10f;
-        if (stage == TideStage.Finale) return 0f;
+        if (stage == TideStage.Finale) return .72f;
         if (stage == TideStage.Leviathan && remaining > 0)
             return MathHelper.Lerp(.10f, .72f, IsharmlaRules.Smooth((180f - remaining) / 180f));
         return dragonSummoned ? .72f : .10f;
@@ -78,8 +78,10 @@ public sealed class IsharmlaScreen : ModSystem
         var filter = Filters.Scene[Key];
         if (filter == null) return;
         var boss = IsharmlaWorld.ActiveBoss();
+        bool finale = boss is { Stage: TideStage.Finale } && IsharmlaFinale.For(Main.LocalPlayer) == boss;
+        float dusk = finale ? IsharmlaRules.Smooth(IsharmlaFinale.Elapsed(boss) / (float)IsharmlaFinale.DissolveTicks) : 0f;
         bool present = !Main.gameMenu && Main.LocalPlayer.active && !Main.LocalPlayer.dead &&
-            boss is { Initialized: true, Stage: not TideStage.Finale };
+            boss is { Initialized: true } && (boss.Stage != TideStage.Finale || finale);
         bool net = present && boss.CovenantNetActive;
         // Both layers sample the same smooth fade. Reversing mid-transition keeps
         // the current exposure instead of restarting from black or full daylight.
@@ -89,7 +91,7 @@ public sealed class IsharmlaScreen : ModSystem
         if (present)
         {
             var dragon = boss.Dragon;
-            Vector2 encounter = net ? Main.LocalPlayer.Center : dragon?.NPC.Center ?? boss.NPC.Center;
+            Vector2 encounter = net || finale ? Main.LocalPlayer.Center : dragon?.NPC.Center ?? boss.NPC.Center;
             float proximity = 1f - IsharmlaRules.Smooth((Vector2.Distance(Main.LocalPlayer.Center, encounter) - 3000f) / 2900f);
             ArrivalShake = FirstBreachShake(boss, dragon) * proximity;
             target = ArrivalIntensity(boss.Stage, boss.Transition, boss.DragonSummoned) * proximity;
@@ -105,13 +107,12 @@ public sealed class IsharmlaScreen : ModSystem
         float surface = Vector2.Transform(new Vector2(0, seaLevel - Main.screenPosition.Y), zoom).Y / resolution.Y;
         if (abyssSky != null)
         {
-            // LastNet leads into Finale where target is zero. Retain the sea
-            // under the departing filter until the normal sky has faded in.
+            // Preserve the ocean through the final act, including a direct retry.
             float sea = present && target > .025f ? Math.Clamp(target / .10f, 0f, 1f) : 0f;
             abyssSky.Target = Math.Max(sea, blackout);
             bool dragonAct = sea > 0f || blackout > .001f;
             float energy = present && (boss.CovenantNetActive || boss.Stage == TideStage.LastTide) ? .84f : desiredPulse * .54f;
-            abyssSky.SetArena(surface, energy, blackout);
+            abyssSky.SetArena(surface, energy, blackout, dusk);
             if (dragonAct != skyActive)
             {
                 if (dragonAct) SkyManager.Instance.Activate(IsharmlaAbyssSky.Key, focus);
@@ -120,9 +121,10 @@ public sealed class IsharmlaScreen : ModSystem
             }
         }
 
-        // The sea is a background layer. Only the two laser sequences darken the arena.
-        filter.GetShader().UseOpacity(blackout);
-        if (blackout <= 0f)
+        // Keep the silhouettes and warnings legible over the darker sea.
+        float shade = Math.Max(blackout, dusk * .56f);
+        filter.GetShader().UseOpacity(shade);
+        if (shade <= 0f)
         {
             if (filter.IsActive()) filter.Deactivate();
             return;
@@ -143,7 +145,8 @@ public sealed class IsharmlaScreen : ModSystem
         Vector2 extent = new Vector2(Main.screenWidth, Main.screenHeight) / Main.GameViewMatrix.Zoom;
         Vector2 center = Main.screenPosition + new Vector2(Main.screenWidth, Main.screenHeight) * .5f;
         float height = extent.Y * .24f;
-        float alpha = boss.Stage == TideStage.Finale ? 1 - IsharmlaRules.Smooth(boss.Timer / (float)IsharmlaRules.FinaleTime) : 1;
+        float alpha = boss.Stage == TideStage.Finale ? 1f - .76f *
+            IsharmlaRules.Smooth(IsharmlaFinale.Elapsed(boss) / (float)IsharmlaFinale.DissolveTicks) : 1f;
         IsharmlaVisuals.DrawField(new Vector2(center.X, SeaLipY + height * .18f),
             new Vector2(extent.X + 32, height), 0, Color.White * alpha, "SeaLip");
         Main.spriteBatch.End();

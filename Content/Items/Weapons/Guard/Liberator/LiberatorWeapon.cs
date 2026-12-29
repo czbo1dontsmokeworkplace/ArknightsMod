@@ -17,7 +17,7 @@ public abstract class LiberatorWeapon : ExpansionWeaponBase
     public override string Texture => LiberatorArt.Asset(LiberatorArt.Style(Kind)+"Icon");
     public override void SetDefaults()
     {
-        Item.damage=EliteDamage[0]; Item.DamageType=DamageClass.Melee;
+        Item.DamageType=DamageClass.Melee;
         Item.width=44; Item.height=54;
         Item.useTime=Item.useAnimation=66;
         Item.knockBack=4; Item.useStyle=ItemUseStyleID.Shoot;
@@ -62,14 +62,22 @@ public abstract class LiberatorWeapon : ExpansionWeaponBase
 public sealed class TequilaLiberationBlade : LiberatorWeapon
 {
     public override LiberatorKind Kind=>LiberatorKind.Tequila;
-    protected override int[] EliteDamage=>[25,32,40];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 211;
+    }
     public override void AddRecipes()=>CreateRecipe().AddIngredient(ItemID.HellstoneBar,15)
         .AddIngredient(ItemID.Topaz,3).AddIngredient(ItemID.SoulofLight,8).AddTile(TileID.MythrilAnvil).Register();
 }
 public sealed class MlynarWanderersSword : LiberatorWeapon
 {
     public override LiberatorKind Kind=>LiberatorKind.Mlynar;
-    protected override int[] EliteDamage=>[69,82,94];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 905;
+    }
     public override void AddRecipes()=>CreateRecipe().AddIngredient<TequilaLiberationBlade>()
         .AddIngredient(ItemID.ChlorophyteBar,16).AddIngredient(ItemID.Ectoplasm,10)
         .AddTile(TileID.MythrilAnvil).Register();
@@ -77,7 +85,11 @@ public sealed class MlynarWanderersSword : LiberatorWeapon
 public sealed class LeiziThunderbringerBlade : LiberatorWeapon
 {
     public override LiberatorKind Kind=>LiberatorKind.Leizi;
-    protected override int[] EliteDamage=>[105,121,139];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 822;
+    }
     public override void AddRecipes()=>CreateRecipe().AddIngredient<MlynarWanderersSword>()
         .AddIngredient(ItemID.FragmentSolar,12).AddIngredient(ItemID.FragmentNebula,8)
         .AddTile(TileID.LunarCraftingStation).Register();

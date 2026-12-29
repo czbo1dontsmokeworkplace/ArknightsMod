@@ -1,59 +1,40 @@
-using System;
-using ArknightsMod.Common.Particle.T;
 using Microsoft.Xna.Framework;
-using Terraria;
-using Terraria.ID;
-using Terraria.GameContent;
-using Microsoft.Xna.Framework.Graphics;
+using static ArknightsMod.Content.Projectiles.Medic.Arts.MedicArtsVfx;
 
 namespace ArknightsMod.Content.Projectiles.Medic.Arts;
 
+// The game does not bounce between patients. Keep the line at the recipient instead
+// of drawing a fictitious connection to a nearby ally on multiplayer clients.
 internal static class MedicLightningVfx
 {
-    internal static readonly Color Emerald = new(55, 225, 132), Mint = new(216, 255, 221);
-    internal static void Draw(MedicArt art, float opacity)
+    internal static void PairedHalo(Vector2 center)
     {
-        var q = art.Projectile;
-        Vector2 axis = q.velocity.SafeNormalize(-Vector2.UnitY), side = new(-axis.Y, axis.X);
-        Vector2 previous = q.Center;
-        int phase = (int)art.Age / 3;
-        for (int i = 0; i < 16; i++)
-        {
-            Vector2 point = q.Center - axis * (i + 1) * 11;
-            float zig = i == 15 ? 0 : MathF.Sin((i * 17 + phase * 11 + q.identity * 7) * 1.73f) * (4 + (i % 3) * 2);
-            point += side * zig;
-            float fade = (1 - i / 17f) * opacity;
-            MedicArtsVfx.Thread(previous, point, Emerald, 3.2f, fade * .8f);
-            Segment(previous, point, Mint, 1.4f, fade);
-            if (i % 4 == 2)
-                Segment(point, point + side * ((i % 2 == 0 ? 1 : -1) * 17) - axis * 13, Emerald, .8f, fade * .65f);
-            previous = point;
-        }
-        // A split spearhead and two orbiting electrodes, rather than a straight beam cap.
-        foreach (int sign in new[] { -1, 1 })
-        {
-            Segment(q.Center + axis * 15, q.Center - axis * 10 + side * (sign * 7), Mint, 1.5f, opacity);
-            MedicArtsVfx.Glow(q.Center - axis * 14 + side * (sign * (8 + MathF.Sin(art.Age * .25f) * 2)), new Vector2(5), Emerald, opacity * .6f);
-        }
-        MedicArtsVfx.Glow(q.Center, new Vector2(24, 12), Emerald, opacity * .55f, axis.ToRotation());
+        Puff("trail_147", center, Vector2.Zero, new(48, 18), new(255, 95, 95), new(133, 59, 59), 23, .82f, -.32f, .3f, .018f);
+        Puff("trail_147", center, Vector2.Zero, new(48, 18), new(64, 225, 248), new(59, 127, 133), 23, .82f, .32f, .3f, -.018f);
     }
-    private static void Segment(Vector2 from, Vector2 to, Color color, float width, float opacity)
+
+    internal static void Contact(Vector2 center, int id)
     {
-        Vector2 delta = to - from;
-        Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, from - Main.screenPosition, new Rectangle(0, 0, 1, 1),
-            MedicArtsVfx.Light(color, opacity), delta.ToRotation(), new Vector2(0, .5f),
-            new Vector2(delta.Length(), width), SpriteEffects.None);
-    }
-    internal static void Flight(MedicArt art)
-    {
-        if (Main.dedServ) return;
-        var q = art.Projectile;
-        if ((int)art.Age % 2 == 0)
-            new T_Medic_Item_Spark(q.Center, -q.velocity * .08f + Main.rand.NextVector2Circular(.4f, .4f), art.ProfileId, Mint, true, 16, 3).Spawn();
-        if ((int)art.Age % 3 == 0)
+        void Line(string image, Color color, float width, float shift, int life, int delay = 0)
+            => Puff(image, center + new Vector2(shift, 20), -Vector2.UnitY * .65f, new(58, width),
+                color, color, life, .88f, MathHelper.PiOver2, -.32f, 0, delay);
+        if (id == 14)
         {
-            var dust = Dust.NewDustPerfect(q.Center, DustID.TintableDustLighted, -q.velocity * .05f, 150, Emerald, .75f);
-            dust.noGravity = true;
+            Line("trail_124", new(219, 99, 55), 12, -2, 36, 2);
+            Line("flow_68", new(91, 116, 89), 14, 2, 36, 2);
+        }
+        else if (id == 15)
+        {
+            Line("trail_123", new(255, 24, 24), 18, -2, 30, 2);
+            Line("trail_123", new(56, 247, 255), 18, 2, 30, 2);
+            PairedHalo(center);
+        }
+        else
+        {
+            Line("trail_92", new(40, 51, 25), 18, 0, 25);
+            Line("trail_260", new(90, 158, 36), 16, 1, 25);
+            Line("star_179", new(104, 183, 57), 13, -1, 25);
+            Puff("M3_03", center, -Vector2.UnitY * .8f, new(22), new(226, 255, 92), new(81, 187, 77), 27);
         }
     }
 }

@@ -12,7 +12,7 @@ Items: {
 		DisplayName: Nether Rend
 		Tooltip:
 			'''
-			Left click to fan out seven blades that lunge and return. Hold right click to gather them into a shield that blocks one hostile shot.
+			Left click to send seven blades to the cursor and back, assisting aim against nearby targets. Hold right click to gather them into a shield that blocks one hostile shot.
 			A successful block shatters the blades, locking attacks, guarding and weapon swaps for 2 seconds.
 			'''
 	}

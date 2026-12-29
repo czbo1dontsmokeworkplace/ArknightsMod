@@ -12,7 +12,8 @@ public sealed partial class CrazelyseonHazard
     internal const float SeamHalf = 1230f, SeamWidth = 34f;
     internal const float MirrorRange = 838f, MirrorRadius = 38f;
     internal const float SpiralRadius = 26f, SpiralRefuge = 222f, SpiralOuter = 935f;
-    internal const float ResonanceOuter = 812f, ResonanceHalf = 13f, ResonanceGap = .54f;
+    internal const float ResonanceOuter = 812f, ResonanceHalf = 13f;
+    internal float ResonanceGap => Parent?.Attack == Crazelyseon.Move.Death ? .75f : .54f;
 
     internal bool IsRitualHazard => Kind is HazardKind.Seam or HazardKind.MirrorGate or HazardKind.MirrorShade or HazardKind.Spiral or HazardKind.Resonance;
     internal Vector2 Axis => Projectile.velocity.SafeNormalize(Vector2.UnitX);

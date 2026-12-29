@@ -16,11 +16,10 @@ public abstract class ArcherBow : ExpansionWeaponBase
 {
     protected abstract bool Advanced { get; }
     public override string Texture => "Terraria/Images/Item_" + (Advanced ? ItemID.Tsunami : ItemID.Marrow);
-    protected override int[] EliteDamage => Advanced ? [100, 118, 138] : [49, 59, 70];
     public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
     public override bool AltFunctionUse(Player player) => true;
     public override void SetDefaults() {
-        Item.damage = EliteDamage[0]; Item.DamageType = DamageClass.Ranged;
+        Item.DamageType = DamageClass.Ranged;
         Item.width = 28; Item.height = 56; Item.noMelee = true; Item.autoReuse = true;
         Item.useStyle = ItemUseStyleID.Shoot; Item.useTime = Item.useAnimation = Advanced ? 14 : 17;
         Item.useAmmo = AmmoID.Arrow; Item.shoot = ProjectileID.WoodenArrowFriendly;
@@ -63,6 +62,12 @@ public abstract class ArcherBow : ExpansionWeaponBase
 }
 public sealed class PlatinumBow : ArcherBow
 {
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 52;
+    }
+
     protected override bool Advanced => false;
     protected override int ResolveShotType(EntitySource_ItemUse_WithAmmo source, int projectileType) =>
         ArcherBasicAmmo.Converts(source.AmmoItemIdUsed)
@@ -78,6 +83,7 @@ public sealed class ArchettoBow : ArcherBow
     public override void SetDefaults()
     {
         base.SetDefaults();
+        Item.damage = 106;
         Item.noUseGraphic = true;
     }
 

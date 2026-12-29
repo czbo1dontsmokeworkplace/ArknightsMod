@@ -1,6 +1,5 @@
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.ID;
 
 namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 
@@ -35,9 +34,9 @@ public sealed partial class Crazelyseon
         }
         int local = t < 151 ? t : t - 151;
         if (local == 18)
-            Play(SoundID.Item122 with { Volume = .60f, Pitch = -.18f }, anchor);
+            Cue(EchoCue.Draw, anchor);
         if (local == ConvergenceWarning)
-            Play(SoundID.Item109 with { Volume = .54f, Pitch = -.53f }, anchor);
+            Cue(EchoCue.Launch, anchor);
         ChargeGlow = Smooth(local / (float)ConvergenceWarning) * Smooth((125 - local) / 45f);
         Glide(anchor + new Vector2(t < 151 ? 0f : -472f, -428f), 27f, .09f);
         FinishAt(ConvergenceDuration, player);

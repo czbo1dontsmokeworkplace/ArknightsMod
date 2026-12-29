@@ -14,14 +14,13 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Mostima;
 
 public sealed class MostimaStaff : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [225, 257, 297];
     public override void SetStaticDefaults() => Item.staff[Type] = true;
     public override bool AltFunctionUse(Player player) => false;
 
     public override void SetDefaults()
     {
         Item.width = Item.height = 48;
-        Item.damage = EliteDamage[0];
+        Item.damage = 1883;
         Item.DamageType = DamageClass.Magic;
         Item.mana = 0; // The clock pays once per hand step, with no up-front/double charge.
         Item.useTime = Item.useAnimation = MostimaClockwork.BeatTicks;

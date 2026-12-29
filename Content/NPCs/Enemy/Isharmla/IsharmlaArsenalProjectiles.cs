@@ -206,7 +206,7 @@ public sealed class TidebornMinion : ModProjectile
     private NotePhase Phase { get => (NotePhase)(int)Projectile.ai[0]; set => Projectile.ai[0] = (float)value; }
     private int PhaseTicks { get => (int)Projectile.ai[1]; set => Projectile.ai[1] = value; }
 
-    public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.QuarterNote;
+    public override string Texture => Isharmla.Root + "TidebornNote";
 
     public override void SetStaticDefaults()
     {

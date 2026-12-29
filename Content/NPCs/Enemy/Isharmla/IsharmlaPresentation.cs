@@ -1,6 +1,8 @@
 using System;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
@@ -13,6 +15,17 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 // Client presentation never creates hostile entities.
 public sealed class IsharmlaPresentation : ModSystem
 {
+    // Checkpoint summons skip earlier attacks. Start decoding the charge
+    // and discharge sounds while the dragon is still moving into position.
+    internal static void PrepareBreathAudio()
+    {
+        if (Main.dedServ || IsharmlaVisuals.ClockOverride.HasValue) return;
+        ModContent.Request<SoundEffect>("ArknightsMod/Sounds/Isharmla/Pressure", AssetRequestMode.AsyncLoad);
+        ModContent.Request<SoundEffect>("ArknightsMod/Sounds/Isharmla/Impact", AssetRequestMode.AsyncLoad);
+        ModContent.Request<SoundEffect>("ArknightsMod/Sounds/Isharmla/Release", AssetRequestMode.AsyncLoad);
+        ModContent.Request<SoundEffect>("ArknightsMod/Sounds/Isharmla/Torrent", AssetRequestMode.AsyncLoad);
+    }
+
     public static void Cue(int kind, Vector2 at)
     {
         if (Main.dedServ || IsharmlaVisuals.ClockOverride.HasValue) return;
@@ -94,7 +107,7 @@ public sealed class IsharmlaPresentation : ModSystem
     public static void DrawHuman(SpriteBatch batch, Isharmla boss, Vector2 screen)
     {
         float visibility = boss.Stage == TideStage.Finale ?
-            (boss.Timer >= Isharmla.HumanBurstAt ? 0f : 1f - .2f * IsharmlaRules.Smooth((boss.Timer - 800) / 150f)) : 1f;
+            (boss.Timer >= Isharmla.HumanBurstAt ? 0f : 1f - .2f * IsharmlaRules.Smooth((boss.Timer - (IsharmlaRules.FinaleTime - 160)) / 150f)) : 1f;
         if (boss.Mounted && boss.Dragon is { } dragon) visibility *= dragon.Visibility;
         if (visibility < .01f) return;
         Vector2 at = boss.NPC.Center;

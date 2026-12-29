@@ -11,7 +11,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Estelle
 {
 	public class EstelleGlove : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [39, 47, 57];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -20,7 +19,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Estelle
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 38;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 44;
 			Item.height = 44;

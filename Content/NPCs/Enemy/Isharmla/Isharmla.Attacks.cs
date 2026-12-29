@@ -8,16 +8,31 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
 public sealed partial class Isharmla
 {
+    // The finale emits whole curtains in one AI update. Recount once per
+    // volley and charge only successful spawns against the remaining budget.
+    private int finaleShotTick = -1, finaleShotCount;
+
+    private int ActiveShotCount()
+    {
+        if (Stage == TideStage.Finale && finaleShotTick == Timer) return finaleShotCount;
+        int count = 0;
+        foreach (Projectile p in Main.ActiveProjectiles)
+            if (p.ModProjectile is IsharmlaHazard h && h.OwnerIndex == NPC.whoAmI && h.Encounter == Encounter) count++;
+        if (Stage == TideStage.Finale)
+        {
+            finaleShotTick = Timer;
+            finaleShotCount = count;
+        }
+        return count;
+    }
+
     internal IsharmlaHazard SpawnShot(TideShot kind, Vector2 position, Vector2 velocity, int damage = TideDamage.Spray, int delay = 24,
         float length = 900, float width = 36, int duration = 60, int style = 0, Vector2 target = default)
     {
         if (!Authority || Cleaning) return null;
-        int active = 0;
-        foreach (Projectile p in Main.ActiveProjectiles)
-            if (p.ModProjectile is IsharmlaHazard h && h.OwnerIndex == NPC.whoAmI && h.Encounter == Encounter) active++;
         int budget = kind == TideShot.Harpoon && duration == IsharmlaBoomerang.ShardDuration
             ? Math.Max(IsharmlaRules.HazardBudget, 560) : IsharmlaRules.HazardBudget;
-        if (active >= budget) return null;
+        if (ActiveShotCount() >= budget) return null;
         bool line = IsharmlaRules.IsLineShot(kind);
         // Signature attacks must not disappear because of a historical projectile ratio.
         if (kind == TideShot.Breath)
@@ -25,6 +40,7 @@ public sealed partial class Isharmla
                 if (p.ModProjectile is IsharmlaHazard h && h.OwnerIndex == NPC.whoAmI && h.Encounter == Encounter && h.Kind == TideShot.Breath) return null;
         int i = Projectile.NewProjectile(NPC.GetSource_FromAI(), position, velocity, ModContent.ProjectileType<IsharmlaHazard>(), damage, 0, Main.myPlayer);
         if (i >= Main.maxProjectiles) return null;
+        if (Stage == TideStage.Finale) finaleShotCount++;
         SpawnedShots++; if (line) SpawnedLines++;
         var shot = (IsharmlaHazard)Main.projectile[i].ModProjectile;
         shot.Bind(this, kind, velocity, delay, length, width, duration);
@@ -218,12 +234,25 @@ public sealed partial class Isharmla
 
     private void RunFinale(Player p)
     {
-        Cast = Timer; Gesture = IsharmlaRules.Envelope(Timer, 0, 810, 60);
-        if (Dragon is { } dragon && Timer < 540) Ride(dragon);
+        NPC.damage = 0;
+        int endBeat = Timer - IsharmlaFinale.Coda;
+        Cast = Timer;
+        Gesture = IsharmlaRules.Envelope(Timer, 0, IsharmlaFinale.DragonExitAt, 60);
+        if (Dragon is { } dragon && endBeat < 540) Ride(dragon);
         else Hover(Aim + new Vector2(0, -180), .08f, 14);
-        if (Timer is 90 or 210 or 330)
+        if (endBeat < 0)
         {
-            float rotation = (Timer - 210) * .0058f;
+            if (Timer >= IsharmlaFinale.Opening) RunFinaleCurrents(p);
+            return;
+        }
+        if (endBeat == 0 && Authority)
+        {
+            Aim = IsharmlaRules.BoundedAim(p.Center);
+            NPC.netUpdate = true;
+        }
+        if (endBeat is 90 or 210 or 330)
+        {
+            float rotation = (endBeat - 210) * .0058f;
             for (int side = -1; side <= 1; side += 2)
                 for (int lane = -4; lane <= 4; lane++)
                     if (Math.Abs(lane) > 1) SpawnShot(TideShot.Canticle,
@@ -232,8 +261,8 @@ public sealed partial class Isharmla
                         duration: 215, style: side > 0 ? 1 : 0);
             IsharmlaPresentation.Cue(1, NPC.Center);
         }
-        if(Timer>=420&&Timer<780)RunTrialScore(p,Timer-372,1,true,Aim,NPC.Center);
-        if (Timer == 820 && Authority) Cleanup(false);
-        if (Timer == 860) IsharmlaPresentation.Cue(3, NPC.Center);
+        if (endBeat is >= 420 and < 780) RunTrialScore(p, endBeat - 372, 1, true, Aim, NPC.Center);
+        if (endBeat == 820 && Authority) Cleanup(false);
+        if (endBeat == 860) IsharmlaPresentation.Cue(3, NPC.Center);
     }
 }

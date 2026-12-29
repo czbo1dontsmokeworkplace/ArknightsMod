@@ -16,7 +16,7 @@ public sealed partial class IsharmlaDragon
     private int fanRearTurnSign;
     private bool fanUsesSouls => Pattern == (int)TideMotion.SoulFanBurst;
     internal bool FanPattern => Pattern == FanBurstPattern || fanUsesSouls;
-    internal const int SoulSalvoInterval = 6, SoulSalvoCount = 10, SoulsPerSalvo = 7;
+    internal const int SoulSalvoInterval = 6, SoulSalvoCount = 30, SoulsPerSalvo = 7;
     internal static bool IsSoulSalvo(int age) => age >= 0 && age < SoulSalvoInterval * SoulSalvoCount &&
         age % SoulSalvoInterval == 0;
     internal const int FanBurstDuration = FanBurstRecovery + 51;
@@ -154,7 +154,7 @@ public sealed partial class IsharmlaDragon
 
     private void EmitSoulSalvo(Isharmla boss, int wave, bool final)
     {
-        Vector2 axis = SweepDirection.SafeNormalize(Direction);
+        Vector2 axis = boss.Stage == TideStage.Finale ? Direction : SweepDirection.SafeNormalize(Direction);
         Vector2 side = axis.RotatedBy(MathHelper.PiOver2);
         for (int i = 0; i < SoulsPerSalvo; i++)
         {

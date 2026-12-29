@@ -30,7 +30,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Pramanix
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 48;
+			Item.damage = 101;
 			Item.DamageType = DamageClass.Magic;
 			Item.mana = 12;
 			Item.width = 32;

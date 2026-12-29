@@ -7,6 +7,11 @@ Items: {
 			按住右键可连续投出缓慢飞行的长矛，每支长矛命中或引信耗尽时引爆一次
 			'''
 	}
+
+	Hrafn: {
+		// DisplayName: Hrafn
+		// Tooltip: ""
+	}
 }
 
 Projectiles: {
@@ -61,4 +66,5 @@ Projectiles: {
 	// IfritScorchField.DisplayName: Ifrit Scorch Field
 	// HumusEdge.DisplayName: Humus Edge
 	// PlumaEdge.DisplayName: Pluma Edge
+	// Hrafn_Projectile.DisplayName: Hrafn_ Projectile
 }

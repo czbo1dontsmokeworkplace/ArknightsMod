@@ -22,7 +22,7 @@ Items: {
 
 	HoshigumaShield: {
 		DisplayName: Hannya [Hoshiguma]
-		Tooltip: Warpath boosts offense and defense; Saw of Strength adds a continuous shield saw, retaining swing impacts.
+		Tooltip: Hold left click to spin Hannya and cut through enemies on contact. Hold right click to guard.
 	}
 
 	LutonHammer: {
@@ -52,12 +52,12 @@ Items: {
 
 	AsbestosBlade: {
 		DisplayName: Heat Barrier [Asbestos]
-		Tooltip: Defense Mode counters projectiles; Thermal Mode strengthens Arts area swings.
+		Tooltip: Defense Mode counters projectiles; Thermal Mode strengthens shield blasts.
 	}
 
 	ShalemBlade: {
 		DisplayName: Dusk Edge [Shalem]
-		Tooltip: Quick Resolution boosts HP and attack speed; Blood-Paid Revelry spends HP to add six homing Arts shards per swing.
+		Tooltip: Quick Resolution boosts HP and attack speed; Blood-Paid Revelry spends HP to add six homing Arts shards per attack.
 	}
 
 	CzernyBlade: {
@@ -76,17 +76,17 @@ Items: {
 	}
 
 	BubbleMaul: {
-		DisplayName: Ramming Maul [Bubble]
+		DisplayName: Ramming Shield [Bubble]
 		Tooltip: Retains the right-click dash and bounce; S2 stops left-click attacks and retaliates using DEF when hit.
 	}
 
 	AuroraAxe: {
-		DisplayName: Tundra Axe [Aurora]
+		DisplayName: Tundra Lance Shield [Aurora]
 		Tooltip: Retains right-click dash; normal hits inflict Frostburn, while Artificial Snowfall builds chill and empowers later hits.
 	}
 
 	CementMaul: {
-		DisplayName: Bedrock Maul [Cement]
+		DisplayName: Bedrock Auger [Cement]
 		Tooltip: Retains right-click dash; Strata Breaker releases an area impact and Structural Reinforcement provides expendable DEF stacks.
 	}
 
@@ -154,7 +154,7 @@ Skills: {
 
 		2: {
 			Label: Saw of Strength
-			Desc: 25s: ATK +140%, DEF +90%, attack speed +30%; shield saw deals 35% current ATK every 0.25s nearby. Swing impact retained.
+			Desc: 25s: ATK +140%, DEF +90%, attack speed +30%; shield saw deals 35% current ATK every 0.25s nearby. Spinning hits periodically produce an area shockwave.
 		}
 	}
 
@@ -226,7 +226,7 @@ Skills: {
 
 		2: {
 			Label: Thermal Mode
-			Desc: 50s: ATK +90%, DEF +60%, attack speed becomes 80%; swings produce an Arts impact and ignite targets.
+			Desc: 50s: ATK +90%, DEF +60%, attack speed becomes 80%; shield blasts produce an Arts impact and ignite targets.
 		}
 	}
 
@@ -238,7 +238,7 @@ Skills: {
 
 		2: {
 			Label: Blood-Paid Revelry
-			Desc: 20s: ATK +80%, attack speed +30%; loses 2% Max HP/s, stopping at 1 HP. Each swing fires six Arts shards at visible enemies within 540 pixels, each for 30% current ATK.
+			Desc: 20s: ATK +80%, attack speed +30%; loses 2% Max HP/s, stopping at 1 HP. Each attack fires six Arts shards at visible enemies within 540 pixels, each for 30% current ATK.
 		}
 	}
 

@@ -35,7 +35,7 @@ public sealed partial class Crazelyseon
         }
         Flight(Move.Crosscut, 344, 0);
         Flight(Move.Slingshot, 286, 3);
-        Flight(Move.Collapse, 352, 6, true);
+        Flight(Move.Collapse, 352 + CageDelay, 6, true);
         Flight(Move.OrbitPass, 280, 5);
         Flight(Move.RelayPass, 290, 8);
         Flight(Move.Retreat, 277, 10);
@@ -46,7 +46,7 @@ public sealed partial class Crazelyseon
         if (phase >= 2)
         {
             Flight(Move.Parallax, 416, 11, true);
-            Flight(Move.EventHorizon, 414, 3, true);
+            Flight(Move.EventHorizon, 414 + CageDelay, 3, true);
         }
         if (phase >= 3) Flight(Move.Reversal, 389, 8, true);
         (Move signature, int length) = phase switch
@@ -61,7 +61,7 @@ public sealed partial class Crazelyseon
             list.Add(new(Move.Convergence, Family.Gravity, v, ConvergenceDuration));
             list.Add(new(Move.Skyfall, Family.Gravity, v, SkyfallDuration));
             foreach (Move move in new[]{ Move.Blossom, Move.Trellis, Move.Pollinate, Move.Sundew, Move.Corolla, Move.Graft })
-                list.Add(new(move, Family.Garden, v, GardenDuration));
+                list.Add(new(move, Family.Garden, v, GardenLength(move)));
         }
         return list.ToArray();
     }

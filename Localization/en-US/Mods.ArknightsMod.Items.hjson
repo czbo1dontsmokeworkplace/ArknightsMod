@@ -3219,9 +3219,8 @@ GoldenglowWand: {
 	DisplayName: Wand [Goldenglow]
 	Tooltip:
 		'''
-		Hold left-click to attack near the cursor alongside a drone
+		Hold left-click to shock the nearest enemy alongside a drone
 		Consecutive drone hits on one target ramp from 20% to 110% damage
-		At E1, deployed drones can explode for area damage and return. E2 ignores 15 points of Arts resistance
 		'''
 	BeaconCount: Drones: {0}/{1}
 }
@@ -3230,9 +3229,9 @@ ClickStaff: {
 	DisplayName: Viewfinder Staff [Click]
 	Tooltip:
 		'''
-		Hold left-click to attack near the cursor alongside a drone
+		Hold left-click to shock the nearest enemy alongside a drone
 		Consecutive drone hits on one target ramp from 20% to 110% damage
-		Gain 6/12 ASPD at E1/E2. Skill 2 releases the drone and can stun regular enemies
+		Skill 2 releases the drone and can stun regular enemies
 		'''
 }
 
@@ -3240,9 +3239,9 @@ RockrockStaff: {
 	DisplayName: Turbine Staff [Rockrock]
 	Tooltip:
 		'''
-		Hold left-click to attack near the cursor alongside a drone
+		Hold left-click to shock the nearest enemy alongside a drone
 		Consecutive drone hits on one target ramp from 20% to 110% damage
-		At E1, gain ATK every 15s while held. After Overdrive the staff shuts down for as long as it was overloaded
+		After Overdrive the staff shuts down for as long as it was overloaded
 		'''
 }
 
@@ -3795,9 +3794,7 @@ PassengerConductor: {
 	Tooltip:
 		'''
 		Hold left-click to target an enemy near the cursor and chain to nearby enemies
-		Hit up to 3 targets, or 4 at E2. Each jump loses 15% damage. Slows regular enemies for 0.5s
-		At E1 / E2, hitting a target at or above 80% HP increases damage against it by 10% / 20% for 3s
-		At E2, gain 8% ATK when no enemies are within 16 tiles
+		Hit up to 3 targets. Each jump loses 15% damage. Slows regular enemies for 0.5s
 		'''
 }
 
@@ -3806,8 +3803,7 @@ LeiziStaff: {
 	Tooltip:
 		'''
 		Hold left-click to target an enemy near the cursor and chain to nearby enemies
-		Hit up to 3 targets, or 4 at E2. Each jump loses 15% damage. Slows regular enemies for 0.5s
-		Deal 110% / 120% damage at E1 / E2 to enemies not touching a player
+		Hit up to 3 targets. Each jump loses 15% damage. Slows regular enemies for 0.5s
 		'''
 }
 
@@ -3816,8 +3812,8 @@ PuddingStaff: {
 	Tooltip:
 		'''
 		Hold left-click to target an enemy near the cursor and chain to nearby enemies
-		Hit up to 3 targets, or 4 at E2. Each jump loses 15% damage. Slows regular enemies for 0.5s
-		Gain 8% ATK at E1 or 10% at E2. Diffusion Current can bounce back
+		Hit up to 3 targets. Each jump loses 15% damage. Slows regular enemies for 0.5s
+		Diffusion Current can bounce back
 		'''
 }
 

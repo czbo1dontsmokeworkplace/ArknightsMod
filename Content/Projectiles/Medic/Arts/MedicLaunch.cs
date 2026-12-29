@@ -25,10 +25,19 @@ internal static class MedicLaunch
         }
         if (!float.IsFinite(target.X) || !float.IsFinite(target.Y)) target = player.MountedCenter + Vector2.UnitX * player.direction * 120;
         target = ClampPoint(target);
+        Vector2 castAim = (target - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction);
+        // The treatment may originate far off-screen. The release flash stays on the caster.
+        Vector2 muzzle = player.MountedCenter + castAim * 24f;
         if (id==2)
         {
             Projectile.NewProjectile(source,target,Vector2.Zero,Terraria.ModLoader.ModContent.ProjectileType<SussurroHalo>(),
                 0,0,player.whoAmI, power, MedicCastPlayer.CooldownTicks);
+            // The staff head is near the far end of the 58 x 68 held sprite.
+            // A background cast has no visible held staff.
+            Vector2 staffHead = !automatic && !followerCast
+                ? player.MountedCenter + castAim * 75f - Vector2.UnitY * (4f * player.gravDir)
+                : muzzle;
+            MedicArtsVfx.Cast(staffHead, castAim, id);
             return;
         }
         MedicBranch branch = MedicCatalog.Get(id).Branch;
@@ -43,6 +52,7 @@ internal static class MedicLaunch
             Projectile.NewProjectile(source, target, Vector2.Zero,
                 Terraria.ModLoader.ModContent.ProjectileType<MedicHealingField>(), 0, 0, player.whoAmI,
                 id, power, automatic ? -MedicCastPlayer.CooldownTicks : MedicCastPlayer.CooldownTicks);
+            MedicArtsVfx.Cast(muzzle, castAim, id);
             return;
         }
         int count = branch == MedicBranch.Chain ? 3 : 1;
@@ -70,7 +80,8 @@ internal static class MedicLaunch
                 id, power, MedicCastPlayer.CooldownTicks);
             if (patient != null && Main.projectile.IndexInRange(shot) && Main.projectile[shot].ModProjectile is MedicArt art)
                 art.OperatorPatient = patient;
-            MedicArtsVfx.Cast(at, velocity.SafeNormalize(Vector2.UnitY), id, false);
+            if (i == 0)
+                MedicArtsVfx.Cast(branch is MedicBranch.Therapist or MedicBranch.Chain ? muzzle : at, castAim, id);
         }
     }
 }

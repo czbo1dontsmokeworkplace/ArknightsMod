@@ -20,7 +20,6 @@ public sealed class UrsusMortarShell : ModProjectile
         Vector2 delta = target + targetVelocity * (flightTime * .6f) - from;
         return new Vector2(delta.X / flightTime, delta.Y / flightTime - Gravity * (flightTime + 1) * .5f);
     }
-    public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.RocketI;
     public override void SetDefaults() {
         Projectile.width = Projectile.height = 18; Projectile.friendly = true;
         Projectile.DamageType = DamageClass.Summon; Projectile.penetrate = 1;
@@ -60,8 +59,8 @@ public sealed class UrsusMortarShell : ModProjectile
             ModContent.ProjectileType<BossArsenalBurst>(), Projectile.damage, Projectile.knockBack, Projectile.owner, 3, 100);
     }
     public override bool PreDraw(ref Color lightColor) {
-        Main.instance.LoadProjectile(ProjectileID.RocketI); Texture2D body = TextureAssets.Projectile[ProjectileID.RocketI].Value;
+        Texture2D body = TextureAssets.Projectile[Type].Value;
         Main.EntitySpriteDraw(body, Projectile.Center - Main.screenPosition, null, Color.White * Projectile.Opacity,
-            Projectile.rotation, body.Size() * .5f, 1.1f, SpriteEffects.None); return false;
+            Projectile.rotation, body.Size() * .5f, 1f, SpriteEffects.None); return false;
     }
 }

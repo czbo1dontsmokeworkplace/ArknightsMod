@@ -30,7 +30,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Haze
         }
 
 		public override void SetDefaults() {
-			Item.damage = 50;
+			Item.damage = 214;
 			Item.mana = 6;
 			Item.knockBack = 3;
 			Item.useAnimation = 48;

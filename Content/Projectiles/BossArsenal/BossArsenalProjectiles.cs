@@ -130,11 +130,18 @@ public sealed class BossArsenalShot : ModProjectile
         if (Kind == 6) { BossArsenalPolishVisuals.Coffin(Projectile, Age); return false; }
         if (Kind is 9 or 11) { BossArsenalPolishVisuals.Flame(Projectile, Kind == 9 ? Age / 32f : Age / 65f); return false; }
         if (Kind == 7) { BossArsenalPolishVisuals.IceMissile(Projectile); return false; }
-        int texture = Kind == 5 ? ProjectileID.Grenade : Kind is 9 or 11 ? ProjectileID.Flames : ProjectileID.IceBolt;
-        Main.instance.LoadProjectile(texture); Texture2D body = TextureAssets.Projectile[texture].Value;
-        Rectangle frame = body.Frame(1, Math.Max(1, Main.projFrames[texture]));
+        if (Kind == 5)
+        {
+            Texture2D grenade = Terraria.ModLoader.ModContent.Request<Texture2D>("ArknightsMod/Content/Projectiles/BossArsenal/YetiGrenadeFlight").Value;
+            Main.EntitySpriteDraw(grenade, Projectile.Center - Main.screenPosition, null, Color.White,
+                Projectile.rotation, grenade.Size() * .5f, Projectile.scale, SpriteEffects.None);
+            return false;
+        }
+        Main.instance.LoadProjectile(ProjectileID.IceBolt);
+        Texture2D body = TextureAssets.Projectile[ProjectileID.IceBolt].Value;
+        Rectangle frame = body.Frame(1, Math.Max(1, Main.projFrames[ProjectileID.IceBolt]));
         Main.EntitySpriteDraw(body, Projectile.Center - Main.screenPosition, frame,
-            Kind == 5 ? Color.LightCyan : BossArsenalFx.Tint(Kind), Projectile.rotation, frame.Size() * .5f, Projectile.scale, SpriteEffects.None);
+            BossArsenalFx.Tint(Kind), Projectile.rotation, frame.Size() * .5f, Projectile.scale, SpriteEffects.None);
         return false;
     }
 }

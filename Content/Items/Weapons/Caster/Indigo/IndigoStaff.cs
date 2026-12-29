@@ -14,14 +14,13 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Indigo;
 // By T
 public sealed class IndigoStaff : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [31, 36, 41];
     // 单帧法杖贴图；技能图标仍复用现有占位图。
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Caster/Indigo/IndigoStaff";
     public override void SetStaticDefaults() => Item.staff[Type] = true;
     public override void SetDefaults()
     {
         Item.width = Item.height = 40;
-        Item.damage = EliteDamage[0];
+        Item.damage = 37;
         Item.DamageType = DamageClass.Magic;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.useTime = 5;

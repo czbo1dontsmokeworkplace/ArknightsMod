@@ -21,9 +21,12 @@ public sealed partial class CrazelyseonHazard : ModProjectile
     // Keep the exact simulated sample for analytical paths through that draw.
     private int ritualSample = -1;
     internal float SampleTime { get; private set; }
-    private int Clock => (InitialLifetime - Projectile.timeLeft) * Crazelyseon.Beats;
-    private int Scale => Crazelyseon.Frames * (Projectile.extraUpdates + 1);
-    internal float StepTime => Crazelyseon.Tempo / (Projectile.extraUpdates + 1);
+    // Free shots run at 36 beats/s (-25%). Arena geometry and the boss
+    // share 40 beats/s (-16.7%) so no gate drifts from its contact hitbox.
+    private int Units => FreeFlight ? 3 : Crazelyseon.Beats;
+    private int Clock => (InitialLifetime - Projectile.timeLeft) * Units;
+    private int Scale => (FreeFlight ? 5 : Crazelyseon.Frames) * (Projectile.extraUpdates + 1);
+    internal float StepTime => Units / (float)Scale;
     internal float FlightTime => SampleTime - (int)Parameter;
     private bool FreeFlight => Moving && Kind != HazardKind.FinaleInfall;
     private void SetCadence() => Projectile.extraUpdates =
@@ -48,7 +51,7 @@ public sealed partial class CrazelyseonHazard : ModProjectile
         HazardKind.MirrorGate or HazardKind.MirrorShade => (int)Parameter + MirrorTravel + 17,
         HazardKind.Spiral => (int)Parameter + SpiralTravel + 18,
         HazardKind.Resonance => (int)Parameter + ResonanceTravel + 16,
-        HazardKind.Cage => Narrow ? 397 : 335,
+        HazardKind.Cage => (Narrow ? 397 : 335) + Crazelyseon.CageDelay,
         HazardKind.Knot => 309,
         HazardKind.ConvergenceKnot => Crazelyseon.ConvergenceKnotLifetime,
         HazardKind.SkyfallKnot => Crazelyseon.SkyfallKnotLifetime,
@@ -66,7 +69,7 @@ public sealed partial class CrazelyseonHazard : ModProjectile
     internal float GateHalf => Narrow ? .26f : .31f;
     internal bool SafeAngle(float angle) => Math.Abs(MathHelper.WrapAngle(angle - Gate)) < GateHalf ||
         Math.Abs(MathHelper.WrapAngle(angle - Gate - MathHelper.Pi)) < GateHalf;
-    internal bool Beat => Age >= 64 && Age < Lifetime - 32;
+    internal bool Beat => Age >= 64 + Crazelyseon.CageDelay && Age < Lifetime - 32;
     internal float Fade => Crazelyseon.Smooth(Age / 23f) * Crazelyseon.Smooth((Lifetime - Age) / 29f);
     internal bool Moving => Kind is HazardKind.Shard or HazardKind.Echo or HazardKind.Wavelet or HazardKind.Seed
         or HazardKind.Boomerang or HazardKind.Crescent or HazardKind.Satellite or HazardKind.FinaleInfall;
@@ -76,7 +79,7 @@ public sealed partial class CrazelyseonHazard : ModProjectile
         HazardKind.FinaleCut => FlightAge is >= 0 and < FinaleBlade.Hold,
         HazardKind.FinaleClock => FlightAge is >= 0 and < FinaleBlade.Sweep,
         HazardKind.ShadeContact => Parent is { ShadeStrike: true },
-        HazardKind.Breach => Turn != 0 && Age >= 8 && Age < Lifetime - 6,
+        HazardKind.Breach => Turn != 0 && Age >= BreachFan.Warning + 8 && Age < Lifetime - 6,
         HazardKind.Perimeter => Turn != 0 && Age >= RimField.Warning && Age < Lifetime - RimField.Tail,
         HazardKind.Nursery => FlightAge is >= 0 and < 88,
         HazardKind.Thorn => FlightAge is >= 0 and < 14,
@@ -152,7 +155,21 @@ public sealed partial class CrazelyseonHazard : ModProjectile
     public override bool? CanDamage() => Kind != HazardKind.Nursery && Live && Parent != null ? null : false;
     public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers)
     {
-        if (target.GetModPlayer<NurseryExposure>().Exposed) modifiers.FinalDamage *= 2;
+        if (Parent is { Attack: Crazelyseon.Move.Death })
+        {
+            if (Kind != HazardKind.FinaleCut) modifiers.FinalDamage *= 2f;
+            return;
+        }
+        Parent?.ModifyHitPlayer(target, ref modifiers);
+    }
+
+    public override void OnHitPlayer(Player target, Player.HurtInfo info)
+    {
+        // Only a landed dash (including the clones) executes. The clock
+        // hands use the same collision routine but are ordinary damage.
+        if (Kind == HazardKind.FinaleCut && Parent is { Attack: Crazelyseon.Move.Death } &&
+            !Main.dedServ && target.whoAmI == Main.myPlayer && !target.dead && info.Damage > 0)
+            target.KillMe(info.DamageSource, info.Damage, info.HitDirection, info.PvP);
     }
     public override bool? CanCutTiles() => false;
     internal const float BloomRadius = 74, ThornWidth = 24;
@@ -198,6 +215,12 @@ public sealed partial class CrazelyseonHazard : ModProjectile
         if (Kind != HazardKind.Cage) return false;
         return Math.Abs(p.Length() - Radius) <= 12 + tolerance && !SafeAngle(p.ToRotation());
     }
+    internal void LaunchNow()
+    {
+        // Called only by the single-player world clock, before this update's AI.
+        Projectile.timeLeft = InitialLifetime - (int)MathF.Ceiling(Parameter / StepTime);
+    }
+
     public override void AI()
     {
         int clock = Clock, scale = Scale;
@@ -205,7 +228,7 @@ public sealed partial class CrazelyseonHazard : ModProjectile
         SampleTime = clock / (float)scale;
         // Test integer crossings, not floating point equality. A repeated
         // age must not split another seed or release a second volley.
-        bool firstSample = clock == 0 || ritualSample != (clock - Crazelyseon.Beats) / scale;
+        bool firstSample = clock == 0 || ritualSample != (clock - Units) / scale;
         var parent = Parent;
         if (Age >= Lifetime || parent == null)
         {
@@ -229,9 +252,6 @@ public sealed partial class CrazelyseonHazard : ModProjectile
         if (FreeFlight && run >= 0) AdvanceFlight(run, firstSample);
         switch (Kind)
         {
-            case HazardKind.Mine when firstSample && run == 0:
-                Crazelyseon.Play(SoundID.Item122 with { Volume = .32f, Pitch = -.34f, MaxInstances = 3 }, Projectile.Center);
-                break;
             case HazardKind.Rift when firstSample && run == 0:
                 ReleaseRift(parent);
                 break;
@@ -285,7 +305,7 @@ public sealed partial class CrazelyseonHazard : ModProjectile
 
     private void ReleaseRift(Crazelyseon parent)
     {
-        Crazelyseon.Play(SoundID.Item8 with { Volume = .32f, Pitch = -.5f, MaxInstances = 2 }, Projectile.Center);
+        parent.Cue(EchoCue.Rift, Projectile.Center);
         if (Main.netMode == NetmodeID.MultiplayerClient) return;
         Vector2 direction = Projectile.velocity.SafeNormalize(Vector2.UnitX);
         for (int side = -1; side <= 1; side += 2)

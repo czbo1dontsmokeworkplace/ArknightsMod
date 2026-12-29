@@ -8,11 +8,11 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Leizi;
 public sealed class LeiziStaff : ChainCasterStaff
 {
     internal override ChainKind Kind => ChainKind.Leizi;
-    protected override int[] EliteDamage => [58, 60, 62];
 
     public override void SetDefaults()
     {
         base.SetDefaults();
+        Item.damage = 115;
         Item.width = Item.height = 40;
         Item.mana = 10;
         Item.rare = ItemRarityID.LightRed;

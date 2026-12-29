@@ -15,7 +15,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Rangers
 		public override bool AltFunctionUse(Player player) => true;
 
 		public override void SetDefaults() {
-			Item.damage = 16;
+			Item.damage = 38;
 			Item.DamageType = DamageClass.Ranged;
 			Item.width = 14;
 			Item.height = 14;

@@ -16,13 +16,12 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Magallan;
 
 public sealed class MagallanController : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [46, 52, 58];
 
     public override void SetDefaults()
     {
         Item.width = 32;
         Item.height = 54;
-        Item.damage = EliteDamage[0];
+        Item.damage = 65;
         Item.DamageType = DamageClass.Summon;
         Item.mana = 10;
         Item.knockBack = 3f;
@@ -57,7 +56,7 @@ public sealed class MagallanController : ExpansionWeaponBase
             player.whoAmI, control.Module, 1f);
         if (id < Main.maxProjectiles)
         {
-            Main.projectile[id].originalDamage = Item.damage + EliteDamageBonus;
+            Main.projectile[id].originalDamage = Item.damage;
             player.AddBuff(MagallanDroneBuff.ForModule(control.Module), 2);
             MagallanCommand.Begin(player, source, position);
         }

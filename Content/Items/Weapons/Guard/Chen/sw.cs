@@ -27,7 +27,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
 	{
         public override void SetDefaults()
 		{
-            Item.damage = 122;
+            Item.damage = 340;
             Item.useAnimation = 39;
             Item.useTime = 39;
             Item.width = 64;
@@ -1820,13 +1820,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Chen
             player.itemAnimation = player.itemTime = 6;
             Swing_DrawScale = new Vector2(1);
 			//Main.NewText(player.MountedCenter);
-			StatModifier meleeDamageMod = player.GetTotalDamage(DamageClass.Melee);
-
-			int baseDamage = Common.WeaponPanels.BaseDamage(player.HeldItem);
-
-			float finalDamage = meleeDamageMod.ApplyTo(baseDamage);
-
-			int dynamicDamage = (int)Math.Round(finalDamage * 3.2f);
+			int dynamicDamage = (int)Math.Round(player.GetWeaponDamage(player.HeldItem) * 3.2f);
 
 			if (!Main.mouseRight) {
 				if (Projectile.localAI[0] == 0 && Projectile.ai[0] > 80) {

@@ -39,7 +39,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 		public override bool MeleePrefix() => true;
         public override void SetDefaults()
         {
-            Item.damage = 142;//攻击力
+            Item.damage = 691;//攻击力
             Item.DamageType = DamageClass.Melee;
             Item.width = 52;//丢出体积
             Item.height = 48;//丢出体积
@@ -230,7 +230,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.SilverAsh
 			};
 			int bzd = Main.rand.Next(-7, 7 + 1);
             //天赋
-            int jinsh = (int)(damage * 1.12f);
+            int jinsh = damage;
             //强力击类技能单独写
             if (modPlayer.Skill == 0)
             {

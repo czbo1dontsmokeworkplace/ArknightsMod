@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -111,6 +112,56 @@ public sealed partial class IsharmlaDragon : ModNPC
     internal bool Contact => Boss is { Transition: 0, CovenantNetActive: false } && Dying == 0 && Visibility >= .7f && ContactActive;
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
     { cooldownSlot = ImmunityCooldownID.Bosses; return Contact; }
+    // All scales share a life pool. A swing or a brief volley can cross
+    // several of them. Keep full damage on its first scale and give extra
+    // credit for piercing. A new player or a different attack starts fresh.
+    private readonly Dictionary<(int Owner, int Source), (ulong Start, int First)> passes = new();
+
+    public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers)
+        => ModifySpineHit(projectile, NPC.whoAmI, ref modifiers);
+
+    public override void ModifyHitByItem(Player player, Item item, ref NPC.HitModifiers modifiers)
+        => ModifyPass(player.whoAmI, -item.type, NPC.whoAmI, player.itemAnimationMax, ref modifiers);
+
+    internal void ModifySpineHit(Projectile projectile, int part, ref NPC.HitModifiers modifiers)
+    {
+        // Zenith already pays its own resistance on every scale.
+        if (projectile.type == ProjectileID.FinalFractal)
+        {
+            modifiers.FinalDamage *= .24f;
+            return;
+        }
+        if (projectile.maxPenetrate == 1 && projectile.penetrate == 1) return;
+
+        // All parts of one Stardust Dragon move and attack as one minion.
+        int source = projectile.type is >= ProjectileID.StardustDragon1 and <= ProjectileID.StardustDragon4
+            ? ProjectileID.StardustDragon1 : projectile.type;
+        int duration = projectile.CountsAsClass(DamageClass.Summon) ? 16 :
+            projectile.CountsAsClass(DamageClass.Melee) ? 16 : 12;
+        // A sword and the wave from that same swing share a pass.
+        if ((uint)projectile.owner < Main.maxPlayers && projectile.CountsAsClass(DamageClass.Melee))
+        {
+            Player player = Main.player[projectile.owner];
+            Item item = player.HeldItem;
+            if (!item.noMelee && item.shoot == source && player.itemAnimation > 0)
+            {
+                source = -item.type;
+                duration = player.itemAnimationMax;
+            }
+        }
+        ModifyPass(projectile.owner, source, part, duration, ref modifiers);
+    }
+
+    internal void ModifyPass(int owner, int source, int part, int duration, ref NPC.HitModifiers modifiers)
+    {
+        ulong now = Main.GameUpdateCount;
+        var key = (owner, source);
+        if (!passes.TryGetValue(key, out var pass) || now - pass.Start >= (ulong)duration)
+            passes[key] = (now, part);
+        else if (pass.First != part)
+            modifiers.FinalDamage *= .065f;
+    }
+
     public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
     {
         if (Boss is { } boss)
@@ -122,6 +173,12 @@ public sealed partial class IsharmlaDragon : ModNPC
     public override bool CheckDead()
     {
         if (Boss is not { } boss) return true;
+        if (boss.Stage == TideStage.Finale && NPC.life <= 0 &&
+            (boss.Transition > 0 || boss.Timer < IsharmlaFinale.DragonExitAt))
+        {
+            if (Authority) IsharmlaWorld.Deactivate(NPC);
+            return false;
+        }
         int floor = IsharmlaRules.DragonFloor(NPC.lifeMax, boss.Stage);
         if (floor > 0) { NPC.life = floor; NPC.netUpdate = true; return false; }
         if (Dying >= 810) return true;
@@ -292,6 +349,12 @@ public sealed class IsharmlaSegment : ModNPC
         if (Head is not { } head) return true;
         head.NPC.checkDead(); NPC.life = Math.Max(1, head.NPC.life); return false;
     }
+    public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers)
+        => Head?.ModifySpineHit(projectile, NPC.whoAmI, ref modifiers);
+
+    public override void ModifyHitByItem(Player player, Item item, ref NPC.HitModifiers modifiers)
+        => Head?.ModifyPass(player.whoAmI, -item.type, NPC.whoAmI, player.itemAnimationMax, ref modifiers);
+
     public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
     {
         if (Head is { } head && head.Boss is { } boss)

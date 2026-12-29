@@ -115,8 +115,7 @@ internal static class EvolutionWeaponVisuals
     {
         Vector2 start = swing.Projectile.Center, end = swing.Tip(swing.Progress), delta = end - start;
         float opacity = OriginCutVisuals.Envelope(swing.Progress);
-        Main.instance?.LoadItem(ItemID.BreakerBlade);
-        Texture2D blade = TextureAssets.Item[ItemID.BreakerBlade].Value;
+        Texture2D blade = TextureAssets.Item[Terraria.ModLoader.ModContent.ItemType<OriginSever>()].Value;
         float scale = delta.Length() / blade.Size().Length();
         Main.EntitySpriteDraw(blade, (start + end) * .5f - Main.screenPosition, null, Color.Lerp(Color.White, Blood, .28f) * Math.Max(.3f, opacity),
             delta.ToRotation() + MathHelper.PiOver4, blade.Size() * .5f, scale, SpriteEffects.None);

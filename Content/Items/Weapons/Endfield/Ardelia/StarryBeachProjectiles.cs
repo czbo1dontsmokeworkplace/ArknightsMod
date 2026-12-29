@@ -63,7 +63,7 @@ public abstract class StarryBeachAttack : ModProjectile, IEndfieldFx
             && !root.SpawnedFromStatue && root.lifeMax > 5;
     }
 
-    internal static int Power(int damage, int percent) => Math.Max(1, (int)MathF.Round(damage * percent * .045f));
+    internal static int Power(int damage, int percent) => Math.Max(1, (int)MathF.Round(damage * percent / 100f));
 
     protected NPC Resolve(int index)
     {

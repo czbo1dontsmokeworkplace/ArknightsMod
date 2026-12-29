@@ -13,10 +13,10 @@ public class BagpipeSpear : VanguardSpearWeapon
 {
     public override VanguardSpearKind Kind => VanguardSpearKind.Bagpipe;
     protected override int Rarity => ItemRarityID.Yellow;
-    protected override int[] EliteDamage => [118, 139, 160];
     public override void SetDefaults()
     {
         base.SetDefaults();
+        Item.damage = 192;
         Item.mountType = OperatorRideCatalog.MountType(OperatorRideCatalog.Bagpipe);
     }
 

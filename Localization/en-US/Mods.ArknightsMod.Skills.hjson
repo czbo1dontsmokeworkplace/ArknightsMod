@@ -1114,7 +1114,7 @@ EthanYoyo: {
 
 	2: {
 		Label: Cross Suspension
-		Desc: Auto recovery, manual activation. Gain 20%–70% ATK and a 37.5%–75% bind chance for 20–30 seconds. Binds last 2 seconds, or 3 at Elite 2. Bosses and segmented enemies cannot be bound
+		Desc: Auto recovery, manual activation. Gain 20%–70% ATK and a 37.5%–75% bind chance for 20–30 seconds. Binds last 2 seconds. Bosses and segmented enemies cannot be bound
 	}
 }
 

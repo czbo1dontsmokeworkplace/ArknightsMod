@@ -17,9 +17,9 @@ internal static class TideDamage
 internal static class IsharmlaDurability
 {
     // Only the first 20% of the singer is fought separately. From LastTide
-    // she follows the dragon's HP. Normal direct HP budget: 20,000 + 260,000.
+    // she follows the dragon's HP. Normal direct HP budget: 20,000 + 220,000. The longer survival act is timed separately.
     internal const int HumanBaseLife = 100_000;
-    internal const int DragonBaseLife = 260_000;
+    internal const int DragonBaseLife = 220_000;
 
     internal static int ScaleLife(int alreadyScaled, float balance, float bossAdjustment) =>
         (int)(alreadyScaled * .8f * balance * bossAdjustment);

@@ -17,8 +17,6 @@ public abstract class MedicWeapon : ExpansionWeaponBase
 {
     public abstract int ProfileId { get; }
     public MedicProfile Profile => MedicCatalog.Get(ProfileId);
-    public override int EliteStageMax => ProfileId is 0 or 22 ? 1 : 2;
-    protected override int[] EliteDamage => [0, 0, 0];
     // Classify the item artwork, not the appearance of the projectile it emits.
     internal bool IsThrownItem => ProfileId is 0 or 1;
     internal bool UsesStaffPose => ProfileId is not (0 or 1 or 5 or 16);
@@ -57,7 +55,7 @@ public abstract class MedicWeapon : ExpansionWeaponBase
             var art = new Item(ProfileId == 10 ? ItemID.StaffofRegrowth : ProfileId == 11 ? ItemID.EmeraldStaff : ItemID.CrystalSerpent);
             Item.width = art.width; Item.height = art.height;
         }
-        Item.damage = EliteDamage[0];
+        Item.damage = 0;
         Item.DamageType = DamageClass.Magic;
         Item.useTime = Item.useAnimation = Profile.CastAnimation;
         Item.useStyle = IsThrownItem || ProfileId == 5 ? ItemUseStyleID.Swing : ItemUseStyleID.Shoot;
@@ -113,7 +111,7 @@ public abstract class MedicWeapon : ExpansionWeaponBase
         float skillBonus = Name == "SussurroStaff" && skillState.Skill == 1
             || Name == "ShiningStaff" && skillState.Skill == 0 ? .8f : .4f;
         float magic=player.GetTotalDamage(DamageClass.Magic).ApplyTo(Profile.Healing)/Profile.Healing;
-        return Math.Max(0,magic)*(1f + EliteStage * .12f) * (1f + (skill.ActiveFor(this) ? skillBonus + skill.Rank * .02f : 0f));
+        return Math.Max(0,magic) * (1f + (skill.ActiveFor(this) ? skillBonus + skill.Rank * .02f : 0f));
     }
 
     internal bool TryAutomaticCast(Player player) => TryCast(player,

@@ -34,7 +34,6 @@ public sealed class HunterState1218 : ModPlayer
 internal sealed class HunterMagazine
 {
     internal int Loaded = -1, LoadTick, Duration, Rest, Extra, Bonus;
-    internal ulong LastShot;
     internal bool Filling => Duration > 0;
     internal float Progress => Filling ? LoadTick / (float)Duration : 0f;
     internal HunterMagazine Copy() => (HunterMagazine)MemberwiseClone();
@@ -165,7 +164,7 @@ public abstract class Hunter1218 : RangedRoute1218
                 {
                     Spend(w);
                     HunterVolley1218.Start(src, p, Route, 5, Route == 3 ? 2 : 1,
-                        RangedFx1218.Dmg(p.GetWeaponDamage(Item), 1.2f), Item.knockBack, aim);
+                        p.GetWeaponDamage(Item), Item.knockBack, aim);
                 }
                 if (Route == 4 && w.Skill == 2)
                 {
@@ -198,15 +197,11 @@ public abstract class Hunter1218 : RangedRoute1218
         if (mag.Loaded <= 0 || mag.Rest > 0 || mag.Filling) return false;
         int mode = Active(p) + 1;
         if (Route == 3 && HasSkill(p, 0)) { Spend(p.GetModPlayer<WeaponPlayer>()); mode = 1; }
-        float power = 1.2f;
-        if (Route == 2 && EliteStage > 0 && (mag.LastShot == 0 || Main.GameUpdateCount - mag.LastShot >= 60))
-            power *= EliteStage > 1 ? 1.30f : 1.20f;
-        mag.LastShot = Main.GameUpdateCount;
         mag.Loaded--;
         mag.LoadTick = 0;
         mag.Rest = Cycle;
         if (mag.Loaded == 0) BeginReload(p);
-        HunterVolley1218.Start(src, p, Route, mode, 1, RangedFx1218.Dmg(damage, power), kb,
+        HunterVolley1218.Start(src, p, Route, mode, 1, damage, kb,
             velocity.SafeNormalize(Vector2.UnitX * p.direction));
         return false;
     }
@@ -288,7 +283,11 @@ public sealed class ColdshotHunter:Hunter1218
 {
     protected override int Route=>2;
     protected override int Icon=>ItemID.OnyxBlaster;
-    protected override int[] Attack=>[64,78,91];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 225;
+    }
     protected override int Rarity=>ItemRarityID.LightRed;
     public override void AddRecipes()=>Recipe(ItemID.OnyxBlaster,ItemID.FrostCore,1,TileID.MythrilAnvil);
 }
@@ -296,7 +295,11 @@ public sealed class SnowhunterRepeater:Hunter1218
 {
     protected override int Route=>3;
     protected override int Icon=>ItemID.IceBow;
-    protected override int[] Attack=>[80,94,108];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 355;
+    }
     protected override int Rarity=>ItemRarityID.Pink;
     public override void AddRecipes()=>Recipe(ItemID.IceBow,ItemID.SoulofMight,12,TileID.MythrilAnvil);
 }
@@ -304,7 +307,11 @@ public sealed class RayHunter:Hunter1218
 {
     protected override int Route=>4;
     protected override int Icon=>ItemID.TacticalShotgun;
-    protected override int[] Attack=>[117,143,168];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 899;
+    }
     protected override int Rarity=>ItemRarityID.Lime;
     public override void AddRecipes()=>Recipe(ItemID.TacticalShotgun,ItemID.ShroomiteBar,10,TileID.MythrilAnvil);
 }

@@ -16,17 +16,76 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 public sealed class IsharmlaWorld : ModSystem
 {
     internal const float Progression = 20.05f;
+    private const string VictoryKey = "IsharmlaDowned", RetryKey = "IsharmlaFinaleRetry";
+    // Keep the public field for add-ons compiled against previous builds.
     public static bool Downed;
-    public override void OnWorldLoad() => Downed = false;
-    public override void OnWorldUnload() { Downed = false; ShoreFrenzy.Source = null; }
-    public override void SaveWorldData(TagCompound tag) { if (Downed) tag["IsharmlaDowned"] = true; }
-    public override void LoadWorldData(TagCompound tag) => Downed = tag.ContainsKey("IsharmlaDowned");
-    public override void NetSend(BinaryWriter writer) => writer.Write(Downed);
-    public override void NetReceive(BinaryReader reader) => Downed = reader.ReadBoolean();
+    private static bool retryFinale;
+    internal static bool RetryFinale => !Downed && retryFinale;
+    private static Isharmla watchedFinale;
+
+    public override void ClearWorld()
+    {
+        Downed = retryFinale = false;
+        watchedFinale = null;
+        ShoreFrenzy.Source = null;
+    }
+    public override void OnWorldUnload() => ClearWorld();
+    public override void SaveWorldData(TagCompound tag)
+    {
+        if (Downed) tag[VictoryKey] = true;
+        else if (RetryFinale) tag[RetryKey] = true;
+    }
+    public override void LoadWorldData(TagCompound tag)
+    {
+        Downed = tag.GetBool(VictoryKey);
+        retryFinale = !Downed && tag.GetBool(RetryKey);
+    }
+    public override void NetSend(BinaryWriter writer)
+    {
+        writer.Write(Downed);
+        writer.Write(RetryFinale);
+    }
+    public override void NetReceive(BinaryReader reader)
+    {
+        Downed = reader.ReadBoolean();
+        retryFinale = reader.ReadBoolean() && !Downed;
+    }
+
+    // Only a player's actual death can arm the checkpoint. A summon, an
+    // interrupted attempt and a world reload all leave an existing retry intact.
+    internal static void RecordFinaleDeath(Player player)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || Downed || RetryFinale || !player.dead ||
+            (uint)player.whoAmI >= Main.maxPlayers || Main.player[player.whoAmI] != player ||
+            IsharmlaFinale.For(player, includeDead: true) is not { FinaleActorsPresent: true }) return;
+        retryFinale = true;
+        if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.WorldData);
+    }
     internal static void MarkDowned()
-    { Downed = true; if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.WorldData); }
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || Downed) return;
+        retryFinale = false;
+        Downed = true;
+        if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.WorldData);
+    }
+
+    // A server tool can set active=false without any kill/despawn callback.
+    // Replicate the slot's current occupant without changing world progress.
+    internal static void WatchFinale(Isharmla boss)
+    {
+        if (Main.netMode == NetmodeID.Server) watchedFinale = boss;
+    }
+    public override void PostUpdateNPCs()
+    {
+        if (watchedFinale == null || Main.netMode != NetmodeID.Server) return;
+        int slot = watchedFinale.NPC.whoAmI;
+        if (Main.npc[slot].active && Main.npc[slot].ModNPC == watchedFinale) return;
+        watchedFinale = null;
+        NetMessage.SendData(MessageID.SyncNPC, number: slot);
+    }
     internal static void Deactivate(NPC npc)
     {
+        if (npc.ModNPC == watchedFinale) watchedFinale = null;
         npc.active = false; npc.netUpdate = true;
         if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.SyncNPC, number: npc.whoAmI);
     }
@@ -53,9 +112,10 @@ public sealed partial class IsharmlaPlayer : ModPlayer
     internal bool SlipstreamEquipped, SlipstreamVisual;
     public float Shake;
     private int flightNoticeEncounter = -1;
-    private TideStage flightNoticeStage;
     public override void ResetEffects() => HeartEquipped = HeartVisual = SlipstreamEquipped = SlipstreamVisual = false;
     public override void UpdateDead() { ClearMembrane(); Shake = 0; }
+    public override void Kill(double damage, int hitDirection, bool pvp, PlayerDeathReason damageSource)
+        => IsharmlaWorld.RecordFinaleDeath(Player);
     public override void PostUpdateEquips()
     {
         if (HeartEquipped)
@@ -75,17 +135,15 @@ public sealed partial class IsharmlaPlayer : ModPlayer
 
     public override void PostUpdateRunSpeeds()
     {
-        if (!Player.dead && !Player.ghost && IsharmlaWorld.ActiveBoss() is { CovenantNetActive: true } boss)
+        if (!Player.dead && !Player.ghost && IsharmlaWorld.ActiveBoss() is { Initialized: true } boss)
         {
             // Refill flight only. Leave extra jumps, wing stats and movement bonuses alone.
             Player.RefreshMovementAbilities(false);
             if (Player.mount.Active && Player.mount.CanFly())
                 Player.mount.ResetFlightTime(Player.velocity.X);
-            if (!Main.dedServ && Player.whoAmI == Main.myPlayer &&
-                (flightNoticeEncounter != boss.Encounter || flightNoticeStage != boss.Stage))
+            if (!Main.dedServ && Player.whoAmI == Main.myPlayer && flightNoticeEncounter != boss.Encounter)
             {
                 flightNoticeEncounter = boss.Encounter;
-                flightNoticeStage = boss.Stage;
                 CombatText.NewText(Player.Hitbox, new Color(100, 255, 220),
                     Language.GetTextValue("Mods.ArknightsMod.IsharmlaText.UnlimitedFlight"));
             }

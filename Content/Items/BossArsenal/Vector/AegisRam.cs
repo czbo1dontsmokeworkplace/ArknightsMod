@@ -16,7 +16,11 @@ namespace ArknightsMod.Content.Items.BossArsenal.Vector;
 
 public sealed class AegisRam : VectorWeapon
 {
-    public override void SetDefaults() => Configure<RamThrust>(DamageClass.Melee, 164, 17, 5);
+    public override void SetDefaults()
+    {
+        Item.damage = 368;
+        Configure<RamThrust>(DamageClass.Melee, 17, 5);
+    }
     public override bool AltFunctionUse(Player player) => true;
     public override bool CanUseItem(Player player) =>
         player.altFunctionUse == 2 ? player.GetModPlayer<RamGuard>().Recovery == 0

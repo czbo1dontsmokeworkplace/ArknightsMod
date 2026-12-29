@@ -11,7 +11,6 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Beanstalk
 {
 	public class BeanstalkOrb : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [57, 64, 74];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -24,7 +23,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Beanstalk
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 61;
 			Item.DamageType = DamageClass.Magic;
 			Item.width = 28;
 			Item.height = 28;

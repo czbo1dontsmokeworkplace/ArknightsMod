@@ -1,14 +1,14 @@
 using System;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 
 public sealed partial class Crazelyseon
 {
-    private const int GardenBeat = 168, GardenDuration = GardenBeat * 2 + 23;
+    private static int GardenLength(Move move) => (move == Move.Sundew ? 214 : 168) * 2 + 23;
+    private int GardenBeat => (GardenLength(Attack) - 23) / 2;
     internal bool IsGarden => Attack is Move.Blossom or Move.Trellis or Move.Pollinate
         or Move.Sundew or Move.Corolla or Move.Graft;
 
@@ -18,7 +18,7 @@ public sealed partial class Crazelyseon
         if (round > 1)
         {
             Glide(player.Center - new Vector2(0, 230), 13, .1f);
-            FinishAt(GardenDuration, player);
+            FinishAt(GardenLength(Attack), player);
             return;
         }
         if (t == 0 && round == 1 && Authority)
@@ -40,7 +40,7 @@ public sealed partial class Crazelyseon
             if (!Main.dedServ) CrazelyseonVisuals.EmitFold(NPC.Center, entry, axis);
             NPC.Center = entry;
             NPC.velocity = Vector2.Zero;
-            Play(SoundID.Item8 with { Volume = .46f, Pitch = -.37f }, entry);
+            Cue(EchoCue.Seed, entry);
             if (Authority) NPC.netUpdate = true;
         }
         if (t < 16) NPC.velocity *= .81f;
@@ -84,7 +84,7 @@ public sealed partial class Crazelyseon
                     break;
                 case Move.Sundew when t is 24 or 87:
                     if ((t == 24) == (bank < 0))
-                        Spawn(HazardKind.Resonance, root, Vector2.Zero, 42, angle + bank * .41f);
+                        Spawn(HazardKind.Resonance, root, Vector2.Zero, ArcWarning(42), angle + bank * .41f);
                     break;
                 case Move.Corolla when t == 47:
                     for (int i = -2; i <= 2; i++)
@@ -115,7 +115,13 @@ public sealed class NurseryExposure : ModPlayer
     public override void PostUpdateEquips()
     {
         int id = NPC.FindFirstNPC(ModContent.NPCType<Crazelyseon>());
-        if (id < 0 || Main.npc[id].ModNPC is not Crazelyseon boss || !boss.CanStabilize) return;
+        if (id < 0 || Main.npc[id].ModNPC is not Crazelyseon boss || Player.dead || Player.ghost) return;
+        if (Player.DistanceSQ(boss.NPC.Center) <= Crazelyseon.DisengageRange * Crazelyseon.DisengageRange)
+        {
+            Player.wingTime = Player.wingTimeMax;
+            Player.rocketTime = Player.rocketTimeMax;
+        }
+        if (!boss.CanStabilize) return;
         Exposed = boss.InSoil(Player.Hitbox) || InTemporaryBloom();
         if (Exposed) Player.GetAttackSpeed(DamageClass.Generic) *= .5f;
     }

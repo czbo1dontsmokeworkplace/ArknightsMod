@@ -9,7 +9,7 @@ namespace ArknightsMod.Common.Configs
 {
 	public class WeaponStatOverrideConfig : ModConfig
 	{
-		// 武器伤害与攻速属于联机权威数据，必须由服务器配置统一同步。
+		// 武器穿甲与攻速属于联机权威数据，必须由服务器配置统一同步。
 		public override ConfigScope Mode => ConfigScope.ServerSide;
 
 		// 在游戏内 Mod 配置界面中显示的开关

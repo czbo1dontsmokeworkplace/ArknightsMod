@@ -10,7 +10,11 @@ public sealed class WildManeLance : VanguardSpearWeapon
     // Placeholder: reuse the mod's existing spear art until dedicated Wild Mane lance art is supplied.
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Guard/Hongdou/HongdouLance";
     protected override int Rarity => ItemRarityID.Pink;
-    protected override int[] EliteDamage => [90, 105, 121];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 71;
+    }
     public override void AddRecipes() => CreateRecipe().AddIngredient<GraniLance>()
         .AddIngredient(ItemID.HallowedBar, 16).AddIngredient(ItemID.SoulofMight, 8)
         .AddIngredient(ItemID.SoulofSight, 8).AddIngredient(ItemID.SoulofFright, 8)

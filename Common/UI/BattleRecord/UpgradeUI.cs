@@ -115,7 +115,7 @@ namespace ArknightsMod.Common.UI.BattleRecord
 			_upgradeButton.Left.Set(-_upgradeButton.Width.Pixels - 30f, 1f);
 			_upgradeButton.Top.Set(-_upgradeButton.Height.Pixels - 18f, 1f);
 			_upgradeButton.OnLeftClick += (evt, element) => {
-				if (_itemSlot.UpgradeItem == null)
+				if (!UpgradeItemBase.UpgradesEnabled || _itemSlot.UpgradeItem == null)
 					return;
 				_itemSlot.UpgradeItem.Experience += _battleRecordCalculator.BuygetExperience;
 				_itemSlot.UpgradeItem.CheckUpgrade();
@@ -301,6 +301,7 @@ namespace ArknightsMod.Common.UI.BattleRecord
 		}
 
 		public void Show() {
+			if (!UpgradeItemBase.UpgradesEnabled) return;
 			_visible = true;
 			Main.playerInventory = true;
 		}

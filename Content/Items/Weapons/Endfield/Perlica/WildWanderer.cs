@@ -21,7 +21,7 @@ public sealed class WildWanderer : ModItem
     {
         Item.width = 40;
         Item.height = 44;
-        Item.damage = 16;
+        Item.damage = 120;
         Item.DamageType = DamageClass.Magic;
         Item.mana = 4;
         Item.useStyle = ItemUseStyleID.Shoot;

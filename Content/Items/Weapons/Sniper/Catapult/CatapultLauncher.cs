@@ -20,7 +20,6 @@ public sealed class CatapultLauncher : ExpansionWeaponBase
     internal const int AttackInterval = 64;
     internal const float MaximumRange = ArtilleryBallistics.MaximumRange;
     internal const float BlastRadius = ArtilleryBlast.Radius;
-    protected override int[] EliteDamage => [111, 135];
 
     public override string GetSkillActivateKeyHint() => string.IsNullOrEmpty(ArknightsKeybinds.SkillActivateKeyDisplay)
         ? Language.GetTextValue("Mods.ArknightsMod.CatapultText.Unbound")
@@ -34,7 +33,7 @@ public sealed class CatapultLauncher : ExpansionWeaponBase
 
     public override void SetDefaults()
     {
-        Item.damage = EliteDamage[0];
+        Item.damage = 344;
         Item.DamageType = DamageClass.Ranged;
         Item.width = 48;
         Item.height = 22;

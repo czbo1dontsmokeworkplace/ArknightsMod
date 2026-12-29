@@ -13,7 +13,7 @@ public abstract class PhalanxStaff : VerticalStaffBase
     public override void SetDefaults()
     {
         Item.width = 42; Item.height = 58;
-        Item.damage = EliteDamage[0]; Item.DamageType = DamageClass.Magic;
+        Item.DamageType = DamageClass.Magic;
         Item.mana = 8 + Tier * 3;
         Item.useTime = Item.useAnimation = PhalanxCycle.ChargeDuration;
         ApplyVerticalStaffPose();
@@ -39,7 +39,11 @@ public abstract class PhalanxStaff : VerticalStaffBase
 public sealed class BeeswaxStaff : PhalanxStaff
 {
     public override int Tier => 0;
-    protected override int[] EliteDamage => [198, 204, 210];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 607;
+    }
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.OptimizedDevice>(1)
      .AddIngredient<global::ArknightsMod.Content.Items.Material.OrironCluster>(2).AddIngredient(ItemID.AmberStaff)
@@ -60,7 +64,11 @@ public sealed class CarnelianStaff : PhalanxStaff
             -Microsoft.Xna.Framework.MathHelper.PiOver2 * player.direction);
     }
     public override int Tier => 1;
-    protected override int[] EliteDamage => [500, 515, 530];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 2467;
+    }
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.BipolarNanoflake>(1)
      .AddIngredient<global::ArknightsMod.Content.Items.Material.OptimizedDevice>(2).AddIngredient<BeeswaxStaff>()
@@ -71,7 +79,11 @@ public sealed class CarnelianStaff : PhalanxStaff
 public sealed class LinStaff : PhalanxStaff
 {
     public override int Tier => 2;
-    protected override int[] EliteDamage => [650, 670, 690];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 4797;
+    }
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.D32Steel>(1)
      .AddIngredient<global::ArknightsMod.Content.Items.Material.CuttingFluidSolution>(2).AddIngredient<BeeswaxStaff>()

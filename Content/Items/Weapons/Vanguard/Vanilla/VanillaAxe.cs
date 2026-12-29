@@ -10,7 +10,6 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.Vanilla
 {
 	public class VanillaAxe : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [31, 43];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -19,7 +18,7 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.Vanilla
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 47;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 46;
 			Item.height = 48;

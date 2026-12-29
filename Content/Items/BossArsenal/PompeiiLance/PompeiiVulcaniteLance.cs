@@ -17,14 +17,14 @@ namespace ArknightsMod.Content.Items.BossArsenal.PompeiiLance;
 // A hit or landing now anchors one sustained eruption, using the original dust families.
 public sealed class PompeiiVulcaniteLance : ModItem
 {
-    internal const int BaseDamage = 64, SourceInterval = 25, ThrowInterval = SourceInterval * 2, DropDenominator = 4;
+    internal const int SourceInterval = 25, ThrowInterval = SourceInterval * 2, DropDenominator = 4;
     internal const string AssetRoot = "ArknightsMod/Content/Items/BossArsenal/PompeiiLance/";
 
     public override void SetDefaults()
     {
         Item.width = 44;
         Item.height = 50;
-        Item.damage = BaseDamage;
+        Item.damage = 55;
         Item.DamageType = DamageClass.Melee;
         Item.noMelee = Item.noUseGraphic = Item.useTurn = Item.autoReuse = true;
         Item.useStyle = ItemUseStyleID.Swing;

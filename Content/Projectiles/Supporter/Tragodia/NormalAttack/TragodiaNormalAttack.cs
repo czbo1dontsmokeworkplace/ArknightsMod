@@ -44,7 +44,7 @@ namespace ArknightsMod.Content.Projectiles.Supporter.Tragodia.NormalAttack
 			if (frameCounter == 1) {
 				Player player = Main.player[Projectile.owner];
 				if (player != null && player.active && player.HeldItem != null)
-					baseWeaponDamage = Common.WeaponPanels.BaseDamage(player.HeldItem);
+					baseWeaponDamage = player.HeldItem.damage;
 			}
 
 			if (!hasDealtDamage) {

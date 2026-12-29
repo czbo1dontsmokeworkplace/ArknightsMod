@@ -71,7 +71,13 @@ internal static class IsharmlaHumanAnimation
         }
 
         if (boss.Stage == TideStage.Finale)
-            return Run(49, 64, boss.Timer, 135);
+        {
+            int elapsed = IsharmlaFinale.Elapsed(boss);
+            if (elapsed < IsharmlaFinale.DissolveTicks) return Run(49, 64, elapsed, IsharmlaFinale.DissolveTicks);
+            if (boss.Timer < IsharmlaFinale.Coda + 540) return Loop(88, 108, elapsed, 6);
+            int fade = boss.Timer - (IsharmlaRules.FinaleTime - 150);
+            return fade < 0 ? Loop(18, 64, elapsed, 5) : Run(49, 64, fade, 140);
+        }
 
         if (boss.Gesture > .055f)
             return Loop(18, 64, boss.Cast, 5);

@@ -13,7 +13,6 @@ namespace ArknightsMod.Content.Items.Evolution.Arsenal;
 public sealed class NestGuardianBuff : ModBuff
 {
     public override string LocalizationCategory => "Buffs.EvolutionArsenal";
-    public override string Texture => EvolutionVisuals.Root + "CompanionBuffIcon";
     public override void SetStaticDefaults() { Main.buffNoTimeDisplay[Type] = true; Main.buffNoSave[Type] = true; }
     public override void Update(Player player, ref int buffIndex)
     {

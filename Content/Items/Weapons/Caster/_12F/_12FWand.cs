@@ -24,7 +24,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster._12F
 
     public override void SetDefaults() {
         Item.noUseGraphic = true;
-			Item.damage = 30;
+			Item.damage = 243;
 			Item.mana = 8;
 			Item.knockBack = 4f;
 			Item.useStyle = ItemUseStyleID.Shoot;

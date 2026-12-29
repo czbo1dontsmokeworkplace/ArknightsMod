@@ -20,13 +20,13 @@ public sealed class CrazelyseonReturningBlade : ModProjectile
     private const int ReturnStart = ThrustStart + ThrustTicks;
     private const float TargetRadius = 152f;
     private const float MaxTrackingAdjustment = .40f;
-    private const float MaxTrackingOffset = 106f;
+    private const float MaxTrackingOffset = TargetRadius + 32f;
 
     private bool initialized, committed, struck, previousWasThrust, thrusting;
     private Vector2 anchor, click, previous, fanOffset, thrustFrom, thrustTo;
     private float rotation;
 
-    public override string Texture => CrazelyseonLootWeapon.AssetRoot + nameof(CrazelyseonReaver);
+    public override string Texture => CrazelyseonLootWeapon.AssetRoot + "CrazelyseonSplitEdge";
     public override void SetDefaults()
     {
         Projectile.width = Projectile.height = 20;
@@ -49,13 +49,13 @@ public sealed class CrazelyseonReturningBlade : ModProjectile
     private Player Owner => Main.player[Projectile.owner];
     private bool IsShattered => Owner.GetModPlayer<CrazelyseonReaverPlayer>().Locked;
 
-    internal static int PickTarget(Vector2 at, Vector2 ownerPosition)
+    internal static int PickTarget(Vector2 at)
     {
         int result = -1;
         float best = TargetRadius * TargetRadius;
         foreach (NPC npc in Main.ActiveNPCs)
         {
-            if (!npc.CanBeChasedBy() || Vector2.DistanceSquared(npc.Center, ownerPosition) > 540f * 540f) continue;
+            if (!npc.CanBeChasedBy()) continue;
             float distance = Vector2.DistanceSquared(npc.Hitbox.ClosestPointInRect(at), at);
             if (distance >= best) continue;
             best = distance;
@@ -77,12 +77,15 @@ public sealed class CrazelyseonReturningBlade : ModProjectile
     {
         Vector2 target = click;
         int index = Target;
+        if ((uint)index >= Main.maxNPCs || !Main.npc[index].CanBeChasedBy() ||
+            Vector2.DistanceSquared(Main.npc[index].Hitbox.ClosestPointInRect(click), click) > MaxTrackingOffset * MaxTrackingOffset)
+            index = PickTarget(click);
         if ((uint)index < Main.maxNPCs && Main.npc[index].CanBeChasedBy())
         {
             NPC npc = Main.npc[index];
-            Vector2 lead = npc.velocity * 3f;
+            Vector2 lead = npc.velocity * 6f;
             if (lead.LengthSquared() > 29f * 29f) lead = lead.SafeNormalize(Vector2.Zero) * 29f;
-            Vector2 tracked = npc.Hitbox.ClosestPointInRect(click) + lead;
+            Vector2 tracked = Vector2.Lerp(npc.Hitbox.ClosestPointInRect(click), npc.Center, .32f) + lead;
             Vector2 delta = tracked - click;
             if (delta.LengthSquared() > MaxTrackingOffset * MaxTrackingOffset)
                 tracked = click + delta.SafeNormalize(Vector2.Zero) * MaxTrackingOffset;
@@ -175,8 +178,7 @@ public sealed class CrazelyseonReturningBlade : ModProjectile
         if (projHitbox.Intersects(targetHitbox)) return true;
         // Swept tests cover the rapid straight stab; they never include an earlier phase.
         float contact = 0f;
-        return Vector2.DistanceSquared(previous, Projectile.Center) < 106f * 106f
-            && Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
+        return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
                 previous, Projectile.Center, 17f, ref contact);
     }
 
@@ -193,13 +195,13 @@ public sealed class CrazelyseonReturningBlade : ModProjectile
         }
         if (previousWasThrust)
             Main.EntitySpriteDraw(blade, previous - Main.screenPosition, null,
-                new Color(110, 70, 164) * .38f, Projectile.rotation, origin, .69f, SpriteEffects.None);
+                new Color(110, 70, 164) * .38f, Projectile.rotation, origin, .9f, SpriteEffects.None);
 
         Main.EntitySpriteDraw(blade, Projectile.Center - Main.screenPosition, null, new Color(168, 77, 238, 0) * .72f,
-            Projectile.rotation, origin, .92f, SpriteEffects.None);
+            Projectile.rotation, origin, 1.12f, SpriteEffects.None);
         Color tint = Color.Lerp(lightColor, new Color(229, 199, 255), InThrust ? .73f : .49f);
         Main.EntitySpriteDraw(blade, Projectile.Center - Main.screenPosition, null, tint,
-            Projectile.rotation, origin, .80f, SpriteEffects.None);
+            Projectile.rotation, origin, 1f, SpriteEffects.None);
         return false;
     }
 }

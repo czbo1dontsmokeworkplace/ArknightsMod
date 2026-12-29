@@ -6,14 +6,13 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Click;
 
 public sealed class ClickStaff : MechAccordStaffBase
 {
-    protected override int[] EliteDamage => [32, 32, 32];
     internal override UnitKind Kind => UnitKind.Click;
-    internal override float Reach => 1050f;
     public override string Texture => "ArknightsMod/Content/Projectiles/Caster/MechAccord/Assets/Click/Staff";
 
     public override void SetDefaults()
     {
         base.SetDefaults();
+        Item.damage = 45;
         Item.rare = ItemRarityID.Orange;
         Item.value = Item.sellPrice(gold: 2);
     }

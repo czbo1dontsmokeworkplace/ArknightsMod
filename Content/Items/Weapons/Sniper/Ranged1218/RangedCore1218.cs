@@ -203,14 +203,12 @@ public abstract class RangedRoute1218:ExpansionWeaponBase
 {
     protected abstract int Route {get;}
     protected abstract int Icon {get;}
-    protected abstract int[] Attack {get;}
-    protected override int[] EliteDamage=>Attack;
     public override string Texture=>RangedFx1218.Art+"Weapon"+Route;
     protected virtual int Interval=>24;
     protected virtual int Rarity=>ItemRarityID.Orange;
     public override void SetDefaults()
     {
-        Item.width=36;Item.height=28;Item.damage=Attack[0];Item.DamageType=DamageClass.Ranged;Item.noMelee=Item.noUseGraphic=true;
+        Item.width=36;Item.height=28;Item.DamageType=DamageClass.Ranged;Item.noMelee=Item.noUseGraphic=true;
         Item.useStyle=ItemUseStyleID.Shoot;Item.useTime=Item.useAnimation=Interval;Item.shoot=ModContent.ProjectileType<SiegeShot1218>();
         Item.shootSpeed=17;Item.knockBack=3;Item.autoReuse=true;Item.rare=Rarity;Item.value=Item.sellPrice(gold:4);
     }

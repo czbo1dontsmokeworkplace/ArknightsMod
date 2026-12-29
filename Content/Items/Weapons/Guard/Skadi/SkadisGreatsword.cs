@@ -10,7 +10,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Skadi
 {
 	public class SkadisGreatsword : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [78, 96, 113];
 
 		private static SoundStyle SkillActiveSfx;
 		private bool fieldS3Restored;
@@ -23,7 +22,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Skadi
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 59;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 94;
 			Item.height = 92;
@@ -62,7 +61,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Skadi
 			return 1f;
 		}
 
-		// 技能伤害倍率：在基类精英化加成之上以乘区叠加，避免与基础伤害重复计算
+		// 技能伤害倍率：只在技能生效期间叠加
 		public override void ModifyWeaponDamage(Player player, ref StatModifier damage) {
 			base.ModifyWeaponDamage(player, ref damage);
 			var mp = player.GetModPlayer<WeaponPlayer>();

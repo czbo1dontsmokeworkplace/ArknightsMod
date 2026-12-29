@@ -21,7 +21,7 @@ public abstract class CoreCasterStaff : ExpansionWeaponBase
     public override void SetDefaults()
     {
         Item.width = Item.height = 40;
-        Item.damage = EliteDamage[0]; Item.DamageType = DamageClass.Magic;
+        Item.DamageType = DamageClass.Magic;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.noMelee = Item.autoReuse = true;
         Item.channel = false;
@@ -139,7 +139,11 @@ public abstract class CoreCasterStaff : ExpansionWeaponBase
 public sealed class NightmareStaff : CoreCasterStaff
 {
     public override CoreCasterKind Kind => CoreCasterKind.Nightmare;
-    protected override int[] EliteDamage => [62, 66, 70];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 393;
+    }
     public override string Texture => "Terraria/Images/Item_" + ItemID.ShadowbeamStaff;
     public override void AddRecipes() => CreateRecipe().AddIngredient<HazeMagicBook>()
         .AddIngredient(ItemID.HallowedBar, 12).AddIngredient(ItemID.SoulofNight, 10).AddIngredient(ItemID.PixieDust, 20)
@@ -148,7 +152,11 @@ public sealed class NightmareStaff : CoreCasterStaff
 public sealed class AbsintheStaff : CoreCasterStaff
 {
     public override CoreCasterKind Kind => CoreCasterKind.Absinthe;
-    protected override int[] EliteDamage => [33, 35, 37];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 227;
+    }
     public override string Texture => "Terraria/Images/Item_" + ItemID.EmeraldStaff;
     public override void AddRecipes() => CreateRecipe().AddIngredient<HazeMagicBook>()
         .AddIngredient(ItemID.HallowedBar, 12).AddIngredient(ItemID.Wire, 40).AddIngredient(ItemID.CrystalShard, 15)
@@ -157,7 +165,11 @@ public sealed class AbsintheStaff : CoreCasterStaff
 public sealed class EyjafjallaStaff : CoreCasterStaff
 {
     public override CoreCasterKind Kind => CoreCasterKind.Eyjafjalla;
-    protected override int[] EliteDamage => [72, 76, 80];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 581;
+    }
     public override string Texture => "Terraria/Images/Item_" + ItemID.InfernoFork;
     public override void AddRecipes() => CreateRecipe().AddIngredient<AbsintheStaff>()
         .AddIngredient(ItemID.SpectreBar, 10).AddIngredient(ItemID.HellstoneBar, 20).AddIngredient(ItemID.LivingFireBlock, 50)

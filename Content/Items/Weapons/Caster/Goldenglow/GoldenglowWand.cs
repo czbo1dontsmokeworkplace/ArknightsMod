@@ -7,13 +7,12 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Goldenglow;
 
 public class GoldenglowWand : MechAccordStaffBase
 {
-    protected override int[] EliteDamage => [GoldenglowLightningBalance.Damage, GoldenglowLightningBalance.Damage, GoldenglowLightningBalance.Damage];
     internal override UnitKind Kind => UnitKind.Goldenglow;
-    internal override float Reach => 1500f;
 
     public override void SetDefaults()
     {
         base.SetDefaults();
+        Item.damage = 231;
         Item.value = Item.sellPrice(gold: 15);
         Item.rare = ItemRarityID.Red;
     }

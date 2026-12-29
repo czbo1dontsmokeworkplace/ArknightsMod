@@ -14,13 +14,12 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Utage;
 // 四星暂按精二一级基础攻击 575 × 15% = 86；不计信赖、潜能、模组。
 public sealed class UtageKatana : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [86, 86, 86];
     internal const string WeaponTexturePath = "ArknightsMod/Content/Items/Weapons/Guard/Utage/UtageKatana";
     public override string Texture => WeaponTexturePath;
 
     public override void SetDefaults()
     {
-        Item.damage = EliteDamage[0];
+        Item.damage = 102;
         Item.DamageType = DamageClass.Melee;
         Item.width = 60;
         Item.height = 56;

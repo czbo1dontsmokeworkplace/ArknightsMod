@@ -18,7 +18,8 @@ public sealed class PulsePack : VectorWeapon
     {
         // Keep the sustained output of seven 92-damage pulses per 63 frames.
         // The new 90-frame cycle puts two pulses' worth of force into the last crest.
-        Configure<PulseChamber>(DamageClass.Magic, 115, PhalanxCycle.ChargeDuration, 1);
+        Item.damage = 365;
+        Configure<PulseChamber>(DamageClass.Magic, PhalanxCycle.ChargeDuration, 1);
         Item.mana = 19;
         Item.channel = true;
     }

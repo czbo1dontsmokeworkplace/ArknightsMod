@@ -14,7 +14,6 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Meteorite;
 /// <summary>陨星的跨射爆破弩炮，消耗火箭弹，使用专属爆破弹。</summary>
 public sealed class MeteoriteCannon : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [555, 637, 732]; // +10%, rounded to the nearest integer
     internal static readonly SoundStyle FireSound = new("ArknightsMod/Sounds/MeteoriteCannonFire")
     { Volume = .64f, MaxInstances = 3 };
     private static readonly SoundStyle SkillSound = new("ArknightsMod/Sounds/SkillActive1")
@@ -27,7 +26,7 @@ public sealed class MeteoriteCannon : ExpansionWeaponBase
 
     public override void SetDefaults()
     {
-        Item.damage = EliteDamage[0];
+        Item.damage = 1704;
         Item.DamageType = DamageClass.Ranged;
         Item.width = 54;
         Item.height = 24;

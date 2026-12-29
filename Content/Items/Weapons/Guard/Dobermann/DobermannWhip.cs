@@ -14,7 +14,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Dobermann
 {
 	public class DobermannWhip : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [41, 52, 62];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -28,7 +27,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Dobermann
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 55;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 48;
 			Item.height = 48;
@@ -62,7 +61,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Dobermann
 				return false;
 			}
 
-			// 同时只允许一根鞭子；base 检查精英阶段等条件
+			// 同时只允许一根鞭子。
 			if (player.ownedProjectileCounts[Item.shoot] >= 1 || !base.CanUseItem(player))
 				return false;
 

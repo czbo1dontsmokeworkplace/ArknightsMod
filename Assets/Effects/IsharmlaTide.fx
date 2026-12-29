@@ -317,7 +317,7 @@ float4 OceanLaserPixel(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
 technique OceanLaser { pass P0 { PixelShader = compile ps_3_0 OceanLaserPixel(); } }
 // Screen-space spray is cosmetic. The calibrated bright width of this pass
 // is one / 2.6 of its quad, matching the world-space column collision.
-float4 DelugePixel(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
+float4 DelugeColor(float4 tint, float2 uv, float density, float spread, float speed)
 {
     float t = uTime;
     float h = uv.x*uSize.x;
@@ -326,22 +326,36 @@ float4 DelugePixel(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     float bend = sin(drift*.53+sin(drift*.21))*.016 + cos(drift*.86)*.009;
     float s = y+bend;
     float v = abs(s);
-    float strand = s*16.0;
+    // Only the streaks use the narrower envelope and slower clock.
+    // The sheet, core and refraction remain calibrated to the hitbox.
+    float sprayDrift = h*.011-t*speed*9;
+    float offset = y + sin(sprayDrift*.53+sin(sprayDrift*.21))*.016 + cos(sprayDrift*.86)*.009;
+    float strand = offset*16.0*density;
     float id = floor(strand);
     float seed = Hash(float2(id,3.7));
-    float flow = h*(.004+.003*seed)-t*(4+seed*3.5)+seed*23;
+    float flow = h*(.004+.003*seed)-t*speed*(4+seed*3.5)+seed*23;
     float split = 1-smoothstep(.11,.47,abs(frac(strand)-.5));
     float drizzle = split * smoothstep(.15,.70,frac(flow)) * (1-smoothstep(.78,.99,frac(flow)));
     float sheet = 1-smoothstep(.37,.54,v);
     float glass = 1-smoothstep(.42,1.26,v);
-    float fast = pow(saturate(.5+.5*cos(s*53+sin(drift*.41)+.66*sin(s*21+drift))),5);
-    float lace = glass*(.14+.68*drizzle+.22*fast);
+    float sprayGlass = 1-smoothstep(.42,1.26,abs(offset)/spread);
+    float fast = pow(saturate(.5+.5*cos(offset*53*density+sin(sprayDrift*.41)+.66*sin(offset*21*density+sprayDrift))),5);
+    float lace = glass*.14+sprayGlass*(.68*drizzle+.22*fast);
     float white = (1-smoothstep(.03,.32,v))*(.68+.23*sin(drift*.66+s*11)) + fast*.42 + .43*drizzle;
     float alpha = saturate(.68*sheet + lace + .13*glass)*tint.a;
     float3 col = lerp(float3(.012,.44,.94),float3(.03,.91,1),glass*.84);
     col = lerp(col, float3(.97,1,1),saturate(white + .21*sheet));
     return float4(col*alpha,alpha);
 }
+float4 DelugePixel(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
+{
+    return DelugeColor(tint, uv, 1, 1, 1);
+}
+float4 PressureDelugePixel(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
+{
+    return DelugeColor(tint, uv, .70, .65, .65);
+}
+technique PressureDeluge { pass P0 { PixelShader = compile ps_3_0 PressureDelugePixel(); } }
 technique Deluge { pass P0 { PixelShader = compile ps_3_0 DelugePixel(); } }
 
 // uv.y = .32 is the nominal water line. Horizontal motion has two scales,

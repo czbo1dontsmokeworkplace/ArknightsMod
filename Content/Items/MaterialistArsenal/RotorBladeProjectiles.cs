@@ -18,7 +18,7 @@ public sealed class RotorBladeProjectile : ModProjectile
     private int targetType, visualSerial;
     private float flash;
     public override string LocalizationCategory => "Projectiles.MaterialistArsenal";
-    public override string Texture => $"Terraria/Images/Item_{ItemID.LightDisc}";
+    public override string Texture => "ArknightsMod/Content/Items/MaterialistArsenal/RotorFlight";
     private bool Returning => Projectile.ai[0] > 0;
     private int Age => (int)Projectile.ai[1];
     private NPC Enemy => Projectile.ai[2] > 0 && Projectile.ai[2] <= Main.maxNPCs &&

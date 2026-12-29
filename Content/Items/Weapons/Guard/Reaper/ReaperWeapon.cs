@@ -17,7 +17,6 @@ public abstract class ReaperWeapon : ExpansionWeaponBase
 
     public override void SetDefaults()
     {
-        Item.damage = EliteDamage[0];
         Item.DamageType = DamageClass.Melee;
         Item.width = Item.height = 64;
         Item.useTime = Item.useAnimation = 39;
@@ -74,11 +73,11 @@ public abstract class ReaperWeapon : ExpansionWeaponBase
 public sealed class HumusScythe : ReaperWeapon
 {
     public override string Texture => "Terraria/Images/Item_" + ItemID.Sickle;
-    protected override int[] EliteDamage => [50, 61, 71];
 
     public override void SetDefaults()
     {
         base.SetDefaults();
+        Item.damage = 77;
         Item.knockBack = 5;
         Item.value = Item.sellPrice(silver: 300);
         Item.rare = ItemRarityID.LightRed;
@@ -91,11 +90,11 @@ public sealed class HumusScythe : ReaperWeapon
 
 public sealed class LaPlumaScythe : ReaperWeapon
 {
-    protected override int[] EliteDamage => [152, 156, 160];
 
     public override void SetDefaults()
     {
         base.SetDefaults();
+        Item.damage = 189;
         Item.knockBack = 6;
         Item.value = Item.sellPrice(silver: 550);
         Item.rare = ItemRarityID.Lime;

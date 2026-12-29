@@ -2,10 +2,8 @@ using System;
 using System.Collections.Generic;
 using ArknightsMod.Systems.Gameplay.Damage;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -14,6 +12,8 @@ namespace ArknightsMod.Content.Projectiles.Defender;
 public sealed class DefenderElectron : ModProjectile
 {
     private int struck = -1;
+    private string emitter;
+    private Color tracer = new(115, 210, 255);
     public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.Bullet;
     public override void SetDefaults()
     {
@@ -26,14 +26,19 @@ public sealed class DefenderElectron : ModProjectile
     }
     public override void AI()
     {
-        if (Projectile.localAI[1]++ == 0 && Terraria.ID.ContentSamples.ItemsByType.TryGetValue((int)Projectile.ai[1], out var source)
-            && source.ModItem?.Name == "JessicaLiberatedGun") Projectile.penetrate = 2;
+        if (Projectile.localAI[1]++ == 0 && ContentSamples.ItemsByType.TryGetValue((int)Projectile.ai[1], out var source))
+        {
+            emitter = source.ModItem?.Name;
+            tracer = DefenderRules.Color(source);
+            if (emitter == "JessicaLiberatedGun") Projectile.penetrate = 2;
+        }
         Projectile.GetGlobalProjectile<ArtsProjectileMarker>().IsArtsDamage = true;
         Projectile.rotation = Projectile.velocity.ToRotation();
-        if (Projectile.timeLeft % 5 == 0 && !Main.dedServ)
-            DefenderSkillVisuals.Burst(Projectile.Center, new Color(115, 210, 255), 1);
-        Lighting.AddLight(Projectile.Center, .1f, .45f, .8f);
-        if (!Main.dedServ && Main.rand.NextBool(3))
+        if (Main.dedServ) return;
+        if (Projectile.timeLeft % 5 == 0)
+            DefenderSkillVisuals.Burst(Projectile.Center, tracer, 1);
+        Lighting.AddLight(Projectile.Center, tracer.ToVector3() * .62f);
+        if (emitter == "LiskarmPistol" && Main.rand.NextBool(3))
         {
             Dust d = Dust.NewDustPerfect(Projectile.Center, DustID.Electric, -Projectile.velocity * .1f, 120, default, .65f);
             d.noGravity = true;
@@ -42,6 +47,7 @@ public sealed class DefenderElectron : ModProjectile
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         struck = target.whoAmI;
+        DefenderSentinelImpact.Hit(Projectile, target);
         target.AddBuff(BuffID.Electrified, 180);
         if (Terraria.ID.ContentSamples.ItemsByType.TryGetValue((int)Projectile.ai[1], out var source)) {
             if (source.ModItem?.Name == "BlitzPistol") target.AddBuff(BuffID.Slow, 90);
@@ -57,9 +63,26 @@ public sealed class DefenderElectron : ModProjectile
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        Color c = new(115, 210, 255, 0);
-        Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, Projectile.Center - Main.screenPosition,
-            new Rectangle(0, 0, 1, 1), c, Projectile.rotation, new Vector2(1, .5f), new Vector2(26, 3), SpriteEffects.None);
+        Vector2 tip = Projectile.Center;
+        Vector2 axis = Projectile.rotation.ToRotationVector2();
+        switch (emitter)
+        {
+            case "MechanistGun":
+                OperatorStroke.Prism(tip - axis * 18f, tip, tracer, 3.2f, .95f);
+                break;
+            case "LiskarmPistol":
+                Vector2 normal = new(-axis.Y, axis.X);
+                Vector2 bend = tip - axis * 13f + normal * (Projectile.timeLeft % 4 < 2 ? 3 : -3);
+                OperatorStroke.Line(tip - axis * 28f, bend, tracer, 2.5f);
+                OperatorStroke.Line(bend, tip, tracer, 2.5f);
+                OperatorStroke.Line(tip - axis * 13f, tip, Color.White, 1.2f);
+                break;
+            default:
+                float length = emitter == "JessicaLiberatedGun" ? 38f : emitter == "BlitzPistol" ? 24f : 16f;
+                OperatorStroke.Line(tip - axis * length, tip, tracer, 3f, .75f);
+                OperatorStroke.Line(tip - axis * length * .5f, tip, Color.White, 1.4f);
+                break;
+        }
         return false;
     }
 }

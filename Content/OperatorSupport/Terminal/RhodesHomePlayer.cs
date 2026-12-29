@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ArknightsMod.Systems;
 using InnoVault.Scenarios;
 using Terraria;
 using Terraria.ID;
@@ -241,13 +242,14 @@ public sealed partial class RhodesHomePlayer : ModPlayer
         if (!aboard) shift = -1;
         if (homeworld && Main.ActiveWorldFileData is { } world)
         {
-            if (sawMainTime && clockWorld == world.UniqueId && !previousDaytime && Main.dayTime)
+            bool daytime = EncounterClock.CalendarDay;
+            if (sawMainTime && clockWorld == world.UniqueId && !previousDaytime && daytime)
             {
                 Day = Math.Min(MaxDay, Day + 1);
                 dirty = true;
                 ResetDaily();
             }
-            previousDaytime = Main.dayTime;
+            previousDaytime = daytime;
             clockWorld = world.UniqueId;
             sawMainTime = true;
         }

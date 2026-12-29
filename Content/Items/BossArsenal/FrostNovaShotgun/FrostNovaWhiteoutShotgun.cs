@@ -16,14 +16,13 @@ public sealed class FrostNovaWhiteoutShotgun : ModItem
     internal const string AssetRoot = "ArknightsMod/Content/Items/BossArsenal/FrostNovaShotgun/";
     internal const int LeftTicks = 75, RightTicks = 90, PelletCount = 40, DropDenominator = 4;
     internal const float MuzzleDistance = 48f, Spread = 15f, LeftSpeed = 18f;
-    internal const int BaseDamage = 19;
     private static readonly SoundStyle Shot = SoundID.Item38;
 
     public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
     public override void SetDefaults()
     {
         Item.width = 76; Item.height = 32;
-        Item.damage = BaseDamage;
+        Item.damage = 27;
         Item.DamageType = DamageClass.Ranged;
         Item.useAnimation = Item.useTime = LeftTicks;
         Item.knockBack = 2f;

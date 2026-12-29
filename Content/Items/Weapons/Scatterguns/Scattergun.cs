@@ -16,7 +16,7 @@ public abstract class Scattergun : ExpansionWeaponBase
     public override void SetDefaults()
     {
         Item.width = 56; Item.height = 24;
-        Item.damage = EliteDamage[0]; Item.DamageType = DamageClass.Ranged;
+        Item.DamageType = DamageClass.Ranged;
         Item.useTime = Tier == 0 ? 28 : Tier == 1 ? 4 : 6;
         Item.useAnimation = Tier == 0 ? 28 : Item.useTime * (Tier + 1);
         Item.useLimitPerAnimation = Tier + 1;
@@ -110,7 +110,11 @@ public abstract class Scattergun : ExpansionWeaponBase
 public sealed class PineconeNailgun : Scattergun
 {
     public override int Tier => 0;
-    protected override int[] EliteDamage => [6, 7, 8];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 9;
+    }
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.Aketon>(1)
      .AddIngredient<global::ArknightsMod.Content.Items.Material.Oriron>(2).AddIngredient(ItemID.Boomstick)
@@ -120,7 +124,11 @@ public sealed class PineconeNailgun : Scattergun
 public sealed class ExecutorShotgun : Scattergun
 {
     public override int Tier => 1;
-    protected override int[] EliteDamage => [3, 4, 5];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 7;
+    }
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.GrindstonePentahydrate>(1)
      .AddIngredient<global::ArknightsMod.Content.Items.Material.IntegratedDevice>(2).AddIngredient<PineconeNailgun>()
@@ -131,7 +139,11 @@ public sealed class ExecutorShotgun : Scattergun
 public sealed class ChalterWatergun : Scattergun
 {
     public override int Tier => 2;
-    protected override int[] EliteDamage => [53, 59, 66];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 36;
+    }
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.BipolarNanoflake>(1)
      .AddIngredient<global::ArknightsMod.Content.Items.Material.IncandescentAlloyBlock>(2).AddIngredient<ExecutorShotgun>()

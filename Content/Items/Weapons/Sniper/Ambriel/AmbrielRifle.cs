@@ -9,6 +9,10 @@ public sealed class AmbrielRifle : ChargedOperatorWeapon
     public override ChargedOperatorKind Kind => ChargedOperatorKind.Ambriel;
     protected override int PlaceholderItem => ItemID.Musket;
     protected override int Rarity => ItemRarityID.Orange;
-    protected override int[] EliteDamage => [112, 132, 154];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 306;
+    }
     public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.Musket).AddIngredient(ItemID.Bone, 35).AddIngredient(ItemID.IllegalGunParts).AddTile(TileID.Anvils).Register();
 }

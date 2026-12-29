@@ -68,9 +68,14 @@ public sealed class BossArsenalHoldout : ModProjectile
         Player owner = Main.player[Projectile.owner];
         Texture2D texture = TextureAssets.Item[owner.HeldItem.type].Value;
         Vector2 axis = Projectile.velocity.SafeNormalize(Vector2.UnitX);
-        Main.EntitySpriteDraw(texture, owner.MountedCenter + axis * 8 - Main.screenPosition, null, lightColor,
-            axis.ToRotation(), new Vector2(0, texture.Height * .5f), 1,
-            owner.direction < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None);
+        // Pin the muzzle to the beam's existing origin. The spellbook stays upright.
+        if (Kind == 2)
+            Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition, null, lightColor,
+                axis.ToRotation(), new Vector2(texture.Width - 2, texture.Height * .5f), .75f,
+                owner.direction < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None);
+        else
+            Main.EntitySpriteDraw(texture, owner.MountedCenter + axis * 22 - Main.screenPosition, null,
+                lightColor, 0f, texture.Size() * .5f, .75f, owner.direction < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
         return false;
     }
 }

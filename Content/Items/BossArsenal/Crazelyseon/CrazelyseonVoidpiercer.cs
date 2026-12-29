@@ -14,7 +14,8 @@ public sealed class CrazelyseonVoidpiercer : CrazelyseonLootWeapon
 {
     public override void SetDefaults()
     {
-        Defaults(DamageClass.Ranged, 66, 18, 3f);
+        Item.damage = 3188;
+        Defaults(DamageClass.Ranged, 18, 3f);
         Item.noUseGraphic = true;
         Item.channel = true;
         Item.autoReuse = false;
@@ -147,6 +148,10 @@ public sealed class CrazelyseonVoidpiercerHoldout : ModProjectile
         SpriteEffects flip = Projectile.velocity.X < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
         Main.EntitySpriteDraw(body, Projectile.Center - Main.screenPosition, null,
             Color.Lerp(lightColor, new Color(225, 205, 148), Projectile.ai[0] / ChargeTicks * .28f),
+            angle, body.Size() * .5f, 1f, flip);
+        Texture2D glow = ModContent.Request<Texture2D>(CrazelyseonLootWeapon.AssetRoot + "VoidpiercerGlow").Value;
+        Main.EntitySpriteDraw(glow, Projectile.Center - Main.screenPosition, null,
+            Color.White * MathHelper.Clamp(Projectile.ai[0] / (float)ChargeTicks, 0f, 1f),
             angle, body.Size() * .5f, 1f, flip);
         if (Projectile.ai[1] <= 0 && Projectile.ai[0] > 6)
         {

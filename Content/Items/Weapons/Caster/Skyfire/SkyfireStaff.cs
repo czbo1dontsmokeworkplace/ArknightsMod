@@ -15,7 +15,6 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Skyfire;
 /// <summary>天火：直接发射流星；二技能把落点改为鼠标处的天坠之火。</summary>
 public sealed class SkyfireStaff : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [98, 100, 102];
     private static readonly float[] MeteorScale = [1.7f,1.75f,1.8f,1.9f,1.95f,2f,2.1f,2.2f,2.3f,2.4f];
     private static readonly float[] AttackBonus = [.30f, .35f, .40f, .45f, .50f, .55f, .60f, .75f, .90f, 1f];
 
@@ -30,7 +29,7 @@ public sealed class SkyfireStaff : ExpansionWeaponBase
         Item.width = 42;
         Item.height = 44;
         Item.scale = 64f / 162f; // Keep the full-resolution painting at staff size.
-        Item.damage = EliteDamage[0];
+        Item.damage = 312;
         Item.DamageType = DamageClass.Magic;
         Item.mana = 26;
         Item.useStyle = ItemUseStyleID.Shoot;

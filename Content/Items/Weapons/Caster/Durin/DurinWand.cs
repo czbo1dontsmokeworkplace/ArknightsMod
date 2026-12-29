@@ -19,7 +19,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Durin
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 11;
+			Item.damage = 124;
 			Item.DamageType = DamageClass.Magic;
 			Item.width = 14;
 			Item.height = 14;

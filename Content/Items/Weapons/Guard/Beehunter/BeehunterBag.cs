@@ -16,7 +16,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Beehunter
 		public override string Texture =>
 			"ArknightsMod/Content/Items/Weapons/Guard/Beehunter/BeehunterBat";
 
-		protected override int[] EliteDamage => [23, 28, 34];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -25,7 +24,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Beehunter
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 38;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 49;
 			Item.height = 49;

@@ -22,7 +22,6 @@ internal static class LordReworkCombat
         if (kind == 7)
         {
             var skills = player.GetModPlayer<WeaponPlayer>();
-            damage = (int)(damage * 1.12f);
             if (skills.SkillActive)
             {
                 if (skills.Skill == 0) damage = (int)(damage * 2.9f);
@@ -56,7 +55,8 @@ public sealed class LordThornsSwing : ModProjectile
     private int silverHits;
     private bool thrust;
     private float extension;
-    private Vector2 hand;
+    private Vector2 hand, offHand;
+    private float offHandAngle;
     internal int Kind => (int)Projectile.ai[0];
     internal float Progress => Projectile.localAI[0] / Math.Max(1, Projectile.ai[2]);
     private Vector2 tip;
@@ -159,6 +159,13 @@ public sealed class LordThornsSwing : ModProjectile
             + (thrust ? facing * (1 - extension) * 1.1f : 0);
         player.SetCompositeArmFront(true, reach, arm);
         hand = player.GetFrontHandPosition(reach, arm);
+        if (Kind == 5)
+        {
+            offHandAngle = Projectile.rotation - facing * .48f;
+            float backArm = player.gravDir * offHandAngle - MathHelper.PiOver2;
+            player.SetCompositeArmBack(true, reach, backArm);
+            offHand = player.GetBackHandPosition(reach, backArm);
+        }
 
         tip = hand + radial * (76 * Projectile.scale);
         for (int i = tips.Length - 1; i > 0; i--) tips[i] = tips[i - 1];
@@ -256,6 +263,8 @@ public sealed class LordThornsSwing : ModProjectile
             }
         }
         else LordThornsSlash.Draw(tips, Projectile.Center, MathF.Cos(Projectile.ai[1]) >= 0, Kind, Projectile.scale);
+        if (Kind == 5)
+            BladeRouteArt.Blade(offHand + Vector2.UnitY * Projectile.gfxOffY, offHandAngle, 68 * Projectile.scale, Kind, lightColor, offHand: true);
         BladeRouteArt.Blade(hand + Vector2.UnitY * Projectile.gfxOffY, Projectile.rotation, 76 * Projectile.scale, Kind, lightColor);
         return false;
     }

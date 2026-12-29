@@ -14,7 +14,6 @@ namespace ArknightsMod.Content.Items.MaterialistArsenal;
 public sealed class DispatchDroneBuff : ModBuff
 {
     public override string LocalizationCategory => "Buffs.MaterialistArsenal";
-    public override string Texture => $"Terraria/Images/Item_{ItemID.XenoStaff}";
     public override void SetStaticDefaults() { Main.buffNoTimeDisplay[Type] = true; Main.buffNoSave[Type] = true; }
     public override void Update(Player player, ref int buffIndex)
     {
@@ -30,7 +29,6 @@ public sealed class DispatchDrone : ModProjectile
     private Vector2 shotDirection = Vector2.UnitX;
     private float muzzleFlash;
     public override string LocalizationCategory => "Projectiles.MaterialistArsenal";
-    public override string Texture => "ArknightsMod/Content/NPCs/Enemy/ThroughChapter4/Drone";
     public override void SetStaticDefaults()
     {
         Main.projFrames[Type] = 2;

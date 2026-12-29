@@ -1,6 +1,5 @@
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.ID;
 
 namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 
@@ -49,9 +48,9 @@ public sealed partial class Crazelyseon
                 }
             }
             if (local == 8)
-                Play(SoundID.Item122 with { Volume = .54f, Pitch = -.43f }, anchor);
+                Cue(EchoCue.Pressure, anchor);
             if (local == SkyfallWarning)
-                Play(SoundID.Item109 with { Volume = .68f, Pitch = -.45f }, anchor);
+                Cue(EchoCue.Launch, anchor);
             ChargeGlow = Smooth(local / (float)SkyfallWarning)
                 * Smooth((SkyfallWarning + SkyfallTravel - local) / 38f);
         }

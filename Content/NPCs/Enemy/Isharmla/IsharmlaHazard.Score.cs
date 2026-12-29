@@ -113,13 +113,8 @@ public sealed partial class IsharmlaHazard
         }
         else if (Kind == TideShot.HomingRay)
         {
-            float heading = Direction.ToRotation();
-            Player target = (uint)Style < Main.maxPlayers ? Main.player[Style] : null;
-            if (time < 37 && target is { active: true, dead: false } && Vector2.DistanceSquared(Projectile.Center, target.Center) > 112 * 112)
-                heading = heading.AngleTowards((target.Center - Projectile.Center).ToRotation(), .021f);
             if (time is 12 or 24 or 37 && Main.netMode != NetmodeID.MultiplayerClient) Projectile.netUpdate = true;
-            float speed = MathHelper.Lerp(7.4f, 13.2f, IsharmlaRules.Smooth(time / 42f));
-            Direction = heading.ToRotationVector2() * speed;
+            Direction = HomingVelocity(Projectile.Center, Direction, time);
             Projectile.Center += Direction;
             if (!Main.dedServ && time % 4 == 0)
                 TidalParticles.Emit(TideParticle.Prism, Projectile.Center, -Direction * .12f,
@@ -152,6 +147,17 @@ public sealed partial class IsharmlaHazard
         else if (Kind == TideShot.Current) Projectile.Center += Direction;
         if (!Main.dedServ && Age % 8 == 0 && Kind != TideShot.Canticle)
             TidalParticles.Emit(TideParticle.Foam, Projectile.Center, -Direction * .06f, new Vector2(4), IsharmlaVisuals.Crest, 15);
+    }
+
+    private const int HomingCruiseTick = 42;
+    private Vector2 HomingVelocity(Vector2 position, Vector2 velocity, int time)
+    {
+        float heading = velocity.ToRotation();
+        Player target = (uint)Style < Main.maxPlayers ? Main.player[Style] : null;
+        if (time < 37 && target is { active: true, dead: false } && Vector2.DistanceSquared(position, target.Center) > 112 * 112)
+            heading = heading.AngleTowards((target.Center - position).ToRotation(), .021f);
+        float speed = MathHelper.Lerp(7.4f, 13.2f, IsharmlaRules.Smooth(time / (float)HomingCruiseTick));
+        return heading.ToRotationVector2() * speed;
     }
 
     private void MovePortalLance(int time)

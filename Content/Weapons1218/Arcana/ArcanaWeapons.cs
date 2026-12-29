@@ -26,7 +26,7 @@ public abstract class ArcanaWeapon : ExpansionWeaponBase
     public override string Texture => $"ArknightsMod/Content/Weapons1218/Equipment/{Route}";
     public override void SetDefaults()
     {
-        Item.width=40;Item.height=36;Item.damage=EliteDamage[0];
+        Item.width=40;Item.height=36;
         Item.DamageType=Route==Rite.Neural?DamageClass.Melee:Route==Rite.Dart?DamageClass.Summon:DamageClass.Magic;
         Item.mana=Route switch{Rite.Curse=>8,Rite.Cold=>10,Rite.Thread=>12,_=>0};
         Item.useTime=Item.useAnimation=Route switch{Rite.Curse=>29,Rite.Cold=>31,Rite.Thread=>38,Rite.Neural=>34,_=>22};
@@ -82,31 +82,51 @@ public sealed class VodfoxCursedDoll : ArcanaWeapon
 {
     internal override Rite Route=>Rite.Curse;
     protected override int RecipeBase=>ItemID.ShadowFlameHexDoll;
-    protected override int[] EliteDamage=>[44,56,67];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 251;
+    }
 }
 public sealed class GnosisCryoStaff : ArcanaWeapon
 {
     internal override Rite Route=>Rite.Cold;
     protected override int RecipeBase=>ItemID.FrostStaff;
-    protected override int[] EliteDamage=>[58,73,90];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 580;
+    }
 }
 public sealed class TecnoPuppetController : ArcanaWeapon
 {
     internal override Rite Route=>Rite.Thread;
     protected override int RecipeBase=>ItemID.CrystalSerpent;
-    protected override int[] EliteDamage=>[45,60,77];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 230;
+    }
 }
 public sealed class GracebNeuralAxe : ArcanaWeapon
 {
     internal override Rite Route=>Rite.Neural;
     protected override int RecipeBase=>ItemID.PossessedHatchet;
-    protected override int[] EliteDamage=>[83,100,121];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 641;
+    }
 }
 public sealed class HaakDartPistol : ArcanaWeapon
 {
     internal override Rite Route=>Rite.Dart;
     protected override int RecipeBase=>ItemID.DartPistol;
-    protected override int[] EliteDamage=>[51,64,79];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 389;
+    }
     public override void HoldItem(Player p)
     {
         base.HoldItem(p);

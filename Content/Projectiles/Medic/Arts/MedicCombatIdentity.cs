@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using ArknightsMod.Content.Projectiles.Medic.ReedFlameShadow;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -30,7 +31,7 @@ public sealed class MedicCombatIdentity : GlobalProjectile
         {
             for(int i=history.Length-1;i>0;i--)history[i]=history[i-1];
             history[0]=q.position;
-            MedicMaterialVfx.Flight(q,Style(q),age);
+            if(Style(q)==25)MedicMaterialVfx.Flight(q,25,age);
         }
         if(q.ModProjectile?.Name=="ReedFlameShadowOrb")return; // Its orbit / attack / return contract is retained.
         if(age<(Style(q)==24?12:8))return;
@@ -57,10 +58,15 @@ public sealed class MedicCombatIdentity : GlobalProjectile
     public override bool PreDraw(Projectile q,ref Color lightColor)
     {
         if(Main.dedServ)return false;
-        int id=Style(q);Color body=id==24?new(248,127,54):new(243,83,162),core=id==24?new(255,249,198):new(250,232,255);
+        int id=Style(q);
         float fade=Math.Min(MathHelper.Clamp(age/4,0,1),MathHelper.Clamp(q.timeLeft/12f,0,1));
-        var wake=new MedicFlight("Combat",1,0,0,0,0,0,0,1,id==24?145:105,id==24?6:2);
-        // Use this renderer's independent history; don't replace Reed's old private history in its AI.
+        if(id==24)
+        {
+            ReedFlameVisuals.Draw(q,history,age,fade);
+            return false;
+        }
+        Color body=new(243,83,162),core=new(250,232,255);
+        var wake=new MedicFlight("Combat",1,0,0,0,0,0,0,1,105,2);
         var saved=q.oldPos;q.oldPos=history;
         try {MedicIdentityVisuals.DrawWake(q,id,body,core,wake,age,fade);}
         finally {q.oldPos=saved;}

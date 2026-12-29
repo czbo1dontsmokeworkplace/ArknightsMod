@@ -20,7 +20,7 @@ public sealed class BrigandsCalling : ModItem
     {
         Item.width = 56;
         Item.height = 28;
-        Item.damage = 11;
+        Item.damage = 26;
         Item.knockBack = 2.7f;
         Item.DamageType = DamageClass.Ranged;
         Item.useStyle = ItemUseStyleID.Shoot;

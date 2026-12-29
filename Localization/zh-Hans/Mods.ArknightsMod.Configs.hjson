@@ -50,6 +50,20 @@ RhodesDialogueArt: {
 	// Tooltip: ""
 }
 
+CrazelyseonVisualConfig: {
+	DisplayName: 无垠回荡克雷松 · 视觉效果
+
+	Orrery: {
+		Label: "[i:CelestialSigil] 月面吸积盘与立体深空"
+		Tooltip: 从第二阶段起显示月面吸积盘、立体晶体、深空回廊和空间切裂。关闭可降低显卡负担，保留午夜的月亮和攻击预警。
+	}
+
+	Kaleidoscope: {
+		Label: "[i:LastPrism] 万花筒转场"
+		Tooltip: 进入第三至第五阶段时，星空会短暂旋转并镜像折叠。容易眩晕时可单独关闭，保留月面吸积盘和立体深空。
+	}
+}
+
 EvolutionCinematicConfig: {
 	DisplayName: 进化的本质：演出
 
@@ -288,11 +302,7 @@ MonsterConfig: {
 
 WeaponStatOverrideConfig: {
 	UseGlobalWeaponStats: {
-		Tooltip:
-			'''
-			开启后，所有武器的数值将由 Common/WeaponStatOverride.cs 统一控制。
-			关闭则使用各武器原始数值。
-			'''
+		Tooltip: 调整使用间隔、弹速、击退、暴击、魔力和穿甲。基础伤害始终由武器自身决定。
 		Label: "[i:DPSMeter] 启用统一武器数值覆写"
 	}
 

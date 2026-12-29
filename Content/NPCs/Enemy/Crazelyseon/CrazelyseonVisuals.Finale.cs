@@ -10,6 +10,28 @@ public sealed partial class CrazelyseonVisuals
     private static readonly Color LockViolet = new(200, 95, 255);
     private static readonly Color CutIce = new(51, 158, 255);
 
+    // Pure scenery, separate from the hostile projectile pool. Dark, soft
+    // streaks orbit outside the player and leave the warning rails readable.
+    private static void DrawOuterStars(SpriteBatch batch, Crazelyseon boss)
+    {
+        float fade = Crazelyseon.Smooth(boss.VisualTick / 32f) *
+            Crazelyseon.Smooth((Crazelyseon.FinaleLength - boss.Tick) / 64f);
+        if (fade <= 0) return;
+        float time = Main.GameUpdateCount % 360000 / 60f;
+        Vector2 center = Main.LocalPlayer.Center;
+        for (int i = 0; i < 196; i++)
+        {
+            float dir = (i & 1) == 0 ? 1 : -1;
+            float spin = i * 2.39996f + time * dir * (.26f + i % 9 * .057f);
+            Vector2 radial = spin.ToRotationVector2();
+            Vector2 pos = center + radial * (585 + i * 71 % 638 + 65 * MathF.Sin(i + time * 1.47f));
+            if (!InView(pos, 70)) continue;
+            Color tint = (dir > 0 ? Violet : ArcBlue) with { A = 0 };
+            DrawBloom(batch, pos, new Vector2(58 + i % 57, 7), spin + MathHelper.PiOver2,
+                tint * (fade * .38f));
+        }
+    }
+
     private static void DrawTimeShear(SpriteBatch batch, CrazelyseonHazard cut)
     {
         float focus = FinaleBlade.Focus(cut, Main.LocalPlayer.Center);
@@ -103,6 +125,18 @@ public sealed partial class CrazelyseonVisuals
         return 69f * Crazelyseon.Smooth(age / .44f)
              + (pull - 69f) * Crazelyseon.Smooth((age - 1.21f) / 2.25f)
              - 54f * Crazelyseon.Smooth((age - 3.46f) / 3.54f);
+    }
+
+    private static void DrawCutQueue(SpriteBatch batch, Crazelyseon boss, CrazelyseonHazard cut, Texture2D sprite)
+    {
+        for (int i = 1; i < boss.CutCount - boss.CutNumber; i++)
+        {
+            float rise = Crazelyseon.Smooth((cut.SampleTime - 4 * i) / 9f);
+            float opacity = rise * Crazelyseon.Smooth((14 - cut.FlightTime) / 14f);
+            Vector2 from = cut.Projectile.Center - cut.Axis * 406;
+            Vector2 to = cut.Projectile.Center - cut.Axis.RotatedBy(boss.CutHand * i * 1.13f) * 440;
+            DrawShadeBody(batch, Vector2.Lerp(from, to, rise), sprite, opacity * .73f);
+        }
     }
 
     private static void DrawCutEchoes(SpriteBatch batch, CrazelyseonHazard h, Texture2D sprite)

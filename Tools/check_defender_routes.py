@@ -18,9 +18,13 @@ def check(condition, message):
     checks += 1
 
 catalog = read("Content/Items/Weapons/Defender/DefenderRouteCatalog.cs")
-pattern = r'new\("(\w+)", "([^"]+)", "(\w+)", (\d+), \[(.*?)\], (\d+), (\d+)\)'
+pattern = r'new\("(\w+)", "([^"]+)", "(\w+)", (\d+), \[(.*?)\], (\d+)\)'
 nodes = {}
-for name, operator, branch, tier, parents, damage, interval in re.findall(pattern, catalog):
+registrations = "\n".join(read(path) for path in (ROOT / "Content/Items/Weapons/Defender").rglob("*.cs"))
+for name, operator, branch, tier, parents, interval in re.findall(pattern, catalog):
+    item = re.search(rf"\bclass {name}\b(?:(?!\bclass\b).)*?Item\.damage\s*=\s*(\d+);", registrations, re.S)
+    check(item is not None, f"{name} must register its own damage")
+    damage = item[1]
     check(name not in nodes, f"duplicate node: {name}")
     nodes[name] = dict(operator=operator, branch=branch, tier=int(tier),
         parents=re.findall(r'"(\w+)"', parents), damage=int(damage), interval=int(interval))

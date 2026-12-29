@@ -46,7 +46,6 @@ namespace ArknightsMod.Content.Items.Weapons
 	public abstract class UpgradeWeaponBase : UpgradeItemBase
 	{
 		protected int[] skillLevel = new int[3];
-		protected int[][] weaponData = new int[3][];
 		protected readonly static Dictionary<string, SkillData[]> skillDatas = [];
 		// 新获得的武器第一次被拿起时也必须按技能表发放 InitSP；此前默认 false 会让
 		// CSV 技能在首次装备时一律从 0 开始，只有死亡或脱战重置后才得到正确初始技力。
@@ -54,10 +53,7 @@ namespace ArknightsMod.Content.Items.Weapons
 		public override void DrawUpgradePreview(SpriteBatch spriteBatch, Rectangle rectangle, BattleRecordCalculator battleRecordCalculator, ExperienceCalculator experienceCalculator) {
 			var pos = rectangle.Location.ToVector2();
 			pos.Y += 20f;
-			var previewLevel = Level + experienceCalculator.UpgradeLevelPreview;
-			bool calibrated = Common.WeaponPanels.TryGet(this, out var panel);
-			int nowDamage = calibrated ? panel.At(EliteStage) : GetDamage(Level);
-			int previewDamage = calibrated ? nowDamage : GetDamage(previewLevel);
+			int nowDamage = Item.damage;
 			var font = FontAssets.MouseText.Value;
 			string text = Language.GetTextValue("Mods.ArknightsMod.UpgradeWeapon.LevelPreview.Damage");
 			Vector2 textSize = font.MeasureString(text);
@@ -65,17 +61,13 @@ namespace ArknightsMod.Content.Items.Weapons
 			spriteBatch.DrawString(font, text, pos, Color.White);
 			pos.Y += textSize.Y;
 
-			text = Level == previewLevel ? $"{nowDamage}" : $"{nowDamage}->{previewDamage}";
+			text = nowDamage.ToString();
 			textSize = font.MeasureString(text);
 			pos.X = rectangle.X + (rectangle.Width - textSize.X) / 2f;
 			spriteBatch.DrawString(font, text, pos, Color.White);
 			pos.Y += textSize.Y;
 		}
 
-		protected virtual int GetDamage(int level) {
-			var values = weaponData[m_EliteStage];
-			return values != null && values.IndexInRange(level - 1) ? values[level - 1] : Item.damage;
-		}
 		public override void SaveData(TagCompound tag) {
 			base.SaveData(tag);
 			tag.Add("SkillLevel", skillLevel);

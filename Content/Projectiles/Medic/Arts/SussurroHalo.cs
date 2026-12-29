@@ -33,38 +33,7 @@ public sealed class SussurroHalo : ModProjectile
                 if(OperatorMedicalSupport.IsTownPatient(n)&&n.DistanceSQ(Projectile.Center)<=88*88)
                     MedicTreatment.TryTreatTown(caster,n,2,power);
     }
-    public override bool PreDraw(ref Color lightColor){
-        Player caster=Main.player[Projectile.owner];
-        float t=Age/30f;
-        float power=Math.Clamp(Math.Min(t*3,2-t),0,1);
-        var center=caster.MountedCenter-Vector2.UnitY*caster.gravDir*46;
-        for(int i=0;i<8;i++) OperatorStroke.Ring(center,(i+1)*power,Color.GreenYellow,power);
-        for(int i=0;i<3;i++){
-            var prev=center;
-            for(int j=1;j<=10;j++){
-                Vector2 next=center+(t*3+i*MathHelper.TwoPi/3+j*.07f).ToRotationVector2()*(j*3.6f);
-                OperatorStroke.Line(prev,next,Color.GreenYellow,4-j*.32f,power);
-                prev=next;
-            }
-        }
-        for(int i=0;i<9;i++){
-            Vector2 pos=center+new Vector2(MathF.Sin(i*21)*29,40-((Age+i*7)%60));
-            Vector2 v=(i+t*2).ToRotationVector2()*3;
-            for(int j=0;j<3;j++){
-                var next=v.RotatedBy(MathHelper.TwoPi/3);
-                OperatorStroke.Line(pos+v,pos+next,Color.Gold,1.7f,power);
-                v=next;
-            }
-        }
-        if(Age>=30){
-            float u=t-1;
-            for(int i=0;i<4;i++)OperatorStroke.Ring(Projectile.Center,88*(1-MathF.Pow(1-u,3))-i*2,Color.SpringGreen,1-u);
-            OperatorStroke.Ring(Projectile.Center,88,Color.LimeGreen,power);
-            for(int i=0;i<12;i++){
-                var pt=Projectile.Center+(i*MathHelper.TwoPi/12).ToRotationVector2()*(38+u*40);
-                OperatorStroke.Line(pt,pt-Vector2.UnitY*22,Color.GreenYellow,2,power);
-            }
-        }
-        return false;
-    }
+    // The halo is a timing and targeting helper. Release belongs to the staff,
+    // and common_heal_hit_01 only appears on patients accepted by TryTreat.
+    public override bool PreDraw(ref Color lightColor) => false;
 }

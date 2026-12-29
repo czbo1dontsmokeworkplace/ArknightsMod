@@ -26,7 +26,6 @@ public abstract class ChainCasterStaff : ExpansionWeaponBase
 
     public override void SetDefaults()
     {
-        Item.damage = EliteDamage[0];
         Item.DamageType = DamageClass.Magic;
         Item.useTime = Item.useAnimation = Kind == ChainKind.Pudding ? 32 : 30;
         Item.useStyle = ItemUseStyleID.Shoot;
@@ -71,11 +70,7 @@ public abstract class ChainCasterStaff : ExpansionWeaponBase
             (ChainKind.Passenger, 2) => Focus[rank],
             _ => 0
         };
-        if (Kind == ChainKind.Pudding) bonus += EliteStage >= 2 ? 10 : EliteStage == 1 ? 8 : 0;
-        if (Kind == ChainKind.Passenger && EliteStage >= 2 && player.HeldItem == Item &&
-            !PassengerTargeting.HasNearbyEnemy(player, 4 * 64)) bonus += 8;
-        // One directed cast replaces all three projectiles of the old volley.
-        damage *= 3f * (1f + bonus / 100f);
+        damage *= 1f + bonus / 100f;
     }
 
     public override void HoldItem(Player player)

@@ -30,6 +30,14 @@ public sealed partial class IsharmlaDragon
         {
             previousStage = boss.Stage; LocalTimer = 0; ContactActive = false;
             if (!PortalCrossed) PortalOpen = false;
+            if (boss.Stage == TideStage.Finale)
+            {
+                PortalOpen = PortalCrossed = false;
+                Pattern = (int)TideMotion.AtomicBreath;
+                Aim = boss.Aim;
+                AttackSide = NPC.Center.X > Aim.X ? 1 : -1;
+                if (Authority) { Serial++; NPC.netUpdate = true; }
+            }
             if (Authority && boss.Stage is TideStage.Leviathan or TideStage.LastTide) SelectPattern(boss.Stage == TideStage.LastTide, true);
         }
         if (boss.CovenantNetActive)
@@ -270,15 +278,53 @@ public sealed partial class IsharmlaDragon
 
     private void FinaleMovement(Isharmla boss)
     {
-        Dying++; NPC.life = 1; NPC.damage = 0; NPC.dontTakeDamage = true; ContactActive = false; Charge = 0;
-        int t = boss.Timer;
+        if (Authority && NPC.life <= 0 && boss.Timer < IsharmlaFinale.DragonExitAt)
+        {
+            IsharmlaWorld.Deactivate(NPC);
+            return;
+        }
+        NPC.life = 1; NPC.damage = 0; NPC.dontTakeDamage = true; ContactActive = false; Charge = 0;
+        if (boss.Transition > 0)
+        {
+            NPC.velocity *= .92f;
+            return;
+        }
+
+        LocalTimer = boss.Timer;
+        if (LocalTimer < IsharmlaFinale.Opening)
+        {
+            FinalBreathAssault(boss, Main.player[NPC.target]);
+            int age = LocalTimer - FinalBreathStart;
+            if (Authority && age == FanBurstLock - FanBurstFire)
+            {
+                NPC.netUpdate = true;
+                IsharmlaFanPulse.Spawn(this, Muzzle, Direction, TideDamage.Blast);
+            }
+            if (Authority && IsSoulSalvo(age)) EmitSoulSalvo(boss, age / SoulSalvoInterval, true);
+            ContainMovement();
+            Face();
+            if (Authority && LocalTimer % 60 == 0) NPC.netUpdate = true;
+            return;
+        }
+        int t = boss.Timer - IsharmlaFinale.Coda;
+        if (t < 0)
+        {
+            float angle = (LocalTimer - IsharmlaFinale.Opening) * MathHelper.TwoPi / (2 * IsharmlaFinale.Phrase);
+            Vector2 orbit = new(MathF.Cos(angle) * 810, MathF.Sin(angle * 2) * 275 - 210);
+            Navigate(IsharmlaRules.BoundedAim(boss.Aim + orbit), 21, .043f);
+            ContainMovement();
+            Face();
+            Jaw = MathHelper.Lerp(Jaw, 0, .06f);
+            return;
+        }
+        Dying = t + 1;
         if (t < 360) Navigate(boss.Aim + new Vector2(MathF.Sin(t * .011f) * 800, -240 + MathF.Cos(t * .011f) * 340), 22, .04f);
         else if (t < 570) Navigate(boss.Aim + new Vector2(650, -900), 18, .032f);
         else { NPC.velocity *= .97f; NPC.velocity.Y -= .025f; }
         ContainMovement(); Face(); Jaw = MathHelper.Lerp(Jaw, 0, .04f);
         ProcessFinaleBursts();
         if (t == 540) IsharmlaPresentation.Impact(NPC.Center, 1.8f);
-        if (t >= 810 && Authority)
+        if (boss.Timer >= IsharmlaFinale.DragonExitAt && Authority)
         { NPC.life = 0; NPC.checkDead(); NPC.netUpdate = true; }
     }
 }

@@ -18,7 +18,6 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Hoolheyak;
 public sealed class HoolheyakWindArts : ExpansionWeaponBase
 {
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Caster/Hoolheyak/HoolheyakWindArts";
-    protected override int[] EliteDamage => [94, 100, 106];
     private int barrageShot;
     private bool skillKeyConsumed;
     internal static readonly float[] SeekingDamage = [1.6f, 1.7f, 1.8f, 2f, 2.1f, 2.2f, 2.4f, 2.6f, 2.8f, 3f];
@@ -38,7 +37,7 @@ public sealed class HoolheyakWindArts : ExpansionWeaponBase
 
     public override void SetDefaults()
     {
-        Item.damage = EliteDamage[0];
+        Item.damage = 246;
         Item.DamageType = DamageClass.Magic;
         Item.width = Item.height = 40;
         Item.useStyle = ItemUseStyleID.Shoot;

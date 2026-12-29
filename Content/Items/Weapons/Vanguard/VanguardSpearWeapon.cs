@@ -24,7 +24,7 @@ public abstract class VanguardSpearWeapon : ExpansionWeaponBase
     }
     public override void SetDefaults()
     {
-        Item.width = Item.height = 54; Item.damage = EliteDamage[0];
+        Item.width = Item.height = 54;
         Item.DamageType = DamageClass.Melee; Item.knockBack = 4 + (int)Kind;
         Item.useTime = Item.useAnimation = 28; Item.useStyle = ItemUseStyleID.Shoot;
         Item.noMelee = Item.noUseGraphic = Item.autoReuse = true;

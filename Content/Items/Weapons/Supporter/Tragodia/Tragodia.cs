@@ -21,7 +21,6 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Tragodia
 {
 	public class Tragodia : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [64, 82, 98];
 
 		public const int BaseUseTime = 48;
 		public const int S2UseTime = 31;
@@ -82,7 +81,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Tragodia
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 149;
 			Item.DamageType = DamageClass.Ranged;
 			Item.width = 40;
 			Item.height = 32;
@@ -152,8 +151,6 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Tragodia
 		}
 
 		public override void ModifyWeaponDamage(Player player, ref StatModifier damage) {
-			if (EliteStage > 0 && Common.WeaponPanels.TryGet(this, out var panel))
-				damage.Base += panel.At(EliteStage) - panel.Base;
 			if (Main.myPlayer != player.whoAmI)
 				return;
 			var modPlayer = player.GetModPlayer<WeaponPlayer>();

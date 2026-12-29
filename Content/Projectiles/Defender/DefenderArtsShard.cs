@@ -30,7 +30,8 @@ public sealed class DefenderArtsShard : ModProjectile
         if (Projectile.timeLeft % 3 == 0 && !Main.dedServ)
             OperatorTextureEffects.Mote(Projectile.Center, -Projectile.velocity * .1f, new Color(185, 90, 145), 7f, 18);
     }
-    public override void OnKill(int timeLeft) => DefenderSkillVisuals.Burst(Projectile.Center, new Color(185, 90, 145), 4);
+    public override void OnKill(int timeLeft) =>
+        DefenderImpact.Emit("ShalemBlade", Projectile.Center, Projectile.velocity.SafeNormalize(Vector2.UnitX), true, .64f);
     public override bool PreDraw(ref Color lightColor)
     {
         OperatorTextureEffects.Glow(Projectile.Center, 16f, new Color(230, 130, 190), .7f);

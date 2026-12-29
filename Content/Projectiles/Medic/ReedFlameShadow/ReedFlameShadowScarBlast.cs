@@ -1,11 +1,9 @@
 using ArknightsMod.Content.Items.Weapons.Medic.ReedFlameShadow;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using System;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -15,17 +13,13 @@ namespace ArknightsMod.Content.Projectiles.Medic.ReedFlameShadow
 	/// 三技能「生命火种」：带灼痕的敌人死亡时的 320px 爆炸表现（纯视觉，不参与任何伤害）。
 	/// 伤害在 <see cref="ReedFlameShadowScarGlobalNPC.OnKill"/> 里由服务器/单机结算，
 	/// 这个弹幕只负责画一圈扩张的火环 + 撒火星。
-	///
-	/// <para>绘制刻意只用 <c>MagicPixel</c> 走标准 sprite 批次（与其它弹幕同一套视图矩阵）：
-	/// 不用 1×1 像素拉成实心方块（会变成方盘，所以内部填充靠多层同心环叠出来），
-	/// 也不混用"顶点 + ZoomMatrix"与屏幕空间两种变换——那正是之前"线外一点"的成因。</para>
 	/// </summary>
 	public class ReedFlameShadowScarBlast : ModProjectile
 	{
 		private const int Lifetime = 24;
 		private const float StartRadius = 36f;
 
-		public override string Texture => ArknightsMod.noTexture;
+		public override string Texture => ReedFlameVisuals.Folder + "circle_04";
 
 		public override void SetDefaults()
 		{
@@ -98,47 +92,24 @@ namespace ArknightsMod.Content.Projectiles.Medic.ReedFlameShadow
 			if (Main.dedServ)
 				return false;
 
-			Texture2D pixel = TextureAssets.MagicPixel.Value;
-			if (pixel == null)
-				return false;
-
 			float progress = Progress;
 			float radius = CurrentRadius(progress);
 			float fade = 1f - progress;
-			Vector2 center = Projectile.Center - Main.screenPosition;
-			Rectangle pixelRect = new(0, 0, 1, 1);
-
-			Main.spriteBatch.End();
-			Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, Main.DefaultSamplerState,
-				DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-
-			// 内部柔和填充：多层同心环叠出不透明感
-			for (int ring = 1; ring <= 4; ring++) {
-				float innerRadius = radius * (ring / 5f);
-				float alpha = 0.05f + 0.04f * ring;
-				DrawRing(pixel, pixelRect, center, innerRadius, 5f, new Color(255, 96, 32) * (alpha * fade));
+			Vector2 at = Projectile.Center;
+			// reed2_debuff_boom_01 uses the ray_32 ring, smoke and stone fragments.
+			ReedFlameVisuals.Sprite("circle_04", at, new Vector2(radius * 2.2f),
+				ReedFlameVisuals.Flame, fade, progress * .45f);
+			ReedFlameVisuals.Sprite("circle_01", at, new Vector2(radius * 1.5f, radius * .75f),
+				Color.White, fade * .78f, additive: false);
+			ReedFlameVisuals.Sprite("smoke_03_ab_ZT", at, new Vector2(radius * 1.85f),
+				new Color(137, 72, 48), fade * .68f, -progress, additive: false);
+			for (int i = 0; i < 7; i++) {
+				float angle = Projectile.identity + i * 2.4f;
+				Vector2 debris = at + angle.ToRotationVector2() * (radius * (.42f + .08f * (i % 5)));
+				ReedFlameVisuals.Sprite("stone_06_ab", debris, new Vector2(8f + i), Color.White,
+					fade, angle + progress * 5f, additive: false);
 			}
-
-			// 明亮火环本体
-			DrawRing(pixel, pixelRect, center, radius, 9f, new Color(255, 168, 84) * (0.8f * fade));
-			DrawRing(pixel, pixelRect, center, radius * 0.94f, 4f, new Color(255, 236, 200) * (0.9f * fade));
-
-			Main.spriteBatch.End();
-			Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-				DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-
 			return false;
-		}
-
-		private static void DrawRing(Texture2D pixel, Rectangle sourceRect, Vector2 center,
-			float radius, float thickness, Color color)
-		{
-			int segments = Math.Max(16, (int)(radius * 0.5f));
-			for (int i = 0; i < segments; i++) {
-				Vector2 dir = (MathHelper.TwoPi * i / segments).ToRotationVector2();
-				Main.spriteBatch.Draw(pixel, center + dir * radius, sourceRect, color,
-					0f, new Vector2(0.5f), thickness, SpriteEffects.None, 0f);
-			}
 		}
 	}
 }

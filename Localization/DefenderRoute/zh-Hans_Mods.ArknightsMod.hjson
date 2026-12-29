@@ -16,13 +16,13 @@ Items: {
 	}
 
 	HeavyrainBlade: {
-		DisplayName: 雨幕剑盾 [暴雨]
+		DisplayName: 雨幕链锤 [暴雨]
 		Tooltip: 应急迷彩支援濒危队友，群体迷彩提供团队隐蔽与自身生存强化
 	}
 
 	HoshigumaShield: {
 		DisplayName: 般若战盾 [星熊]
-		Tooltip: 战意兼顾攻防；力之锯展开持续盾锯，保留挥击冲击
+		Tooltip: 按住左键旋转般若，持续切割接触的敌人。按住右键举盾格挡。
 	}
 
 	LutonHammer: {
@@ -41,7 +41,7 @@ Items: {
 	}
 
 	MechanistGun: {
-		DisplayName: 工程枪盾 [机械师]
+		DisplayName: 工程机械臂 [机械师]
 		Tooltip: 命中附加灵液；聚类分析发射五发集束弹，协防术式提供可重建的放电屏障
 	}
 
@@ -51,17 +51,17 @@ Items: {
 	}
 
 	AsbestosBlade: {
-		DisplayName: 热障剑盾 [石棉]
-		Tooltip: 固守模式抵挡弹幕，火电模式强化法术范围挥击
+		DisplayName: 热障喷射盾 [石棉]
+		Tooltip: 固守模式抵挡弹幕，火电模式强化盾口的范围喷射
 	}
 
 	ShalemBlade: {
-		DisplayName: 暮色剑盾 [暮落]
-		Tooltip: 速战速决强化生命与攻速；燃命狂欢消耗自身生命，挥击时追加六枚追踪术刃
+		DisplayName: 暮色术盾 [暮落]
+		Tooltip: 速战速决强化生命与攻速；燃命狂欢消耗自身生命，攻击时追加六枚追踪术刃
 	}
 
 	CzernyBlade: {
-		DisplayName: 奏鸣剑盾 [车尔尼]
+		DisplayName: 奏鸣琴盾 [车尔尼]
 		Tooltip: 纷飞十指强化攻击与弹幕抗性；曲惊四座受击积蓄攻击力，结束时释放法术终奏
 	}
 
@@ -76,47 +76,47 @@ Items: {
 	}
 
 	BubbleMaul: {
-		DisplayName: 冲撞重槌 [泡泡]
+		DisplayName: 冲撞重盾 [泡泡]
 		Tooltip: 保留右键冲撞与反弹；二技能停止左键攻击，改为按防御力受击反击
 	}
 
 	AuroraAxe: {
-		DisplayName: 冰原战斧 [极光]
+		DisplayName: 冰原盾枪 [极光]
 		Tooltip: 保留右键冲撞；普通命中施加霜燃，人工降雪积累寒意并强化后续命中
 	}
 
 	CementMaul: {
-		DisplayName: 基岩重槌 [洋灰]
+		DisplayName: 基岩螺旋钻 [洋灰]
 		Tooltip: 保留右键冲撞；突破矿层释放范围重击，结构加固提供逐层消耗的防御
 	}
 
 	MatterhornBlade: {
-		DisplayName: 山岳剑盾 [角峰]
+		DisplayName: 山岳刀盾 [角峰]
 		Tooltip: 近战积累神经损伤；技能分别强化生命回复或弹幕抗性
 	}
 
 	PhilaeBlade: {
-		DisplayName: 苇影剑盾 [菲莱]
+		DisplayName: 苇影弯刀 [菲莱]
 		Tooltip: 近战积累凋亡损伤；提供生命屏障或停止主动攻击并进行受击反击
 	}
 
 	BasslineBlade: {
-		DisplayName: 共鸣剑盾 [响石]
+		DisplayName: 共鸣扩音盾 [响石]
 		Tooltip: 近战积累神经损伤；灯火指路提供屏障并释放持续损伤波
 	}
 
 	UnderflowBlade: {
-		DisplayName: 裂潮剑盾 [裂响]
+		DisplayName: 裂潮钩盾 [裂响]
 		Tooltip: 近战积累侵蚀损伤；触礁以受击消耗防御层数，并释放侵蚀反击
 	}
 
 	YuBlade: {
-		DisplayName: 归源剑盾 [余]
+		DisplayName: 归源烹具 [余]
 		Tooltip: 近战积累灼燃损伤；守势受击反击，攻势转为法术挥击并提升生命
 	}
 
 	SanbyBlade: {
-		DisplayName: 灼源剑盾 [珊比]
+		DisplayName: 灼源短棒 [珊比]
 		Tooltip: 近战积累侵蚀损伤；一技能推动普通敌人，二技能铺设持续减速胶域
 	}
 }
@@ -154,7 +154,7 @@ Skills: {
 
 		2: {
 			Label: 力之锯
-			Desc: 25秒内攻击力提高140%，防御力提高90%，攻击速度提高30%；周身盾锯每0.25秒造成35%当前攻击伤害，挥击命中仍产生范围冲击
+			Desc: 25秒内攻击力提高140%，防御力提高90%，攻击速度提高30%；周身盾锯每0.25秒造成35%当前攻击伤害，旋转切割命中时周期性产生范围冲击
 		}
 	}
 
@@ -226,7 +226,7 @@ Skills: {
 
 		2: {
 			Label: 火电模式
-			Desc: 50秒内攻击力提高90%，防御力提高60%，攻击速度变为80%；挥击命中产生法术范围冲击并点燃目标
+			Desc: 50秒内攻击力提高90%，防御力提高60%，攻击速度变为80%；盾口喷射命中产生法术范围冲击并点燃目标
 		}
 	}
 
@@ -238,7 +238,7 @@ Skills: {
 
 		2: {
 			Label: 燃命狂欢
-			Desc: 20秒内攻击力提高80%，攻击速度提高30%；每秒流失2%最大生命，最低保留1点；挥击时向540像素内可见敌人发射6枚术刃，每枚造成30%当前攻击伤害
+			Desc: 20秒内攻击力提高80%，攻击速度提高30%；每秒流失2%最大生命，最低保留1点；攻击时向540像素内可见敌人发射6枚术刃，每枚造成30%当前攻击伤害
 		}
 	}
 

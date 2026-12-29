@@ -11,7 +11,6 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Earthspirit
 {
 	public class EarthspiritWand : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [37, 57, 74];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -20,7 +19,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Earthspirit
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 75;
 			Item.DamageType = DamageClass.Magic;
 			Item.width = 46;
 			Item.height = 80;

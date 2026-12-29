@@ -20,7 +20,7 @@ public class Lava_Dagger : UpgradeWeaponBase
     public override void SetDefaults()
     {
         Item.noUseGraphic = true;
-        Item.damage = 27;
+        Item.damage = 47;
         Item.knockBack = 3f;
         Item.useTime = Item.useAnimation = 65;
         Item.shootSpeed = 12f;

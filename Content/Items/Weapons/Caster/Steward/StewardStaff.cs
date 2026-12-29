@@ -26,10 +26,9 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Steward
 			Item.staff[Type] = true;
 			ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
 		}
-		protected override int[] EliteDamage => [11, 13];
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 55;
 			Item.DamageType = DamageClass.Magic;
 			Item.width = 54;
 			Item.height = 54;

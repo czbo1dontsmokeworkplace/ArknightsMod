@@ -139,8 +139,8 @@ public static class ManagedSkillVisualCatalog
         foreach (MedicProfile medic in MedicCatalog.Profiles)
             if (medic.Key != "WarfarinStaff") entries.Add(medic.Key, new(medic.Body,
                 medic.Branch == MedicBranch.Therapist ? SkillBodyMotif.Mist
-                : medic.Branch == MedicBranch.Chain ? SkillBodyMotif.Orbit
-                : medic.Key == "Mon3trCore" ? SkillBodyMotif.Crystal : SkillBodyMotif.Petal));
+                : medic.Key == "Mon3trCore" ? SkillBodyMotif.Crystal
+                : medic.Branch == MedicBranch.Chain ? SkillBodyMotif.Orbit : SkillBodyMotif.Petal));
         // Covered by the existing specialized phasing/player-body emitter, not doubled.
         Add("MyrtleStandard",0x91EB87,SkillBodyMotif.Mist);
         Add("ElysiumStandard",0x7DCDFF,SkillBodyMotif.Mist);

@@ -13,7 +13,6 @@ namespace ArknightsMod.Content.Projectiles.BossArsenal;
 public abstract class BossArsenalMinionBuff : ModBuff
 {
     protected abstract int Kind { get; }
-    public override string Texture => "Terraria/Images/Buff_" + (Kind == 7 ? BuffID.Frostburn : Kind == 11 ? BuffID.Inferno : BuffID.BabySlime);
     internal static int ForKind(int kind) => kind switch {
         3 => ModContent.BuffType<UrsusArtilleryBuff>(), 7 => ModContent.BuffType<YetiChimeBuff>(),
         11 => ModContent.BuffType<BasaltBroodBuff>(), _ => throw new ArgumentOutOfRangeException(nameof(kind)) };
@@ -150,9 +149,11 @@ public sealed partial class BossArsenalMinion : ModProjectile
     public override bool PreDraw(ref Color lightColor)
     {
         if (Kind == 7) { BossArsenalPolishVisuals.Crown(Projectile); return false; }
-        int item = Kind switch { 3 => ItemID.SnowmanCannon, _ => ItemID.MagmaStone };
-        Main.instance.LoadItem(item); Texture2D body = TextureAssets.Item[item].Value;
-        Rectangle frame = Main.itemAnimations[item]?.GetFrame(body) ?? body.Frame();
+        // Launcher faces right. The 88 px sprite keeps its muzzle 42 px from the pivot.
+        Texture2D body = Kind == 3
+            ? ModContent.Request<Texture2D>("ArknightsMod/Content/Projectiles/BossArsenal/UrsusLauncher").Value
+            : ModContent.Request<Texture2D>("ArknightsMod/Content/Projectiles/BossArsenal/BasaltLarva").Value;
+        Rectangle frame = body.Bounds;
         Main.EntitySpriteDraw(body, Projectile.Center - Main.screenPosition, frame, lightColor, Projectile.rotation, frame.Size() * .5f, 1,
             Kind == 3 && MathF.Cos(Projectile.rotation) < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None);
         return false;

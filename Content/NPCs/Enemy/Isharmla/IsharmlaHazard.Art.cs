@@ -116,6 +116,49 @@ public sealed partial class IsharmlaHazard
 
     internal static int HorizontalGuideTicks(bool damaging) => damaging ? 24 : 12;
 
+    private void DrawFinaleGuide()
+    {
+        int live = Age - Delay;
+        float strength = IsharmlaRules.Smooth((Age + 1) / 6f) *
+            (1f - IsharmlaRules.Smooth((live - Duration * .2f) / 16f));
+        if (strength <= .02f) return;
+
+        Vector2 from = Projectile.Center;
+        int first = Math.Max(0, live + 1);
+        if (Kind == TideShot.HomingRay)
+        {
+            // Reproject the turn as the target moves. At frame 37 the ray
+            // commits, so the remaining section is a single straight line.
+            Vector2 velocity = Direction, to = from;
+            for (int t = first; t < Duration - 12; t++)
+            {
+                velocity = HomingVelocity(to, velocity, t);
+                // Once acceleration ends the remaining path is straight.
+                // Project the whole run without resimulating every frame.
+                if (t >= HomingCruiseTick)
+                {
+                    to += velocity * (Duration - 12 - t);
+                    t = Duration - 13;
+                }
+                else to += velocity;
+                if (t == Duration - 13 || t < 37 && (t - first) % 4 == 3)
+                {
+                    if (CombatArtInView(from, to, 16f))
+                        IsharmlaVisuals.DrawReadableRail(from, to, new Color(163, 146, 255), .75f * strength, 2.4f);
+                    from = to;
+                }
+            }
+            return;
+        }
+
+        // Both the oblique opening volleys and the rising curtains keep
+        // their launch heading. Draw ahead of the note, even off screen.
+        float length = Math.Min(1800f, (Duration - 12 - first) * Direction.Length());
+        Vector2 end = from + Direction.SafeNormalize(Vector2.UnitY) * length;
+        if (length > 0 && CombatArtInView(from, end, 16f))
+            IsharmlaVisuals.DrawReadableRail(from, end, IsharmlaVisuals.ShotBlue, .56f * strength, 1.8f);
+    }
+
     private void DrawHorizontalVolleyGuide()
     {
         if (Age >= Delay || Kind is not (TideShot.Harpoon or TideShot.TideRay or TideShot.Canticle) ||
@@ -149,7 +192,9 @@ public sealed partial class IsharmlaHazard
     public void DrawCombatArt()
     {
         if (ShoreShot) { DrawShoreShot(); return; }
-        DrawHorizontalVolleyGuide();
+        if (Kind is (TideShot.Canticle or TideShot.HomingRay) && Projectile.damage > 0 && Boss?.Stage == TideStage.Finale)
+            DrawFinaleGuide();
+        else DrawHorizontalVolleyGuide();
         Vector2 center = Projectile.Center;
         Vector2 endpoint = Ray || Tempest ? center + Direction.SafeNormalize(Vector2.UnitY) * Length : center;
         if (Kind == TideShot.PortalLance && HasAim) endpoint = Target;

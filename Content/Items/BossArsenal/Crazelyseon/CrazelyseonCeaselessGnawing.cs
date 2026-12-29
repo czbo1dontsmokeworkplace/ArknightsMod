@@ -15,7 +15,6 @@ namespace ArknightsMod.Content.Items.BossArsenal.Crazelyseon;
 // or any of the other Crazelyseon weapons. All damage goes through normal melee hits.
 internal static class CrazelyseonGnawingTuning
 {
-    internal const int BaseDamage = 38;
     internal const int UseTicks = 46;
     internal const float ThrowSpeed = 24f, ThrowKnockback = 5.5f;
     internal const int ThrowLife = 31, WellLife = 118, BlastLife = 26, ShardLife = 57;
@@ -33,7 +32,8 @@ public sealed class CrazelyseonCeaselessGnawing : CrazelyseonLootWeapon
 {
     public override void SetDefaults()
     {
-        Defaults(DamageClass.Melee, CrazelyseonGnawingTuning.BaseDamage, CrazelyseonGnawingTuning.UseTicks,
+        Item.damage = 225;
+        Defaults(DamageClass.Melee, CrazelyseonGnawingTuning.UseTicks,
             CrazelyseonGnawingTuning.ThrowKnockback);
         Item.noUseGraphic = true;
         Item.UseSound = null;

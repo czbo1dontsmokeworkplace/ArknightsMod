@@ -25,7 +25,7 @@ public sealed class PlasmaProjectorHoldout : ModProjectile
     private int damageClock;
     private Vector2 Axis => Projectile.velocity.SafeNormalize(Vector2.UnitX);
     public override string LocalizationCategory => "Projectiles.MaterialistArsenal";
-    public override string Texture => $"Terraria/Images/Item_{ItemID.LaserRifle}";
+    public override string Texture => "ArknightsMod/Content/Items/MaterialistArsenal/PlasmaProjector";
     public override void SetDefaults()
     {
         Projectile.width = Projectile.height = 6;

@@ -48,14 +48,17 @@ public sealed partial class CrazelyseonVisuals
         {
             case HazardKind.FinaleCut when run == FinaleBlade.Crossing:
                 bool twin = FinaleBlade.Count(h) > 1;
+                parent.Cue(EchoCue.Sever, at);
                 Strike(at, twin ? Vector2.UnitY : h.Axis.RotatedBy(MathHelper.PiOver2),
                     twin ? 7.8f : 5.6f, twin ? 1f : 1.48f);
                 break;
             case HazardKind.FinaleClock when run == 0:
+                parent.Cue(EchoCue.Spiral, at);
                 Strike(at, h.Axis, 4.2f);
                 break;
             case HazardKind.BlackSun when h.Age is BlackSun.First or BlackSun.Second:
                 bool second = h.Age == BlackSun.Second;
+                parent.Cue(EchoCue.BlackSun, at);
                 Strike(at, BlackSun.Axis(h, second).RotatedBy(MathHelper.PiOver2), second ? 6f : 4.6f, 1.35f);
                 break;
             case HazardKind.Seam when run == 0:
@@ -63,36 +66,47 @@ public sealed partial class CrazelyseonVisuals
                 Vector2 axis = h.Axis;
                 float along = Vector2.Dot(Main.LocalPlayer.Center - at, axis);
                 at += axis * Math.Clamp(along, -CrazelyseonHazard.SeamHalf, CrazelyseonHazard.SeamHalf);
+                parent.Cue(EchoCue.Sever, at);
                 Strike(at, axis.RotatedBy(MathHelper.PiOver2), 3.5f, 1.5f);
                 break;
             case HazardKind.SkyfallKnot when h.Age == SkyfallContact:
+                parent.Cue(EchoCue.Skyfall, SkyfallPoint(h, parent));
                 Strike(SkyfallPoint(h, parent), Vector2.UnitY, 4.2f, 1.26f);
                 break;
             case HazardKind.ConvergenceKnot when h.Age == ConvergenceContact:
+                parent.Cue(EchoCue.Crush, parent.ConvergenceAnchor);
                 Strike(parent.ConvergenceAnchor, h.ConvergenceAxis, 4.4f, 1.32f);
                 break;
             case HazardKind.FinaleInfall when run == Crazelyseon.FinaleTravel - 1:
+                parent.Cue(EchoCue.Crush, parent.ConvergenceAnchor);
                 Strike(parent.ConvergenceAnchor, Vector2.UnitY, 4.9f);
                 break;
             case HazardKind.MirrorGate when run == MirrorContact:
+                parent.Cue(EchoCue.Mirror, at);
                 Strike(at, h.Axis, 4.8f, 1.28f);
                 break;
             case HazardKind.Resonance or HazardKind.Spiral when run == 0:
+                parent.Cue(EchoCue.Spiral, at);
                 Strike(at, Main.LocalPlayer.Center - at, 3.3f);
                 break;
             case HazardKind.Mine when run == 0:
+                parent.Cue(EchoCue.Mine, at);
                 Strike(at, Main.LocalPlayer.Center - at, 2.4f);
                 break;
             case HazardKind.Thorn when run == 0:
+                parent.Cue(EchoCue.Bloom, at);
                 Strike(at + h.Axis * (h.Turn * .5f), h.Axis, 2.7f, 1.25f);
                 break;
             case HazardKind.Echo when run == 0:
+                parent.Cue(EchoCue.Echo, at);
                 Strike(at, h.Axis, 2.1f, 1.24f);
                 break;
             case HazardKind.Knot when h.Age is 72 or 148 or 224:
+                parent.Cue(EchoCue.Mine, at);
                 Strike(at, Vector2.UnitY, 2.7f);
                 break;
-            case HazardKind.Cage when h.Age == 64:
+            case HazardKind.Cage when h.Age == 64 + Crazelyseon.CageDelay:
+                parent.Cue(EchoCue.Pressure, at);
                 Strike(at, Vector2.UnitY, 3f);
                 break;
         }
@@ -161,7 +175,7 @@ public sealed partial class CrazelyseonVisuals
         float force = impact.Power * (1.46f + .82f * weight);
         cameraKick += (impact.Direction * along + side * across) * force;
         float snap = (1f - release) + .21f * (rebound - settle);
-        kickZoom += (.004f + .079f * weight) * snap * Math.Min(1f, impact.Power * .28f);
+        kickZoom += (.002f + .010f * weight) * snap * Math.Min(1f, impact.Power * .28f);
     }
 
     // Anticipation follows the rendered clock. Only one cue can pull on the
@@ -209,7 +223,7 @@ public sealed partial class CrazelyseonVisuals
         drawIn = strength * t * t * (2f - t) *
             Crazelyseon.Smooth((1650f - center.Distance(Main.LocalPlayer.Center)) / 1050f);
         cameraKick -= axis * (6.5f * drawIn);
-        kickZoom = .029f * drawIn;
+        kickZoom = .005f * drawIn;
     }
 
     private static bool CameraActive => !Main.gameMenu && !Main.mapFullscreen && Main.LocalPlayer.active &&
@@ -243,10 +257,11 @@ public sealed partial class CrazelyseonVisuals
         Vector2 Screen(Vector2 p) => Vector2.Transform(p - Main.screenPosition, zoom.ZoomMatrix);
         parameters["echoZoom"].SetValue(zoom.Zoom.X);
         parameters["echoRadius"].SetValue(lensRadius * zoom.Zoom.X);
-        parameters["echoDraw"].SetValue(new Vector3(Screen(drawCenter), drawIn));
+        parameters["echoDraw"].SetValue(new Vector3(Screen(drawCenter), .34f * drawIn));
         parameters["echoCenter"].SetValue(Screen(lensFocus));
         parameters["echoPlayer"].SetValue(Screen(Main.LocalPlayer.Center));
-        parameters["echoShock"].SetValue(new Vector4(Screen(impact.Origin), WaveRadius, WavePower));
+        parameters["echoMoon"].SetValue(orrery.MoonMask);
+        parameters["echoShock"].SetValue(new Vector4(Screen(impact.Origin), WaveRadius, .42f * WavePower));
         parameters["echoShape"].SetValue(new Vector4(impact.Direction, impact.Stretch, WaveProgress));
     }
 

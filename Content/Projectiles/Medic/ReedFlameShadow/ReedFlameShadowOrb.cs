@@ -1,13 +1,9 @@
-using ArknightsMod.Common.VisualEffects;
 using ArknightsMod.Content.Buffs.Medic.ReedFlameShadow;
 using ArknightsMod.Content.Items.Weapons.Medic.ReedFlameShadow;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using System;
-using System.Collections.Generic;
 using Terraria;
 using Terraria.Audio;
-using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -36,9 +32,6 @@ namespace ArknightsMod.Content.Projectiles.Medic.ReedFlameShadow
 	//  多人：属主客户端负责全部模拟与状态切换；其它端不跑状态机，只跟随同步过来的
 	//  位置与速度（ShouldUpdatePosition 在属主端对"环绕"返回 false，因为那一态是精确赋值）。
 	//
-	//  绘制只有一条顶点火流，不额外画 sprite 装饰：条带走的是顶点 + ZoomMatrix，
-	//  而 spriteBatch.Draw 走屏幕空间，缩放不是 100% 时两者会错位成"一条线 + 线外一点"。
-	// ============================================================
 	public class ReedFlameShadowOrb : ModProjectile
 	{
 		// ── 状态 ────────────────────────────────────────────
@@ -54,53 +47,7 @@ namespace ArknightsMod.Content.Projectiles.Medic.ReedFlameShadow
 		private const float CloseRangeMinSpeed = 4f;   // 降速下限：转弯半径必须小于距离，否则会绕着目标打转
 		private const float ArriveDistance = 8f;       // 归位到位的判定距离
 
-		// ── 绘制参数（红色系，拖尾缩短到 10 个记录点）────────
-		private const string NoiseTexPath = "ArknightsMod/Content/Projectiles/Rogue/FireworksHand/NoiseTexture";
-
-		private const int HistoryLength = 10;   // 记录多少个路径点
-		private const float MinPointDist = 5f;  // 走够这么多像素才记一个新点（去重，保证线段不退化）
-		private const int SubDivide = 3;        // 每段细分几份
-
-		private const float BodyWidth = 8f;
-		private const float HeadExtraWidth = 7f;
-		private const float HeadBulgeLength = 0.18f;
-		private const float TaperPower = 0.62f;
-		private const float TailMinWidth = 0.22f;
-
-		private const float WobbleAmplitude = 2.6f;
-		private const float WobbleSpeed = 2.6f;
-		private const float WobbleStart = 0.34f;
-
-		private const float FlowScrollSpeed = 0.85f;
-		private const float DissolveAmount = 0.5f;
-		private const float DissolveStart = 0.55f;
-		private const float NoiseScaleX = 2.0f;
-		private const float NoiseScaleY = 1.0f;
-		private const float TrailIntensity = 1.2f;
-		private const float HeadRound = 0.09f;
-		private const float PixelWarp = 0.10f;
-		private const float TailBrightness = 0.26f;
-
-		private const float GlowLength = 0.22f;
-		private const float HeadHeat = 2.2f;
-		private const float BodyHeat = 0.7f;
-
-		// 配色：白热 → 橙红 → 深红（普攻是白→黄→褐，这里整体更红）
-		private static readonly Vector3 HeadColor = new(1.00f, 0.94f, 0.82f);
-		private static readonly Vector3 MidColor = new(1.00f, 0.42f, 0.12f);
-		private static readonly Vector3 TailColor = new(0.42f, 0.07f, 0.05f);
-		private static readonly Vector3 EdgeTint = new(1.00f, 0.34f, 0.14f);
-
-		// 自己维护的路径历史（[0] = 最新 = 弹头）；改用 oldPos 会在弹幕减速时出现退化线段
-		private readonly List<Vector2> _history = new();
-
-		private Vector2 flowOffset;
-		private Vector2 noiseSeed;
-		private float wobblePhase;
-
-		// 贴图不用自己的（本弹幕全程代码绘制），借普攻那张图占位，避免依赖不存在的素材
-		public override string Texture =>
-			"ArknightsMod/Content/Items/Weapons/Medic/ReedFlameShadow/ReedFlameShadowStaff";
+		public override string Texture => ReedFlameVisuals.Folder + "hit_head";
 
 		public override void SetDefaults()
 		{
@@ -116,14 +63,6 @@ namespace ArknightsMod.Content.Projectiles.Medic.ReedFlameShadow
 			Projectile.ignoreWater = true;
 			Projectile.netImportant = true;
 			Projectile.light = 0.7f;
-		}
-
-		public override void OnSpawn(IEntitySource source)
-		{
-			noiseSeed = new Vector2(Main.rand.NextFloat(), Main.rand.NextFloat());
-			wobblePhase = Main.rand.NextFloat(MathHelper.TwoPi);
-			_history.Clear();
-			_history.Add(Projectile.Center);
 		}
 
 		public override bool ShouldUpdatePosition()
@@ -154,12 +93,6 @@ namespace ArknightsMod.Content.Projectiles.Medic.ReedFlameShadow
 				Simulate(owner);
 			else
 				Projectile.rotation = Projectile.velocity.ToRotation();
-
-			RecordPath();
-
-			flowOffset.X -= FlowScrollSpeed * 0.016f;
-			flowOffset.Y += 0.02f * 0.016f;
-			wobblePhase += WobbleSpeed * 0.016f;
 
 			SpawnEmbers();
 			Lighting.AddLight(Projectile.Center, 1.05f, 0.42f, 0.16f);
@@ -319,25 +252,6 @@ namespace ArknightsMod.Content.Projectiles.Medic.ReedFlameShadow
 			return false;
 		}
 
-		// 只有走够 MinPointDist 才记新点：从源头杜绝重合点导致的退化线段
-		private void RecordPath()
-		{
-			Vector2 now = Projectile.Center;
-			if (_history.Count == 0) {
-				_history.Add(now);
-				return;
-			}
-
-			if (Vector2.DistanceSquared(now, _history[0]) >= MinPointDist * MinPointDist) {
-				_history.Insert(0, now);
-				if (_history.Count > HistoryLength)
-					_history.RemoveAt(_history.Count - 1);
-			}
-			else {
-				_history[0] = now;
-			}
-		}
-
 		private void SpawnEmbers()
 		{
 			if (Main.dedServ)
@@ -373,6 +287,7 @@ namespace ArknightsMod.Content.Projectiles.Medic.ReedFlameShadow
 				&& Main.rand.NextFloat() < 0.30f)
 				target.AddBuff(ModContent.BuffType<BurnedScar>(), 8 * 60);
 
+			ReedFlameFlash.Emit(Projectile, target.Center);
 			FlameBurst(14);
 		}
 
@@ -397,130 +312,7 @@ namespace ArknightsMod.Content.Projectiles.Medic.ReedFlameShadow
 			}
 		}
 
-		public override bool PreDraw(ref Color lightColor)
-		{
-			DrawFlameTrail();
-			return false;
-		}
-
-		// 两层不同频率的正弦叠加 = 有机摆动
-		private float Wobble(float along)
-		{
-			return MathF.Sin(along * 5.4f - wobblePhase) * 0.72f
-				 + MathF.Sin(along * 11.2f - wobblePhase * 1.6f) * 0.28f;
-		}
-
-		// ── 弹头热核 + 整条火流：一次加法混合里画完 ──────────
-		private void DrawFlameTrail()
-		{
-			Effect fx = ArknightsMod.ReedFlameTrail?.Value;
-			Texture2D noiseTex = ModContent.Request<Texture2D>(NoiseTexPath).Value;
-			if (fx == null || noiseTex == null || _history.Count < 2)
-				return;
-
-			// 1) 细分成更密的采样点
-			var pts = new List<Vector2>((_history.Count - 1) * SubDivide + 1);
-			for (int i = 0; i < _history.Count - 1; i++) {
-				for (int s = 0; s < SubDivide; s++) {
-					float t = s / (float)SubDivide;
-					pts.Add(Vector2.Lerp(_history[i], _history[i + 1], t));
-				}
-			}
-			pts.Add(_history[^1]);
-			if (pts.Count < 3)
-				return;
-
-			// 2) 生成条带顶点
-			var bars = new List<Vertex>(pts.Count * 2);
-			int last = pts.Count - 1;
-			Vector2 prevNormal = Vector2.Zero;
-
-			for (int i = 0; i <= last; i++) {
-				float along = i / (float)last;   // 0 弹头 → 1 尾端
-
-				int a = Math.Max(i - 1, 0);
-				int b = Math.Min(i + 1, last);
-				Vector2 tangent = pts[a] - pts[b];
-
-				if (tangent.LengthSquared() < 0.0001f) {
-					if (prevNormal == Vector2.Zero)
-						continue;
-					AddPair(bars, pts[i], prevNormal, along);
-					continue;
-				}
-
-				tangent.Normalize();
-				Vector2 normal = new(-tangent.Y, tangent.X);
-
-				// 防止法线突然翻面导致三角带自交成蝴蝶结
-				if (prevNormal != Vector2.Zero && Vector2.Dot(normal, prevNormal) < 0f)
-					normal = -normal;
-				prevNormal = normal;
-
-				AddPair(bars, pts[i], normal, along);
-			}
-
-			if (bars.Count < 3)
-				return;
-
-			// 3) 绘制
-			Main.spriteBatch.End();
-			Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive,
-				SamplerState.LinearWrap, DepthStencilState.None, RasterizerState.CullNone);
-
-			// 弹头形态完全交给火流条带自己（HeadExtraWidth / HeadHeat / HeadRound 已经在
-			// 最前面鼓出一个圆亮头）。这里不再另画"热核"圆点：那个点走的是 spriteBatch 的
-			// 屏幕空间，而条带走的是顶点 + ZoomMatrix，缩放不是 100% 时两者会错位成
-			// "一条线 + 线外一点"。要加装饰也只能加在条带这一侧。
-			Matrix projection = Matrix.CreateOrthographicOffCenter(
-				0f, Main.screenWidth, Main.screenHeight, 0f, 0f, 1f);
-			Matrix model = Matrix.CreateTranslation(
-					new Vector3(-Main.screenPosition.X, -Main.screenPosition.Y, 0f))
-				* Main.GameViewMatrix.ZoomMatrix;
-
-			fx.Parameters["uTransform"]?.SetValue(model * projection);
-			fx.Parameters["tex0"]?.SetValue(noiseTex);
-			fx.Parameters["uFlowOffset"]?.SetValue(flowOffset + noiseSeed);
-			fx.Parameters["uNoiseScale"]?.SetValue(new Vector2(NoiseScaleX, NoiseScaleY));
-			fx.Parameters["uDissolveAmount"]?.SetValue(DissolveAmount);
-			fx.Parameters["uDissolveStart"]?.SetValue(DissolveStart);
-			fx.Parameters["uIntensity"]?.SetValue(TrailIntensity);
-			fx.Parameters["uHeadRound"]?.SetValue(HeadRound);
-			fx.Parameters["uPixelWarp"]?.SetValue(PixelWarp);
-			fx.Parameters["uTailBrightness"]?.SetValue(TailBrightness);
-			fx.Parameters["uGlowLength"]?.SetValue(GlowLength);
-			fx.Parameters["uHeadHeat"]?.SetValue(HeadHeat);
-			fx.Parameters["uBodyHeat"]?.SetValue(BodyHeat);
-			fx.Parameters["uHeadColor"]?.SetValue(HeadColor);
-			fx.Parameters["uMidColor"]?.SetValue(MidColor);
-			fx.Parameters["uTailColor"]?.SetValue(TailColor);
-			fx.Parameters["uEdgeTint"]?.SetValue(EdgeTint);
-			fx.CurrentTechnique.Passes["FlameTrail"].Apply();
-
-			Main.graphics.GraphicsDevice.DrawUserPrimitives(
-				PrimitiveType.TriangleStrip, bars.ToArray(), 0, bars.Count - 2);
-
-			Main.spriteBatch.End();
-			Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend,
-				Main.DefaultSamplerState, DepthStencilState.None,
-				RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-		}
-
-		// 在给定路径点处，按彗星宽度剖面 + 尾部摆动，生成条带两侧的一对顶点
-		private void AddPair(List<Vertex> bars, Vector2 point, Vector2 normal, float along)
-		{
-			float bodyTaper = MathF.Pow(1f - along, TaperPower);
-			bodyTaper = MathHelper.Lerp(TailMinWidth, 1f, bodyTaper);
-			float headBulge = MathHelper.Clamp(1f - along / HeadBulgeLength, 0f, 1f);
-			headBulge *= headBulge;
-			float w = BodyWidth * bodyTaper + HeadExtraWidth * headBulge;
-
-			float wobbleWeight = MathHelper.Clamp((along - WobbleStart) / (1f - WobbleStart), 0f, 1f);
-			float amp = WobbleAmplitude * wobbleWeight * wobbleWeight;
-			Vector2 center = point + normal * Wobble(along) * amp;
-
-			bars.Add(new Vertex(center + normal * w, new Vector3(along, 1f, 1f), Color.White));
-			bars.Add(new Vertex(center - normal * w, new Vector3(along, 0f, 1f), Color.White));
-		}
+		// MedicCombatIdentity.PreDraw renders the original reed2 textures using its own path cache.
+		public override bool PreDraw(ref Color lightColor) => false;
 	}
 }

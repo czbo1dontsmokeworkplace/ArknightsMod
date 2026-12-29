@@ -13,13 +13,12 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Rosmontis;
 
 public class RosmontisSwordShield : UpgradeWeaponBase
 {
-	private const int BaseDamage = 50;
 	private const float BaseSpeed = 15f;
 
 	public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
 
 	public override void SetDefaults() {
-		Item.damage = BaseDamage;
+		Item.damage = 621;
 		Item.DamageType = DamageClass.Ranged;
 		Item.width = 34;
 		Item.height = 80;
@@ -35,7 +34,6 @@ public class RosmontisSwordShield : UpgradeWeaponBase
 		Item.shootSpeed = BaseSpeed;
 	}
 
-	protected override int GetDamage(int level) => BaseDamage;
 
 	public override void AddRecipes() => CreateRecipe()
 		.AddIngredient<global::ArknightsMod.Content.Weapons1219.GreyyBeacon>()

@@ -39,7 +39,8 @@ public class MechAccordShot : ModProjectile
             Vector2.Zero, type, damage, unit ? 0 : staff.Item.knockBack, player.whoAmI, start.X, start.Y, flags);
     }
 
-    public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 2100;
+    public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] =
+        (int)(MechAccordStaffBase.ScanRadius * 1.3f) + 128;
 
     public override void SetDefaults()
     {

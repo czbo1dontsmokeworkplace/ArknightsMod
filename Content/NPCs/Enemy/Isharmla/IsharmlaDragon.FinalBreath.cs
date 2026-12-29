@@ -19,7 +19,7 @@ public sealed partial class IsharmlaDragon
     internal const int FinalBreathPatternLength = FinalBreathEnd + 56;
     internal bool FinalBreathControlsFacing =>
         Pattern == (int)TideMotion.AtomicBreath && LocalTimer >= FinalBreathGatherStart &&
-        LocalTimer < FinalBreathEnd && Dying == 0 && Boss is { Stage: TideStage.LastTide, Transition: 0 };
+        LocalTimer < FinalBreathEnd && Dying == 0 && Boss is { Stage: TideStage.LastTide or TideStage.Finale, Transition: 0 };
 
     internal const float BreathSweepLimit = .32f, BreathNeckLimit = .40f;
     private float breathBodyAngle;
@@ -55,6 +55,7 @@ public sealed partial class IsharmlaDragon
         Vector2 station = IsharmlaRules.BoundedAim(Aim + new Vector2(side * 700, -190));
         ContactActive = false;
         NPC.damage = 0;
+        if (t == 1) IsharmlaPresentation.PrepareBreathAudio();
         if (t < FinalBreathGatherStart)
         {
             Navigate(station, MathHelper.Lerp(29f, 17f, t / (float)FinalBreathGatherStart), .043f);
@@ -68,6 +69,15 @@ public sealed partial class IsharmlaDragon
             {
                 breathBodyAngle = NPC.velocity.SafeNormalize(Direction).ToRotation();
                 if (Authority) NPC.netUpdate = true;
+            }
+            // The finale fan and beam share a fixed muzzle and warning axis.
+            if (boss.Stage == TideStage.Finale && t >= FinalBreathStart - (FanBurstFire - FanBurstLock))
+            {
+                NPC.velocity = Vector2.Zero;
+                Charge = IsharmlaRules.Smooth(progress);
+                Jaw = MathHelper.Lerp(Jaw, Charge * .34f, .13f);
+                if (!Main.dedServ) EmitBreathGather(t, progress);
+                return;
             }
             Vector2 to = player.Center - NPC.Center;
             if (to.LengthSquared() > 144)
@@ -203,6 +213,15 @@ public sealed partial class IsharmlaDragon
     {
         if (!FinalBreathControlsFacing || LocalTimer >= FinalBreathStart) return;
         DrawFinalBreathChargeAt(Muzzle, Direction, LocalTimer, FinalBreathChargeProgress(LocalTimer));
+        int lockStart = FinalBreathStart - (FanBurstFire - FanBurstLock);
+        if (Boss is not { Stage: TideStage.Finale } || LocalTimer < lockStart) return;
+        float opacity = .68f * IsharmlaRules.Smooth((LocalTimer - lockStart) / 14f);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector2 edge = Direction.RotatedBy(side * .8f);
+            IsharmlaVisuals.DrawReadableRail(Muzzle + edge * 64, Muzzle + edge * 820,
+                BreathCyan, opacity, 2.5f);
+        }
     }
 
     internal static void DrawFinalBreathChargeAt(Vector2 mouth, Vector2 facing, float t, float progress)
@@ -278,7 +297,7 @@ public sealed class IsharmlaFinalBreathRay : ModProjectile
             if ((uint)slot >= Main.maxNPCs || !Main.npc[slot].active) return null;
             return Main.npc[slot].ModNPC is IsharmlaDragon dragon && dragon.Serial == (int)Projectile.ai[1] &&
                 dragon.Pattern == (int)TideMotion.AtomicBreath &&
-                dragon.Boss is { Stage: TideStage.LastTide, Transition: 0 } && dragon.Dying == 0 ? dragon : null;
+                dragon.Boss is { Stage: TideStage.LastTide or TideStage.Finale, Transition: 0 } && dragon.Dying == 0 ? dragon : null;
         }
     }
 
@@ -300,6 +319,9 @@ public sealed class IsharmlaFinalBreathRay : ModProjectile
     }
 
     public override bool ShouldUpdatePosition() => false;
+    public override void OnHitPlayer(Player target, Player.HurtInfo info)
+        => IsharmlaFinale.OnBreathHit(Dragon?.Boss, target, info);
+
     public override bool? CanDamage() => Dragon is { } dragon && IsFiring(dragon) ? null : false;
 
     public override void AI()

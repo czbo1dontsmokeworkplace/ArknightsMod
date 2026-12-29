@@ -10,7 +10,11 @@ public sealed class ProvenceCrossbow : BranchCrossbowWeapon
     public override CrossbowKind Kind => CrossbowKind.Provence;
     protected override int PlaceholderItem => ItemID.AdamantiteRepeater;
     protected override int Rarity => ItemRarityID.LightPurple;
-    protected override int[] Damages => [145, 167, 194];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 1601;
+    }
     public override void AddRecipes() => CreateRecipe()
         .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Sniper.Branches.MelaniteCrossbow>()
         .AddIngredient(ItemID.ChlorophyteBar, 12).AddIngredient(ItemID.ShroomiteBar, 8)

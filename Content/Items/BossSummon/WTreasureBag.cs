@@ -34,12 +34,14 @@ namespace ArknightsMod.Content.Items.BossSummon
 		/// <summary>袋子内容：以后加 W 专属掉落只改这里，普通模式会跟着一起掉。</summary>
 		public static void AddContents(ILoot loot) {
 			loot.Add(ItemDropRule.Common(ModContent.ItemType<OriginiumIngot>(), 1, 15, 25));
-			loot.Add(ItemDropRule.Common(ModContent.ItemType<TacticalBattleRecord>(), 1, 2, 4));
+			if (UpgradeItemBase.UpgradesEnabled)
+				loot.Add(ItemDropRule.Common(ModContent.ItemType<TacticalBattleRecord>(), 1, 2, 4));
 		}
 
 		public static void AddContents(LeadingConditionRule rule) {
 			rule.OnSuccess(ItemDropRule.Common(ModContent.ItemType<OriginiumIngot>(), 1, 15, 25));
-			rule.OnSuccess(ItemDropRule.Common(ModContent.ItemType<TacticalBattleRecord>(), 1, 2, 4));
+			if (UpgradeItemBase.UpgradesEnabled)
+				rule.OnSuccess(ItemDropRule.Common(ModContent.ItemType<TacticalBattleRecord>(), 1, 2, 4));
 		}
 	}
 }

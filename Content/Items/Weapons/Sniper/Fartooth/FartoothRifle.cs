@@ -11,11 +11,11 @@ public sealed class FartoothRifle : ChargedOperatorWeapon
     public override ChargedOperatorKind Kind => ChargedOperatorKind.Fartooth;
     protected override int PlaceholderItem => ItemID.SniperRifle;
     protected override int Rarity => ItemRarityID.Red;
-    protected override int[] EliteDamage => [385, 410, 435];
 
     public override void SetDefaults()
     {
         base.SetDefaults();
+        Item.damage = 1333;
         Item.width = 42;
         Item.height = 18;
         Item.scale = 1.65f;

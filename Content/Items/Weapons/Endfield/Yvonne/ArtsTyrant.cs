@@ -23,7 +23,7 @@ public sealed class ArtsTyrant : ModItem
     {
         Item.width = 48;
         Item.height = 26;
-        Item.damage = 36;
+        Item.damage = 164;
         Item.DamageType = DamageClass.Ranged;
         Item.knockBack = 1.75f;
         Item.useStyle = ItemUseStyleID.Shoot;

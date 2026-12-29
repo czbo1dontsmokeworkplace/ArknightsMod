@@ -86,7 +86,8 @@ public class MechAccordDrone : ModProjectile
                 cooldown = 0;
                 failures = retry = 0;
             }
-            if (Lock >= 0 && (n == null || n.type != lockedType || !n.CanBeChasedBy()))
+            if (Lock >= 0 && (n == null || n.type != lockedType || !n.CanBeChasedBy() ||
+                released && n.DistanceSQ(player.Center) > parent.ScanRadius * parent.ScanRadius))
                 SetTarget(null, released);
             if (Lock == -2 && Projectile.Distance(home) < 9) SetTarget(null);
             if (Lock != -2)
@@ -95,7 +96,7 @@ public class MechAccordDrone : ModProjectile
                 if (!released) SetTarget(parent.Target);
                 else if (Lock == -1 && retry-- <= 0)
                 {
-                    SetTarget(parent.Acquire(player, weapon, true));
+                    SetTarget(parent.Acquire(player));
                     retry = 5;
                 }
             }

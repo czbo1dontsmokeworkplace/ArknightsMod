@@ -7,6 +7,11 @@ Items: {
 			Hold right-click to repeatedly throw slow lances that detonate on contact or when their fuses expire
 			'''
 	}
+
+	Hrafn: {
+		DisplayName: Hrafn
+		Tooltip: ""
+	}
 }
 
 Projectiles: {
@@ -61,4 +66,5 @@ Projectiles: {
 	IfritScorchField.DisplayName: Ifrit Scorch Field
 	HumusEdge.DisplayName: Humus Edge
 	PlumaEdge.DisplayName: Pluma Edge
+	Hrafn_Projectile.DisplayName: Hrafn_ Projectile
 }

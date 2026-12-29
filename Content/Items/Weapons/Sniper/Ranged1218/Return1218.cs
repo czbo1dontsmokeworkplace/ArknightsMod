@@ -40,14 +40,22 @@ public sealed class CaperDisc:ReturningDisc1218
 {
     protected override int Route=>5;
     protected override int Icon=>ItemID.CombatWrench;
-    protected override int[] Attack=>[29,39,51];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 31;
+    }
     public override void AddRecipes()=>Recipe(ItemID.CombatWrench,ItemID.HellstoneBar,8);
 }
 public sealed class BrigidDisc:ReturningDisc1218
 {
     protected override int Route=>6;
     protected override int Icon=>ItemID.FlyingKnife;
-    protected override int[] Attack=>[62,76,90];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 39;
+    }
     protected override int Rarity=>ItemRarityID.Pink;
     public override void AddRecipes()=>Recipe(ItemID.FlyingKnife,ItemID.SoulofMight,8,TileID.MythrilAnvil);
 }
@@ -55,7 +63,11 @@ public sealed class NarantuyaDisc:ReturningDisc1218
 {
     protected override int Route=>7;
     protected override int Icon=>ItemID.PaladinsHammer;
-    protected override int[] Attack=>[115,139,168];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 91;
+    }
     protected override int Rarity=>ItemRarityID.Yellow;
     public override void AddRecipes()=>Recipe(ItemID.PaladinsHammer,ItemID.ShroomiteBar,14,TileID.MythrilAnvil);
 }

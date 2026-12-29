@@ -17,7 +17,11 @@ public sealed class RapidAscent : OperatorWeapon
 {
     internal override Kit Kind => Kit.Chen;
     internal override Color Accent => new(94, 237, 225);
-    public override void SetDefaults() => Configure(21, 16, 2, ItemRarityID.Blue);
+    public override void SetDefaults()
+    {
+        Item.damage = 35;
+        Configure(16, 2, ItemRarityID.Blue);
+    }
 }
 
 public sealed class DeliveryGuaranteed : OperatorWeapon
@@ -26,7 +30,8 @@ public sealed class DeliveryGuaranteed : OperatorWeapon
     internal override Color Accent => new(255, 123, 173);
     public override void SetDefaults()
     {
-        Configure(22, 23, 1, ItemRarityID.Orange);
+        Item.damage = 75;
+        Configure(23, 1, ItemRarityID.Orange);
         Item.mana = 5;
     }
 }
@@ -35,7 +40,11 @@ public sealed class GrandVision : OperatorWeapon
 {
     internal override Kit Kind => Kit.Endmin;
     internal override Color Accent => new(255, 215, 81);
-    public override void SetDefaults() => Configure(191, 21, 4, ItemRarityID.Yellow);
+    public override void SetDefaults()
+    {
+        Item.damage = 408;
+        Configure(21, 4, ItemRarityID.Yellow);
+    }
 }
 
 public abstract class OperatorWeapon : ModItem
@@ -44,11 +53,10 @@ public abstract class OperatorWeapon : ModItem
     internal abstract Color Accent { get; }
     public override string LocalizationCategory => "Items.Operators";
     public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
-    protected void Configure(int damage, int tempo, float push, int rarity)
+    protected void Configure(int tempo, float push, int rarity)
     {
         Item.width = Item.height = 46;
         Item.DamageType = OperatorAttack.Class(Kind);
-        Item.damage = damage;
         Item.useTime = Item.useAnimation = tempo;
         Item.knockBack = push;
         Item.useStyle = ItemUseStyleID.Shoot;

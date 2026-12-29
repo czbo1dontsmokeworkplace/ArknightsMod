@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.ID;
 
 namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 
@@ -133,7 +132,7 @@ public sealed partial class Crazelyseon
             {
                 ShadeStrike = true;
                 ShadeCenter = Vector2.Lerp(shadeStart, shadeEnd, RushEase((age + 1f) / shadeRun));
-                if (age == 0) Play(SoundID.Item109 with { Pitch = .25f, Volume = .41f }, shadeStart);
+                if (age == 0) Cue(EchoCue.Shade, shadeStart);
             }
             else shadeLaunch = -1;
         }
@@ -152,12 +151,70 @@ public sealed partial class Crazelyseon
         sawSpeed = MathHelper.Lerp(sawSpeed, .082f + .144f * throttle, .16f);
     }
 
+    // The fourth phase alternates a sliding lane and a perpendicular
+    // crossing. The fifth snapshots two foci and trades their positions.
+    private void RunCounterpoint(Player player, int beat, int t)
+    {
+        shadeDirected = true;
+        NPC.velocity = Vector2.Zero;
+        if (t == 0 && Authority)
+        {
+            anchor = ArenaPoint(player.Center);
+            NPC.netUpdate = true;
+        }
+        float direction = beat == 1 ? -Hand : Hand;
+        Vector2 axis = (beat * 1.04f * Hand + (Phase == 4 ? .18f : .64f)).ToRotationVector2();
+        Vector2 normal = new(-axis.Y, axis.X);
+        float slide = Smooth((t - 23) / 66f);
+        Vector2 offset = Phase == 4
+            ? axis * 685 + normal * (direction * (slide - .5f) * 764)
+            : axis.RotatedBy(direction * MathHelper.Pi * slide) * 568;
+        NPC.Center = Vector2.Lerp(NPC.Center, anchor + offset, .19f);
+        ShadeCenter = Vector2.Lerp(ShadeCenter, anchor - offset, .19f);
+        if (Phase == 4)
+        {
+            if (t == 12)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Seam(axis, side * 273, 41);
+                    for (int lane = -3; lane <= 3; lane++)
+                    {
+                        if (Math.Abs(lane - side) <= 1) continue;
+                        Vector2 point = anchor + normal * (side * 786) + axis * (lane * 193);
+                        Spawn(HazardKind.Echo, point, -normal * side * 56, 49 + 6 * side);
+                    }
+                }
+            CuePulse(t - 12, 41);
+        }
+        else
+        {
+            if (t is 9 or 42)
+            {
+                Vector2 source = t == 9 ? NPC.Center : ShadeCenter;
+                ShadeFire(source, anchor, beat);
+                Cue(EchoCue.Echo, source);
+            }
+            if (t == 34)
+            {
+                if (beat == 2) Seam(normal, 0, 52);
+                else for (int j = 0; j < 4; j++)
+                    Spawn(HazardKind.Mine, anchor + axis.RotatedBy(j * MathHelper.PiOver2) * 313, Vector2.Zero, 47);
+            }
+            CuePulse(t - 34, beat == 2 ? 52 : 47);
+        }
+    }
+
     // Screen and fire, opposing charge, then a crossed dive. Both sight lines
     // lock together and stay fixed for the whole warning window.
     private void RunDuet(Player p)
     {
         if (Tick >= DuetDuration) { FinishAt(DuetDuration, p); return; }
         int beat = Tick / DuetBeat, t = Tick % DuetBeat;
+        if (Phase >= 4)
+        {
+            RunCounterpoint(p, beat, t);
+            return;
+        }
         const int lockAt = 32, launch = 64, duration = 37;
         float side = Hand;
         Vector2 axis = new Vector2(side, 0).RotatedBy(beat == 1 ? -.36f * side : .11f * side);
@@ -207,7 +264,7 @@ public sealed partial class Crazelyseon
             NPC.Center = Vector2.Lerp(duetStart, duetEnd, RushEase((t - launch + 1f) / duration));
             NPC.damage = NPC.defDamage;
             DashGlow = Smooth((launch + duration - t) / 7f);
-            if (t == launch) Play(SoundID.Item109, NPC.Center);
+            if (t == launch) Cue(EchoCue.Dash, NPC.Center);
         }
     }
 }

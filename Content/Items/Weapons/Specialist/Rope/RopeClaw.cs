@@ -20,7 +20,6 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Rope
 	// S2 复式勾爪：攻击充能，右键即时向 2 个最远的敌人发射抓钩 ×2.25 拖拽至面前。
 	public class RopeClaw : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [44, 53, 64];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -37,7 +36,7 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Rope
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 84;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 46;
 			Item.height = 46;
@@ -70,7 +69,7 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Rope
 				return false;
 			}
 
-			// 同时只允许一根钩链；base 检查精英阶段等条件
+			// 同时只允许一根钩链。
 			bool hook = player.altFunctionUse == 2;
 			Item.useTime = Item.useAnimation = hook ? 54 : 32;
 			if (player.ownedProjectileCounts[ModContent.ProjectileType<RopeCursorCast>()] > 0 ||

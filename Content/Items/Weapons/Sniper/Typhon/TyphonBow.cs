@@ -40,11 +40,10 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Typhon
         }
         private const int OriginalSkillUseTime = 72;
         private static readonly SoundStyle SkillActiveSound = new("ArknightsMod/Sounds/SkillActive1") { Volume = .4f, MaxInstances = 4 };
-        protected override int[] EliteDamage => [210, 248, 288];
         private bool consuming;
         public override void SetDefaults()
         {
-            Item.damage = EliteDamage[0]; Item.DamageType = DamageClass.Ranged;
+            Item.damage = 1028; Item.DamageType = DamageClass.Ranged;
             Item.width = 40; Item.height = 40; Item.useTime = Item.useAnimation = 36;
             Item.useStyle = ItemUseStyleID.Shoot; Item.noMelee = true; Item.autoReuse = true;
             Item.knockBack = 6; Item.rare = ItemRarityID.Red; Item.value = Item.buyPrice(gold: 1);
@@ -209,12 +208,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Typhon
                 ModContent.ProjectileType<TyphonAstralShot>(), damage, knockback, player.whoAmI, 2, target, 0);
             if (Main.projectile.IndexInRange(index)) Main.projectile[index].CritChance = crit;
         }
-        private int ComputeFixedDamage(Player player)
-        {
-            StatModifier mod = player.GetDamage(Item.DamageType);
-            ModifyWeaponDamage(player, ref mod);
-            return (int)Math.Round(mod.ApplyTo(Item.damage));
-        }
+        private int ComputeFixedDamage(Player player) => player.GetWeaponDamage(Item);
 
         private static void FindTwoTargets(Player player, Vector2 origin, out NPC? t1, out NPC? t2)
         {

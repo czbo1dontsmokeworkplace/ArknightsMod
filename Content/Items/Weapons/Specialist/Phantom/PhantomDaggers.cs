@@ -13,11 +13,10 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Phantom;
 
 public sealed class PhantomDaggers : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [PhantomBalance.Damage, PhantomBalance.Damage, PhantomBalance.Damage];
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Specialist/Red/RedDagger";
     public override void SetDefaults()
     {
-        Item.damage = EliteDamage[0];
+        Item.damage = 144;
         Item.DamageType = DamageClass.Melee;
         Item.width = 30;
         Item.height = 36;

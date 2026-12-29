@@ -25,14 +25,13 @@ public abstract class VectorWeapon : ModItem
 {
     public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
 
-    protected void Configure<T>(DamageClass category, int damage, int time, float knockback) where T : ModProjectile
+    protected void Configure<T>(DamageClass category, int time, float knockback) where T : ModProjectile
     {
         Item.width = 42;
         Item.height = 42;
         Item.rare = ItemRarityID.Yellow;
         Item.value = Item.sellPrice(gold: 8);
         Item.DamageType = category;
-        Item.damage = damage;
         Item.knockBack = knockback;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.useTime = Item.useAnimation = time;
@@ -56,7 +55,8 @@ public sealed class PlateRelay : VectorWeapon
     }
     public override void SetDefaults()
     {
-        Configure<TacticalPlate>(DamageClass.Summon, 120, 26, 3f);
+        Item.damage = 102;
+        Configure<TacticalPlate>(DamageClass.Summon, 26, 3f);
         Item.buffType = ModContent.BuffType<PlateFormation>();
         Item.mana = 10;
         Item.noUseGraphic = false;

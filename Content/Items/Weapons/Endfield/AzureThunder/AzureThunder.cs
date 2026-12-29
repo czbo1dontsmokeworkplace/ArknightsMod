@@ -16,7 +16,7 @@ public sealed class AzureThunder : ModItem
     {
         Item.width = Item.height = 54;
         Item.DamageType = DamageClass.Magic;
-        Item.damage = 243;
+        Item.damage = 381;
         Item.mana = 6;
         Item.useTime = Item.useAnimation = 19;
         Item.useStyle = ItemUseStyleID.Shoot;

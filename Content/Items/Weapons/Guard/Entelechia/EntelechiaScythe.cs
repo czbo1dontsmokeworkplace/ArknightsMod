@@ -21,7 +21,11 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Entelechia
 	// S3 灵与欲的惜别：血雾期间改用更宽、更短程的刀光。
 	public sealed class EntelechiaScythe : ScytheWeapon
 	{
-		protected override int[] EliteDamage => [114, 118, 122];
+		public override void SetDefaults()
+		{
+			base.SetDefaults();
+			Item.damage = 171;
+		}
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -44,7 +48,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Entelechia
 
 		// S3「灵与欲的惜别」激活期间：攻击力 +135%
 		public override void ModifyWeaponDamage(Player player, ref StatModifier damage) {
-			base.ModifyWeaponDamage(player, ref damage); // 保留精英化阶段加成
+			base.ModifyWeaponDamage(player, ref damage);
 			var mp = player.GetModPlayer<WeaponPlayer>();
 			if (mp.Skill == 2 && mp.SkillActive)
 				damage += 1.35f;

@@ -13,7 +13,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Frostleaf
 {
 	public class FrostleafAxe : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [40, 48, 58];
 
         public override void AddRecipes() => CreateRecipe()
             .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Guard.BladeRoutes.MidnightSword>()
@@ -26,7 +25,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Frostleaf
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 74;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 60;
 			Item.height = 62;

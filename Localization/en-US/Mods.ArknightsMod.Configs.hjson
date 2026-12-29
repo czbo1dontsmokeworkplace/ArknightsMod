@@ -50,6 +50,20 @@ RhodesDialogueArt: {
 	Tooltip: ""
 }
 
+CrazelyseonVisualConfig: {
+	DisplayName: Crazelyseon · Visuals
+
+	Orrery: {
+		Label: "[i:CelestialSigil] Lunar disk and 3D sky"
+		Tooltip: Adds a lunar accretion disk, orbiting crystals, a star tunnel and spatial fractures from phase 2. Disable to reduce GPU load. The midnight moon and attack warnings stay visible.
+	}
+
+	Kaleidoscope: {
+		Label: "[i:LastPrism] Kaleidoscope transitions"
+		Tooltip: The sky briefly rotates and folds into mirrored sectors on entering phases 3 to 5. If prone to motion sickness, turn this off to keep the lunar disk and 3D sky without the rotation.
+	}
+}
+
 EvolutionCinematicConfig: {
 	DisplayName: Essence of Evolution: Cinematics
 
@@ -288,11 +302,7 @@ MonsterConfig: {
 
 WeaponStatOverrideConfig: {
 	UseGlobalWeaponStats: {
-		Tooltip:
-			'''
-			When enabled, values in Common/WeaponStatOverride.cs override each weapon's defaults.
-			Disable this to use the values declared by each weapon instead.
-			'''
+		Tooltip: Override timing, shot speed, knockback, crit, mana and armor penetration. Each weapon always sets its own base damage.
 		Label: "[i:DPSMeter] Enable Unified Weapon Stats"
 	}
 

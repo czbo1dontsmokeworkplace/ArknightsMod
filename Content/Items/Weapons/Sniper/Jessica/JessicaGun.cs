@@ -13,7 +13,6 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Jessica
 {
 	public class JessicaGun : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [37, 44, 53];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -22,7 +21,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Jessica
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 72;
 			Item.DamageType = DamageClass.Ranged;
 			Item.width = 48;
 			Item.height = 26;

@@ -174,6 +174,24 @@ internal static class AccordArt
         }
     }
 
+    private static void Discharge(Vector2 start, Vector2 end, float angle, Color arc, float fade, int age, int seed)
+    {
+        // Piecewise arcs stay anchored at both ends. The soft secondary filament unwinds first.
+        int count = Math.Clamp((int)(start.Distance(end)/42),1,24);
+        Vector2 normal = Vector2.UnitY.RotatedBy(angle);
+        Vector2 from = start;
+        for (int i=1;i<=count;i++)
+        {
+            Vector2 to = Vector2.Lerp(start,end,i/(float)count);
+            if (i < count) to += normal * (MathF.Sin(seed*5+i*17+age/3*9)*3.2f);
+            Span("Goldenglow/char_gdglow_02",from,to,arc*fade,21,i+age/2);
+            Span("Goldenglow/shangdian_14",from,to,arc*fade,11);
+            Span("Goldenglow/shangdian_13",from,to,White*(fade*fade),8);
+            if (i%3==1) Draw(Star,to,White*fade,10,10,age*.2f);
+            from=to;
+        }
+    }
+
     internal static void Shot(UnitKind kind, Vector2 start, Vector2 end, int mode, bool blast, int age, int seed)
     {
         float a = (end-start).ToRotation();
@@ -182,25 +200,8 @@ internal static class AccordArt
         float radius = 1-(1-k)*(1-k);
         if (kind == UnitKind.Goldenglow)
         {
-            Color arc = new(119, 105, 255, 0);
             age = Math.Max(0, age);
-            if (age is >= 0 and < 12)
-            {
-                // Piecewise arcs stay anchored at both ends. The soft secondary filament unwinds first.
-                int count = Math.Clamp((int)(start.Distance(end)/42),1,24);
-                Vector2 normal = Vector2.UnitY.RotatedBy(a);
-                Vector2 from = start;
-                for (int i=1;i<=count;i++)
-                {
-                    Vector2 to = Vector2.Lerp(start,end,i/(float)count);
-                    if (i < count) to += normal * (MathF.Sin(seed*5+i*17+age/3*9)*3.2f);
-                    Span("Goldenglow/char_gdglow_02",from,to,arc*fade,21,i+age/2);
-                    Span("Goldenglow/shangdian_14",from,to,arc*fade,11);
-                    Span("Goldenglow/shangdian_13",from,to,White*(fade*fade),8);
-                    if (i%3==1) Draw(Star,to,White*fade,10,10,age*.2f);
-                    from=to;
-                }
-            }
+            if (age < 12) Discharge(start, end, a, new Color(119, 105, 255, 0), fade, age, seed);
             float size = blast ? 2.45f : 1;
             Draw(Glow,end,Ice*(fade*.64f),72*size);
             Draw(Glow,end,White*(fade*.52f),31*size);
@@ -226,6 +227,7 @@ internal static class AccordArt
                 Draw("Click/click_05",start,Honey,22);
                 return;
             }
+            if (age < 6) Discharge(start, end, a, lens, 1f - age / 6f, age, seed);
             Draw(Ring,end,lens*fade,18+radius*46);
             Draw(Ring,end,Ice*fade,13+radius*30);
             Draw("Click/click_05",end,White*fade,31);
@@ -246,6 +248,7 @@ internal static class AccordArt
                 Draw("Rockrock/rockr_09",start,heat,29,30,a);
                 return;
             }
+            if (age < 6) Discharge(start, end, a, heat, 1f - age / 6f, age, seed);
             Draw("Rockrock/rockr_08",end,White*fade,mode==4 ? 85 : 56);
             Draw("Rockrock/rockr_03",end,heat*fade,21+radius*54,21+radius*54,k*.8f);
             for (int i=0;i<(mode==4?7:4);i++)

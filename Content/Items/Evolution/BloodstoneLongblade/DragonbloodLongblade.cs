@@ -13,13 +13,13 @@ namespace ArknightsMod.Content.Items.Evolution.BloodstoneLongblade;
 public sealed class DragonbloodLongblade : ModItem
 {
     internal const string Root = "ArknightsMod/Content/Items/Evolution/BloodstoneLongblade/";
-    internal const int LeftTicks = 22, RightTicks = 30, BaseDamage = 68;
+    internal const int LeftTicks = 22, RightTicks = 30;
     public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
 
     public override void SetDefaults()
     {
         Item.width = 44; Item.height = 50;
-        Item.damage = BaseDamage;
+        Item.damage = 139;
         Item.DamageType = DamageClass.Melee;
         Item.useTime = Item.useAnimation = LeftTicks;
         Item.knockBack = 8.5f;

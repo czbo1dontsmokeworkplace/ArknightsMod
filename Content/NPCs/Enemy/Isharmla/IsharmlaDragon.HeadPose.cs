@@ -10,10 +10,10 @@ public sealed partial class IsharmlaDragon
     private void UpdateHeadPose()
     {
         float lower = -.035f, breath = 0f;
-        if (Dying == 0 && Boss is { Transition: 0 } boss && boss.Stage is not (TideStage.LastSong or TideStage.Finale))
+        if (Dying == 0 && Boss is { Transition: 0 } boss && boss.Stage != TideStage.LastSong)
         {
             float open = 0f;
-            if (Pattern == (int)TideMotion.AtomicBreath && boss.Stage == TideStage.LastTide)
+            if (Pattern == (int)TideMotion.AtomicBreath && boss.Stage is TideStage.LastTide or TideStage.Finale)
             {
                 int fireAge = LocalTimer - FinalBreathStart;
                 if (fireAge >= 0 && LocalTimer < FinalBreathEnd)

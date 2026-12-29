@@ -13,7 +13,11 @@ public sealed class MelanthasSword : ChargedOperatorWeapon
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Guard/Melantha/MelanthasSword";
     protected override int PlaceholderItem => ItemID.SilverBroadsword;
     protected override int Rarity => ItemRarityID.Blue;
-    protected override int[] EliteDamage => [44, 53];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 75;
+    }
     public override void AddRecipes() => CreateRecipe()
         .AddIngredient<global::ArknightsMod.Content.Items.Material.Oriron>()
         .AddIngredient<global::ArknightsMod.Content.Items.Material.Ester>(2)

@@ -72,14 +72,12 @@ public abstract class Fists1218 : ExpansionWeaponBase
 {
     internal abstract int Actor {get;}
     internal int Options => Actor<2?2:3;
-    internal abstract int Power {get;}
-    protected override int[] EliteDamage=>[Power,Power+1,Power+2];
     public override string GetSkillActivateKeyHint()=>ArknightsKeybinds.SkillActivateKeyDisplay;
     public override void SetDefaults()
     {
         Item.width=Item.height=26;
         Item.DamageType=DamageClass.Melee;
-        Item.damage=Power; Item.crit=0; Item.ArmorPenetration=0; Item.knockBack=0;
+        Item.crit=0; Item.ArmorPenetration=0; Item.knockBack=0;
         Item.useStyle=ItemUseStyleID.Shoot;Item.noMelee=true; Item.noUseGraphic=true;
         Item.autoReuse=true;Item.useTime=Item.useAnimation=FistScore.Get(Actor,FistMode.Normal).Ticks;
         Item.shoot=ModContent.ProjectileType<FistBeat1218>();Item.shootSpeed=1f;
@@ -132,22 +130,46 @@ public abstract class Fists1218 : ExpansionWeaponBase
 }
 public sealed class BeehunterSprintFists1218 : Fists1218
 {
-    internal override int Actor=>FistScore.Bee; internal override int Power=>5;
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 18;
+    }
+
+    internal override int Actor=>FistScore.Bee;
     public override string Texture=>"ArknightsMod/Content/Weapons1218/Equipment/Sprint";
 }
 public sealed class IndraFistBlades1218 : Fists1218
 {
-    internal override int Actor=>FistScore.Tiger; internal override int Power=>8;
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 102;
+    }
+
+    internal override int Actor=>FistScore.Tiger;
     public override string Texture=>"ArknightsMod/Content/Weapons1218/Equipment/Claws";
 }
 public sealed class MountainGauntlets1218 : Fists1218
 {
-    internal override int Actor=>FistScore.Mountain; internal override int Power=>9;
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 369;
+    }
+
+    internal override int Actor=>FistScore.Mountain;
     public override string Texture=>"ArknightsMod/Content/Weapons1218/Equipment/Heavy";
 }
 public sealed class ChongyueFistSeal1218 : Fists1218
 {
-    internal override int Actor=>FistScore.Yue; internal override int Power=>8;
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 112;
+    }
+
+    internal override int Actor=>FistScore.Yue;
     public override string Texture=>"ArknightsMod/Content/Weapons1218/Equipment/Seal";
 }
 

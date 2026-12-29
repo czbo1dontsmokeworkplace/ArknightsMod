@@ -10,7 +10,6 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Ethan;
 // By T
 public sealed class EthanYoyo : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [47, 56, 67]; // 原面板降低 10%，取整。
     public override string Texture => "Terraria/Images/Item_" + ItemID.Chik;
     public override void SetStaticDefaults()
     {
@@ -21,7 +20,7 @@ public sealed class EthanYoyo : ExpansionWeaponBase
     public override void SetDefaults()
     {
         Item.width = Item.height = 28;
-        Item.damage = EliteDamage[0];
+        Item.damage = 107;
         Item.DamageType = DamageClass.MeleeNoSpeed;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.useTime = Item.useAnimation = 22;

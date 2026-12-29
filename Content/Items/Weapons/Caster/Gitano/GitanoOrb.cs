@@ -15,7 +15,6 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Gitano;
 /// <summary>远山的水晶球：直接施放水晶群攻术式。</summary>
 public sealed class GitanoOrb : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [108, 123, 142];
     private static readonly float[] ChantBonus = [.15f, .20f, .25f, .30f, .35f, .40f, .45f, .55f, .65f, .75f];
     private static readonly float[] FateBonus = [.3f, .35f, .4f, .45f, .5f, .55f, .7f, .8f, .9f, 1f];
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Supporter/Beanstalk/BeanstalkOrb";
@@ -26,7 +25,7 @@ public sealed class GitanoOrb : ExpansionWeaponBase
     {
         Item.noUseGraphic = true;
         Item.width = Item.height = 32;
-        Item.damage = EliteDamage[0];
+        Item.damage = 266;
         Item.DamageType = DamageClass.Magic;
         Item.mana = 13;
         Item.useStyle = ItemUseStyleID.Shoot;

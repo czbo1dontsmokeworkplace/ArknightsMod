@@ -26,7 +26,7 @@ public abstract class FieldWeapon : ExpansionWeaponBase
     internal bool Air => Family >= 4;
     public override void SetDefaults()
     {
-        Item.width=38; Item.height=26; Item.damage=EliteDamage[0];
+        Item.width=38; Item.height=26;
         Item.DamageType=Trapper?DamageClass.Summon:DamageClass.Ranged;
         Item.useTime=Item.useAnimation=Family switch {0=>63,4 or 5 or 6=>45,_=>26};
         Item.noUseGraphic=Item.noMelee=Item.autoReuse=true;
@@ -154,42 +154,70 @@ public abstract class FieldWeapon : ExpansionWeaponBase
 public sealed class GreyyBeacon : FieldWeapon
 {
     internal override int Family=>0;
-    protected override int[] EliteDamage=>[34,42,49];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 170;
+    }
     public override void AddRecipes()=>Assemble(ItemID.Grenade,ItemID.Wire,16);
 }
 public sealed class RobinSnare : FieldWeapon
 {
     internal override int Family=>1;
-    protected override int[] EliteDamage=>[33,39,45];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 216;
+    }
     public override void AddRecipes()=>Assemble(ItemID.Chain,ItemID.Wire,15);
 }
 public sealed class WulfenCharge : FieldWeapon
 {
     internal override int Family=>2;
-    protected override int[] EliteDamage=>[57,69,83];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 220;
+    }
     public override void AddRecipes()=>Assemble(ModContent.ItemType<RobinSnare>(),ItemID.HallowedBar,12);
 }
 public sealed class DorothyResonator : FieldWeapon
 {
     internal override int Family=>3;
-    protected override int[] EliteDamage=>[88,102,120];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 135;
+    }
     public override void AddRecipes()=>Assemble(ModContent.ItemType<WulfenCharge>(),ItemID.ShroomiteBar,12);
 }
 public sealed class ContrailLauncher : FieldWeapon
 {
     internal override int Family=>4;
-    protected override int[] EliteDamage=>[36,43,52];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 116;
+    }
     public override void AddRecipes()=>Assemble(ItemID.FlintlockPistol,ItemID.Feather,10);
 }
 public sealed class TippiSprayer : FieldWeapon
 {
     internal override int Family=>5;
-    protected override int[] EliteDamage=>[57,69,80];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 165;
+    }
     public override void AddRecipes()=>Assemble(ModContent.ItemType<ContrailLauncher>(),ItemID.SoulofFlight,18);
 }
 public sealed class AngelinaGravityStaff : FieldWeapon
 {
     internal override int Family=>6;
-    protected override int[] EliteDamage=>[83,98,119];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 237;
+    }
     public override void AddRecipes()=>Assemble(ModContent.ItemType<TippiSprayer>(),ItemID.FragmentVortex,14);
 }

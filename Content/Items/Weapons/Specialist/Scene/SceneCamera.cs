@@ -35,15 +35,13 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Scene
 			Item.UseSound = SoundID.Item44;
 			Item.autoReuse = true;
 			Item.DamageType = DamageClass.Magic; // 左键普通攻击为魔法伤害
-			Item.damage = 24;
+			Item.damage = 14;
 			Item.mana = 8;                        // 左键消耗魔法值（右键部署经 ModifyManaCost 免除）
 			Item.shoot = ModContent.ProjectileType<SceneCameraBullet>();
 			Item.shootSpeed = 11f;
 			Item.buffType = ModContent.BuffType<CameraTruckBuff>();
 		}
 
-		// 升级预览伤害用固定值，避免 weaponData 未初始化。
-		protected override int GetDamage(int level) => Item.damage;
 
 		public override string GetSkillActivateKeyHint()
 			=> Language.GetTextValue("Mods.ArknightsMod.Items.SceneCamera.SkillActivateKey", ArknightsKeybinds.SkillActivateKeyDisplay);

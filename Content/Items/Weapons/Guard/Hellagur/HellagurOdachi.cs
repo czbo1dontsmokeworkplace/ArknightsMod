@@ -17,7 +17,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Hellagur
 	public class HellagurOdachi : ExpansionWeaponBase
 	{
 		// Use a shared panel; low-health action speed and both skill strikes are separate.
-		protected override int[] EliteDamage => [110, 110, 110];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -35,7 +34,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Hellagur
 		public override void Unload() => SkillActiveSfx = default;
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 175;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 58;
 			Item.height = 60;

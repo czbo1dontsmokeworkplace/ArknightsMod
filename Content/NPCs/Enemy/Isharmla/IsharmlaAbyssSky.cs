@@ -15,7 +15,7 @@ internal sealed class IsharmlaAbyssSky : CustomSky
     private Texture2D noise;
     private Effect sky;
     private bool active, failed;
-    private float opacity, horizon = .33f, target, tension, blackoutStrength;
+    private float opacity, horizon = .33f, target, tension, blackoutStrength, dusk;
     internal float Target { set => target = value; }
 
     public override void Activate(Vector2 position, params object[] args) => active = true;
@@ -25,15 +25,16 @@ internal sealed class IsharmlaAbyssSky : CustomSky
     public override void Reset()
     {
         active = false;
-        opacity = target = tension = blackoutStrength = 0f;
+        opacity = target = tension = blackoutStrength = dusk = 0f;
         horizon = .33f;
     }
 
-    internal void SetArena(float waterLine, float energy, float blackout)
+    internal void SetArena(float waterLine, float energy, float blackout, float twilight)
     {
         horizon = MathHelper.Lerp(horizon, Math.Clamp(waterLine, .18f, .66f), .09f);
         tension = MathHelper.Lerp(tension, Math.Clamp(energy, 0f, 1f), .075f);
         blackoutStrength = blackout;
+        dusk = twilight;
     }
 
     public override void Update(GameTime gameTime)
@@ -57,6 +58,7 @@ internal sealed class IsharmlaAbyssSky : CustomSky
             int w = Main.screenWidth, h = Math.Max(Main.screenHeight, 1);
             sky.Parameters["View"].SetValue(new Vector4(w / (float)h, Main.GlobalTimeWrappedHourly,
                 horizon, Main.screenPosition.X * .000019f));
+            sky.Parameters["Dusk"].SetValue(dusk);
             sky.Parameters["Mood"].SetValue(new Vector4(tension, blackoutStrength, opacity, Main.screenPosition.Y * .000013f));
             batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearWrap,
                 DepthStencilState.None, RasterizerState.CullNone, sky, Matrix.Identity);

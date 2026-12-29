@@ -14,7 +14,10 @@ namespace ArknightsMod.Content.Items
 		/// <summary>
 		/// 物品等级
 		/// </summary>
-		public virtual int Level => m_Level;
+		public virtual int Level => UpgradesEnabled ? m_Level : 1;
+
+		// 暂停武器养成。旧存档中的进度原样保留，技能技力与技能等级独立运作。
+		internal static bool UpgradesEnabled => false;
 
 		/// <summary>
 		/// 等级上限
@@ -34,12 +37,12 @@ namespace ArknightsMod.Content.Items
 		/// <summary>
 		/// 目前精英化阶段
 		/// </summary>
-		public virtual int EliteStage => m_EliteStage;
+		public int EliteStage => UpgradesEnabled ? m_EliteStage : 0;
 
 		/// <summary>
 		/// 允许的最大精英化阶段
 		/// </summary>
-		public virtual int EliteStageMax => 1;
+		public int EliteStageMax => 0;
 
 		protected int m_Level = 1;
 		protected int m_Experience;
@@ -78,13 +81,14 @@ namespace ArknightsMod.Content.Items
 		/// </summary>
 		/// <returns>可以升级时返回true，否则返回false</returns>
 		public virtual bool CanUpgrade() {
-			return Level < LevelMax && Experience >= UpgradeExperience;
+			return UpgradesEnabled && Level < LevelMax && Experience >= UpgradeExperience;
 		}
 
 		/// <summary>
 		/// 升级时
 		/// </summary>
 		public virtual void Upgrade() {
+			if (!UpgradesEnabled) return;
 			m_Experience -= UpgradeExperience;
 			m_Level++;
 			if (m_Level == LevelMax) {
@@ -106,13 +110,14 @@ namespace ArknightsMod.Content.Items
 		/// </summary>
 		/// <returns>可以升级时返回true，否则返回false</returns>
 		public virtual bool CanElite() {
-			return Level >= LevelMax && EliteStage < EliteStageMax;
+			return UpgradesEnabled && Level >= LevelMax && EliteStage < EliteStageMax;
 		}
 
 		/// <summary>
 		/// 精英化时
 		/// </summary>
 		public virtual void Elite() {
+			if (!UpgradesEnabled) return;
 			m_EliteStage++;
 			m_Level = 0;
 		}
@@ -151,8 +156,8 @@ namespace ArknightsMod.Content.Items
 			var output = base.Clone(newEntity);
 			if (output is UpgradeItemBase upgradeItem) {
 				upgradeItem.m_Experience = Experience;
-				upgradeItem.m_Level = Level;
-				upgradeItem.m_EliteStage = EliteStage;
+				upgradeItem.m_Level = m_Level;
+				upgradeItem.m_EliteStage = m_EliteStage;
 			}
 			return output;
 		}
@@ -160,8 +165,8 @@ namespace ArknightsMod.Content.Items
 		public override void SaveData(TagCompound tag) {
 			base.SaveData(tag);
 			tag.Add("Experience", Experience);
-			tag.Add("Level", Level);
-			tag.Add("EliteStage", EliteStage);
+			tag.Add("Level", m_Level);
+			tag.Add("EliteStage", m_EliteStage);
 		}
 
 		public override void LoadData(TagCompound tag) {

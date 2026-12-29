@@ -46,7 +46,7 @@ public sealed class MedicArt : ModProjectile
     }
     public override void SetStaticDefaults()
     {
-        ProjectileID.Sets.TrailCacheLength[Type] = 24;
+        ProjectileID.Sets.TrailCacheLength[Type] = 48; // 0.38s of history at two samples per tick.
         ProjectileID.Sets.TrailingMode[Type] = 2;
         ProjectileID.Sets.DrawScreenCheckFluff[Type] = 192;
     }
@@ -194,20 +194,7 @@ public sealed class MedicArt : ModProjectile
     }
     public override bool PreDraw(ref Color lightColor)
     {
-        if (ProfileId==20) {
-            var axis=Projectile.velocity.SafeNormalize(Vector2.UnitY);
-            Vector2 a=Projectile.Center;
-            float length=Math.Min(144,Age*Projectile.velocity.Length());
-            for(int i=0;i<18;i++){
-                float t=i/18f;
-                Color c=Color.Lerp(new Color(82,201,255),new Color(244,127,251),t);
-                Vector2 b=a-axis*length/18;
-                OperatorStroke.Line(a,b,c,14*(1-t),.72f);
-                OperatorStroke.Line(a,b,Color.White,5*(1-t),.77f);
-                a=b;
-            }
-            for(int i=0;i<7;i++)OperatorStroke.Ring(Projectile.Center,i+1,new Color(101,213,255),.82f);
-        } else MedicArtsVfx.DrawArt(this);
+        MedicArtsVfx.DrawArt(this);
         return false;
     }
 }

@@ -20,7 +20,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Lupine
 			Item.width = 44;
 			Item.height = 44;
 
-			Item.damage = 60;
+			Item.damage = 216;
 			Item.DamageType = DamageClass.Melee;
 
 			Item.useTime = SwingDuration + SwingEndHoldFrames;

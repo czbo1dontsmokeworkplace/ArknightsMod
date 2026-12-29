@@ -32,7 +32,6 @@ public abstract class ChargedOperatorWeapon : ExpansionWeaponBase
     public override void SetDefaults()
     {
         Item.width = 52; Item.height = 52;
-        Item.damage = EliteDamage[0];
         Item.DamageType = Melee ? DamageClass.Melee : DamageClass.Ranged;
         Item.useStyle = Melee ? ItemUseStyleID.Swing : ItemUseStyleID.Shoot;
         Item.useTime = Item.useAnimation = Melee ? DreadnoughtRules.BaseSwingTicks : 60;

@@ -15,13 +15,12 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Ebenholz;
 // By T
 public sealed class EbenholzStaff : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [61, 69, 78];
     public override string Texture => "Terraria/Images/Item_" + ItemID.ShadowbeamStaff;
     public override void SetStaticDefaults() => Item.staff[Type] = true;
     public override void SetDefaults()
     {
         Item.width = Item.height = 44;
-        Item.damage = EliteDamage[0];
+        Item.damage = 118;
         Item.DamageType = DamageClass.Magic;
         Item.useStyle = ItemUseStyleID.Shoot;
         // 一轮三枚：0、5、10 帧；第 30 帧开始下一轮。

@@ -143,8 +143,23 @@ public sealed partial class CrazelyseonVisuals
         float light = Crazelyseon.Smooth(age / 11f) * Crazelyseon.Smooth((h.Lifetime - age) / 11f);
         float live = Crazelyseon.Smooth((age - RimField.Warning + 6f) / 6f);
         float fade = light * (.32f + .68f * live);
+        float guide = GuideStrength(age - RimField.Warning, h.Lifetime - RimField.Warning - RimField.Tail) * light;
         for (int i = 0; i < field.Count; i++)
         {
+            // Each rim lane carries many darts. Keep its forecast short
+            // and local so it does not obscure the central attack.
+            if (guide > .001f)
+            {
+                float t = Math.Max(age, RimField.Warning);
+                Vector2 a = field.Point(i, t);
+                if (InView(a, 450))
+                    for (int j = 1; j <= 5; j++)
+                    {
+                        Vector2 b = field.Point(i, t + j * 1.8f);
+                        TraceSegment(batch, a, b, Ice, guide * (.38f - .055f * j));
+                        a = b;
+                    }
+            }
             Vector2 point = field.Point(i, age);
             if (!InView(point, 86)) continue;
             float sample = Math.Max(age, RimField.Warning + 1);
@@ -157,7 +172,7 @@ public sealed partial class CrazelyseonVisuals
             DrawBloom(batch, point - step * 1.1f, new Vector2(88, 10), angle, tint * (.47f * fade));
             DrawBloom(batch, point - step * .42f, new Vector2(45, 6), angle, tint * (.9f * fade));
             DrawBloom(batch, point, new Vector2(26, 18), angle, tint * (.9f * fade));
-            DrawBloom(batch, point, new Vector2(15, 8), angle, (Color.White with { A = 0 }) * (.89f * fade));
+            DrawBloom(batch, point, new Vector2(20, 12), angle, (Color.White with { A = 0 }) * (1.13f * fade));
         }
     }
 }

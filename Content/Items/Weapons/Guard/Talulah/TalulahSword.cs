@@ -14,11 +14,10 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Talulah;
 public sealed class TalulahSword : ExpansionWeaponBase
 {
     internal const float IdleReach = 85f;
-    protected override int[] EliteDamage => [184, 218, 254];
 
     public override void SetDefaults()
     {
-        Item.damage = EliteDamage[0];
+        Item.damage = 856;
         Item.DamageType = DamageClass.Melee;
         Item.width = Item.height = 64;
         Item.useTime = Item.useAnimation = 27;

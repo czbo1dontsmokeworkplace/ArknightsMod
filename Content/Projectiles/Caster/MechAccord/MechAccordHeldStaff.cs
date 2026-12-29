@@ -92,11 +92,7 @@ public class MechAccordHeldStaff : ModProjectile
                 manaTicks = 1;
                 if (!player.CheckMana(source, -1, true)) channel = player.channel = false;
             }
-            if (channel)
-            {
-                player.manaRegenDelay = player.maxRegenDelay;
-                player.ChangeDir(Main.MouseWorld.X >= player.Center.X ? 1 : -1);
-            }
+            if (channel) player.manaRegenDelay = player.maxRegenDelay;
             int state = mode + (channel ? 10 : 0);
             period = staff.Cycle(player, mode, MechAccordStaffBase.Rank(skills));
             if (state != Projectile.ai[2] || (channel && modeAge % 30 == 0))
@@ -105,7 +101,9 @@ public class MechAccordHeldStaff : ModProjectile
                 Projectile.netUpdate = true;
             }
             if (player.ownedProjectileCounts[staff.UnitType] < UnitCount) SupplyUnits(player, staff);
-            Target = Casting ? Acquire(player, staff, false) : null;
+            Target = Casting ? Acquire(player) : null;
+            if (Target != null && Math.Abs(Target.Center.X - player.Center.X) > 1f)
+                player.ChangeDir(Target.Center.X > player.Center.X ? 1 : -1);
         }
         if (!Casting)
         {
@@ -144,21 +142,23 @@ public class MechAccordHeldStaff : ModProjectile
                     staff.UnitType, 0, 0, player.whoAmI, Projectile.identity, 0, i);
     }
 
-    internal NPC Acquire(Player player, MechAccordStaffBase staff, bool autonomous)
+    // Goldenglow S3 still covers the whole map. Click and Goldenglow S2
+    // retain their range bonus for both the staff and released units.
+    internal float ScanRadius => Mode == 3 ? float.PositiveInfinity :
+        MechAccordStaffBase.ScanRadius * (Mode == 2 && Kind != UnitKind.Rockrock ? 1.3f : 1f);
+
+    internal NPC Acquire(Player player)
     {
-        float reach = Mode == 3 ? float.MaxValue : staff.Reach * (Mode == 2 && Kind != UnitKind.Rockrock ? 1.3f : 1);
-        Vector2 aim = Main.MouseWorld;
+        float radius = ScanRadius;
+        float best = radius * radius;
         NPC result = null;
-        float best = float.MaxValue;
         foreach (NPC n in Main.ActiveNPCs)
         {
-            if (!n.CanBeChasedBy() || n.Distance(player.Center) > reach) continue;
-            float offset = n.Distance(aim);
-            bool pointed = offset < (Kind == UnitKind.Goldenglow ? 225 : 337.5f);
-            if (!autonomous && !pointed) continue;
-            float score = autonomous && Kind == UnitKind.Goldenglow ? n.DistanceSQ(player.Center)
-                : pointed ? offset : 400 + n.Distance(player.Center);
-            if (score < best) { best = score; result = n; }
+            if (!n.CanBeChasedBy()) continue;
+            float distance = n.DistanceSQ(player.Center);
+            if (distance > best || (result != null && distance == best)) continue;
+            best = distance;
+            result = n;
         }
         return result;
     }

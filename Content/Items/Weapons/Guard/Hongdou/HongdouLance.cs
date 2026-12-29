@@ -9,7 +9,11 @@ public class HongdouLance : VanguardSpearWeapon
 {
     public override VanguardSpearKind Kind => VanguardSpearKind.Vigna;
     protected override int Rarity => ItemRarityID.Green;
-    protected override int[] EliteDamage => [16, 19, 22];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 37;
+    }
     public override void AddRecipes() => CreateRecipe()
         .AddIngredient<global::ArknightsMod.Content.Items.Material.OrironCluster>()
         .AddIngredient<global::ArknightsMod.Content.Items.Material.Device>(2)

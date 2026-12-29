@@ -10,7 +10,7 @@ BranchTraits: {
 	Musha: Musha:  Attacks restore life, but holding this weapon disables healing potions
 	Dreadnought: Dreadnought:  Gradually grows stronger while not attacking, making the next attack deal massive damage
 	ArtsFighter: Arts Fighter:  Attacks ignore enemy defense
-	MechAccord: Mech-Accord Caster:  Only enemies close enough to the cursor can be selected
+	MechAccord: Mech-Accord Caster:  Scans for enemies within 225 tiles of you
 	Mystic: Mystic:  Store additional projectiles while not attacking and release them together
 	Phalanx: Phalanx Caster:  Gain higher defense while not attacking; attacking temporarily disables the energy shield
 	Spreadshooter: Spreadshooter:  Standing still improves spread accuracy; deals increased damage at close range

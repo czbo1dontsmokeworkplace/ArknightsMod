@@ -9,7 +9,7 @@ namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 
 public sealed partial class Crazelyseon
 {
-    internal const int Window = 12 * 60, Recharge = 42 * 60, Attune = 14, BloomDelay = 72;
+    internal const int AutoBreak = 5 * 60, Window = 12 * 60, Recharge = 42 * 60, Attune = 14, BloomDelay = 72;
     internal const float UseRadius = 82f, SoilRadius = 88f;
     internal struct Device
     {
@@ -27,6 +27,8 @@ public sealed partial class Crazelyseon
     internal readonly Device[] Devices = new Device[4];
     internal readonly Nursery[] Soil = new Nursery[12];
     internal int Stable { get; private set; }
+    internal int ShieldTicks { get; private set; }
+    internal bool Shielded => CanStabilize && Stable == 0;
     internal bool CanStabilize => PermitsHazards && Attack is not (Move.Arrival or Move.Rebirth or Move.Death);
     internal int LastDevice { get; private set; } = -1;
     private Vector2 fieldCenter;
@@ -36,6 +38,7 @@ public sealed partial class Crazelyseon
     {
         w.WriteVector2(fieldCenter);
         w.Write((short)Stable);
+        w.Write((short)ShieldTicks);
         w.Write((sbyte)LastDevice);
         w.Write((short)blinkClock);
         w.Write(foldCount);
@@ -58,6 +61,7 @@ public sealed partial class Crazelyseon
     {
         fieldCenter = r.ReadVector2();
         Stable = r.ReadInt16();
+        ShieldTicks = r.ReadInt16();
         LastDevice = r.ReadSByte();
         blinkClock = r.ReadInt16();
         foldCount = r.ReadInt32();
@@ -69,12 +73,12 @@ public sealed partial class Crazelyseon
         }
         foreach (ref Nursery s in Soil.AsSpan())
             s = r.ReadBoolean() ? new Nursery { Center = r.ReadVector2(), Delay = r.ReadByte() } : default;
-        NPC.dontTakeDamage = Stable <= 0 || !CanStabilize;
+        NPC.dontTakeDamage = !CanStabilize;
     }
 
     private void ResetField(bool keepSoil)
     {
-        Stable = 0;
+        Stable = ShieldTicks = 0;
         LastDevice = -1;
         if (!keepSoil)
         {
@@ -106,6 +110,7 @@ public sealed partial class Crazelyseon
     private void UpdateField()
     {
         if (Stable > 0 && --Stable == 0 && Authority) NPC.netUpdate = true;
+        ShieldTicks = Shielded ? Math.Min(AutoBreak, ShieldTicks + 1) : 0;
         foreach (ref Nursery s in Soil.AsSpan())
             if (s.Delay > 0) s.Delay--;
         if (Authority && NPC.HasValidTarget && NPC.target >= 0 && Stable == 0 &&
@@ -127,20 +132,46 @@ public sealed partial class Crazelyseon
                     { present = true; break; }
 
             d.Charge = present ? Math.Min(Attune, d.Charge + 1) : 0;
-            if (!Authority || d.Charge < Attune) continue;
-            d.Cooldown = Recharge;
-            d.Charge = 0;
-            Stable = Window;
-            LastDevice = i;
-            foreach (ref Nursery s in Soil.AsSpan())
-                if (Vector2.DistanceSquared(s.Center, d.Center) < 420 * 420) s = default;
-            foreach (Projectile p in Main.ActiveProjectiles)
-                if (p.ModProjectile is CrazelyseonHazard { Kind: HazardKind.Nursery } h && h.BossSerial == serial &&
-                    p.DistanceSQ(d.Center) < 420 * 420) p.Kill();
-            NPC.netUpdate = true;
+            if (Authority && d.Charge == Attune) ActivateDevice(i);
         }
-        NPC.dontTakeDamage = Stable == 0 || !CanStabilize;
+        // Give contact priority on the deadline. If rapid phase changes put
+        // every device on cooldown the five-second guarantee still applies.
+        if (Authority && NPC.HasValidTarget && Shielded && ShieldTicks >= AutoBreak)
+        {
+            int best = 0;
+            float nearest = float.MaxValue;
+            for (int i = 0; i < Devices.Length; i++)
+            {
+                ref Device d = ref Devices[i];
+                float distance = Main.player[NPC.target].DistanceSQ(d.Center);
+                if (d.Cooldown < Devices[best].Cooldown ||
+                    d.Cooldown == Devices[best].Cooldown && distance < nearest)
+                {
+                    best = i;
+                    nearest = distance;
+                }
+            }
+            ActivateDevice(best);
+        }
+        // The device removes mitigation. Only non-combat states block targeting.
+        NPC.dontTakeDamage = !CanStabilize;
         if (NPC.dontTakeDamage && NPC.lifeRegen < 0) NPC.lifeRegen = 0;
+    }
+
+    private void ActivateDevice(int index)
+    {
+        ref Device d = ref Devices[index];
+        d.Cooldown = Recharge;
+        foreach (ref Device other in Devices.AsSpan()) other.Charge = 0;
+        ShieldTicks = 0;
+        Stable = Window;
+        LastDevice = index;
+        foreach (ref Nursery s in Soil.AsSpan())
+            if (Vector2.DistanceSquared(s.Center, d.Center) < 420 * 420) s = default;
+        foreach (Projectile p in Main.ActiveProjectiles)
+            if (p.ModProjectile is CrazelyseonHazard { Kind: HazardKind.Nursery } h && h.BossSerial == serial &&
+                p.DistanceSQ(d.Center) < 420 * 420) p.Kill();
+        NPC.netUpdate = true;
     }
 
     internal bool InSoil(Rectangle hitbox)
@@ -184,6 +215,7 @@ public sealed partial class Crazelyseon
 
     public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers)
     {
+        if (Shielded) modifiers.FinalDamage *= .7f;
         if (target.GetModPlayer<NurseryExposure>().Exposed) modifiers.FinalDamage *= 2;
     }
 }

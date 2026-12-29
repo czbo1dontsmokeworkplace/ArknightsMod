@@ -20,7 +20,7 @@ public abstract class OperatorBladeWeapon : ExpansionWeaponBase
     public override void SetDefaults()
     {
         Item.width = Item.height = 44;
-        Item.damage = EliteDamage[0]; Item.DamageType = DamageClass.Melee;
+        Item.DamageType = DamageClass.Melee;
         Item.useTime = Item.useAnimation = BladeRouteRules.UseTicks(Kind);
         Item.useStyle = ItemUseStyleID.Swing; Item.autoReuse = true;
         Item.noUseGraphic = Item.noMelee = true;
@@ -41,7 +41,10 @@ public abstract class OperatorBladeWeapon : ExpansionWeaponBase
     }
     public override bool PreDrawInInventory(SpriteBatch spriteBatch, Vector2 position, Rectangle frame, Color drawColor, Color itemColor, Vector2 origin, float scale)
     {
-        BladeRouteArt.Icon(spriteBatch, Kind, position, drawColor, 42 * scale); return false;
+        // Compensate for the inventory fitting the entire two-blade sheet into one slot.
+        float size = Kind == 5 ? frame.Width * scale : 42 * scale;
+        BladeRouteArt.Icon(spriteBatch, Kind, position, drawColor, size);
+        return false;
     }
     public override bool PreDrawInWorld(SpriteBatch spriteBatch, Color lightColor, Color alphaColor, ref float rotation, ref float scale, int whoAmI)
     {
@@ -52,28 +55,44 @@ public abstract class OperatorBladeWeapon : ExpansionWeaponBase
 public sealed class CutterBlades : OperatorBladeWeapon
 {
     public override int Kind => 0;
-    protected override int[] EliteDamage => [16, 20, 24];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 27;
+    }
     public override void AddRecipes() => CreateRecipe().AddRecipeGroup(OperatorWeaponRecipeGroups.IronOrLeadBar, 10)
         .AddIngredient(ItemID.Topaz, 2).AddIngredient(ItemID.Wood, 8).AddTile(TileID.Anvils).Register();
 }
 public sealed class BibeakSword : OperatorBladeWeapon
 {
     public override int Kind => 1;
-    protected override int[] EliteDamage => [28, 35, 42];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 40;
+    }
     public override void AddRecipes() => CreateRecipe().AddIngredient<CutterBlades>().AddIngredient(ItemID.HellstoneBar, 12)
         .AddIngredient(ItemID.Feather, 5).AddTile(TileID.Anvils).Register();
 }
 public sealed class IreneSaber : OperatorBladeWeapon
 {
     public override int Kind => 2;
-    protected override int[] EliteDamage => [49, 60, 72];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 163;
+    }
     public override void AddRecipes() => CreateRecipe().AddIngredient<BibeakSword>().AddIngredient(ItemID.HallowedBar, 12)
         .AddIngredient(ItemID.SoulofSight, 5).AddTile(TileID.MythrilAnvil).Register();
 }
 public sealed class MidnightSword : OperatorBladeWeapon
 {
     public override int Kind => 3;
-    protected override int[] EliteDamage => [12, 16];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 94;
+    }
     public override void AddRecipes() => CreateRecipe().AddRecipeGroup(OperatorWeaponRecipeGroups.IronOrLeadBar, 8)
         .AddIngredient(ItemID.Amethyst, 2).AddIngredient(ItemID.Wood, 6).AddTile(TileID.Anvils).Register();
 }
@@ -81,14 +100,22 @@ public sealed class AreneSword : OperatorBladeWeapon
 {
     public override bool IsLoadingEnabled(Mod mod) => false;
     public override int Kind => 4;
-    protected override int[] EliteDamage => [29, 36, 43];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 29;
+    }
     public override void AddRecipes() => CreateRecipe().AddIngredient<global::ArknightsMod.Content.Items.Weapons.Guard.Frostleaf.FrostleafAxe>()
         .AddIngredient(ItemID.HellstoneBar, 12).AddIngredient(ItemID.Emerald, 3).AddTile(TileID.Anvils).Register();
 }
 public sealed class LapplandSwords : OperatorBladeWeapon
 {
     public override int Kind => 5;
-    protected override int[] EliteDamage => [52, 64, 76];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 234;
+    }
     public override void AddRecipes() => CreateRecipe().AddIngredient<global::ArknightsMod.Content.Items.Weapons.Guard.Frostleaf.FrostleafAxe>()
         .AddRecipeGroup(OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 12).AddIngredient(ItemID.SoulofNight, 8)
         .AddIngredient(ItemID.CrystalShard, 10).AddTile(TileID.MythrilAnvil).Register();

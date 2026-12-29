@@ -35,7 +35,6 @@ public sealed class VectorMagazine
 
 public static class VectorBalance
 {
-    public const int PanelDamage = 29;
     public const int InnateArmorPenetration = 10;
     public const float TargetRatio = 1.5f;
     public static int Lanes(int mode) => mode == 3 ? 3 : mode is 1 or 2 ? 2 : 1;

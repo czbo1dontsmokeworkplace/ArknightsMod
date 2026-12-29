@@ -158,7 +158,7 @@ namespace ArknightsMod.Systems
 		public override void PostUpdateWorld() {
 			if (Main.netMode == NetmodeID.MultiplayerClient) return;
 
-			bool bloodMoonNow = Main.bloodMoon;
+			bool bloodMoonNow = EncounterClock.CalendarBloodMoon;
 			if (bloodMoonNow && !wasBloodMoon) {
 				int frostType = ModContent.TileType<FrostCrystalTree>();
 				for (int i = 0; i < Main.maxPlayers; i++) {
@@ -169,7 +169,7 @@ namespace ArknightsMod.Systems
 			}
 			wasBloodMoon = bloodMoonNow;
 
-			bool dayTimeNow = Main.dayTime;
+			bool dayTimeNow = EncounterClock.CalendarDay;
 			if (dayTimeNow && !wasDayTime)
 				GameDayCounter++;
 			wasDayTime = dayTimeNow;

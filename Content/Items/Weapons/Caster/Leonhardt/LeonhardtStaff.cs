@@ -15,7 +15,6 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Leonhardt;
 /// <summary>莱恩哈特的法杖：发射一枚可引发范围爆破的源石核心。</summary>
 public sealed class LeonhardtStaff : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [63, 65, 68];
     private static readonly float[] AttackBonus = [.30f, .35f, .40f, .45f, .50f, .55f, .60f, .75f, .90f, 1f];
 
     public override void SetStaticDefaults() => Item.staff[Type] = true;
@@ -27,7 +26,7 @@ public sealed class LeonhardtStaff : ExpansionWeaponBase
         Item.noUseGraphic = true;
         Item.width = 62;
         Item.height = 66;
-        Item.damage = EliteDamage[0];
+        Item.damage = 72;
         Item.DamageType = DamageClass.Magic;
         Item.mana = 18;
         Item.useStyle = ItemUseStyleID.Shoot;

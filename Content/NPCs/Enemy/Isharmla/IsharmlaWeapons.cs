@@ -89,7 +89,7 @@ public sealed class TideBolt : ModProjectile
 
 public sealed class TidebornBuff : ModBuff
 {
-    public override string Texture => "Terraria/Images/Buff_" + BuffID.BabySlime;
+    public override string Texture => Isharmla.Root + nameof(TidebornBuff);
     public override void SetStaticDefaults() { Main.buffNoSave[Type] = true; Main.buffNoTimeDisplay[Type] = true; }
     public override void Update(Player player, ref int buffIndex)
     {

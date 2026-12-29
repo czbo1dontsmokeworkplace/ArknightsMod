@@ -18,7 +18,11 @@ public sealed class ToddifonsBallista:RangedRoute1218
 {
     protected override int Route=>0;
     protected override int Icon=>ItemID.HallowedRepeater;
-    protected override int[] Attack=>[106,126,151];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 440;
+    }
     protected override int Interval=>82;
     protected override int Rarity=>ItemRarityID.Pink;
     public override void AddRecipes()=>Recipe(ItemID.HallowedRepeater,ItemID.SoulofMight,12,TileID.MythrilAnvil);
@@ -79,7 +83,11 @@ public sealed class RosaHarpoon:RangedRoute1218
 {
     protected override int Route=>1;
     protected override int Icon=>ItemID.ChlorophyteShotbow;
-    protected override int[] Attack=>[161,192,224];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 1419;
+    }
     protected override int Interval=>80;
     protected override int Rarity=>ItemRarityID.Yellow;
     public override void AddRecipes()=>Recipe(ItemID.ChlorophyteShotbow,ItemID.ShroomiteBar,12,TileID.MythrilAnvil);

@@ -31,7 +31,7 @@ internal static class MedicVortexVisuals
 
     internal static void Draw(MedicArt art,float opacity)
     {
-        if(Main.dedServ || opacity<=0 || !MedicSpriteFlightVisuals.Spins(art.ProfileId))return;
+        if(Main.dedServ || opacity<=0 || art.ProfileId is not (0 or 1 or 3))return;
         var q=art.Projectile;
         var path=new List<Vector2>{q.Center};
         float length=0;

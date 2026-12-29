@@ -14,13 +14,12 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Shaw;
 [LegacyName("ShawWaterCannon")]
 public sealed class ShawAxe : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [39, 47, 57];
     internal const int SwingTime = 45, SprayTime = 80;
     internal const string Art = "ArknightsMod/Content/Items/Weapons/Specialist/Shaw/";
 
     public override void SetDefaults()
     {
-        Item.damage = EliteDamage[0];
+        Item.damage = 140;
         Item.DamageType = DamageClass.MeleeNoSpeed;
         Item.width = Item.height = 52;
         Item.knockBack = 6f;

@@ -29,7 +29,8 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Orchid
 
             Item.UseSound = SoundID.Item1;
 
-            Item.SetWeaponValues(24, 0);//伤害，击退
+            Item.damage = 173;
+            Item.knockBack = 0f;
 
             Item.SetShopValues(ItemRarityColor.Green2, Item.sellPrice(gold: 1));
 

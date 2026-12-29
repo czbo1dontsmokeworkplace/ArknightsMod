@@ -14,14 +14,10 @@ public abstract class BossArsenalWeapon : ModItem
     public abstract int Kind { get; }
     internal static readonly string[] Names = { "HarbingerGuillotine", "CatastropheSalvo", "ScarletMeson", "UrsusArtilleryLink",
         "WinterScar", "YetiSnowGrenade", "BlackIceCoffin", "YetiChime", "BasaltBreaker", "CalderaBellows", "CinderTestament", "BasaltBrood" };
-    internal static readonly int[] Art = { ItemID.BreakerBlade, ItemID.RocketLauncher, ItemID.LaserMachinegun, ItemID.SnowmanCannon,
-        ItemID.IceBlade, ItemID.Grenade, ItemID.WaterBolt, ItemID.BlizzardStaff, ItemID.FieryGreatsword, ItemID.Flamethrower, ItemID.BookofSkulls, ItemID.SlimeStaff };
-    internal static readonly int[] Damage = { 45, 146, 60, 55, 38, 27, 29, 9, 24, 9, 32, 19 };
-    public override string Texture => "Terraria/Images/Item_" + Art[Kind];
     public override void SetDefaults()
     {
         int role = Kind % 4;
-        Item.width = Item.height = 40; Item.damage = Damage[Kind]; Item.knockBack = role == 0 ? 6 : 3;
+        Item.width = Item.height = 40; Item.knockBack = role == 0 ? 6 : 3;
         Item.DamageType = role switch { 0 => DamageClass.Melee, 1 => DamageClass.Ranged, 2 => DamageClass.Magic, _ => DamageClass.Summon };
         Item.useStyle = role == 0 ? ItemUseStyleID.Swing : ItemUseStyleID.Shoot;
         Item.useTime = Item.useAnimation = Kind switch { 1 => CatastropheSalvo.Cycle, 5 => 32, 9 => 6, 6 => 55, _ => 28 };
@@ -149,14 +145,94 @@ public abstract class BossArsenalWeapon : ModItem
     }
 }
 
-public sealed class HarbingerGuillotine : BossArsenalWeapon { public override int Kind => 0; }
-public sealed class ScarletMeson : BossArsenalWeapon { public override int Kind => 2; }
-public sealed class UrsusArtilleryLink : BossArsenalWeapon { public override int Kind => 3; }
-public sealed class WinterScar : BossArsenalWeapon { public override int Kind => 4; }
-public sealed class YetiSnowGrenade : BossArsenalWeapon { public override int Kind => 5; }
-public sealed class BlackIceCoffin : BossArsenalWeapon { public override int Kind => 6; }
-public sealed class YetiChime : BossArsenalWeapon { public override int Kind => 7; }
-public sealed class BasaltBreaker : BossArsenalWeapon { public override int Kind => 8; }
-public sealed class CalderaBellows : BossArsenalWeapon { public override int Kind => 9; }
-public sealed class CinderTestament : BossArsenalWeapon { public override int Kind => 10; }
-public sealed class BasaltBrood : BossArsenalWeapon { public override int Kind => 11; }
+public sealed class HarbingerGuillotine : BossArsenalWeapon {
+    public override int Kind => 0;
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 13;
+    }
+}
+public sealed class ScarletMeson : BossArsenalWeapon {
+    public override int Kind => 2;
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 109;
+    }
+}
+public sealed class UrsusArtilleryLink : BossArsenalWeapon {
+    public override int Kind => 3;
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 56;
+    }
+}
+public sealed class WinterScar : BossArsenalWeapon {
+    public override int Kind => 4;
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 176;
+    }
+}
+public sealed class YetiSnowGrenade : BossArsenalWeapon {
+    public override int Kind => 5;
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 123;
+    }
+}
+public sealed class BlackIceCoffin : BossArsenalWeapon {
+    public override int Kind => 6;
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 98;
+    }
+}
+public sealed class YetiChime : BossArsenalWeapon
+{
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 36;
+    }
+
+    public override int Kind => 7;
+    public override void SetStaticDefaults() => Item.staff[Type] = true;
+}
+public sealed class BasaltBreaker : BossArsenalWeapon {
+    public override int Kind => 8;
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 31;
+    }
+}
+public sealed class CalderaBellows : BossArsenalWeapon {
+    public override int Kind => 9;
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 21;
+    }
+}
+public sealed class CinderTestament : BossArsenalWeapon {
+    public override int Kind => 10;
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 81;
+    }
+}
+public sealed class BasaltBrood : BossArsenalWeapon {
+    public override int Kind => 11;
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 6;
+    }
+}

@@ -17,7 +17,6 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Valarqvin
 {
 	public class ValarqvinWeapon : UpgradeWeaponBase
 	{
-		public const int BaseDamage = 65;
 		public const int BaseUseTime = 48;
 		public const float BaseKnockback = 2f;
 		public const float BaseShootSpeed = 13;
@@ -48,7 +47,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Valarqvin
 		}
 
 		public override void SetDefaults() {
-			Item.damage = BaseDamage;
+			Item.damage = 47;
 			Item.DamageType = DamageClass.Ranged;
 			Item.width = 40;
 			Item.height = 32;

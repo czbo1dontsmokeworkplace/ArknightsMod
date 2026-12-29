@@ -76,24 +76,29 @@ public sealed class IsharmlaFanPulse : ModProjectile
     }
     private IsharmlaDragon Head => headIndex >= 0 && headIndex < Main.maxNPCs &&
         Main.npc[headIndex] is { active: true, ModNPC: IsharmlaDragon dragon } &&
-        dragon.Encounter == encounter && dragon.Serial == serial && dragon.Pattern == IsharmlaDragon.FanBurstPattern &&
-        dragon.Dying == 0 && dragon.Boss is { Transition: 0, Stage: not TideStage.Finale } ? dragon : null;
+        dragon.Encounter == encounter && dragon.Serial == serial && dragon.Dying == 0 &&
+        dragon.Boss is { Transition: 0 } boss && (boss.Stage == TideStage.Finale
+            ? dragon.Pattern == (int)TideMotion.AtomicBreath
+            : dragon.Pattern == IsharmlaDragon.FanBurstPattern) ? dragon : null;
+
+    private static int FanClock(IsharmlaDragon head) => head.LocalTimer -
+        (head.Pattern == (int)TideMotion.AtomicBreath ? IsharmlaDragon.FinalBreathStart - IsharmlaDragon.FanBurstFire : 0);
     public override bool ShouldUpdatePosition() => false;
     public override void AI()
     {
         IsharmlaDragon head = Head;
-        if (head == null || head.LocalTimer >= IsharmlaDragon.FanBurstFire + GlowTicks)
+        if (head == null || FanClock(head) >= IsharmlaDragon.FanBurstFire + GlowTicks)
         {
-            if (head != null) retirementClock = head.LocalTimer;
+            if (head != null) retirementClock = FanClock(head);
             if (Main.netMode != NetmodeID.MultiplayerClient) Projectile.Kill();
             return;
         }
         GetLanePose(head, out Vector2 source, out Vector2 forward);
         retirementSource = source;
         retirementFacing = forward;
-        retirementClock = head.LocalTimer;
-        int age = head.LocalTimer - IsharmlaDragon.FanBurstFire;
-        if (!Main.dedServ && IsLive(head.LocalTimer) && age % 3 == 0)
+        retirementClock = FanClock(head);
+        int age = FanClock(head) - IsharmlaDragon.FanBurstFire;
+        if (!Main.dedServ && IsLive(FanClock(head)) && age % 3 == 0)
         {
             for (int lane = 0; lane < LaneCount; lane++)
             {
@@ -104,13 +109,16 @@ public sealed class IsharmlaFanPulse : ModProjectile
             }
         }
     }
-    public override bool? CanDamage() => Head is { } head && IsLive(head.LocalTimer) ? null : false;
+    public override void OnHitPlayer(Player target, Player.HurtInfo info)
+        => IsharmlaFinale.OnBreathHit(Head?.Boss, target, info);
+
+    public override bool? CanDamage() => Head is { } head && IsLive(FanClock(head)) ? null : false;
     internal static bool IsLive(int clock) => clock >= IsharmlaDragon.FanBurstFire && clock < IsharmlaDragon.FanBurstFire + LiveTicks;
     public static Vector2 LaneDirection(Vector2 forward, int lane)
         => forward.SafeNormalize(Vector2.UnitX).RotatedBy((lane - (LaneCount - 1) * .5f) * ArcStep);
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
-        if (Head is not { } head || !IsLive(head.LocalTimer)) return false;
+        if (Head is not { } head || !IsLive(FanClock(head))) return false;
         GetLanePose(head, out Vector2 source, out Vector2 forward);
         return Hits(source, forward, targetHitbox);
     }
@@ -118,7 +126,7 @@ public sealed class IsharmlaFanPulse : ModProjectile
     private void GetLanePose(IsharmlaDragon head, out Vector2 source, out Vector2 forward)
     {
         // Use the same moving mouth and heading for live graphics, particles, and collision.
-        bool fired = head.LocalTimer >= IsharmlaDragon.FanBurstFire;
+        bool fired = FanClock(head) >= IsharmlaDragon.FanBurstFire;
         source = fired ? head.Muzzle : Projectile.Center;
         forward = fired ? head.Direction : Projectile.velocity;
     }
@@ -143,7 +151,7 @@ public sealed class IsharmlaFanPulse : ModProjectile
         if (Head is { } head)
         {
             GetLanePose(head, out Vector2 source, out Vector2 forward);
-            DrawPulseAtMouth(head.LocalTimer, source, forward, head.Muzzle);
+            DrawPulseAtMouth(FanClock(head), source, forward, head.Muzzle);
         }
         return false;
     }

@@ -37,30 +37,33 @@ internal static class BossArsenalPolishVisuals
     }
     internal static void Missile(Projectile shot)
     {
-        Main.instance.LoadProjectile(ProjectileID.RocketI); Texture2D tex = TextureAssets.Projectile[ProjectileID.RocketI].Value;
-        Main.EntitySpriteDraw(tex, shot.Center - Main.screenPosition, null, Color.White, shot.velocity.ToRotation() + MathHelper.PiOver2,
-            tex.Size() * .5f, 1.3f, SpriteEffects.None);
+        Texture2D tex = Terraria.ModLoader.ModContent.Request<Texture2D>("ArknightsMod/Content/Projectiles/BossArsenal/SalvoAdhesiveMissile").Value;
+        Main.EntitySpriteDraw(tex, shot.Center - Main.screenPosition, null, Color.White, shot.velocity.ToRotation(),
+            tex.Size() * .5f, 1f, SpriteEffects.None);
         // A solid visible body exists even before the imported engine ignites.
     }
     internal static void IceMissile(Projectile shot) => IceMissile(shot, Color.LightCyan);
     internal static void IceMissile(Projectile shot, Color color)
     {
-        using var pass = new ChargedOperatorVfx.Pass(true);
         Vector2 direction = shot.velocity.SafeNormalize(Vector2.UnitX);
+        Texture2D shard = Terraria.ModLoader.ModContent.Request<Texture2D>("ArknightsMod/Content/Projectiles/BossArsenal/YetiShard").Value;
+        Main.EntitySpriteDraw(shard, shot.Center - Main.screenPosition, null, Color.White,
+            direction.ToRotation() + MathHelper.PiOver4, shard.Size() * .5f, 1f, SpriteEffects.None);
+        using var pass = new ChargedOperatorVfx.Pass(true);
         ChargedOperatorVfx.Line(shot.Center - direction * 14, shot.Center + direction * 5, color, 3);
         ChargedOperatorVfx.Sprite("LinearSpark", shot.Center, new Vector2(22, 10), color * .5f, shot.rotation);
     }
     internal static void Crown(Projectile shot)
     {
-        Texture2D crystal = Terraria.ModLoader.ModContent.Request<Texture2D>("ArknightsMod/Content/NPCs/Enemy/Chapter6/FrostNova/FNIceCrystal").Value;
+        Texture2D crystal = Terraria.ModLoader.ModContent.Request<Texture2D>("ArknightsMod/Content/Projectiles/BossArsenal/YetiCrown").Value;
         Vector2 at = shot.Center - Main.screenPosition;
         float pulse = .65f + .2f * MathF.Sin(shot.ai[1] * .05f);
         for (int i = 0; i < 8; i++) {
             Vector2 offset = (i * MathHelper.PiOver4).ToRotationVector2() * 2;
             Main.EntitySpriteDraw(crystal, at + offset, null, new Color(85, 190, 255, 0) * pulse,
-                -.4f, crystal.Size() * .5f, shot.scale * .8f, SpriteEffects.None);
+                0f, crystal.Size() * .5f, shot.scale, SpriteEffects.None);
         }
-        Main.EntitySpriteDraw(crystal, at, null, Color.White, -.4f, crystal.Size() * .5f, shot.scale * .8f, SpriteEffects.None);
+        Main.EntitySpriteDraw(crystal, at, null, Color.White, 0f, crystal.Size() * .5f, shot.scale, SpriteEffects.None);
     }
     internal static void SnowBurst(Vector2 at)
     {

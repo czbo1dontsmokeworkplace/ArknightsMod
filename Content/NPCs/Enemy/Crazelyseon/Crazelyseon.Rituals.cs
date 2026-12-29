@@ -1,7 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.ID;
 
 namespace ArknightsMod.Content.NPCs.Enemy.Crazelyseon;
 
@@ -12,7 +11,7 @@ public sealed partial class Crazelyseon
     private const int FractureDuration = 278;
     private const int MirrorPeriod = 162, MirrorDuration = 3 * MirrorPeriod;
     private const int SpiralDuration = 300;
-    private const int PalindromeDuration = 370;
+    private const int PalindromeDuration = 370 + 37;
     private const int EclipseDuration = 464;
     private const int MirrorWarning = 48, FoldAt = 16;
     internal float FoldVisibility
@@ -99,14 +98,15 @@ public sealed partial class Crazelyseon
         }
         CuePulse(t, MirrorWarning);
         int run = t - MirrorWarning;
-        if (run == CrazelyseonHazard.MirrorTravel - 1)
+        if (run == CrazelyseonHazard.MirrorTravel - 1 - BreachFan.Warning)
         {
             // Both outflows follow the committed gate axes, even if the target has moved.
             Vector2 exit = anchor + axis * CrazelyseonHazard.MirrorRange;
             Spawn(HazardKind.Breach, exit, axis, BreachFan.Duration, 1);
             Spawn(HazardKind.Breach, twin - axis * CrazelyseonHazard.MirrorRange, -axis, BreachFan.Duration, -1);
-            Play(SoundID.Item122 with { Pitch = .24f, Volume = .53f }, exit);
         }
+        if (run == CrazelyseonHazard.MirrorTravel - 1)
+            Cue(EchoCue.Echo, anchor + axis * CrazelyseonHazard.MirrorRange);
         if (run < 0)
         {
             // Fold into the already visible entry. Both departure and arrival
@@ -119,7 +119,7 @@ public sealed partial class Crazelyseon
             if (t == FoldAt)
             {
                 if (!Main.dedServ) CrazelyseonVisuals.EmitFold(NPC.Center, entry, axis);
-                Play(SoundID.Item8 with { Pitch = -.68f, Volume = .41f }, entry);
+                Cue(EchoCue.Fold, entry);
                 if (Authority) NPC.netUpdate = true;
             }
             NPC.velocity = Vector2.Zero;
@@ -165,12 +165,12 @@ public sealed partial class Crazelyseon
         if (Tick is 8 or 48 or 88)
         {
             int i = (Tick - 8) / 40;
-            Spawn(HazardKind.Resonance, player.Center, Vector2.Zero, 267 - 106 * i, (i - 1) * (.54f + Variation * .42f));
-            Play(SoundID.Item8 with { Pitch = .12f * i, Volume = .54f }, player.Center);
+            Spawn(HazardKind.Resonance, player.Center, Vector2.Zero, ArcWarning(55) + 106 * (2 - i), (i - 1) * (.54f + Variation * .42f));
+            Cue(EchoCue.Seed, player.Center);
         }
-        if (Tick >= 100)
+        if (Tick >= 137)
         {
-            int release = Math.Clamp((Tick - 100) / 66, 0, 2) * 66 + 143;
+            int release = Math.Clamp((Tick - 137) / 66, 0, 2) * 66 + 180;
             CuePulse(Tick - release + 42, 42);
         }
         float phase = Tick * MathHelper.TwoPi / PalindromeDuration;
@@ -198,16 +198,16 @@ public sealed partial class Crazelyseon
             }
         }
         if (Tick == 65) Spiral(8, -1, 48);
-        if (Tick == 159)
-            Spawn(HazardKind.Resonance, player.Center, Vector2.Zero, 56, -.67f);
+        if (Tick == 121)
+            Spawn(HazardKind.Resonance, player.Center, Vector2.Zero, ArcWarning(56), -.67f);
         if (Tick is >= 261 and < 369)
         {
             Mirror(Tick - 261, (.41f + (Variation - 1) * .64f).ToRotationVector2(), 390f);
             return;
         }
         if (Tick < 65) CuePulse(Tick - 8, 47);
-        else if (Tick < 159) CuePulse(Tick - 65, 48);
-        else if (Tick < 261) CuePulse(Tick - 159, 56);
+        else if (Tick < 121) CuePulse(Tick - 65, 48);
+        else if (Tick < 261) CuePulse(Tick - 121, ArcWarning(56));
         else CuePulse(Tick - 369, 47);
         Glide(anchor + new Vector2(670 * MathF.Sin(Tick * .027f), -404 - 166 * MathF.Cos(Tick * .047f)), 31f, .15f);
     }
@@ -216,8 +216,8 @@ public sealed partial class Crazelyseon
     {
         ChargeGlow = Smooth(t / (float)warning) * Smooth((warning + 17 - t) / 17f);
         if (t == warning - 20)
-            Play(SoundID.Item122 with { Volume = .48f, Pitch = -.52f + .10f * Phase }, NPC.Center);
+            Cue(EchoCue.Lock, NPC.Center);
         if (t == warning)
-            Play(SoundID.Item109 with { Volume = .61f, Pitch = -.28f + Phase * .08f }, NPC.Center);
+            Cue(EchoCue.Launch, NPC.Center);
     }
 }

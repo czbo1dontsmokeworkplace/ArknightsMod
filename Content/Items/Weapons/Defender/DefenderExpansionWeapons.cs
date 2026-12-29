@@ -11,11 +11,15 @@ namespace ArknightsMod.Content.Items.Weapons.Defender;
 
 public class FirewhistleLauncher : DefenderWeapon
 {
-    // Temporary art: the existing Horn mortar, as requested.
-    public override string Texture => "ArknightsMod/Content/Items/Weapons/Defender/Horn/HornMortar";
-    protected override int[] EliteDamage => [74, 97, 121];
+    public override string Texture => DefenderRules.Icon(Name);
     protected override int Interval => 48;
     public override void SetDefaults()
+    {
+        SetLauncherDefaults();
+        Item.damage = 211;
+    }
+
+    protected void SetLauncherDefaults()
     {
         base.SetDefaults();
         bool ashlock = Name == "AshlockLauncher";
@@ -65,25 +69,41 @@ public class FirewhistleLauncher : DefenderWeapon
 
 public sealed class LiskarmPistol : DefenderWeapon
 {
-    public override string Texture => "Terraria/Images/Item_" + ItemID.Handgun;
-    protected override int[] EliteDamage => [80, 100, 120];
+    public override string Texture => DefenderRules.Icon(Name);
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 205;
+    }
     protected override int Interval => 24;
 }
 public sealed class CroissantHammer : DefenderWeapon
 {
-    public override string Texture => "ArknightsMod/Content/Items/Weapons/Defender/Vulcan/Vulcan_Weapon";
-    protected override int[] EliteDamage => [224, 248, 274];
+    public override string Texture => DefenderRules.Icon(Name);
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 292;
+    }
     protected override int Interval => 36;
 }
 public sealed class MudrockHammer : DefenderWeapon
 {
-    public override string Texture => "ArknightsMod/Content/Items/Weapons/Defender/Vulcan/Vulcan_Weapon";
-    protected override int[] EliteDamage => [377, 405, 438];
+    public override string Texture => DefenderRules.Icon(Name);
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 1383;
+    }
     protected override int Interval => 42;
 }
 public sealed class EunectesAxe : DefenderWeapon
 {
-    public override string Texture => "ArknightsMod/Content/Items/Weapons/Defender/Nian/NianWeapon";
-    protected override int[] EliteDamage => [190, 240, 301];
+    public override string Texture => DefenderRules.Icon(Name);
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 908;
+    }
     protected override int Interval => 38;
 }

@@ -17,7 +17,7 @@ public abstract class EarthshakerWeapon : ExpansionWeaponBase
     public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
     public override void SetDefaults()
     {
-        Item.width = Item.height = 54; Item.damage = EliteDamage[0]; Item.DamageType = DamageClass.Melee;
+        Item.width = Item.height = 54; Item.DamageType = DamageClass.Melee;
         Item.knockBack = 9 + (int)Kind; Item.shootSpeed = 1;
         Item.shoot = ModContent.ProjectileType<EarthshakerHeldHammer>();
         Item.rare = Kind switch { EarthshakerKind.Odda => ItemRarityID.Orange, EarthshakerKind.Zima => ItemRarityID.Lime, _ => ItemRarityID.Red };
@@ -73,14 +73,22 @@ public abstract class EarthshakerWeapon : ExpansionWeaponBase
 public sealed class OddaHammer : EarthshakerWeapon
 {
     public override EarthshakerKind Kind => EarthshakerKind.Odda;
-    protected override int[] EliteDamage => [25, 30, 35];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 44;
+    }
     public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.HellstoneBar, 12)
         .AddRecipeGroup(OperatorWeaponRecipeGroups.GoldOrPlatinumBar, 8).AddIngredient(ItemID.StoneBlock, 35).AddTile(TileID.Anvils).Register();
 }
 public sealed class ZimaFuryHammer : EarthshakerWeapon
 {
     public override EarthshakerKind Kind => EarthshakerKind.Zima;
-    protected override int[] EliteDamage => [74, 90, 105];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 241;
+    }
     public override void AddRecipes() => CreateRecipe().AddIngredient<OddaHammer>()
         .AddRecipeGroup("ArknightsMod:CobaltOrPalladiumBar", 16)
         .AddIngredient(ItemID.SoulofLight, 8).AddTile(TileID.Anvils).Register();
@@ -88,7 +96,11 @@ public sealed class ZimaFuryHammer : EarthshakerWeapon
 public sealed class PepeHammer : EarthshakerWeapon
 {
     public override EarthshakerKind Kind => EarthshakerKind.Pepe;
-    protected override int[] EliteDamage => [165, 195, 226];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 229;
+    }
     public override void AddRecipes() => CreateRecipe().AddIngredient<ZimaFuryHammer>().AddIngredient(ItemID.FragmentSolar, 12)
         .AddIngredient(ItemID.FragmentStardust, 12).AddIngredient(ItemID.Amber, 8).AddTile(TileID.LunarCraftingStation).Register();
 }

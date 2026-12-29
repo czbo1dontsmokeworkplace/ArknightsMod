@@ -12,6 +12,12 @@ namespace ArknightsMod.Content.Items.BossArsenal;
 
 public sealed class CatastropheSalvo : BossArsenalWeapon
 {
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 173;
+    }
+
     internal const int Cycle = 59;
     public override int Kind => 1;
     public override Vector2? HoldoutOffset() => new(-23, -7);

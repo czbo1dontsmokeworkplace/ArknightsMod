@@ -42,8 +42,7 @@ public abstract class WandererAttack : ModProjectile, IEndfieldFx
     internal static bool Cast<T>(IEntitySource source, Player owner, Vector2 point, NPC target,
         int baseDamage, int percent, float kb, int phase = 0) where T : ModProjectile
     {
-        // One common conversion retains Endfield's stage ratios at Terraria's lower base damage.
-        int damage = Math.Max(1, (int)MathF.Round(baseDamage * percent * .045f));
+        int damage = Math.Max(1, (int)MathF.Round(baseDamage * percent / 100f));
         int index = Projectile.NewProjectile(source, point, Vector2.Zero, ModContent.ProjectileType<T>(), damage,
             kb, owner.whoAmI, phase, target?.whoAmI + 1 ?? 0, target?.type ?? 0);
         return Main.projectile.IndexInRange(index);

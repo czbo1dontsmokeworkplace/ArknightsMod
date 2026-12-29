@@ -34,7 +34,20 @@ internal static class DefenderRules
         "DN_Weapon" => 59.60f,
         "Vulcan_Weapon" => 36f,
         "CroissantHammer" => 80f,
-        "MudrockHammer" or "EunectesAxe" => 112f,
+        "HeavyrainBlade" => 82f,
+        "LutonHammer" => 48f,
+        "MudrockHammer" => 99f,
+        "CzernyBlade" => 45f,
+        "HoshigumaBlazingBlade" => 85f,
+        "AuroraAxe" => 84f,
+        "CementMaul" => 88f,
+        "EunectesAxe" => 93f,
+        "MatterhornBlade" => 48f,
+        "PhilaeBlade" => 74f,
+        "BasslineBlade" => 45f,
+        "UnderflowBlade" => 57f,
+        "YuBlade" => 52f,
+        "SanbyBlade" => 55f,
         "NianWeapon" => 118f,
         _ => item.ModItem is RoutedDefenderWeapon ? 65f : 60f
     };
@@ -43,34 +56,82 @@ internal static class DefenderRules
         : DefenderRouteCatalog.Find(player.HeldItem)?.Branch == "ArtsProtector" && SkillActive(player) ? DamageClass.Magic
         : player.HeldItem.ModItem?.Name == "YuBlade" && Skill(player, 1) ? DamageClass.Magic
         : player.HeldItem.ModItem?.Name == "NianWeapon" && Skill(player, 0) ? DamageClass.Magic : DamageClass.Melee;
-    internal static string MainArt(Item item) => item.ModItem?.Name switch
+    private const string ItemArt = "ArknightsMod/Content/Items/Weapons/Defender/";
+    // A null hand is intentional. A shield bash, for instance, needs no sword on the back.
+    internal static string MainArt(Item item) => MainArt(item.ModItem?.Name);
+    internal static string ShieldArt(Item item) => ShieldArt(item.ModItem?.Name);
+    internal static string Icon(string name) => name switch
     {
-        "NoirShield" => null,
+        "AuroraAxe" => ShieldArt(name),
+        "HeavyrainBlade" or "UnderflowBlade" => ShieldArt(name),
+        _ => MainArt(name) ?? ShieldArt(name)
+    };
+    private static string MainArt(string name) => name switch
+    {
         "BeagleWeapon" => Art + "Beagle/MGL_Sword",
         "CardiWeapon" => Art + "Caridgan/Cardi_Sword",
         "CuoraWeapon" => Art + "Cuora/Cuora_Bat",
+        "CroissantHammer" => Art + "Equipment/05Main",
+        "HeavyrainBlade" => Art + "Equipment/07Main",
+        "NianWeapon" => Art + "Nian/NianSword",
+        "LutonHammer" => Art + "Equipment/10Main",
+        "Vulcan_Weapon" => Art + "Vulcan/Vulcan_Hammer",
+        "MudrockHammer" => Art + "Equipment/12Main",
+        "LiskarmPistol" => Art + "Equipment/13Main",
+        "BlitzPistol" => Art + "Equipment/14Main",
+        "JessicaLiberatedGun" => Art + "Equipment/15Main",
+        "MechanistGun" => Art + "Equipment/16Main",
+        "FaithMixer" => Art + "Equipment/17Main",
         "DN_Weapon" => Art + "Durnar/DN_Sword",
-        "Vulcan_Weapon" or "MudrockHammer" or "CroissantHammer" => Art + "Vulcan/Vulcan_Hammer",
-        "NianWeapon" or "EunectesAxe" => Art + "Nian/NianSword",
-        "LiskarmPistol" => "Terraria/Images/Item_" + Terraria.ID.ItemID.Handgun,
-        _ => item.ModItem is RoutedDefenderWeapon ? DefenderRouteCatalog.Find(item)?.Branch switch {
-            "SentinelProtector" => "Terraria/Images/Item_" + Terraria.ID.ItemID.Handgun,
-            "Juggernaut" or "Duelist" => Art + "Vulcan/Vulcan_Hammer",
-            _ => Art + "Durnar/DN_Sword"
-        } : "ArknightsMod/Content/Items/Weapons/Defender/Horn/HornMortar"
+        "CzernyBlade" => Art + "Equipment/21Main",
+        "HoshigumaBlazingBlade" => Art + "Equipment/22Main",
+        "FirewhistleLauncher" => Art + "Equipment/23Main",
+        "AshlockLauncher" => Art + "Equipment/24Main",
+        "HornGrenadeLauncher" => ItemArt + "Horn/HornMortar",
+        "AuroraAxe" => Art + "Equipment/27Main",
+        "CementMaul" => Art + "Equipment/28Main",
+        "EunectesAxe" => Art + "Equipment/29Main",
+        "MatterhornBlade" => Art + "Equipment/30Main",
+        "PhilaeBlade" => Art + "Equipment/31Main",
+        "BasslineBlade" => Art + "Equipment/32Main",
+        "UnderflowBlade" => Art + "Equipment/33Main",
+        "YuBlade" => Art + "Equipment/34Main",
+        "SanbyBlade" => Art + "Equipment/35Main",
+        _ => null
     };
-    internal static string ShieldArt(Item item) => item.ModItem?.Name switch
+    private static string ShieldArt(string name) => name switch
     {
         "NoirShield" => Art + "NoirCorne/NoirShield_Projectile",
         "BeagleWeapon" => Art + "Beagle/MGL_Shield",
         "CardiWeapon" => Art + "Caridgan/Cardi_Shield",
         "CuoraWeapon" => Art + "Cuora/Cuora_Shield",
-        "DN_Weapon" or "LiskarmPistol" => Art + "Durnar/DN_Shield",
-        "Vulcan_Weapon" or "MudrockHammer" or "CroissantHammer" => Art + "Vulcan/Vulcan_Shield",
+        "CroissantHammer" => Art + "Equipment/05Shield",
+        "BisonShield" => Art + "Equipment/06Shield",
+        "HeavyrainBlade" => Art + "Equipment/07Shield",
+        "HoshigumaShield" => ItemArt + "HoshigumaShield",
         "NianWeapon" => Art + "Nian/NianShield",
-        "EunectesAxe" => null,
-        _ => IsDuelist(item) ? null : item.ModItem is RoutedDefenderWeapon ? Art + "Durnar/DN_Shield"
-            : "ArknightsMod/Content/Items/Weapons/Defender/Horn/HornShield"
+        "LutonHammer" => Art + "Equipment/10Shield",
+        "Vulcan_Weapon" => Art + "Vulcan/Vulcan_Shield",
+        "LiskarmPistol" => Art + "Equipment/13Shield",
+        "BlitzPistol" => Art + "Equipment/14Shield",
+        "JessicaLiberatedGun" => Art + "Equipment/15Shield",
+        "DN_Weapon" => Art + "Durnar/DN_Shield",
+        "AsbestosBlade" => Art + "Equipment/19Shield",
+        "ShalemBlade" => Art + "Equipment/20Shield",
+        "CzernyBlade" => Art + "Equipment/21Shield",
+        "HoshigumaBlazingBlade" => Art + "Equipment/22Shield",
+        "FirewhistleLauncher" => Art + "Equipment/23Shield",
+        "AshlockLauncher" => Art + "Equipment/24Shield",
+        "HornGrenadeLauncher" => ItemArt + "Horn/HornShield",
+        "BubbleMaul" => Art + "Equipment/26Shield",
+        "AuroraAxe" => Art + "Equipment/27Shield",
+        "MatterhornBlade" => Art + "Equipment/30Shield",
+        "PhilaeBlade" => Art + "Equipment/31Shield",
+        "BasslineBlade" => Art + "Equipment/32Shield",
+        "UnderflowBlade" => Art + "Equipment/33Shield",
+        "YuBlade" => Art + "Equipment/34Shield",
+        "SanbyBlade" => Art + "Equipment/35Shield",
+        _ => null
     };
     internal static Color Color(Item item) => item.ModItem?.Name switch
     {

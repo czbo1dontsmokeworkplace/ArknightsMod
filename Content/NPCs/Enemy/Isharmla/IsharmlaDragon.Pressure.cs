@@ -28,8 +28,13 @@ public sealed partial class IsharmlaDragon
         // Skip special attacks whose movement or safe lanes are already locked.
         if (final && Pattern is not (1 or 3 or 5 or 7 or 8) && t <= 60)
         {
-            for (int lane = -3; lane <= 3; lane++)
-                if (lane != 0) boss.RainLane(p.Center, 0, lane * 236, TideDamage.Blast, 56, 112, 196);
+            // Triple the clear space between hitboxes, including the wider centre lane.
+            const float width = 112f, oldPitch = 236f;
+            const float inner = (oldPitch - width / 2) * 3 + width / 2;
+            const float pitch = (oldPitch - width) * 3 + width;
+            for (int side = -1; side <= 1; side += 2)
+                for (int lane = 0; lane < 3; lane++)
+                    boss.RainLane(p.Center, 0, side * (inner + lane * pitch), TideDamage.Blast, 56, width, 196);
             return;
         }
         // Thin the side volleys without skipping a scheduled downpour.

@@ -15,7 +15,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Mousse
 {
 	public class MousseGlove : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [76, 94, 113];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -24,7 +23,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Mousse
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 166;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 44;
 			Item.height = 44;

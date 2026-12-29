@@ -7,7 +7,13 @@ using Terraria.ModLoader;
 
 namespace ArknightsMod.Content.Items.Weapons.Endfield.Arsenal;
 
-public sealed class ForgeScathe : FieldBlade { }
+public sealed class ForgeScathe : FieldBlade {
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 78;
+    }
+}
 
 public abstract class FieldBlade : ModItem
 {
@@ -18,7 +24,6 @@ public abstract class FieldBlade : ModItem
     {
         Item.width = 54;
         Item.height = Frost ? 24 : 18;
-        Item.damage = Frost ? 145 : 30;
         Item.DamageType = DamageClass.Melee;
         Item.knockBack = Frost ? 5 : 3;
         Item.useStyle = ItemUseStyleID.Shoot;

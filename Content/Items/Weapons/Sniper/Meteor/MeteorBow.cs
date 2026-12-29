@@ -13,7 +13,6 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Meteor
 {
 	public class MeteorBow : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [35, 42, 51];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -22,7 +21,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Meteor
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 58;
 			Item.DamageType = DamageClass.Ranged;
 			Item.width = 24;
 			Item.height = 56;

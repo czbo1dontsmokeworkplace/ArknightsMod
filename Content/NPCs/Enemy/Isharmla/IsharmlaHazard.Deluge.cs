@@ -79,7 +79,7 @@ public sealed partial class IsharmlaHazard
         // Flash outwards; keep the solid core at full size until disarmed.
         float width = Width * MathHelper.Lerp(.09f, 1, rise) * fade;
         IsharmlaVisuals.DrawField(mid, new Vector2(Length, width * 2.6f), angle,
-            Color.White * fade, "Deluge");
+            Color.White * fade, TimedDeluge ? "Deluge" : "PressureDeluge");
         if (!visible) return;
         IsharmlaVisuals.Orb(point, new Vector2(width * 1.12f, 33), Color.White * (.91f * fade));
         if (TimedDeluge)

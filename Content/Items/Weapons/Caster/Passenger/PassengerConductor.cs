@@ -8,11 +8,11 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Passenger;
 public sealed class PassengerConductor : ChainCasterStaff
 {
     internal override ChainKind Kind => ChainKind.Passenger;
-    protected override int[] EliteDamage => [47, 47, 47];
 
     public override void SetDefaults()
     {
         base.SetDefaults();
+        Item.damage = 528;
         Item.width = Item.height = 40;
         Item.mana = 12;
         Item.rare = ItemRarityID.Yellow;

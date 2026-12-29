@@ -38,7 +38,6 @@ internal static class BladeRouteCombat
         var skills=player.GetModPlayer<WeaponPlayer>();
         if(kind==7)
         {
-            damage=(int)(damage*1.12f);
             if(skills.SkillActive){if(skills.Skill==0)damage=(int)(damage*2.9f);else if(skills.Skill==2){damage*=3;scale*=1.35f;}}
         }
         Projectile.NewProjectile(source,player.MountedCenter,direction,ModContent.ProjectileType<OperatorBladeSwing>(),damage,knockback,player.whoAmI,kind,duration,scale);

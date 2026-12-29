@@ -96,6 +96,11 @@ public sealed partial class IsharmlaHazard : ModProjectile
     internal const int RotorStyle = 299;
     private bool RotorShard => Kind == TideShot.Harpoon && Style == RotorStyle;
     private bool DecorativeCurrent => Kind == TideShot.Harpoon && Projectile.damage <= 0;
+    public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers)
+    {
+        if (Boss is { Stage: TideStage.Finale }) modifiers.FinalDamage *= 2f;
+    }
+
     public override bool CanHitPlayer(Player target) => Projectile.damage > 0 && Armed && Boss != null;
     public override bool? CanDamage() => Projectile.damage > 0 && Armed && Boss != null ? null : false;
     public override void AI()

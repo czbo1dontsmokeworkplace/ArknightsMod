@@ -65,7 +65,7 @@ public abstract class BlastCasterWeapon : ExpansionWeaponBase
     public override void SetDefaults()
     {
         Item.width = 58; Item.height = 26;
-        Item.damage = EliteDamage[0]; Item.DamageType = DamageClass.Ranged;
+        Item.DamageType = DamageClass.Ranged;
         Item.useTime = Item.useAnimation = BlastCasterRules.Interval(Kind);
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.noMelee = Item.noUseGraphic = Item.channel = Item.autoReuse = true;
@@ -113,7 +113,11 @@ public sealed class CorroserumFlamethrower : BlastCasterWeapon
 {
     public override string Texture => "ArknightsMod/Content/Items/Weapons/BlastCasters/CorroserumFlamethrower";
     public override BlastCasterKind Kind => BlastCasterKind.Corroserum;
-    protected override int[] EliteDamage => [20, 23, 27];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 21;
+    }
     public override void AddRecipes()
     {
         foreach (int fuel in new[] { ItemID.CursedFlame, ItemID.Ichor })
@@ -126,7 +130,11 @@ public sealed class IfritFlamethrower : BlastCasterWeapon
 {
     public override string Texture => "ArknightsMod/Content/Items/Weapons/BlastCasters/IfritFlamethrower";
     public override BlastCasterKind Kind => BlastCasterKind.Ifrit;
-    protected override int[] EliteDamage => [55, 65, 75];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 47;
+    }
     // Normalize the item asset once on the graphics thread, including the vanilla
     // mouse cursor, recipe and chest paths which can bypass inventory draw hooks.
     public override void Load()
@@ -150,7 +158,11 @@ public sealed class IfritFlamethrower : BlastCasterWeapon
 public sealed class AphrissaProjector : BlastCasterWeapon
 {
     public override BlastCasterKind Kind => BlastCasterKind.Aphrissa;
-    protected override int[] EliteDamage => [37, 43, 49];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 51;
+    }
     public override void AddRecipes() => CreateRecipe().AddIngredient<global::ArknightsMod.Content.Items.BossArsenal.CinderTestament>()
         .AddIngredient(ItemID.FragmentVortex, 18).AddIngredient(ItemID.FragmentNebula, 12)
         .AddIngredient(ItemID.ShroomiteBar, 12).AddIngredient(ItemID.Gel, 200)

@@ -24,11 +24,26 @@ internal static class BladeRouteArt
     internal static void Icon(SpriteBatch batch, int kind, Vector2 position, Color color, float size, float rotation = 0)
     {
         Texture2D texture = Read(BladeRouteRules.WeaponTexture(kind));
+        if (kind == 5)
+        {
+            // The original PNG contains two 52px blades side by side.
+            float scale = size / texture.Height;
+            Vector2 center = new Vector2(texture.Height * .5f);
+            batch.Draw(texture, position, texture.Frame(2, 1, 1), color, rotation, center, scale, SpriteEffects.FlipHorizontally, 0);
+            batch.Draw(texture, position, texture.Frame(2, 1, 0), color, rotation, center, scale, SpriteEffects.None, 0);
+            return;
+        }
         batch.Draw(texture, position, null, color, rotation, texture.Size() * .5f, size / Math.Max(texture.Width, texture.Height), SpriteEffects.None, 0);
     }
-    internal static void Blade(Vector2 center, float angle, float length, int kind, Color color)
+    internal static void Blade(Vector2 center, float angle, float length, int kind, Color color, bool offHand = false)
     {
         Texture2D texture = Read(BladeRouteRules.WeaponTexture(kind));
+        if (kind == 5)
+        {
+            Main.spriteBatch.Draw(texture, center - Main.screenPosition, texture.Frame(2, 1, offHand ? 1 : 0),
+                color, angle + MathHelper.PiOver4, new Vector2(8, 44), length / (44f * MathF.Sqrt(2f)), SpriteEffects.None, 0);
+            return;
+        }
         Vector2 grip = kind == 7 ? new(texture.Width - 8, 8) : new(6, texture.Height - 6);
         Vector2 axis = (kind == 7 ? new Vector2(1, texture.Height - 1) : new Vector2(texture.Width - 3, 3)) - grip;
         Main.spriteBatch.Draw(texture, center - Main.screenPosition, null, color, angle - axis.ToRotation(), grip, length / axis.Length(), SpriteEffects.None, 0);

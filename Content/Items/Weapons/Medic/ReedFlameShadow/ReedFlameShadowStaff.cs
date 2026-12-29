@@ -18,8 +18,6 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.ReedFlameShadow
 	// 三技能「生命火种」攻击力 +60% + 普攻分叉两股 + 必定灼痕（灼痕带每秒流失与死亡爆炸）。
 	public class ReedFlameShadowStaff : ExpansionWeaponBase
 	{
-		// 占位阶段保持三个精英化阶段的原有普攻伤害一致。
-		protected override int[] EliteDamage => [42, 42, 42];
 
 		/// <summary>三技能的攻击力倍率。</summary>
 		public const float Skill3DamageMultiplier = 1.6f;
@@ -48,7 +46,7 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.ReedFlameShadow
 			Item.width = 66;
 			Item.height = 66;
 
-			Item.damage = EliteDamage[0];
+			Item.damage = 563;
 			Item.DamageType = DamageClass.Magic;
 			Item.mana = 8;
 			Item.knockBack = 3.5f;

@@ -13,7 +13,6 @@ public abstract class ScytheWeapon : ExpansionWeaponBase
 
     public override void SetDefaults()
     {
-        Item.damage = EliteDamage[0];
         Item.DamageType = DamageClass.Melee;
         Item.width = Item.height = 64;
         Item.knockBack = 4f;

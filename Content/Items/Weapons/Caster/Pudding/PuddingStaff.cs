@@ -7,11 +7,11 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Pudding;
 public sealed class PuddingStaff : ChainCasterStaff
 {
     internal override ChainKind Kind => ChainKind.Pudding;
-    protected override int[] EliteDamage => [30, 33, 36];
 
     public override void SetDefaults()
     {
         base.SetDefaults();
+        Item.damage = 88;
         Item.width = Item.height = 64;
         Item.mana = 7;
         Item.rare = ItemRarityID.Orange;

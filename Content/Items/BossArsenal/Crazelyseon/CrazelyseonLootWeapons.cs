@@ -14,10 +14,9 @@ public abstract class CrazelyseonLootWeapon : ModItem
     internal const string AssetRoot = "ArknightsMod/Content/Items/BossArsenal/Crazelyseon/";
 
     // Standard early Hardmode inventory hit box; all four rendered textures are independent.
-    protected void Defaults(DamageClass damageClass, int damage, int useTicks, float knockback)
+    protected void Defaults(DamageClass damageClass, int useTicks, float knockback)
     {
         Item.width = Item.height = 34;
-        Item.damage = damage;
         Item.DamageType = damageClass;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.useTime = Item.useAnimation = useTicks;
@@ -41,7 +40,8 @@ public sealed class CrazelyseonReaver : CrazelyseonLootWeapon
 {
     public override void SetDefaults()
     {
-        Defaults(DamageClass.Melee, 39, 32, 3f);
+        Item.damage = 467;
+        Defaults(DamageClass.Melee, 32, 3f);
         Item.noUseGraphic = true;
         Item.UseSound = SoundID.Item1;
         Item.shoot = ModContent.ProjectileType<CrazelyseonReturningBlade>();
@@ -70,10 +70,8 @@ public sealed class CrazelyseonReaver : CrazelyseonLootWeapon
         Vector2 velocity, int type, int damage, float knockback)
     {
         if (player.whoAmI != Main.myPlayer || !CanUseItem(player)) return false;
-        Vector2 aim = Cursor(player, 470f);
-        if (Vector2.DistanceSquared(aim, player.MountedCenter) < 65f * 65f)
-            aim = player.MountedCenter + (aim - player.MountedCenter).SafeNormalize(new Vector2(player.direction, 0f)) * 65f;
-        int target = CrazelyseonReturningBlade.PickTarget(aim, player.MountedCenter);
+        Vector2 aim = Main.MouseWorld;
+        int target = CrazelyseonReturningBlade.PickTarget(aim);
         // Keep nominal blade damage near the former five-blade attack.
         int bladeDamage = Math.Max(1, (int)MathF.Round(damage * 5f / CrazelyseonReaverPlayer.BladeCount));
         for (int i = 0; i < CrazelyseonReaverPlayer.BladeCount; i++)
@@ -87,7 +85,8 @@ public sealed class CrazelyseonSingularity : CrazelyseonLootWeapon
 {
     public override void SetDefaults()
     {
-        Defaults(DamageClass.Magic, 35, 20, 1.4f);
+        Item.damage = 186;
+        Defaults(DamageClass.Magic, 20, 1.4f);
         Item.mana = 13;
         Item.useStyle = ItemUseStyleID.Swing;
         Item.autoReuse = false;
@@ -119,7 +118,8 @@ public sealed class CrazelyseonVortex : CrazelyseonLootWeapon
 
     public override void SetDefaults()
     {
-        Defaults(DamageClass.Summon, 34, 34, 1.8f);
+        Item.damage = 87;
+        Defaults(DamageClass.Summon, 34, 1.8f);
         Item.mana = 10;
         Item.UseSound = SoundID.Item8;
         Item.buffType = ModContent.BuffType<CrazelyseonVortexBlessing>();
@@ -140,7 +140,6 @@ public sealed class CrazelyseonVortex : CrazelyseonLootWeapon
 
 public sealed class CrazelyseonVortexBlessing : ModBuff
 {
-    public override string Texture => CrazelyseonLootWeapon.AssetRoot + nameof(CrazelyseonVortex);
     public override void SetStaticDefaults() { Main.buffNoSave[Type] = true; Main.buffNoTimeDisplay[Type] = true; }
 
     public override void Update(Player player, ref int buffIndex)

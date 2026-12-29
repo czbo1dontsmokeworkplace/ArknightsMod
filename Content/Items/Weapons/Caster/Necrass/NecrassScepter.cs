@@ -11,13 +11,12 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Necrass;
 
 public sealed class NecrassScepter : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [34, 34, 34];
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Caster/Necrass/NecrassScepter";
     public override void SetStaticDefaults() => Item.staff[Type] = true;
     public override void SetDefaults()
     {
         Item.width = Item.height = 48;
-        Item.damage = EliteDamage[0];
+        Item.damage = 443;
         Item.DamageType = DamageClass.Magic;
         Item.useStyle = ItemUseStyleID.Shoot;
         CoreCasterCadence.Apply(Item);

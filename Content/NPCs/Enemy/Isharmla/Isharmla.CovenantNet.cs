@@ -27,7 +27,7 @@ public sealed partial class Isharmla
         {
             if (Authority)
             {
-                if (last) ChangeStage(TideStage.Finale, 90, player);
+                if (last) ChangeStage(TideStage.Finale, FinaleTransitionTicks, player);
                 else ChangeStage(TideStage.LastTide, 0, player);
             }
             return;

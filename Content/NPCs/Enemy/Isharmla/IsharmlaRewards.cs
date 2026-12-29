@@ -46,9 +46,9 @@ public abstract class TideItem : ModItem
         batch.Draw(art, Item.Center - Main.screenPosition, area, lightColor, IconRotation + rotation, area.Size() * .5f,
             38f / System.Math.Max(area.Width, area.Height), SpriteEffects.None, 0); return false;
     }
-    protected void Weapon(int damage, DamageClass damageClass, int ticks)
+    protected void Weapon(DamageClass damageClass, int ticks)
     {
-        Item.width = Item.height = 40; Item.damage = damage; Item.DamageType = damageClass;
+        Item.width = Item.height = 40; Item.DamageType = damageClass;
         Item.useTime = Item.useAnimation = ticks; Item.useStyle = ItemUseStyleID.Shoot;
         Item.noMelee = true; Item.autoReuse = true; Item.knockBack = 4;
         Item.rare = ItemRarityID.Red; Item.value = Item.sellPrice(gold: 14);
@@ -91,7 +91,8 @@ public sealed class AbyssalSpine : TideItem
         Color itemColor, Vector2 origin, float scale) => true;
     public override void SetDefaults()
     {
-        Weapon(232, DamageClass.Melee, 28);
+        Item.damage = 1201;
+        Weapon(DamageClass.Melee, 28);
         Item.width = Item.height = 64; Item.useStyle = ItemUseStyleID.Swing; Item.noMelee = false;
         Item.knockBack = 7.5f; Item.UseSound = SoundID.Item1;
         Item.shoot = ModContent.ProjectileType<TideCutterDisk>(); Item.shootSpeed = 15.5f;
@@ -152,7 +153,8 @@ public sealed class FinalTideFlute : IsharmlaArsenalItem
 
     public override void SetDefaults()
     {
-        Weapon(76, DamageClass.Magic, WaveInterval * WavesPerCast);
+        Item.damage = 255;
+        Weapon(DamageClass.Magic, WaveInterval * WavesPerCast);
         Item.useTime = WaveInterval;
         Item.useLimitPerAnimation = WavesPerCast;
         Item.reuseDelay = 12;
@@ -203,7 +205,8 @@ public sealed class TidebornStaff : IsharmlaArsenalItem
 
     public override void SetDefaults()
     {
-        Weapon(72, DamageClass.Summon, 28);
+        Item.damage = 190;
+        Weapon(DamageClass.Summon, 28);
         Item.width = 28; Item.height = 36; Item.mana = 10;
         Item.useStyle = ItemUseStyleID.Swing;
         Item.shoot = ModContent.ProjectileType<TidebornMinion>();

@@ -15,7 +15,8 @@ internal enum UnitKind { Click, Rockrock, Goldenglow }
 public abstract class MechAccordStaffBase : VerticalStaffBase
 {
     internal abstract UnitKind Kind { get; }
-    internal abstract float Reach { get; }
+    // World units keep the radius independent of the owner's display and zoom.
+    internal const int ScanRadius = 225 * 16;
     internal int ManaInterval => Kind == UnitKind.Goldenglow ? GoldenglowLightningBalance.ManaInterval : 14;
     internal int UnitType => Kind switch
     {
@@ -26,7 +27,6 @@ public abstract class MechAccordStaffBase : VerticalStaffBase
 
     public override void SetDefaults()
     {
-        Item.damage = EliteDamage[0];
         Item.DamageType = DamageClass.Magic;
         Item.width = Item.height = 54;
         Item.useTime = Item.useAnimation = ManaInterval;

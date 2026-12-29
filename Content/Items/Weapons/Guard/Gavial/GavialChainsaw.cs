@@ -12,12 +12,11 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Gavial;
 // By T
 public sealed class GavialChainsaw : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [GavialBalance.Damage, GavialBalance.Damage, GavialBalance.Damage];
     public override string Texture => "Terraria/Images/Item_" + ItemID.ButchersChainsaw;
 
     public override void SetDefaults()
     {
-        Item.damage = EliteDamage[0];
+        Item.damage = 47;
             Item.axe = new Item(ItemID.ButchersChainsaw).axe;
         Item.DamageType = DamageClass.Melee;
         Item.width = 60;

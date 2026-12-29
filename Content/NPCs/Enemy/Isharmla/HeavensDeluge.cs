@@ -15,7 +15,6 @@ public sealed class HeavensDeluge : IsharmlaArsenalItem
 {
     protected override int Placeholder => ItemID.Megashark;
     // At range, seven main rounds and one torpedo must carry the full cycle without the short cone.
-    internal const int BaseDamage = 102;
     internal const int FireInterval = 5;
     internal const int BileCadence = 3; // RR fires a short liquid cone on each third main round.
     internal const int TorpedoInterval = 35; // Independent RR fire clock.
@@ -28,7 +27,8 @@ public sealed class HeavensDeluge : IsharmlaArsenalItem
 
     public override void SetDefaults()
     {
-        Weapon(BaseDamage, DamageClass.Ranged, FireInterval);
+        Item.damage = 254;
+        Weapon(DamageClass.Ranged, FireInterval);
         Item.width = 64; Item.height = 26;
         Item.useAmmo = AmmoID.Bullet;
         Item.shoot = ProjectileID.Bullet;

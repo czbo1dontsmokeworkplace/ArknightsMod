@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using ArknightsMod.Content.Items.Weapons.Medic;
+using ArknightsMod.Content.Projectiles.Medic.Arts;
 using ArknightsMod.Content.Items.Weapons.Vanguard.StandardBearers;
 using ArknightsMod.Players;
 using ArknightsMod.Content.Items.Weapons.Sniper.Typhon;
@@ -82,6 +84,11 @@ public sealed class ManagedSkillBodyController : ModProjectile
         int tick = age++;
         if (Main.dedServ || Main.gamePaused || owner.Center.DistanceSQ(Main.screenPosition
             + new Vector2(Main.screenWidth, Main.screenHeight) * .5f) > 1400 * 1400) return;
+        if (owner.HeldItem.ModItem is MedicWeapon medic)
+        {
+            MedicArtsVfx.SkillAmbient(owner, medic.ProfileId, tick);
+            return;
+        }
         var profile = ManagedSkillVisualCatalog.Profile(name, (int)Projectile.ai[1]);
         // Remote late joiners get the quiet sustained indicator, not another activation burst.
         if (tick == 0 && Projectile.owner == Main.myPlayer)

@@ -18,7 +18,7 @@ public sealed class MiniGatlingHoldout : ModProjectile
     private float flash, recoil;
     private bool started, stopped;
     public override string LocalizationCategory => "Projectiles.MaterialistArsenal";
-    public override string Texture => $"Terraria/Images/Item_{ItemID.ChainGun}";
+    public override string Texture => "ArknightsMod/Content/Items/MaterialistArsenal/MiniGatling";
     private int Age => (int)Projectile.ai[0];
     private bool Releasing => Projectile.ai[1] > 0;
     // Negative serials encode the right-button mode in the same synchronized slot.

@@ -13,7 +13,7 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.TexasAlter
 
         public override void SetDefaults()
 		{
-			Item.damage = 114;
+			Item.damage = 443;
             Item.DamageType = DamageClass.Melee;
             Item.width = 66;
 			Item.height = 70;

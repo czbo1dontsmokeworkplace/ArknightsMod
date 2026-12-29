@@ -14,7 +14,6 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Gravel
 {
 	public class GravelDualBlades : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [15, 15, 15];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -23,7 +22,7 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Gravel
 		}
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 15;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 46;
 			Item.height = 46;

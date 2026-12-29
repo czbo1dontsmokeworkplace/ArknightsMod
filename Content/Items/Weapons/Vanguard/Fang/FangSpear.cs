@@ -29,7 +29,7 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.Fang
             Item.autoReuse = true;
 
             // Weapon Properties
-            Item.damage = 20;
+            Item.damage = 103;
             Item.knockBack = 1f;
             Item.shootSpeed = 3f;
             Item.shoot = ModContent.ProjectileType<FangSpear_Stab>();

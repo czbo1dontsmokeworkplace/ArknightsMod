@@ -16,7 +16,8 @@ public sealed class SwarmHalo : VectorWeapon
 {
     public override void SetDefaults()
     {
-        Configure<SwarmController>(DamageClass.Ranged, 49, 38, 1.5f);
+        Item.damage = 206;
+        Configure<SwarmController>(DamageClass.Ranged, 38, 1.5f);
         Item.width = 24;
         Item.height = 38;
         Item.ArmorPenetration = 40;

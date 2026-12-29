@@ -28,8 +28,6 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Fiammetta
 		// 基础攻速提高 20%：原 60 帧间隔 / 1.2 = 50，物品和实际炮击共用此节拍。
 		internal const int AttackIntervalTicks = 50;
 
-		// 在现有面板上提高10%，四舍五入，保持各精英档位一致。
-		protected override int[] EliteDamage => [230, 230, 230];
 
 		private static SoundStyle SkillActiveSound;
 
@@ -50,7 +48,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Fiammetta
 
 		public override void SetDefaults()
 		{
-			Item.damage = EliteDamage[0];
+			Item.damage = 594;
 			Item.DamageType = DamageClass.Ranged;
 			Item.width = 72;
 			Item.height = 24;

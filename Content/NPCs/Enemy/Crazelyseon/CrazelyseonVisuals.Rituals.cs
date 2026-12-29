@@ -25,8 +25,15 @@ public sealed partial class CrazelyseonVisuals
         }
         // Missing lanes (network arrival, projectile cap) retain the per-core
         // cue instead of projecting hazards that may not exist.
-        if (first == null || count != (first.Parent?.Attack == Crazelyseon.Move.Eclipse ||
-            first.Parent?.Tick > 143 ? 8 : 6)) return;
+        if (first?.Parent is not { } owner) return;
+        int lanes = owner.Attack switch
+        {
+            Crazelyseon.Move.TidalLock => 7,
+            Crazelyseon.Move.Eclipse => 8,
+            Crazelyseon.Move.InwardSpiral when owner.Tick > 143 => 8,
+            _ => 6
+        };
+        if (count != lanes) return;
         float progress = MathHelper.Clamp(first.FlightTime / (CrazelyseonHazard.SpiralTravel - 1f), 0, 1);
         float strength = Crazelyseon.Smooth(first.Age / 13f) * (1 - progress * .72f) *
             Crazelyseon.Smooth((first.Lifetime - first.Age) / 17f);
@@ -163,10 +170,10 @@ public sealed partial class CrazelyseonVisuals
             }
             case HazardKind.Resonance:
             {
-                // Only the next mark projects the entire wave. More distant
-                // imprints are small clocks, so the visible gate always belongs
-                // to the imminent release.
-                float warn = Crazelyseon.Smooth((run + 55f) / 16f);
+                // A queued imprint stays small until its own full warning.
+                float lead = h.Parent?.Attack == Crazelyseon.Move.Palindrome ? Crazelyseon.ArcWarning(55) : h.Parameter;
+                float warn = Crazelyseon.Smooth((run + lead) / 12f);
+                near = Crazelyseon.Smooth((run + lead) / lead);
                 if (run < 0)
                 {
                     float contraction = MathHelper.Lerp(104, 31, near);
@@ -174,7 +181,7 @@ public sealed partial class CrazelyseonVisuals
                         Violet, visible * (.47f + .4f * warn), .46f, time, 7, near);
                     Layer(batch, mid, new Vector2(contraction + 56f) * 2, 0, Material.Ring, time,
                         Violet, visible * warn, contraction / (contraction + 56f), h.Turn,
-                        CrazelyseonHazard.ResonanceGap, .56f);
+                        h.ResonanceGap, .56f);
                 }
                 if (warn > 0)
                 {
@@ -182,7 +189,7 @@ public sealed partial class CrazelyseonVisuals
                     float half = radius + 58;
                     Layer(batch, mid, new Vector2(2*half), 0, Material.Orbit, time, run < 0 ? Lilac : Violet,
                         visible * warn * (run < 0 ? .54f : 1f), radius / half, h.Turn,
-                        CrazelyseonHazard.ResonanceGap, h.Live ? 1 : 0);
+                        h.ResonanceGap, h.Live ? 1 : 0);
                 }
                 return;
             }

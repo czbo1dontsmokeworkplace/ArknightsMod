@@ -8,9 +8,11 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
 public sealed class TideIncarnation : TideItem
 {
+    protected override string IconArt => nameof(TideIncarnation);
     public override void SetDefaults()
     {
-        Weapon(148, DamageClass.Generic, 15);
+        Item.damage = 435;
+        Weapon(DamageClass.Generic, 15);
         Item.noUseGraphic = true;
         Item.shoot = ModContent.ProjectileType<LeviathanForm>();
         Item.shootSpeed = 1f;

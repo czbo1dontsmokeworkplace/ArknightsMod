@@ -10,7 +10,8 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
 public sealed class IsharmlaBlueSouls : ModProjectile
 {
-    private const int Life = 136, SeedRange = 1 << 20;
+    private const int SeedRange = 1 << 20;
+    private const float FlightSpeed = 2.5f;
     private int age;
     private Vector2 lastCenter;
     private int Variant => (int)Projectile.ai[2] % SeedRange;
@@ -45,16 +46,15 @@ public sealed class IsharmlaBlueSouls : ModProjectile
         Projectile.penetrate = -1;
         Projectile.tileCollide = false;
         Projectile.ignoreWater = true;
-        Projectile.timeLeft = Life;
+        Projectile.timeLeft = 10;
         CooldownSlot = ImmunityCooldownID.Bosses;
     }
 
     public override bool ShouldUpdatePosition() => false;
-    public override void SendExtraAI(BinaryWriter writer) => writer.Write((byte)age);
+    public override void SendExtraAI(BinaryWriter writer) => writer.Write(age);
     public override void ReceiveExtraAI(BinaryReader reader)
     {
-        age = reader.ReadByte();
-        Projectile.timeLeft = Math.Max(1, Life - age);
+        age = reader.ReadInt32();
         lastCenter = Projectile.Center;
     }
 
@@ -74,6 +74,18 @@ public sealed class IsharmlaBlueSouls : ModProjectile
         return (MathF.Sin(p) + .26f * MathF.Sin(p * 1.91f + phase)) * amp * rise * rise;
     }
 
+    // Movement and the short muzzle guide sample the same seeded scatter.
+    private Vector2 FlightStep(int tick, Vector2 forward, Vector2 normal)
+    {
+        float bend = Parameter(1);
+        float amp = bend < .46f ? MathHelper.Lerp(20f, 74f, bend / .46f) : 3f + bend * 9f;
+        float frequency = MathHelper.Lerp(.056f, .102f, Parameter(2));
+        float phase = Parameter(3) * MathHelper.TwoPi;
+        float side = Side(tick, amp, frequency, phase) - Side(tick - 1, amp, frequency, phase) + MathHelper.Lerp(-2.8f, 2.8f, Parameter(4));
+        float speed = MathHelper.Lerp(11.4f, 19.9f, Parameter(5)) * (1f + .13f * MathF.Sin(tick * .051f + phase));
+        return (forward * speed + normal * side) * FlightSpeed;
+    }
+
     public override void AI()
     {
         if (Boss == null)
@@ -81,20 +93,20 @@ public sealed class IsharmlaBlueSouls : ModProjectile
             if (Main.netMode != NetmodeID.MultiplayerClient) Projectile.Kill();
             return;
         }
+        Projectile.timeLeft = 10;
         lastCenter = Projectile.Center;
         age++;
         // Server and clients derive the same path without querying any target.
         Vector2 forward = Projectile.velocity.SafeNormalize(Vector2.UnitX);
         Vector2 normal = new(-forward.Y, forward.X);
-        float bend = Parameter(1);
-        float amp = bend < .46f ? MathHelper.Lerp(20f, 74f, bend / .46f) : 3f + bend * 9f;
-        float frequency = MathHelper.Lerp(.056f, .102f, Parameter(2));
-        float phase = Parameter(3) * MathHelper.TwoPi;
-        float side = Side(age, amp, frequency, phase) - Side(age - 1, amp, frequency, phase) + MathHelper.Lerp(-2.8f, 2.8f, Parameter(4));
-        float speed = MathHelper.Lerp(11.4f, 19.9f, Parameter(5)) * (1f + .13f * MathF.Sin(age * .051f + phase));
-        Vector2 step = forward * speed + normal * side;
+        Vector2 step = FlightStep(age, forward, normal);
         Projectile.Center += step;
         Projectile.rotation = step.ToRotation();
+        if (Main.netMode != NetmodeID.MultiplayerClient && PastView(forward))
+        {
+            Projectile.Kill();
+            return;
+        }
         if (!Main.dedServ)
         {
             Lighting.AddLight(Projectile.Center, new Vector3(.1f, .36f, .52f) * .57f);
@@ -107,7 +119,37 @@ public sealed class IsharmlaBlueSouls : ModProjectile
         }
     }
 
-    public override bool? CanDamage() => age >= 9 && age < Life - 11 && Boss != null ? null : false;
+    // The muzzle can start off screen. Never cull an incoming shot. Include
+    // the sprite, afterimage and the last swept step in the exit margin.
+    private bool PastView(Vector2 forward)
+    {
+        Vector2 at = Projectile.Center;
+        if (Main.netMode == NetmodeID.SinglePlayer)
+        {
+            Vector2 halfScreen = new Vector2(Main.screenWidth, Main.screenHeight) * .5f;
+            Vector2 delta = at - (Main.screenPosition + halfScreen);
+            if (Vector2.Dot(delta, forward) <= 0) return false;
+            Vector2 extent = halfScreen / Vector2.Max(Main.GameViewMatrix.Zoom, new Vector2(.1f))
+                + new Vector2(160f);
+            return MathF.Abs(delta.X) > extent.X || MathF.Abs(delta.Y) > extent.Y;
+        }
+
+        // A server has no camera. Allow wide views around all living players
+        // and extra travel for incoming shots, without crossing an entire world.
+        foreach (Player player in Main.ActivePlayers)
+        {
+            if (!Isharmla.IsCombatTarget(player)) continue;
+            Vector2 delta = at - player.Center;
+            float range = Vector2.Dot(delta, forward) <= 0 ? 6144f : 4096f;
+            if (delta.LengthSquared() < range * range) return false;
+        }
+        return true;
+    }
+
+    public override void OnHitPlayer(Player target, Player.HurtInfo info)
+        => IsharmlaFinale.OnBreathHit(Boss, target, info);
+
+    public override bool? CanDamage() => age >= 9 && Boss != null ? null : false;
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
         float along = 0f;
@@ -117,8 +159,20 @@ public sealed class IsharmlaBlueSouls : ModProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
-        if (age < 1 || Boss == null) return false;
-        float fade = MathHelper.Clamp(age / 8f, 0f, 1f) * MathHelper.Clamp((Life - age) / 17f, 0f, 1f);
+        if (age < 1 || Boss is not { } boss) return false;
+        if (boss.Stage == TideStage.Finale && age < 9 && Projectile.damage > 0)
+        {
+            Vector2 forward = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+            Vector2 normal = new(-forward.Y, forward.X);
+            Vector2 from = Projectile.Center;
+            for (int i = 1; i <= 3; i++)
+            {
+                Vector2 to = from + FlightStep(age + i, forward, normal);
+                IsharmlaVisuals.DrawReadableRail(from, to, IsharmlaVisuals.ShotBlue, .78f - .12f * i, 1.8f);
+                from = to;
+            }
+        }
+        float fade = MathHelper.Clamp(age / 8f, 0f, 1f);
         Texture2D atlas = Terraria.GameContent.TextureAssets.Projectile[Type].Value;
         Rectangle frame = new(0, Variant % 6 * 48, 80, 48);
         Vector2 pivot = new(56, 24);

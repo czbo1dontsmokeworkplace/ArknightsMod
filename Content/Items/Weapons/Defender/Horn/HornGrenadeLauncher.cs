@@ -12,13 +12,12 @@ namespace ArknightsMod.Content.Items.Weapons.Defender.Horn;
 // By T
 public sealed class HornGrenadeLauncher : ExpansionWeaponBase
 {
-    protected override int[] EliteDamage => [181, 216, 258];
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Defender/Horn/HornMortar";
     public override void SetDefaults()
     {
         Item.width = 48;
         Item.height = 60;
-        Item.damage = EliteDamage[0];
+        Item.damage = 541;
         Item.DamageType = DamageClass.Ranged;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.useTime = Item.useAnimation = 42;

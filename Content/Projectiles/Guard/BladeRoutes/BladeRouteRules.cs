@@ -13,6 +13,7 @@ internal static class BladeRouteRules
     };
     internal static string WeaponTexture(int kind) => kind switch
     {
+        5 => "ArknightsMod/Content/Items/Weapons/Guard/BladeRoutes/LapplandSwords",
         6 => "ArknightsMod/Content/Items/Weapons/Guard/Frostleaf/FrostleafAxe",
         7 => "ArknightsMod/Content/Items/Weapons/Guard/SilverAsh/SilverAshWeapon",
         _ => "Terraria/Images/Item_" + VanillaItem(kind)

@@ -3,7 +3,6 @@ using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -13,9 +12,11 @@ public sealed partial class Crazelyseon : ModNPC
 {
     internal enum Move { Arrival, Crosscut, Slingshot, Collapse, Rebirth, Parallax, EventHorizon, Reversal, Score, Death, OrbitPass, RelayPass, Retreat, Convergence, Skyfall,
         Fracture, MirrorPass, InwardSpiral, Palindrome, Eclipse,
-        CrescentDive, Shuttle, Orrery, Blossom, Trellis, Pollinate, Sundew, Corolla, Graft, Duet, StarfallLoom, BinaryRift, Redshift }
+        CrescentDive, Shuttle, Orrery, Blossom, Trellis, Pollinate, Sundew, Corolla, Graft, Duet, StarfallLoom, BinaryRift, Redshift, Switchback, TidalLock, Prism }
     internal Move Attack => (Move)(int)NPC.ai[0];
     internal int Tick => (int)NPC.ai[1];
+    // Include the unspent part of this authored beat for smooth client animation.
+    internal float VisualTick => Math.Max(0, Tick - pending / (float)Frames);
     internal int Phase => 1 + (int)NPC.ai[2];
     internal bool SecondPhase => Phase > 1;
     internal int Epoch { get; private set; }
@@ -48,14 +49,15 @@ public sealed partial class Crazelyseon : ModNPC
         NPC.width = NPC.height = 80;
         NPC.damage = 100;
         NPC.dontTakeDamage = true;
-        NPC.defense = 64;
-        NPC.lifeMax = 250_000;
+        NPC.defense = 40;
+        NPC.lifeMax = 215_000;
         NPC.boss = true;
+        NPC.BossBar = ModContent.GetInstance<CrazelyseonBossBar>();
         NPC.noGravity = NPC.noTileCollide = true;
         NPC.knockBackResist = 0;
         NPC.value = Item.buyPrice(gold: 36);
-        NPC.HitSound = SoundID.NPCHit5;
-        NPC.DeathSound = SoundID.NPCDeath14;
+        // The shell coalesces hits. The death sound belongs to the actual final break.
+        NPC.HitSound = NPC.DeathSound = null;
         if (!Main.dedServ) Music = MusicID.Boss3;
     }
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
@@ -65,6 +67,8 @@ public sealed partial class Crazelyseon : ModNPC
     public override void SendExtraAI(BinaryWriter writer)
     {
         writer.Write(serial);
+        writer.Write(CutNumber);
+        writer.Write(CutCount);
         writer.Write(Epoch);
         writer.WriteVector2(aim);
         writer.WriteVector2(anchor);
@@ -78,6 +82,8 @@ public sealed partial class Crazelyseon : ModNPC
     public override void ReceiveExtraAI(BinaryReader reader)
     {
         serial = reader.ReadInt32();
+        CutNumber = reader.ReadByte();
+        CutCount = reader.ReadByte();
         Epoch = reader.ReadInt32();
         aim = reader.ReadVector2();
         anchor = reader.ReadVector2();
@@ -88,17 +94,26 @@ public sealed partial class Crazelyseon : ModNPC
         logicalVelocity = reader.ReadVector2();
         ReadField(reader);
     }
-    // Four authored attack ticks span five game updates. Carry the unspent
+    // Two authored attack ticks span three game updates. Carry the unspent
     // part of each movement segment so bodies and contact hitboxes move every
     // frame, while discrete attacks, transitions and sounds run only once.
     internal const float DisengageRange = 5200f;
-    internal const int Beats = 4, Frames = 5;
-    internal const float Tempo = (float)Beats / Frames;
+    internal const int Beats = 2, Frames = 3;
+    // Convert 48 Hz warnings to twice their real duration at 40 Hz, rounding up.
+    internal static int ArcWarning(int old) => (5 * old + 2) / 3;
+    internal const int CageDelay = 107 - 64;
     private byte pending;
     private Vector2 remainingMove, remainingShade, logicalVelocity;
 
     public override void AI()
     {
+        // Some removal tools zero life without invoking checkDead. Never let
+        // RunFinale put that NPC back at 1 HP on the next simulation tick.
+        if (Attack == Move.Death && NPC.life <= 0)
+        {
+            if (Authority) AbortEncounter();
+            return;
+        }
         Vector2 displayed = NPC.Center, shade = ShadeCenter;
         Vector2 start = displayed + remainingMove, shadeStartPoint = shade + remainingShade;
         if (pending >= Beats)
@@ -148,18 +163,15 @@ public sealed partial class Crazelyseon : ModNPC
         {
             NPC.dontTakeDamage = true;
             NPC.velocity = Vector2.Lerp(NPC.velocity, new Vector2(0, -11), .055f);
-            if (++deadTicks == 1 && Authority)
+            ++deadTicks;
+            // A wipe during the survival check must never turn into a delayed kill.
+            if (Authority && (Attack == Move.Death || deadTicks >= 100))
+                AbortEncounter();
+            else if (deadTicks == 1 && Authority)
             {
                 ResetShots();
                 Epoch++;
                 NPC.netUpdate = true;
-            }
-            // A wipe during the survival check must never turn into a delayed kill.
-            if (Authority && (Attack == Move.Death || deadTicks >= 100))
-            {
-                ResetShots();
-                NPC.active = false;
-                if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.SyncNPC, number: NPC.whoAmI);
             }
             return;
         }
@@ -188,10 +200,21 @@ public sealed partial class Crazelyseon : ModNPC
                 return;
             }
             serial = ++nextSerial;
-            PlaceDevices(player.Center);
             anchor = player.Center;
             NPC.Center = anchor - new Vector2(0, 275);
             NPC.netUpdate = true;
+            if (CrazelyseonWorld.RetryFinale)
+            {
+                NPC.ai[2] = 4;
+                BeginFinale(player);
+                return;
+            }
+            PlaceDevices(player.Center);
+        }
+        if (Authority && Phase == 5 && NPC.life <= 1)
+        {
+            BeginFinale(player);
+            return;
         }
         // A player returning during the escape timer gets a fresh tell.
         if (Authority && reengage && Attack is not (Move.Arrival or Move.Rebirth))
@@ -213,7 +236,7 @@ public sealed partial class Crazelyseon : ModNPC
         if (CanStabilize) blinkClock--;
         switch (Attack)
         {
-            case Move.StarfallLoom or Move.BinaryRift or Move.Redshift:
+            case Move.StarfallLoom or Move.BinaryRift or Move.Redshift or Move.Switchback or Move.TidalLock or Move.Prism:
                 RunBloomingFold(player);
                 break;
             case Move.Duet:
@@ -224,8 +247,8 @@ public sealed partial class Crazelyseon : ModNPC
                 break;
             case Move.Arrival:
                 Glide(player.Center - new Vector2(0, 290), 9, .09f);
-                if (t == 42) Play(SoundID.Item122, NPC.Center);
-                if (t == 72) Play(SoundID.NPCDeath14 with { Pitch = -.6f, Volume = .35f }, NPC.Center);
+                if (t == 42) Cue(EchoCue.Draw, NPC.Center);
+                if (t == 72) Cue(EchoCue.Awaken, NPC.Center);
                 FinishAt(100, player);
                 break;
             case Move.Crosscut:
@@ -239,9 +262,9 @@ public sealed partial class Crazelyseon : ModNPC
                 break;
             case Move.Rebirth:
                 Glide(anchor - new Vector2(0, 230), 7, .07f);
-                if (t == 48) Play(SoundID.Item122, NPC.Center);
+                if (t == 51) Cue(EchoCue.Draw, NPC.Center);
                 ChargeGlow = Smooth(t / 70f);
-                if (t == 81) Play(SoundID.Item109 with { Pitch = -.52f, Volume = .55f }, NPC.Center);
+                if (t == 81) Cue(EchoCue.Rebirth, NPC.Center);
                 FinishAt(116, player);
                 break;
             case Move.Parallax:
@@ -300,7 +323,7 @@ public sealed partial class Crazelyseon : ModNPC
             // The clock is decremented before RunBloomingFold samples the
             // destination at 36. Even an overlong score must hit that frame.
             blinkClock = Math.Max(37, blinkClock);
-            Set((foldCount % 3) switch { 0 => Move.StarfallLoom, 1 => Move.BinaryRift, _ => Move.Redshift }, player);
+            Set(NextFold(), player);
             return;
         }
         if (ShadePresent && Phase >= 3 && duetPhase != Phase)
@@ -393,7 +416,7 @@ public sealed partial class Crazelyseon : ModNPC
             // Six accelerated samples sum to 5.16 full-speed frames.
             SightReach = speed * (run - .84f) + NPC.width * .5f;
             SightOpacity = Smooth((local + 1f) / 11f) * (.72f + .28f * Smooth((wind - local) / 9f));
-            if (local == wind - commit) Play(SoundID.Item15, NPC.Center);
+            if (local == wind - commit) Cue(EchoCue.Lock, NPC.Center);
         }
         else if (local < wind + run)
         {
@@ -403,7 +426,7 @@ public sealed partial class Crazelyseon : ModNPC
             DashGlow = Smooth((wind + run - local) / 8f);
             if (dash == 0)
             {
-                Play(SoundID.Item109, NPC.Center);
+                Cue(EchoCue.Dash, NPC.Center);
                 if (Authority) NPC.netUpdate = true;
             }
         }
@@ -411,13 +434,13 @@ public sealed partial class Crazelyseon : ModNPC
     }
     private void Cage(Player p, bool late)
     {
-        int t = Tick, period = late ? 96 : 113, warmup = 66, passes = late ? 3 : 2;
+        int t = Tick, period = late ? 96 : 113, warmup = 66 + CageDelay, passes = late ? 3 : 2;
         if (t == 0) Spawn(HazardKind.Cage, anchor, Vector2.Zero, late ? 1 : 0, Hand);
-        if (t == 36 || t == warmup + passes * period) Play(SoundID.Item122 with { Pitch = late ? -.38f : -.17f, Volume = .55f }, anchor);
+        if (t == 36 + CageDelay || t == warmup + passes * period) Cue(EchoCue.Pressure, anchor);
         if (t < warmup)
         {
             Glide(anchor + new Vector2(-625, -320), 27, .1f);
-            ChargeGlow = Smooth(t / 60f) * .5f;
+            ChargeGlow = Smooth(t / (60f + CageDelay)) * .5f;
             return;
         }
         int elapsed = t - warmup;
@@ -434,7 +457,7 @@ public sealed partial class Crazelyseon : ModNPC
         Glide(p.Center - new Vector2(0, 240), 9, .07f);
         FinishAt(warmup + passes * period + 60, p);
     }
-    internal static float Radius(float age, bool late) => MathHelper.Lerp(late ? 1360 : 1440, late ? 720 : 800, Smooth((age - 65) / (late ? 288f : 226f)));
+    internal static float Radius(float age, bool late) => MathHelper.Lerp(late ? 1360 : 1440, late ? 720 : 800, Smooth((age - 65 - CageDelay) / (late ? 288f : 226f)));
     internal static float Smooth(float x) { x = MathHelper.Clamp(x, 0, 1); return x * x * (3 - 2 * x); }
     private void Fan(float angle, int count, float separation, float speed, int warning)
     {
@@ -487,31 +510,47 @@ public sealed partial class Crazelyseon : ModNPC
         foreach (Projectile projectile in Main.ActiveProjectiles)
             if (projectile.ModProjectile is CrazelyseonHazard h && h.BossSerial == serial) projectile.Kill();
     }
+
+    // An interrupted encounter has no loot, victory or retry side effects.
+    // Invalidate the owner first, including for hits processed in this frame.
+    private void AbortEncounter()
+    {
+        if (!NPC.active || NPC.ModNPC != this) return;
+        NPC.active = false;
+        if (Ready) ResetShots();
+        CrazelyseonWorld.SyncRemoval(NPC.whoAmI);
+    }
+
     private int PhaseFloor => (int)MathF.Ceiling(NPC.lifeMax * (Phase switch { 1 => .81f, 2 => .61f, 3 => .40f, 4 => .20f, _ => 0f }));
+    public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers)
+    {
+        if (projectile.type == ProjectileID.FinalFractal) modifiers.FinalDamage *= .5f;
+    }
     public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
     {
+        if (Shielded) modifiers.FinalDamage *= .5f;
         if (Phase < 5) modifiers.SetMaxDamage(Math.Max(1, NPC.life - PhaseFloor));
+    }
+    public override void UpdateLifeRegen(ref int damage)
+    {
+        if (!Shielded || NPC.lifeRegen >= 0) return;
+        NPC.lifeRegen /= 2;
+        damage = (damage + 1) / 2;
     }
     public override bool CheckDead()
     {
-        if (Attack == Move.Death && resolvingFinale && Authority) return true;
         if (!Authority) return false;
-        NPC.life = Math.Max(1, PhaseFloor);
-        if (Phase == 5 && Attack != Move.Death)
+        if (Attack == Move.Death)
         {
-            ResetShots();
-            Set(Move.Death, Main.player[Math.Clamp(NPC.target, 0, Main.maxPlayers - 1)]);
-            if (shadeAge == 0)
-            {
-                shadeAge = 1;
-                ShadeCenter = NPC.Center;
-            }
-            pending = 0;
-            remainingMove = remainingShade = logicalVelocity = Vector2.Zero;
-            NPC.damage = 0;
-            NPC.velocity = Vector2.Zero;
-            NPC.dontTakeDamage = true;
+            if (resolvingFinale && Tick >= FinaleLength) return true;
+            // Cheat Sheet's butcher goes through StrikeNPC/CheckDead even
+            // with dontTakeDamage. Cancel the kill and despawn without loot.
+            if (NPC.life <= 0) AbortEncounter();
+            return false;
         }
+        NPC.life = Math.Max(1, PhaseFloor);
+        if (Phase == 5)
+            BeginFinale(Main.player[Math.Clamp(NPC.target, 0, Main.maxPlayers - 1)]);
         return false;
     }
     private void EmitSoot()
@@ -529,14 +568,25 @@ public sealed partial class Crazelyseon : ModNPC
             Main.dust[d].velocity += NPC.velocity * -.10f;
         }
     }
-    internal static void Play(SoundStyle sound, Vector2 position) { if (!Main.dedServ) SoundEngine.PlaySound(sound, position); }
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
     {
         cooldownSlot = ImmunityCooldownID.Bosses;
         return NPC.damage > 0;
     }
     public override bool? CanFallThroughPlatforms() => true;
-    public override void OnKill() { ResetShots(); CrazelyseonWorld.MarkDowned(); }
+    public override void OnKill()
+    {
+        // An external kill callback is not proof that the player survived.
+        if (NPC.ModNPC != this) return;
+        if (Authority && Attack == Move.Death && !resolvingFinale)
+        {
+            AbortEncounter();
+            return;
+        }
+        ResetShots();
+        if (resolvingFinale && Attack == Move.Death && Tick >= FinaleLength)
+            CrazelyseonWorld.MarkDowned();
+    }
     public override void BossLoot(ref string name, ref int potionType) => potionType = ItemID.SuperHealingPotion;
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) => false;
 }

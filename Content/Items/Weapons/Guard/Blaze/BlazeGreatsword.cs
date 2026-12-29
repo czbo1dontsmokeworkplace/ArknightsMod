@@ -23,7 +23,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Blaze
 		public const float ExtensionAttackMultiplier = 2f;
 
 		// Balance the shared panel around the fixed seven-frame bite cycle.
-		protected override int[] EliteDamage => [35, 35, 35];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -43,7 +42,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Blaze
 		public override void Unload() => SkillActiveSfx = default;
 
 		public override void SetDefaults() {
-			Item.damage = EliteDamage[0];
+			Item.damage = 107;
             Item.axe = new Item(ItemID.ButchersChainsaw).axe;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 54;

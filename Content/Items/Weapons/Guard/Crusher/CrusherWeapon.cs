@@ -14,7 +14,7 @@ public abstract class CrusherWeapon : ExpansionWeaponBase
     public override string Texture => CrusherRules.Art(Kind);
     public override void SetDefaults()
     {
-        Item.damage = EliteDamage[0]; Item.DamageType = DamageClass.Melee;
+        Item.DamageType = DamageClass.Melee;
         Item.width = 58; Item.height = 58; Item.knockBack = 8 + (int)Kind;
         Item.useTime = Item.useAnimation = CrusherRules.Interval(Kind);
         Item.useStyle = ItemUseStyleID.Shoot; Item.noMelee = Item.noUseGraphic = true;
@@ -61,21 +61,33 @@ public abstract class CrusherWeapon : ExpansionWeaponBase
 public sealed class QuartzGreatsword : CrusherWeapon
 {
     public override CrusherKind Kind => CrusherKind.Quartz;
-    protected override int[] EliteDamage => [24, 44, 52];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 79;
+    }
     public override void AddRecipes() => CreateRecipe().AddRecipeGroup("ArknightsMod:IronOrLeadBar", 12)
         .AddIngredient(ItemID.Topaz, 3).AddIngredient(ItemID.Wood, 10).AddTile(TileID.Anvils).Register();
 }
 public sealed class WindChimesHeavyBlade : CrusherWeapon
 {
     public override CrusherKind Kind => CrusherKind.WindChimes;
-    protected override int[] EliteDamage => [44, 46, 48];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 59;
+    }
     public override void AddRecipes() => CreateRecipe().AddIngredient<QuartzGreatsword>()
         .AddRecipeGroup("ArknightsMod:CobaltOrPalladiumBar", 16).AddIngredient(ItemID.SoulofLight, 8).AddTile(TileID.Anvils).Register();
 }
 public sealed class HoedererGreatsword : CrusherWeapon
 {
     public override CrusherKind Kind => CrusherKind.Hoederer;
-    protected override int[] EliteDamage => [90, 105, 121];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 230;
+    }
     public override void AddRecipes() => CreateRecipe().AddIngredient<WindChimesHeavyBlade>()
         .AddIngredient(ItemID.ChlorophyteBar, 18).AddIngredient(ItemID.Ectoplasm, 8)
         .AddIngredient(ItemID.HellstoneBar, 12).AddTile(TileID.MythrilAnvil).Register();
@@ -83,7 +95,11 @@ public sealed class HoedererGreatsword : CrusherWeapon
 public sealed class UlpianusAnchor : CrusherWeapon
 {
     public override CrusherKind Kind => CrusherKind.Ulpianus;
-    protected override int[] EliteDamage => [187, 218, 248];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 132;
+    }
     public override void AddRecipes() => CreateRecipe().AddIngredient<HoedererGreatsword>()
         .AddIngredient(ItemID.FragmentSolar, 14).AddIngredient(ItemID.FragmentVortex, 8)
         .AddIngredient(ItemID.SharkFin, 5).AddTile(TileID.LunarCraftingStation).Register();

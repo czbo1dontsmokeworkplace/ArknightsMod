@@ -1,6 +1,7 @@
 sampler2D scene : register(s0);
 float2 echoViewport, echoCenter, echoPlayer;
 float echoRadius, echoForce, echoPulse, echoClock, echoZoom;
+float3 echoMoon; // screen-space zenith and protected radius in viewport heights
 float3 echoDraw; // pre-impact focus (screen pixels), contraction
 float4 echoShock; // epicenter (screen pixels), radius (world pixels), impulse
 float4 echoShape; // recoil unit vector, transverse stretch, normalized age
@@ -14,6 +15,8 @@ float4 PixelShaderFunction(float2 uv : TEXCOORD0) : COLOR0
     float d = length(p);
     float r = d / max(echoRadius, 1);
     float shield = smoothstep(48, 148, length(px - echoPlayer) / max(echoZoom, .1));
+    float moonDistance = length((uv - echoMoon.xy)*echoViewport)/echoViewport.y;
+    shield *= lerp(1, smoothstep(echoMoon.z, echoMoon.z+.096, moonDistance), step(.001,echoMoon.z));
     float envelope = (1 - smoothstep(.37, 1, r)) * shield * echoForce;
     float2 n = p / max(d, 1);
     float2 tangent = float2(-n.y, n.x);

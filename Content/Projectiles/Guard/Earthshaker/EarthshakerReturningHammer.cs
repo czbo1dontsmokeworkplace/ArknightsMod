@@ -158,7 +158,6 @@ public sealed class EarthshakerReturningHammer : ModProjectile
 
     public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
     {
-        modifiers.SourceDamage *= 1.333f;
         modifiers.HitDirectionOverride = Projectile.velocity.X < 0 ? -1 : 1;
     }
 

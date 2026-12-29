@@ -14,7 +14,6 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.Plume
 	// S1 迅捷打击·α型（攻击充能，技能键激活）：攻击力+25%，攻击速度+25。
 	public class PlumePike : ExpansionWeaponBase
 	{
-		protected override int[] EliteDamage => [40, 52];
 
 		private static SoundStyle SkillActiveSfx;
 
@@ -33,7 +32,7 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.Plume
 		}
 
 		public override void SetDefaults() {
-			Item.damage       = EliteDamage[0];
+			Item.damage = 40;
 			Item.DamageType   = DamageClass.Melee;
 			Item.width        = 50;
 			Item.height       = 52;

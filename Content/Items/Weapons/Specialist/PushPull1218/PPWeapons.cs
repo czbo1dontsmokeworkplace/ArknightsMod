@@ -38,7 +38,7 @@ public abstract class PPWeapon : ExpansionWeaponBase
     }
     public override void SetDefaults()
     {
-        Item.damage=EliteDamage[0];Item.DamageType=DamageClass.MeleeNoSpeed;
+        Item.DamageType=DamageClass.MeleeNoSpeed;
         Item.width=Item.height=42; Item.knockBack=3.5f;Item.crit=4;
         Item.value=Item.sellPrice(gold: Route is 2 or 5?14:5);
         Item.rare=Route is 2 or 5?ItemRarityID.Red:ItemRarityID.Lime;
@@ -144,7 +144,11 @@ public abstract class PPWeapon : ExpansionWeaponBase
 }
 public sealed class FEaterGauntlets:PPWeapon
 {
-    protected override int[] EliteDamage=>[60,74,89];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 480;
+    }
     internal override int Route=>0;
     internal override int EnemyReach=>450;
     internal override int Previous=>ModContent.ItemType<Shaw.ShawAxe>();
@@ -152,7 +156,11 @@ public sealed class FEaterGauntlets:PPWeapon
 }
 public sealed class EnforcerImpactGun:PPWeapon
 {
-    protected override int[] EliteDamage=>[77,93,111];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 451;
+    }
     internal override int Route=>1;
     internal override int EnemyReach=>550;
     internal override int Previous=>ModContent.ItemType<FEaterGauntlets>();
@@ -160,7 +168,11 @@ public sealed class EnforcerImpactGun:PPWeapon
 }
 public sealed class WeedyNitrogenCannon:PPWeapon
 {
-    protected override int[] EliteDamage=>[125,149,181];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 622;
+    }
     internal override int Route=>2;
     internal override int EnemyReach=>680;
     internal override int Previous=>ModContent.ItemType<EnforcerImpactGun>();
@@ -168,7 +180,11 @@ public sealed class WeedyNitrogenCannon:PPWeapon
 }
 public sealed class CliffheartClimbingChain:PPWeapon
 {
-    protected override int[] EliteDamage=>[56,67,81];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 272;
+    }
     internal override int Route=>3;
     internal override int EnemyReach=>560;
     internal override int Previous=>ModContent.ItemType<Rope.RopeClaw>();
@@ -176,7 +192,11 @@ public sealed class CliffheartClimbingChain:PPWeapon
 }
 public sealed class SnowsantCaptureNet:PPWeapon
 {
-    protected override int[] EliteDamage=>[74,88,109];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 319;
+    }
     internal override int Route=>4;
     internal override int EnemyReach=>610;
     internal override int Previous=>ModContent.ItemType<CliffheartClimbingChain>();
@@ -184,7 +204,11 @@ public sealed class SnowsantCaptureNet:PPWeapon
 }
 public sealed class GladiiaAbyssalLance:PPWeapon
 {
-    protected override int[] EliteDamage=>[116,141,171];
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 1146;
+    }
     internal override int Route=>5;
     internal override int EnemyReach=>720;
     internal override int Previous=>ModContent.ItemType<SnowsantCaptureNet>();

@@ -7,13 +7,12 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Rockrock;
 
 public sealed class RockrockStaff : MechAccordStaffBase
 {
-    protected override int[] EliteDamage => [50, 52, 54];
     internal override UnitKind Kind => UnitKind.Rockrock;
-    internal override float Reach => 1200f;
 
     public override void SetDefaults()
     {
         base.SetDefaults();
+        Item.damage = 60;
         Item.rare = ItemRarityID.LightRed;
         Item.value = Item.sellPrice(gold: 6);
     }

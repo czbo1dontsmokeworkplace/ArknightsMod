@@ -24,7 +24,7 @@ public static class IsharmlaRules
     public const int ArrivalWarning = 300;
     internal const int TakeoffTicks = 72;
     public const int TransitionTime = 150;
-    public const int FinaleTime = 960;
+    public const int FinaleTime = IsharmlaFinale.Coda + 960;
     public const float HumanRadius = 46;
     public const int HazardBudget = 420;
     public static int HumanPhraseLength(bool fierce) => fierce ? 288 : 360;
@@ -102,7 +102,7 @@ public static class IsharmlaRules
     public static int FinalePattern(int timer) => Math.Clamp(timer / 540, 0, 3);
     public static bool IsLineShot(TideShot kind) => kind is TideShot.Column or TideShot.Breath or TideShot.Gate or TideShot.Lattice;
     public static bool AllowsLineShot(int total, int lines) => (lines + 1) * 5 <= total + 1;
-    public static float FinaleOpacity(int timer, int transition) => 1 - Smooth((timer - 800) / 150f);
+    public static float FinaleOpacity(int timer, int transition) => 1 - Smooth((timer - (FinaleTime - 160)) / 150f);
     // Offsets are frozen around the target when a phrase begins. No zone follows the player.
     public static Vector2[] FinaleOffsets(int pattern, int wave)
     {

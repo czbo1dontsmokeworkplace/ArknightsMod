@@ -15,7 +15,6 @@ public abstract class DefenderWeapon : ExpansionWeaponBase
     protected virtual int Interval => 30;
     public override void SetDefaults()
     {
-        Item.damage = EliteDamage[0];
         Item.DamageType = DefenderRules.IsFortress(Item) ? DamageClass.Ranged
             : DefenderRules.IsSentinel(Item) ? DamageClass.Magic : DamageClass.Melee;
         Item.width = Item.height = 48;

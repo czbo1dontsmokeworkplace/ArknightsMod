@@ -37,7 +37,7 @@ public class ExusiaiVector : UpgradeWeaponBase
     public override void SetStaticDefaults() => ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
     public override void SetDefaults()
     {
-        Item.width = 54; Item.height = 28; Item.damage = VectorBalance.PanelDamage;
+        Item.width = 54; Item.height = 28; Item.damage = 34;
         Item.DamageType = DamageClass.Ranged; Item.knockBack = 5; Item.ArmorPenetration=VectorBalance.InnateArmorPenetration;
         Item.useTime = Item.useAnimation = VectorMagazine.Interval * VectorMagazine.TimeScale; Item.reuseDelay = 0;
         Item.shootSpeed = 16; Item.shoot = ModContent.ProjectileType<ExusiaiVectorHoldout>();
