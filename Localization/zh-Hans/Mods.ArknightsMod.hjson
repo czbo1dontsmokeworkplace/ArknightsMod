@@ -3,6 +3,7 @@ UI.UpgradeUI.Upgrade: 提升等级
 UpgradeWeapon.LevelPreview.Damage: 伤害
 
 Currencies: {
+	Held: 持有 {0}
 	OrundumCurrency: 合成玉
 	OriginiumIngotCurrency: 源石锭
 }

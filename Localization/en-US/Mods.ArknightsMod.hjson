@@ -3,6 +3,7 @@ UI.UpgradeUI.Upgrade: Level Up
 UpgradeWeapon.LevelPreview.Damage: Damage
 
 Currencies: {
+	Held: Owned {0}
 	OrundumCurrency: Orundum
 	OriginiumIngotCurrency: Originium Ingot
 }
