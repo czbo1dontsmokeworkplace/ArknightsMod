@@ -17,7 +17,7 @@ public sealed partial class Isharmla : ModNPC
 {
     public const string Root = "ArknightsMod/Content/NPCs/Enemy/Isharmla/Assets/";
     private static int nextEncounter;
-    private int stage1Music, stage2Music;
+    private int stage1Music, stage2Music, stage3Music;
     private bool heardAscension;
     public int Encounter, DragonIndex = -1;
     public Vector2 Anchor, Portal, Aim;
@@ -60,8 +60,9 @@ public sealed partial class Isharmla : ModNPC
         {
             stage1Music = MusicLoader.GetMusicSlot(Mod, "Sounds/Music/IsharmlaStage1");
             stage2Music = MusicLoader.GetMusicSlot(Mod, "Sounds/Music/IsharmlaStage2");
+            stage3Music = MusicLoader.GetMusicSlot(Mod, "Sounds/Music/IsharmlaStage3");
             // The music system can sample a checkpoint spawn before its first AI tick.
-            Music = IsharmlaWorld.RetryFinale ? stage2Music : stage1Music;
+            Music = IsharmlaWorld.RetryFinale ? stage3Music : stage1Music;
         }
     }
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment) =>
@@ -169,9 +170,13 @@ public sealed partial class Isharmla : ModNPC
         RunEncounterAI();
         if (!Main.dedServ && NPC.active)
         {
-            // The vocal enters 150 transition ticks + 611 net ticks after Covenant starts.
-            // Stage2 loops its last 24 seconds via OGG LOOPSTART (623721 at 44100 Hz).
-            Music = Stage is TideStage.Cantor or TideStage.Leviathan ? stage1Music : stage2Music;
+            Music = Stage switch
+            {
+                TideStage.Cantor => stage1Music,
+                TideStage.LastNet or TideStage.Finale => stage3Music,
+                // Keep Under Tides playing through mounting. Stage2 loops 0:19–2:10 via LOOPSTART.
+                _ => stage2Music
+            };
             if (Dragon is { } dragon) dragon.Music = Music;
         }
         if (!Main.dedServ && Initialized && NPC.active && !CovenantNetActive && Stage != TideStage.Finale && MissingPlayers == 0)
