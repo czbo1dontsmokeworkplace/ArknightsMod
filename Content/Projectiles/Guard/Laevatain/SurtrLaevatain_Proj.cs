@@ -137,7 +137,7 @@ namespace ArknightsMod.Content.Projectiles.Guard.Laevatain
 				if (empoweredNormalSwing) {
 					helper.SetScale(new Vector2(1f, 0.856f));
 					helper.SetScale(NormalSwingSize * 1.3f);
-					SoundEngine.PlaySound(SurtrLaevatain.SkillActiveSound, player.Center);
+					SkillActivationSound.Play(player, SurtrLaevatain.SkillActiveSound, automatic: true);
 				}
 			}
 			else if (mp.Skill == 1 && mp.SkillActive) {

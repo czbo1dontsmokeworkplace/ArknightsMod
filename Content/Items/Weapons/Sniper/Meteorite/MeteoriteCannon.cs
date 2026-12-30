@@ -51,7 +51,7 @@ public sealed class MeteoriteCannon : ExpansionWeaponBase
         {
             WeaponPlayer skills = player.GetModPlayer<WeaponPlayer>();
             if (skills.Skill == 1 && skills.StockCount > 0 && !skills.SkillActive)
-                ArmSkill(skills, player);
+                ArmSkill(skills, player, automatic: false);
             return false;
         }
         return base.CanUseItem(player);
@@ -63,16 +63,15 @@ public sealed class MeteoriteCannon : ExpansionWeaponBase
         WeaponPlayer skills = player.GetModPlayer<WeaponPlayer>();
         if (player.whoAmI == Main.myPlayer && skills.Skill == 0
             && skills.StockCount > 0 && !skills.SkillActive)
-            ArmSkill(skills, player);
+            ArmSkill(skills, player, automatic: true);
     }
 
-    private static void ArmSkill(WeaponPlayer skills, Player player)
+    private static void ArmSkill(WeaponPlayer skills, Player player, bool automatic)
     {
         skills.SkillActive = true;
         skills.SkillTimer = 0;
         skills.DelStockCount();
-        if (!Main.dedServ)
-            SoundEngine.PlaySound(SkillSound, player.Center);
+        SkillActivationSound.Play(player, SkillSound, automatic);
     }
 
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source,

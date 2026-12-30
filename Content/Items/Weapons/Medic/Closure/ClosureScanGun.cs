@@ -40,7 +40,6 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.Closure
 		private const int   Skill3MaxTargetBonus = 6;   // 三技能额外目标上限（+6）
 		private const int   Skill3AttacksPerBonus = 9;  // 每攻击 9 次，攻击目标数 +1
 
-		private static SoundStyle SkillActiveSfx;
 		private static SoundStyle ShotSfx;
 		private static SoundStyle Skill3ShotSfx; // 三技能特殊攻击音效（每次攻击统一只播一次）
 		private static SoundStyle Skill3IdleSfx; // 三技能开启期间每秒一次的待机音效
@@ -75,7 +74,6 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.Closure
 		private int _flashProjIndex = -1;
 
 		public override void Load() {
-			SkillActiveSfx = new SoundStyle("ArknightsMod/Sounds/SkillActive1") { Volume = 0.5f, MaxInstances = 2 };
 			ShotSfx = new SoundStyle("ArknightsMod/Sounds/ClosureScanGunShot") { Volume = 0.6f, MaxInstances = 6, PitchVariance = 0.1f };
 			// 三技能攻击音效：与普攻音效同风格，音量略高一点
 			Skill3ShotSfx = new SoundStyle("ArknightsMod/Sounds/ClosureSkill3Shot") { Volume = 0.8f, MaxInstances = 4, PitchVariance = 0.08f };
@@ -133,7 +131,7 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.Closure
 					mp.SkillActive = true;
 					mp.SkillTimer = 0;
 					mp.DelStockCount();
-					SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+					SkillActivationSound.Play(player, automatic: false);
 				}
 				return false;
 			}
@@ -181,7 +179,7 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.Closure
 				mp.SkillActive = true;
 				mp.SkillTimer = 0;
 				mp.DelStockCount();
-				SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+				SkillActivationSound.Play(player, automatic: true);
 			}
 
 			// 技能开启瞬间 / 持续期间：产出部署费用（仅本地玩家驱动）

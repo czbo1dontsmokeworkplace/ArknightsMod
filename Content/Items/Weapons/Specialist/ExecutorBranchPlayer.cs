@@ -25,7 +25,7 @@ public sealed class ExecutorBranchPlayer : ModPlayer
         bool trigger = respawned || initialized && (fast && !wasFast || dashing && !wasDashing || landed);
         if (trigger)
         {
-            if (Player.HeldItem.ModItem is GravelDualBlades gravel) gravel.TryActivateSkill(Player);
+            if (Player.HeldItem.ModItem is GravelDualBlades gravel) gravel.TryActivateSkill(Player, automatic: true);
             else if (Player.HeldItem.ModItem is RedDagger) Player.GetModPlayer<RedDaggerPlayer>().DeployFromBranchEvent();
             else if (Player.HeldItem.ModItem is PhantomDaggers) Player.GetModPlayer<PhantomPlayer>().TryDeploy(false);
         }

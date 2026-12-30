@@ -1,7 +1,6 @@
 using ArknightsMod.Content.Items.Weapons;
 using ArknightsMod.Players;
 using Terraria;
-using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using ArknightsMod.Content;
@@ -17,12 +16,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Frostleaf
         public override void AddRecipes() => CreateRecipe()
             .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Guard.BladeRoutes.MidnightSword>()
             .AddIngredient(ItemID.IceBlock, 30).AddIngredient(ItemID.Bone, 15).AddTile(TileID.Anvils).Register();
-
-		private static SoundStyle SkillActiveSfx;
-
-		public override void Load() {
-			SkillActiveSfx = new SoundStyle("ArknightsMod/Sounds/SkillActive1") { Volume = 0.5f, MaxInstances = 2 };
-		}
 
 		public override void SetDefaults() {
 			Item.damage = 60;
@@ -56,7 +49,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Frostleaf
 				mp.SkillActive = true;
 				mp.SkillTimer = 0;
 				mp.DelStockCount();
-				SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+				SkillActivationSound.Play(player, automatic: true);
 			}
 		}
 

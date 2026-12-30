@@ -76,7 +76,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Tragodia
 				modPlayer.DelStockCount();
 				if (modPlayer.CurrentSkill != null)
 					modPlayer.CurrentSkill.AutoUpdateActive = false;
-				SoundEngine.PlaySound(SkillActiveSound, player.Center);
+				SkillActivationSound.Play(player, SkillActiveSound, automatic: true);
 			}
 		}
 

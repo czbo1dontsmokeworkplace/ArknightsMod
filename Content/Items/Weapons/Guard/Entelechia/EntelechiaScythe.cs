@@ -5,7 +5,6 @@ using ArknightsMod.Content.Tiles.Infrastructure;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -25,12 +24,6 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Entelechia
 		{
 			base.SetDefaults();
 			Item.damage = 140;
-		}
-
-		private static SoundStyle SkillActiveSfx;
-
-		public override void Load() {
-			SkillActiveSfx = new SoundStyle("ArknightsMod/Sounds/SkillActive1") { Volume = 0.5f, MaxInstances = 2 };
 		}
 
 		public override void AddRecipes() {
@@ -72,7 +65,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Entelechia
 			var scythe = player.GetModPlayer<EntelechiaScythe_Player>();
 			if (!player.dead && mp.Skill == 0 && mp.StockCount > 0 && scythe.Prime(Item)) {
 				mp.DelStockCount();
-				SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+				SkillActivationSound.Play(player, automatic: true);
 			}
 		}
 
@@ -86,7 +79,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Entelechia
 					mp.SkillActive = true;
 					mp.SkillTimer = 0;
 					mp.DelStockCount();
-					SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+					SkillActivationSound.Play(player, automatic: false);
 
 					// S3「灵与欲的惜别」：在玩家身上召唤血雾光环
 					if (mp.Skill == 2 && player.whoAmI == Main.myPlayer &&

@@ -2,7 +2,6 @@ using ArknightsMod.Content.Items.Weapons;
 using ArknightsMod.Players;
 using ArknightsMod.Systems.Gameplay.Skill;
 using Terraria;
-using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -13,12 +12,6 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Jessica
 {
 	public class JessicaGun : ExpansionWeaponBase
 	{
-
-		private static SoundStyle SkillActiveSfx;
-
-		public override void Load() {
-			SkillActiveSfx = new SoundStyle("ArknightsMod/Sounds/SkillActive1") { Volume = 0.5f, MaxInstances = 2 };
-		}
 
 		public override void SetDefaults() {
 			Item.damage = 41;
@@ -50,7 +43,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Jessica
 					mp.SkillActive = true;
 					mp.SkillTimer = 0;
 					mp.DelStockCount();
-					SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+					SkillActivationSound.Play(player, automatic: false);
 				}
 				return false;
 			}
@@ -86,7 +79,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Jessica
 		        mp.DelStockCount();
 		        Projectile.NewProjectile(source, position + velocity, velocity * 0.9f, type,
 			        (int)(damage * 2.30f), knockback, player.whoAmI, ai0: 1f);
-		        SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+		        SkillActivationSound.Play(player, automatic: true);
 	        }
 			return base.Shoot(player, source, position, velocity, type, damage, knockback);
 		}

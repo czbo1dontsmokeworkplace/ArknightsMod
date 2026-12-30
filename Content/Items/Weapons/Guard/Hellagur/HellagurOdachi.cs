@@ -57,8 +57,8 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Hellagur
 
 		public override bool CanUseItem(Player player) {
 			if (ArknightsKeybinds.SkillActivatePressed(player)) {
-				if (HellagurSkillBridge.TryActivateSelected(player) && !Main.dedServ)
-					SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+				if (HellagurSkillBridge.TryActivateSelected(player))
+					SkillActivationSound.Play(player, SkillActiveSfx, automatic: false);
 				return false;
 			}
 
@@ -103,7 +103,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Hellagur
 					: SoundID.Item71 with { Volume = 0.48f, Pitch = skillMode == 3 ? -0.38f : -0.2f };
 				SoundEngine.PlaySound(swingSound, player.Center);
 				if (skillMode == HellagurSkillBridge.Skill1)
-					SoundEngine.PlaySound(SkillActiveSfx with { Volume = 0.38f }, player.Center);
+					SkillActivationSound.Play(player, SkillActiveSfx with { Volume = 0.38f }, automatic: true);
 			}
 			return false;
 		}

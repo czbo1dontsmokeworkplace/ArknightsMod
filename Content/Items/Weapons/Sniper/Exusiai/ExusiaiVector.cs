@@ -91,7 +91,7 @@ public class ExusiaiVector : UpgradeWeaponBase
         {
             if (skills.Skill == 0) Magazine.Empower();
             skills.SkillActive = true; skills.SkillTimer = 0; skills.DelStockCount();
-            SoundEngine.PlaySound(SkillSound, player.Center);
+            SkillActivationSound.Play(player, SkillSound, automatic: skills.Skill is 0 or 2);
         }
         int held = ModContent.ProjectileType<ExusiaiVectorHoldout>();
         if (player.ownedProjectileCounts[held] == 0)

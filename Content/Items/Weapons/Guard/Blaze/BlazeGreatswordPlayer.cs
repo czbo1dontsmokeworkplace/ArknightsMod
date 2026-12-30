@@ -155,11 +155,11 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Blaze
 			weaponPlayer.SP = 0;
 
 			if (!Main.dedServ) {
-				SoundEngine.PlaySound(new SoundStyle("ArknightsMod/Sounds/SkillActive1") {
+				SkillActivationSound.Play(Player, new SoundStyle("ArknightsMod/Sounds/SkillActive1") {
 					Volume = 0.68f,
 					Pitch = 0.08f,
 					MaxInstances = 2
-				}, Player.Center);
+				}, automatic: true);
 				SoundEngine.PlaySound(BlazeVisuals.ButcherMotorSound with { Volume = 0.7f, Pitch = 0.35f }, Player.Center);
 				SoundEngine.PlaySound(SoundID.Item74 with { Volume = 0.5f, Pitch = 0.15f }, Player.Center);
 				BlazeVisuals.SpawnHeatMotes(Player.Center, 16, 0.85f, 38f);

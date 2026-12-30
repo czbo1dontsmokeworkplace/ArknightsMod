@@ -66,8 +66,8 @@ public abstract class MechAccordStaffBase : VerticalStaffBase
             if (!skills.SkillActive) return;
             skills.SkillTimer = 0;
             skills.DelStockCount();
-            SoundEngine.PlaySound(new SoundStyle("ArknightsMod/Sounds/SkillActive1")
-                { Volume = .45f, MaxInstances = 2 }, player.Center);
+            SkillActivationSound.Play(player, new SoundStyle("ArknightsMod/Sounds/SkillActive1")
+                { Volume = .45f, MaxInstances = 2 }, automatic);
         }
         // Idle unit and autonomous skills need a controller even with the mouse released.
         Controller(player);

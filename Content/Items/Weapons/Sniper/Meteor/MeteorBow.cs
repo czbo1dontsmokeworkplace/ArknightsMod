@@ -2,7 +2,6 @@ using ArknightsMod.Content.Items.Weapons;
 using ArknightsMod.Content.Projectiles.Sniper.Meteor;
 using ArknightsMod.Players;
 using Terraria;
-using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -13,12 +12,6 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Meteor
 {
 	public class MeteorBow : ExpansionWeaponBase
 	{
-
-		private static SoundStyle SkillActiveSfx;
-
-		public override void Load() {
-			SkillActiveSfx = new SoundStyle("ArknightsMod/Sounds/SkillActive1") { Volume = 0.5f, MaxInstances = 2 };
-		}
 
 		public override void SetDefaults() {
 			Item.damage = 40;
@@ -53,7 +46,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Meteor
 					mp.SkillTimer = 0;
 					mp.DelStockCount();
 					if (!MeteorOriginalAudio.TryPlay(player.whoAmI, player.Center, MeteorCue.SkillTwoStart))
-						SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+						SkillActivationSound.Play(player, automatic: false);
 
 					// Each shaft applies its own damage and armor break on contact.
                     if (player.whoAmI == Main.myPlayer)
@@ -91,7 +84,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Meteor
 				mp.SkillActive = true;
 				mp.SkillTimer = 0;
 				mp.DelStockCount();
-				SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+				SkillActivationSound.Play(player, automatic: true);
 			}
 		}
 

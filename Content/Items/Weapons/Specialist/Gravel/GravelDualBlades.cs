@@ -4,7 +4,6 @@ using ArknightsMod.Content.Projectiles.Specialist.Red;
 using ArknightsMod.Players;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -14,12 +13,6 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Gravel
 {
 	public class GravelDualBlades : ExpansionWeaponBase
 	{
-
-		private static SoundStyle SkillActiveSfx;
-
-		public override void Load() {
-			SkillActiveSfx = new SoundStyle("ArknightsMod/Sounds/SkillActive1") { Volume = 0.5f, MaxInstances = 2 };
-		}
 
 		public override void SetDefaults() {
 			Item.damage = 38;
@@ -49,14 +42,14 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Gravel
 
 		public override bool AltFunctionUse(Player player) => false;
 
-		internal void TryActivateSkill(Player player) {
+		internal void TryActivateSkill(Player player, bool automatic) {
             if (player.whoAmI != Main.myPlayer || player.dead || player.CCed || player.noItems) return;
             var mp = player.GetModPlayer<WeaponPlayer>();
             if (mp.CurrentSkill?.Key.Item != Name || mp.StockCount <= 0 || mp.SkillActive) return;
             mp.SkillActive = true;
             mp.SkillTimer = 0;
             mp.DelStockCount();
-            SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+            SkillActivationSound.Play(player, automatic);
             if (mp.Skill == 1) {
                 var shield = player.GetModPlayer<GravelShieldPlayer>();
                 shield.ShieldMax = (int)(player.statLifeMax2 * 1.5f);
@@ -70,7 +63,7 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Gravel
 
         public override bool CanUseItem(Player player) {
             if (ArknightsKeybinds.SkillActivatePressed(player)) {
-                TryActivateSkill(player);
+                TryActivateSkill(player, automatic: false);
                 return false;
             }
             return player.ownedProjectileCounts[ModContent.ProjectileType<RedDaggerHoldout>()] <= 0

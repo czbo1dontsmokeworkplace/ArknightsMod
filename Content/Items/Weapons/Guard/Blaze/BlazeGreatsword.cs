@@ -89,7 +89,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Blaze
 					weaponPlayer.DelStockCount();
 					blazePlayer.BeginBoilingBurst();
 					if (!Main.dedServ) {
-						SoundEngine.PlaySound(SkillActiveSfx, player.Center);
+						SkillActivationSound.Play(player, SkillActiveSfx, automatic: false);
 						SoundEngine.PlaySound(BlazeVisuals.ButcherMotorSound with { Volume = 0.68f, Pitch = -0.22f }, player.Center);
 					}
 				}

@@ -117,18 +117,18 @@ public abstract class CrossbowWeaponBase : UpgradeWeaponBase
         if (Kind == CrossbowKind.Kroos || (Kind != CrossbowKind.KroosAlter && skills.Skill == 0)
             || skills.SkillActive || skills.StockCount <= 0 || skills.SummonMode) return;
         if (Kind == CrossbowKind.Pozemka && skills.Skill == 1 && !player.HasAmmo(Item)) return;
-        Activate(skills);
+        Activate(skills, automatic: false);
         if (Kind == CrossbowKind.Pozemka && skills.Skill == 1) ForcedShots = 5;
         if (ForcedShots > 0) Cadence.BeginForcedBurst(Main.GameUpdateCount);
     }
 
-    private static void Activate(WeaponPlayer skills)
+    private static void Activate(WeaponPlayer skills, bool automatic)
     {
         skills.SkillActive = true;
         skills.SkillTimer = 0;
         skills.DelStockCount();
-        if (!Main.dedServ) SoundEngine.PlaySound(new SoundStyle("ArknightsMod/Sounds/SkillActive1")
-            { Volume = .4f, MaxInstances = 3 }, skills.Player.Center);
+        SkillActivationSound.Play(skills.Player, new SoundStyle("ArknightsMod/Sounds/SkillActive1")
+            { Volume = .4f, MaxInstances = 3 }, automatic);
     }
 
     internal bool Fire(Player player, Vector2 muzzle, Vector2 direction)
@@ -162,7 +162,7 @@ public abstract class CrossbowWeaponBase : UpgradeWeaponBase
         if (skills.Skill == 0 && Kind != CrossbowKind.KroosAlter && !skills.SkillActive
             && ForcedShots == 0 && skills.StockCount > 0)
         {
-            Activate(skills);
+            Activate(skills, automatic: true);
             if (Kind == CrossbowKind.Kroos) ForcedShots = 2;
         }
         speed *= 1.35f;

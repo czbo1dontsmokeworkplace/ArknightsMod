@@ -86,7 +86,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Surtr
 					modPlayer.SkillActive = true;
 					modPlayer.SkillTimer = 0;
 					modPlayer.DelStockCount();
-					SoundEngine.PlaySound(SkillActiveSound, player.Center);
+					SkillActivationSound.Play(player, SkillActiveSound, automatic: false);
 					return false;
 				}
 				else if (modPlayer.Skill == 2 && modPlayer.StockCount > 0 && !modPlayer.SkillActive
@@ -95,7 +95,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Surtr
 					modPlayer.SkillActive = true;
 					modPlayer.SkillTimer = 0;
 					modPlayer.DelStockCount();
-					SoundEngine.PlaySound(SkillActiveSound, player.Center);
+					SkillActivationSound.Play(player, SkillActiveSound, automatic: false);
 					// 黄昏一旦开启持续至死亡，切换武器/技能不解除持续代价。
 					player.AddBuff(ModContent.BuffType<SurtrLaevatainS3Buff>(), SurtrLaevatainS3Buff.InitialDuration);
 					player.GetModPlayer<SurtrLaevatain_Player>()
