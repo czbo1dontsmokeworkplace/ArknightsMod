@@ -19,19 +19,18 @@ public sealed class NecrassPlayer : ModPlayer
         int mode = skills.CurrentSkill?.Key.Item == nameof(NecrassScepter) ? Math.Clamp(skills.Skill, 0, 2) : 0;
         int rank = skills.CurrentSkill?.Key.Item == nameof(NecrassScepter)
             ? Math.Clamp((skills.CurrentSkill.ForceReplaceLevel ?? skills.CurrentSkill.Level) - 1, 0, 9) : 0;
-        int stage = ((NecrassScepter)Player.HeldItem.ModItem).EliteStage;
         Projectile court = NecrassCourt.Find(Player.whoAmI);
         if (court == null)
         {
             int index = Projectile.NewProjectile(Player.GetSource_ItemUse(Player.HeldItem), Player.Center, Vector2.Zero,
-                ModContent.ProjectileType<NecrassCourt>(), Player.GetWeaponDamage(Player.HeldItem), 0, Player.whoAmI, mode, rank, stage);
+                ModContent.ProjectileType<NecrassCourt>(), Player.GetWeaponDamage(Player.HeldItem), 0, Player.whoAmI, mode, rank);
             if (!Main.projectile.IndexInRange(index)) return;
             court = Main.projectile[index];
         }
         int damage = Player.GetWeaponDamage(Player.HeldItem);
-        if ((int)court.ai[0] != mode || (int)court.ai[1] != rank || (int)court.ai[2] != stage || court.damage != damage)
+        if ((int)court.ai[0] != mode || (int)court.ai[1] != rank || court.damage != damage)
         {
-            court.ai[0] = mode; court.ai[1] = rank; court.ai[2] = stage; court.damage = damage;
+            court.ai[0] = mode; court.ai[1] = rank; court.damage = damage;
             court.netUpdate = true;
         }
     }

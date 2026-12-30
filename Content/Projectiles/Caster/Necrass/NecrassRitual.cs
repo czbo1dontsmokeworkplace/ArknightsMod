@@ -46,7 +46,7 @@ public sealed class NecrassRitual : ModProjectile
             if (Mode == 3 && !NecrassCourt.Servants(Projectile.owner).Exists(s => s.Special))
             {
                 var servants = NecrassCourt.Servants(Projectile.owner);
-                if (servants.Count >= (court.Elite == 0 ? 2 : 3)) servants[^1].Dismiss();
+                if (servants.Count >= NecrassCourt.ServantCap) servants[^1].Dismiss();
                 court.Summon(Projectile.Center);
             }
         }

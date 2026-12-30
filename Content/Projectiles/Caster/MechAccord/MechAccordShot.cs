@@ -19,7 +19,7 @@ public class MechAccordShot : ModProjectile
     private UnitKind Kind => (UnitKind)((Flags >> 8) & 3);
     private int Mode => (Flags >> 10) & 7;
     private bool Blast => (Flags & 8192) != 0;
-    internal float ArtsPenetration => (Flags & (1 << 18)) != 0 ? .15f : 0;
+    internal float ArtsPenetration => Kind == UnitKind.Goldenglow ? .15f : 0;
     private int Rank => (Flags >> 14) & 15;
     private Vector2 Start => new(Projectile.ai[0], Projectile.ai[1]);
     private int Delay => Kind == UnitKind.Goldenglow ? 0 : 6;
@@ -34,7 +34,6 @@ public class MechAccordShot : ModProjectile
         int rank = MechAccordStaffBase.Rank(player.GetModPlayer<WeaponPlayer>());
         int flags = target.whoAmI | (int)staff.Kind << 8 | mode << 10 | (blast ? 8192 : 0) | rank << 14;
         int damage = Math.Max(1, (int)MathF.Round(player.GetWeaponDamage(staff.Item) * multiplier));
-        if (staff.Kind == UnitKind.Goldenglow && staff.EliteStage >= 2) flags |= 1 << 18;
         Projectile.NewProjectile(player.GetSource_ItemUse(staff.Item), target.Center,
             Vector2.Zero, type, damage, unit ? 0 : staff.Item.knockBack, player.whoAmI, start.X, start.Y, flags);
     }

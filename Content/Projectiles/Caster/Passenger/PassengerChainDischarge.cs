@@ -17,7 +17,7 @@ public sealed class PassengerChainDischarge : ModProjectile
     private sealed class Route
     {
         internal readonly int[] Visited = new int[5];
-        internal int Limit, Power, Elite;
+        internal int Limit, Power;
         internal Vector2 StormCenter;
     }
 
@@ -50,13 +50,8 @@ public sealed class PassengerChainDischarge : ModProjectile
 
     internal static void Start(Projectile parent, ChainCasterStaff staff, int mode, Vector2 origin, NPC target, int damage)
     {
-        int limit = (staff.Kind, mode) switch
-        {
-            (ChainKind.Pudding, 2) or (ChainKind.Passenger, 1 or 3) => 4,
-            (ChainKind.Passenger, 2) => 5,
-            _ => staff.EliteStage >= 2 ? 4 : 3
-        };
-        var path = new Route { Limit = limit, Power = damage, Elite = staff.EliteStage, StormCenter = parent.Center };
+        int limit = staff.Kind == ChainKind.Passenger && mode == 2 ? 5 : 4;
+        var path = new Route { Limit = limit, Power = damage, StormCenter = parent.Center };
         Link(parent, path, staff.Kind, mode, origin, target, 0);
     }
 
@@ -101,8 +96,8 @@ public sealed class PassengerChainDischarge : ModProjectile
 
     public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
     {
-        if (route == null || route.Elite < 1) return;
-        float talent = route.Elite >= 2 ? 1.2f : 1.1f;
+        if (route == null) return;
+        const float talent = 1.2f;
         if (Kind == ChainKind.Leizi)
         {
             // Terraria has no deployment grid. Contact with a living player counts as being blocked.

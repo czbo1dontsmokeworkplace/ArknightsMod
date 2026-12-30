@@ -70,6 +70,10 @@ public abstract class ChainCasterStaff : ExpansionWeaponBase
             (ChainKind.Passenger, 2) => Focus[rank],
             _ => 0
         };
+        // 只应用满阶天赋，基础攻击力由各法杖的 SetDefaults 决定。
+        if (Kind == ChainKind.Pudding) bonus += 10;
+        if (Kind == ChainKind.Passenger && player.HeldItem == Item &&
+            !PassengerTargeting.HasNearbyEnemy(player, 4 * 64)) bonus += 8;
         damage *= 1f + bonus / 100f;
     }
 

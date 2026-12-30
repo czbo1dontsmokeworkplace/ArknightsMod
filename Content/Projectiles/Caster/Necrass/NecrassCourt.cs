@@ -14,7 +14,7 @@ public sealed class NecrassCourt : ModProjectile
     internal static bool Authority => Main.netMode != NetmodeID.MultiplayerClient;
     internal int Mode => Math.Clamp((int)Projectile.ai[0], 0, 2);
     internal int Rank => Math.Clamp((int)Projectile.ai[1], 0, 9);
-    internal int Elite => Math.Clamp((int)Projectile.ai[2], 0, 2);
+    internal const int ServantCap = 3;
     private readonly Queue<(Vector2 Location, int Attack)> souls = new();
     private int budgetTimer, refillCooldown;
     public override void SetDefaults()
@@ -91,8 +91,7 @@ public sealed class NecrassCourt : ModProjectile
         attack = attack < 0 ? ResolveAttack(location) : Math.Max(1, attack);
         Player owner = Main.player[Projectile.owner];
         var servants = Servants(Projectile.owner);
-        int cap = Elite == 0 ? 2 : 3;
-        if (servants.Count >= cap)
+        if (servants.Count >= ServantCap)
         {
             NecrassServant chosen = null;
             foreach (var s in servants)

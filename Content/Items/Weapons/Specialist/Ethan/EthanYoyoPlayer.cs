@@ -23,7 +23,7 @@ public sealed class EthanYoyoPlayer : ModPlayer, global::ArknightsMod.Players.IP
     internal bool FancySpins => Selected && Skills.Skill == 0;
     internal float AttackMultiplier => CrossSuspension ? 1f + EthanCombat.AttackBonus(Rank) : 1f;
     internal float BindChance => .25f * (CrossSuspension ? EthanCombat.BindMultiplier(Rank) : 1f);
-    internal int BindDuration => Player.HeldItem.ModItem is EthanYoyo { EliteStage: >= 2 } ? 180 : 120;
+    internal int BindDuration => 180;
 
     internal void TryActivate()
     {

@@ -110,8 +110,10 @@ public abstract class MedicWeapon : ExpansionWeaponBase
         var skillState = player.GetModPlayer<WeaponPlayer>();
         float skillBonus = Name == "SussurroStaff" && skillState.Skill == 1
             || Name == "ShiningStaff" && skillState.Skill == 0 ? .8f : .4f;
-        float magic=player.GetTotalDamage(DamageClass.Magic).ApplyTo(Profile.Healing)/Profile.Healing;
-        return Math.Max(0,magic) * (1f + (skill.ActiveFor(this) ? skillBonus + skill.Rank * .02f : 0f));
+        float magic = player.GetTotalDamage(DamageClass.Magic).ApplyTo(Profile.Healing) / Profile.Healing;
+        // 安赛尔和芙蓉最高精一，其余医疗器械按精二治疗。物品基础伤害仍为零。
+        float healingMultiplier = ProfileId is 0 or 22 ? 1.12f : 1.24f;
+        return Math.Max(0, magic) * healingMultiplier * (1f + (skill.ActiveFor(this) ? skillBonus + skill.Rank * .02f : 0f));
     }
 
     internal bool TryAutomaticCast(Player player) => TryCast(player,

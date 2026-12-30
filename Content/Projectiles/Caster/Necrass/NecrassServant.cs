@@ -215,9 +215,8 @@ public sealed class NecrassServant : ModProjectile
             NecrassImpact.Spawn(Projectile, Projectile.Center, direction, Projectile.damage, 2, 105);
             return;
         }
-        Projectile court = NecrassCourt.Find(Projectile.owner);
-        if (court?.ModProjectile is not NecrassCourt data) return;
-        float multiplier = Special ? 1.4f + Level * .4f : (Level == 0 ? 1 : data.Elite == 2 ? 2 : 1.5f);
+        if (NecrassCourt.Find(Projectile.owner)?.ModProjectile is not NecrassCourt) return;
+        float multiplier = Special ? 1.4f + Level * .4f : (Level == 0 ? 1f : 2f);
         Vector2 aim = (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitX * Projectile.spriteDirection);
         int reach = Special ? 160 + (Level / 3) * 40 : 105;
         NecrassImpact.Spawn(Projectile, Projectile.Center, aim, (int)(InheritedAttack * multiplier), 2, reach);

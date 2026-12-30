@@ -34,6 +34,7 @@ public sealed class HunterState1218 : ModPlayer
 internal sealed class HunterMagazine
 {
     internal int Loaded = -1, LoadTick, Duration, Rest, Extra, Bonus;
+    internal ulong ColdshotReadyAt;
     internal bool Filling => Duration > 0;
     internal float Progress => Filling ? LoadTick / (float)Duration : 0f;
     internal HunterMagazine Copy() => (HunterMagazine)MemberwiseClone();
@@ -53,7 +54,7 @@ public abstract class Hunter1218 : RangedRoute1218
 {
     private HunterMagazine chamber = new();
     private ulong lastTick = ulong.MaxValue;
-    internal int Capacity => 4 + 2 * Math.Clamp(EliteStage, 0, 2);
+    internal int Capacity => 8;
     internal int Index => Route;
     internal const int Cycle = 48;
     private int ReloadTime(Player p) => Route == 2 && Active(p) == 1 ? 72 :
@@ -197,6 +198,13 @@ public abstract class Hunter1218 : RangedRoute1218
         if (mag.Loaded <= 0 || mag.Rest > 0 || mag.Filling) return false;
         int mode = Active(p) + 1;
         if (Route == 3 && HasSkill(p, 0)) { Spend(p.GetModPlayer<WeaponPlayer>()); mode = 1; }
+        // 冰酿的首发及停火一秒后的第一枪享受满阶天赋。只在持有者实际开火时计时。
+        if (Route == 2)
+        {
+            if (Main.GameUpdateCount >= mag.ColdshotReadyAt)
+                damage = RangedFx1218.Dmg(damage, 1.30f);
+            mag.ColdshotReadyAt = Main.GameUpdateCount + 60;
+        }
         mag.Loaded--;
         mag.LoadTick = 0;
         mag.Rest = Cycle;

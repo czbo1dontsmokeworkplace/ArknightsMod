@@ -126,9 +126,9 @@ public class MechAccordDrone : ModProjectile
         var skills = player.GetModPlayer<WeaponPlayer>();
         float cap = MechAccordStaffBase.DroneCap(parent.Mode, MechAccordStaffBase.Rank(skills));
         float power = Math.Min(cap, .2f + .15f * streak++);
-        bool explode = released && weapon.Kind == UnitKind.Goldenglow && weapon.EliteStage >= 1 &&
+        bool explode = released && weapon.Kind == UnitKind.Goldenglow &&
             (++failures >= 40 || Main.rand.NextFloat() < failures * .015f);
-        if (explode) power = weapon.EliteStage >= 2 ? 3f : 2f;
+        if (explode) power = 3f;
         MechAccordShot.Launch(player, weapon, Projectile.Center, n, parent.Mode, power, true, explode);
         if (!beacon) return;
         // Launch() already captured the previous emitter, so the lightning

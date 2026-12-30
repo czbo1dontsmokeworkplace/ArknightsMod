@@ -121,7 +121,7 @@ public abstract class MechAccordStaffBase : VerticalStaffBase
     {
         int speed = Kind switch
         {
-            UnitKind.Click => Math.Min(2, EliteStage) * 6,
+            UnitKind.Click => 12,
             UnitKind.Rockrock when mode > 0 => mode == 1 ? Chant[rank] : Burden[rank],
             UnitKind.Goldenglow when mode == 1 => SparkSpeed[rank],
             _ => 0
@@ -169,11 +169,10 @@ public sealed class RockrockPlayer : ModPlayer
     public override void PostUpdate()
     {
         if (Recovery > 0) Recovery--;
-        if (Player.HeldItem.ModItem is MechAccordStaffBase { Kind: UnitKind.Rockrock } staff)
+        if (Player.HeldItem.ModItem is MechAccordStaffBase { Kind: UnitKind.Rockrock })
         {
             deployed = Math.Min(3600, deployed + 1);
-            Bonus = staff.EliteStage >= 2 ? 4 * (deployed / 900) :
-                staff.EliteStage >= 1 ? 2 * Math.Min(3, deployed / 900) : 0;
+            Bonus = 4 * (deployed / 900);
             if (Overloaded(Player.GetModPlayer<WeaponPlayer>()))
             {
                 overdrive++;

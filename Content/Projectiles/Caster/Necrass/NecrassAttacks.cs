@@ -13,7 +13,7 @@ public abstract class NecrassAttack : ModProjectile
     {
         // 护甲召唤伤害不套用法杖的精英天赋。
         if (Projectile.DamageType != DamageClass.Magic) return;
-        if (NecrassCourt.Find(Projectile.owner)?.ModProjectile is NecrassCourt court && court.Elite >= 2
+        if (NecrassCourt.Find(Projectile.owner)?.ModProjectile is NecrassCourt
             && target.life < target.lifeMax * .5f) modifiers.SourceDamage *= 1.4f;
     }
 }
