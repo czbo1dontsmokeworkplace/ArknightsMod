@@ -5,7 +5,7 @@ public sealed class NianWeapon : DefenderWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 905;
+        Item.damage = 397;
     }
     protected override int Interval => 45;
 }

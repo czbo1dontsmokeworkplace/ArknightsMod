@@ -9,6 +9,6 @@ public sealed class Hrafn : FieldBlade {
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 190;
+        Item.damage = 60;
     }
 }

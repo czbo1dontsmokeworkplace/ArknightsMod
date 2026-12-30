@@ -20,7 +20,7 @@ public sealed class EthanYoyo : ExpansionWeaponBase
     public override void SetDefaults()
     {
         Item.width = Item.height = 28;
-        Item.damage = 107;
+        Item.damage = 47;
         Item.DamageType = DamageClass.MeleeNoSpeed;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.useTime = Item.useAnimation = 22;

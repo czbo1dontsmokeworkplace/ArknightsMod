@@ -11,7 +11,7 @@ public sealed class PuddingStaff : ChainCasterStaff
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 88;
+        Item.damage = 30;
         Item.width = Item.height = 64;
         Item.mana = 7;
         Item.rare = ItemRarityID.Orange;

@@ -65,7 +65,7 @@ public sealed class PlatinumBow : ArcherBow
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 52;
+        Item.damage = 49;
     }
 
     protected override bool Advanced => false;
@@ -83,7 +83,7 @@ public sealed class ArchettoBow : ArcherBow
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 106;
+        Item.damage = 100;
         Item.noUseGraphic = true;
     }
 

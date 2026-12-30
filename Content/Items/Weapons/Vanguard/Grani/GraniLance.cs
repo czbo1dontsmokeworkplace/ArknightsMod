@@ -11,7 +11,7 @@ public sealed class GraniLance : VanguardSpearWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 90;
+        Item.damage = 62;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<HongdouLance>()
         .AddRecipeGroup(OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 14)

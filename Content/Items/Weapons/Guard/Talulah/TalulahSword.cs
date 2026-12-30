@@ -17,7 +17,7 @@ public sealed class TalulahSword : ExpansionWeaponBase
 
     public override void SetDefaults()
     {
-        Item.damage = 856;
+        Item.damage = 184;
         Item.DamageType = DamageClass.Melee;
         Item.width = Item.height = 64;
         Item.useTime = Item.useAnimation = 27;

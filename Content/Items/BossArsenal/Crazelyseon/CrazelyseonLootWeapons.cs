@@ -40,7 +40,7 @@ public sealed class CrazelyseonReaver : CrazelyseonLootWeapon
 {
     public override void SetDefaults()
     {
-        Item.damage = 467;
+        Item.damage = 39;
         Defaults(DamageClass.Melee, 32, 3f);
         Item.noUseGraphic = true;
         Item.UseSound = SoundID.Item1;
@@ -85,7 +85,7 @@ public sealed class CrazelyseonSingularity : CrazelyseonLootWeapon
 {
     public override void SetDefaults()
     {
-        Item.damage = 186;
+        Item.damage = 35;
         Defaults(DamageClass.Magic, 20, 1.4f);
         Item.mana = 13;
         Item.useStyle = ItemUseStyleID.Swing;
@@ -118,7 +118,7 @@ public sealed class CrazelyseonVortex : CrazelyseonLootWeapon
 
     public override void SetDefaults()
     {
-        Item.damage = 87;
+        Item.damage = 34;
         Defaults(DamageClass.Summon, 34, 1.8f);
         Item.mana = 10;
         Item.UseSound = SoundID.Item8;

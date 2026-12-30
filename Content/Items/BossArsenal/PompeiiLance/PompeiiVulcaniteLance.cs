@@ -24,7 +24,7 @@ public sealed class PompeiiVulcaniteLance : ModItem
     {
         Item.width = 44;
         Item.height = 50;
-        Item.damage = 55;
+        Item.damage = 64;
         Item.DamageType = DamageClass.Melee;
         Item.noMelee = Item.noUseGraphic = Item.useTurn = Item.autoReuse = true;
         Item.useStyle = ItemUseStyleID.Swing;

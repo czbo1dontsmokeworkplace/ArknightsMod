@@ -28,7 +28,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Deepcolor
 
 		public override void SetDefaults() {
 			Item.maxStack = 1;
-			Item.damage = 32;
+			Item.damage = 46;
 			Item.DamageType = DamageClass.Summon;
 			Item.mana = 10;
 			Item.width = 32;

@@ -28,7 +28,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Steward
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 55;
+			Item.damage = 11;
 			Item.DamageType = DamageClass.Magic;
 			Item.width = 54;
 			Item.height = 54;

@@ -58,7 +58,7 @@ public sealed class CutterBlades : OperatorBladeWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 27;
+        Item.damage = 16;
     }
     public override void AddRecipes() => CreateRecipe().AddRecipeGroup(OperatorWeaponRecipeGroups.IronOrLeadBar, 10)
         .AddIngredient(ItemID.Topaz, 2).AddIngredient(ItemID.Wood, 8).AddTile(TileID.Anvils).Register();
@@ -69,7 +69,7 @@ public sealed class BibeakSword : OperatorBladeWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 40;
+        Item.damage = 28;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<CutterBlades>().AddIngredient(ItemID.HellstoneBar, 12)
         .AddIngredient(ItemID.Feather, 5).AddTile(TileID.Anvils).Register();
@@ -80,7 +80,7 @@ public sealed class IreneSaber : OperatorBladeWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 163;
+        Item.damage = 49;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<BibeakSword>().AddIngredient(ItemID.HallowedBar, 12)
         .AddIngredient(ItemID.SoulofSight, 5).AddTile(TileID.MythrilAnvil).Register();
@@ -91,7 +91,7 @@ public sealed class MidnightSword : OperatorBladeWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 94;
+        Item.damage = 12;
     }
     public override void AddRecipes() => CreateRecipe().AddRecipeGroup(OperatorWeaponRecipeGroups.IronOrLeadBar, 8)
         .AddIngredient(ItemID.Amethyst, 2).AddIngredient(ItemID.Wood, 6).AddTile(TileID.Anvils).Register();
@@ -114,7 +114,7 @@ public sealed class LapplandSwords : OperatorBladeWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 234;
+        Item.damage = 52;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<global::ArknightsMod.Content.Items.Weapons.Guard.Frostleaf.FrostleafAxe>()
         .AddRecipeGroup(OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 12).AddIngredient(ItemID.SoulofNight, 8)

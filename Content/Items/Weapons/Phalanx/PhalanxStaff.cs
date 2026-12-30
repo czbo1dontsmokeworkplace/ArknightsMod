@@ -42,7 +42,7 @@ public sealed class BeeswaxStaff : PhalanxStaff
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 607;
+        Item.damage = 198;
     }
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.OptimizedDevice>(1)
@@ -67,7 +67,7 @@ public sealed class CarnelianStaff : PhalanxStaff
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 2467;
+        Item.damage = 500;
     }
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.BipolarNanoflake>(1)
@@ -82,7 +82,7 @@ public sealed class LinStaff : PhalanxStaff
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 4797;
+        Item.damage = 650;
     }
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.D32Steel>(1)

@@ -76,7 +76,7 @@ public sealed class OddaHammer : EarthshakerWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 44;
+        Item.damage = 25;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.HellstoneBar, 12)
         .AddRecipeGroup(OperatorWeaponRecipeGroups.GoldOrPlatinumBar, 8).AddIngredient(ItemID.StoneBlock, 35).AddTile(TileID.Anvils).Register();
@@ -87,7 +87,7 @@ public sealed class ZimaFuryHammer : EarthshakerWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 241;
+        Item.damage = 74;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<OddaHammer>()
         .AddRecipeGroup("ArknightsMod:CobaltOrPalladiumBar", 16)
@@ -99,7 +99,7 @@ public sealed class PepeHammer : EarthshakerWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 229;
+        Item.damage = 165;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<ZimaFuryHammer>().AddIngredient(ItemID.FragmentSolar, 12)
         .AddIngredient(ItemID.FragmentStardust, 12).AddIngredient(ItemID.Amber, 8).AddTile(TileID.LunarCraftingStation).Register();

@@ -35,7 +35,7 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Scene
 			Item.UseSound = SoundID.Item44;
 			Item.autoReuse = true;
 			Item.DamageType = DamageClass.Magic; // 左键普通攻击为魔法伤害
-			Item.damage = 14;
+			Item.damage = 24;
 			Item.mana = 8;                        // 左键消耗魔法值（右键部署经 ModifyManaCost 免除）
 			Item.shoot = ModContent.ProjectileType<SceneCameraBullet>();
 			Item.shootSpeed = 11f;

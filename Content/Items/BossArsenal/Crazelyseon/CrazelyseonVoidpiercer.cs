@@ -14,7 +14,7 @@ public sealed class CrazelyseonVoidpiercer : CrazelyseonLootWeapon
 {
     public override void SetDefaults()
     {
-        Item.damage = 3188;
+        Item.damage = 66;
         Defaults(DamageClass.Ranged, 18, 3f);
         Item.noUseGraphic = true;
         Item.channel = true;

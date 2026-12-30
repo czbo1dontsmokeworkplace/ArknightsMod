@@ -21,7 +21,7 @@ public sealed class MagallanController : ExpansionWeaponBase
     {
         Item.width = 32;
         Item.height = 54;
-        Item.damage = 65;
+        Item.damage = 46;
         Item.DamageType = DamageClass.Summon;
         Item.mana = 10;
         Item.knockBack = 3f;

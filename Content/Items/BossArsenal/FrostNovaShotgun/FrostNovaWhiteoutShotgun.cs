@@ -22,7 +22,7 @@ public sealed class FrostNovaWhiteoutShotgun : ModItem
     public override void SetDefaults()
     {
         Item.width = 76; Item.height = 32;
-        Item.damage = 27;
+        Item.damage = 19;
         Item.DamageType = DamageClass.Ranged;
         Item.useAnimation = Item.useTime = LeftTicks;
         Item.knockBack = 2f;

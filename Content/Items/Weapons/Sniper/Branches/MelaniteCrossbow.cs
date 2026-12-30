@@ -13,7 +13,7 @@ public sealed class MelaniteCrossbow : BranchCrossbowWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 181;
+        Item.damage = 88;
     }
     public override void AddRecipes() => CreateRecipe()
         .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Sniper.KroosAlter.KroosAlterCrossbow>()

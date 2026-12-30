@@ -150,7 +150,7 @@ public sealed class HarbingerGuillotine : BossArsenalWeapon {
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 13;
+        Item.damage = 45;
     }
 }
 public sealed class ScarletMeson : BossArsenalWeapon {
@@ -158,7 +158,7 @@ public sealed class ScarletMeson : BossArsenalWeapon {
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 109;
+        Item.damage = 60;
     }
 }
 public sealed class UrsusArtilleryLink : BossArsenalWeapon {
@@ -166,7 +166,7 @@ public sealed class UrsusArtilleryLink : BossArsenalWeapon {
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 56;
+        Item.damage = 55;
     }
 }
 public sealed class WinterScar : BossArsenalWeapon {
@@ -174,7 +174,7 @@ public sealed class WinterScar : BossArsenalWeapon {
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 176;
+        Item.damage = 38;
     }
 }
 public sealed class YetiSnowGrenade : BossArsenalWeapon {
@@ -182,7 +182,7 @@ public sealed class YetiSnowGrenade : BossArsenalWeapon {
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 123;
+        Item.damage = 27;
     }
 }
 public sealed class BlackIceCoffin : BossArsenalWeapon {
@@ -190,7 +190,7 @@ public sealed class BlackIceCoffin : BossArsenalWeapon {
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 98;
+        Item.damage = 29;
     }
 }
 public sealed class YetiChime : BossArsenalWeapon
@@ -198,7 +198,7 @@ public sealed class YetiChime : BossArsenalWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 36;
+        Item.damage = 9;
     }
 
     public override int Kind => 7;
@@ -209,7 +209,7 @@ public sealed class BasaltBreaker : BossArsenalWeapon {
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 31;
+        Item.damage = 24;
     }
 }
 public sealed class CalderaBellows : BossArsenalWeapon {
@@ -217,7 +217,7 @@ public sealed class CalderaBellows : BossArsenalWeapon {
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 21;
+        Item.damage = 9;
     }
 }
 public sealed class CinderTestament : BossArsenalWeapon {
@@ -225,7 +225,7 @@ public sealed class CinderTestament : BossArsenalWeapon {
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 81;
+        Item.damage = 32;
     }
 }
 public sealed class BasaltBrood : BossArsenalWeapon {
@@ -233,6 +233,6 @@ public sealed class BasaltBrood : BossArsenalWeapon {
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 6;
+        Item.damage = 19;
     }
 }

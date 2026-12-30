@@ -20,7 +20,7 @@ public sealed class IndigoStaff : ExpansionWeaponBase
     public override void SetDefaults()
     {
         Item.width = Item.height = 40;
-        Item.damage = 37;
+        Item.damage = 31;
         Item.DamageType = DamageClass.Magic;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.useTime = 5;

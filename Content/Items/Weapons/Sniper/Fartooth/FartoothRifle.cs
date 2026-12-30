@@ -15,7 +15,7 @@ public sealed class FartoothRifle : ChargedOperatorWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 1333;
+        Item.damage = 385;
         Item.width = 42;
         Item.height = 18;
         Item.scale = 1.65f;

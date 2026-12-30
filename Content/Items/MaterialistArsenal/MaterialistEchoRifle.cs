@@ -19,7 +19,7 @@ public sealed class MaterialistEchoRifle : ModItem
     public override void SetDefaults()
     {
         Item.width = 86; Item.height = 32;
-        Item.damage = 160; Item.DamageType = DamageClass.Ranged;
+        Item.damage = 33; Item.DamageType = DamageClass.Ranged;
         Item.useTime = Item.useAnimation = 8;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.noMelee = true; Item.autoReuse = true;

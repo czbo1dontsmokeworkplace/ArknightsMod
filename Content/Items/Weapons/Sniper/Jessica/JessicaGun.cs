@@ -21,7 +21,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Jessica
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 72;
+			Item.damage = 37;
 			Item.DamageType = DamageClass.Ranged;
 			Item.width = 48;
 			Item.height = 26;

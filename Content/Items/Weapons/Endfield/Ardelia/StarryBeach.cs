@@ -20,7 +20,7 @@ public sealed class StarryBeach : ModItem
     public override void SetDefaults()
     {
         Item.width = Item.height = 42;
-        Item.damage = 371;
+        Item.damage = 12;
         Item.DamageType = DamageClass.Magic;
         Item.mana = 4;
         Item.useStyle = ItemUseStyleID.Shoot;

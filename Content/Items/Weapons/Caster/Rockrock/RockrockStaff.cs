@@ -12,7 +12,7 @@ public sealed class RockrockStaff : MechAccordStaffBase
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 60;
+        Item.damage = 50;
         Item.rare = ItemRarityID.LightRed;
         Item.value = Item.sellPrice(gold: 6);
     }

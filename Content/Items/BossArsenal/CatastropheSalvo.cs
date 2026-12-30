@@ -15,7 +15,7 @@ public sealed class CatastropheSalvo : BossArsenalWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 173;
+        Item.damage = 146;
     }
 
     internal const int Cycle = 59;

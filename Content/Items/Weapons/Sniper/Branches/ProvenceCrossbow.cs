@@ -13,7 +13,7 @@ public sealed class ProvenceCrossbow : BranchCrossbowWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 1601;
+        Item.damage = 145;
     }
     public override void AddRecipes() => CreateRecipe()
         .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Sniper.Branches.MelaniteCrossbow>()

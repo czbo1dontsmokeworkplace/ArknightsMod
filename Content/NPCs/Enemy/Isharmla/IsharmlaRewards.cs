@@ -91,7 +91,7 @@ public sealed class AbyssalSpine : TideItem
         Color itemColor, Vector2 origin, float scale) => true;
     public override void SetDefaults()
     {
-        Item.damage = 1201;
+        Item.damage = 232;
         Weapon(DamageClass.Melee, 28);
         Item.width = Item.height = 64; Item.useStyle = ItemUseStyleID.Swing; Item.noMelee = false;
         Item.knockBack = 7.5f; Item.UseSound = SoundID.Item1;
@@ -153,7 +153,7 @@ public sealed class FinalTideFlute : IsharmlaArsenalItem
 
     public override void SetDefaults()
     {
-        Item.damage = 255;
+        Item.damage = 76;
         Weapon(DamageClass.Magic, WaveInterval * WavesPerCast);
         Item.useTime = WaveInterval;
         Item.useLimitPerAnimation = WavesPerCast;
@@ -205,7 +205,7 @@ public sealed class TidebornStaff : IsharmlaArsenalItem
 
     public override void SetDefaults()
     {
-        Item.damage = 190;
+        Item.damage = 72;
         Weapon(DamageClass.Summon, 28);
         Item.width = 28; Item.height = 36; Item.mana = 10;
         Item.useStyle = ItemUseStyleID.Swing;

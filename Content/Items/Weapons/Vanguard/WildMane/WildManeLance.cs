@@ -13,7 +13,7 @@ public sealed class WildManeLance : VanguardSpearWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 71;
+        Item.damage = 90;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<GraniLance>()
         .AddIngredient(ItemID.HallowedBar, 16).AddIngredient(ItemID.SoulofMight, 8)

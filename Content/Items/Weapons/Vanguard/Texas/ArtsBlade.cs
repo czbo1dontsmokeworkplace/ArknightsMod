@@ -12,7 +12,7 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.Texas
 	{
 		public override void SetDefaults()
 		{
-			Item.damage = 287;
+			Item.damage = 72;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 40;
 			Item.height = 40;

@@ -16,7 +16,7 @@ public sealed class RedDagger : ExpansionWeaponBase
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Specialist/Red/RedDagger";
     public override void SetDefaults()
     {
-        Item.damage = 23;
+        Item.damage = 40;
         Item.DamageType = DamageClass.Melee;
         Item.width = 24;
         Item.height = 30;

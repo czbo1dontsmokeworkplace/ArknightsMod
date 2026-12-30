@@ -23,7 +23,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Mousse
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 166;
+			Item.damage = 76;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 44;
 			Item.height = 44;

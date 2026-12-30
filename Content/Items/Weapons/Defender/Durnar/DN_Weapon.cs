@@ -5,7 +5,7 @@ public sealed class DN_Weapon : DefenderWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 70;
+        Item.damage = 45;
     }
     protected override int Interval => 25;
 }

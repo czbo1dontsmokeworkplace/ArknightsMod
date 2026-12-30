@@ -19,7 +19,7 @@ public sealed class DragonbloodLongblade : ModItem
     public override void SetDefaults()
     {
         Item.width = 44; Item.height = 50;
-        Item.damage = 139;
+        Item.damage = 68;
         Item.DamageType = DamageClass.Melee;
         Item.useTime = Item.useAnimation = LeftTicks;
         Item.knockBack = 8.5f;

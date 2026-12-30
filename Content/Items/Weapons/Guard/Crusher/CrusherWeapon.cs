@@ -64,7 +64,7 @@ public sealed class QuartzGreatsword : CrusherWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 79;
+        Item.damage = 24;
     }
     public override void AddRecipes() => CreateRecipe().AddRecipeGroup("ArknightsMod:IronOrLeadBar", 12)
         .AddIngredient(ItemID.Topaz, 3).AddIngredient(ItemID.Wood, 10).AddTile(TileID.Anvils).Register();
@@ -75,7 +75,7 @@ public sealed class WindChimesHeavyBlade : CrusherWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 59;
+        Item.damage = 44;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<QuartzGreatsword>()
         .AddRecipeGroup("ArknightsMod:CobaltOrPalladiumBar", 16).AddIngredient(ItemID.SoulofLight, 8).AddTile(TileID.Anvils).Register();
@@ -86,7 +86,7 @@ public sealed class HoedererGreatsword : CrusherWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 230;
+        Item.damage = 90;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<WindChimesHeavyBlade>()
         .AddIngredient(ItemID.ChlorophyteBar, 18).AddIngredient(ItemID.Ectoplasm, 8)
@@ -98,7 +98,7 @@ public sealed class UlpianusAnchor : CrusherWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 132;
+        Item.damage = 187;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<HoedererGreatsword>()
         .AddIngredient(ItemID.FragmentSolar, 14).AddIngredient(ItemID.FragmentVortex, 8)

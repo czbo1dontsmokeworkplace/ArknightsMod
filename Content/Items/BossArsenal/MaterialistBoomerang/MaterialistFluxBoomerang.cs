@@ -52,7 +52,7 @@ public sealed class MaterialistFluxBoomerang : ModItem
     {
         Item.width = Item.height = 68;
         Item.DamageType = DamageClass.Melee;
-        Item.damage = 85;
+        Item.damage = 102;
         Item.knockBack = 6.4f;
         Item.rare = ItemRarityID.Lime;
         Item.value = Item.sellPrice(gold: 10);

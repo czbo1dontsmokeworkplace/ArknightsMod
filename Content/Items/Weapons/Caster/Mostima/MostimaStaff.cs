@@ -20,7 +20,7 @@ public sealed class MostimaStaff : ExpansionWeaponBase
     public override void SetDefaults()
     {
         Item.width = Item.height = 48;
-        Item.damage = 1883;
+        Item.damage = 225;
         Item.DamageType = DamageClass.Magic;
         Item.mana = 0; // The clock pays once per hand step, with no up-front/double charge.
         Item.useTime = Item.useAnimation = MostimaClockwork.BeatTicks;

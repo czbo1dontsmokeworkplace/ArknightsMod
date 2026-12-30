@@ -21,7 +21,7 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.Yato
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 48;
+			Item.damage = 15;
 			Item.knockBack = 4f;
 			Item.useStyle = ItemUseStyleID.Rapier; 
 			Item.useAnimation = 33;

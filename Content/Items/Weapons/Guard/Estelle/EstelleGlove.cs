@@ -19,7 +19,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Estelle
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 38;
+			Item.damage = 39;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 44;
 			Item.height = 44;

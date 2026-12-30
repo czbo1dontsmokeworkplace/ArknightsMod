@@ -12,7 +12,7 @@ public class GoldenglowWand : MechAccordStaffBase
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 231;
+        Item.damage = 41;
         Item.value = Item.sellPrice(gold: 15);
         Item.rare = ItemRarityID.Red;
     }

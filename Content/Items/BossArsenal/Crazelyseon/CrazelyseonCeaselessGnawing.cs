@@ -32,7 +32,7 @@ public sealed class CrazelyseonCeaselessGnawing : CrazelyseonLootWeapon
 {
     public override void SetDefaults()
     {
-        Item.damage = 225;
+        Item.damage = 38;
         Defaults(DamageClass.Melee, CrazelyseonGnawingTuning.UseTicks,
             CrazelyseonGnawingTuning.ThrowKnockback);
         Item.noUseGraphic = true;

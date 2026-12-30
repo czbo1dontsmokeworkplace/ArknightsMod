@@ -67,7 +67,7 @@ public sealed class MyrtleStandard : StandardBearerWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 34;
+        Item.damage = 25;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.Spear).AddIngredient(ItemID.Silk, 8)
         .AddIngredient(ItemID.LifeCrystal).AddTile(TileID.Anvils).Register();
@@ -78,7 +78,7 @@ public sealed class ElysiumStandard : StandardBearerWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 183;
+        Item.damage = 82;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<MyrtleStandard>()
         .AddRecipeGroup(OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 12).AddIngredient(ItemID.SoulofLight, 8)
@@ -91,7 +91,7 @@ public sealed class JacintStandard : StandardBearerWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 179;
+        Item.damage = 105;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<ElysiumStandard>().AddIngredient(ItemID.HallowedBar, 12)
         .AddIngredient(ItemID.SoulofSight, 8).AddTile(TileID.MythrilAnvil).Register();
@@ -113,7 +113,7 @@ public sealed class SaileachStandard : StandardBearerWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 287;
+        Item.damage = 214;
     }
     public override void AddRecipes()
     {

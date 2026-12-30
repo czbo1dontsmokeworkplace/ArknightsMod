@@ -25,7 +25,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Frostleaf
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 74;
+			Item.damage = 40;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 60;
 			Item.height = 62;

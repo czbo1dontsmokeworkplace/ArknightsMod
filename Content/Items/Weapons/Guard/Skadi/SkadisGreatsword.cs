@@ -22,7 +22,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Skadi
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 59;
+			Item.damage = 78;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 94;
 			Item.height = 92;

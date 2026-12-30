@@ -34,7 +34,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Hellagur
 		public override void Unload() => SkillActiveSfx = default;
 
 		public override void SetDefaults() {
-			Item.damage = 175;
+			Item.damage = 110;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 58;
 			Item.height = 60;

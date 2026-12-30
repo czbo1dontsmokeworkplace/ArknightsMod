@@ -27,7 +27,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Dobermann
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 55;
+			Item.damage = 41;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 48;
 			Item.height = 48;

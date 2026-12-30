@@ -11,7 +11,7 @@ public sealed class AndreanaRifle : ChargedOperatorWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 223;
+        Item.damage = 150;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<AmbrielRifle>().AddRecipeGroup(OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 14).AddIngredient(ItemID.SoulofNight, 12).AddTile(TileID.MythrilAnvil).Register();
 }

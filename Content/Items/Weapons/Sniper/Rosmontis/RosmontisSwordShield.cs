@@ -18,7 +18,7 @@ public class RosmontisSwordShield : UpgradeWeaponBase
 	public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
 
 	public override void SetDefaults() {
-		Item.damage = 621;
+		Item.damage = 50;
 		Item.DamageType = DamageClass.Ranged;
 		Item.width = 34;
 		Item.height = 80;

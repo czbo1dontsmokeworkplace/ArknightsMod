@@ -20,7 +20,7 @@ public sealed class EbenholzStaff : ExpansionWeaponBase
     public override void SetDefaults()
     {
         Item.width = Item.height = 44;
-        Item.damage = 118;
+        Item.damage = 61;
         Item.DamageType = DamageClass.Magic;
         Item.useStyle = ItemUseStyleID.Shoot;
         // 一轮三枚：0、5、10 帧；第 30 帧开始下一轮。

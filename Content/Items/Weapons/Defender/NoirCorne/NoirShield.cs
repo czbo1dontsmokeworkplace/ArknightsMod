@@ -5,7 +5,7 @@ public sealed class NoirShield : DefenderWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 98;
+        Item.damage = 44;
     }
     protected override int Interval => 36;
 }

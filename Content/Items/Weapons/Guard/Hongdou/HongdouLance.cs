@@ -12,7 +12,7 @@ public class HongdouLance : VanguardSpearWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 37;
+        Item.damage = 16;
     }
     public override void AddRecipes() => CreateRecipe()
         .AddIngredient<global::ArknightsMod.Content.Items.Material.OrironCluster>()

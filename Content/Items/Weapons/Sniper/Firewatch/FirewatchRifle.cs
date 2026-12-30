@@ -12,7 +12,7 @@ public sealed class FirewatchRifle : ChargedOperatorWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 641;
+        Item.damage = 305;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<AndreanaRifle>().AddIngredient(ItemID.ChlorophyteBar, 18).AddIngredient(ItemID.Ectoplasm, 8).AddTile(TileID.MythrilAnvil).Register();
 }

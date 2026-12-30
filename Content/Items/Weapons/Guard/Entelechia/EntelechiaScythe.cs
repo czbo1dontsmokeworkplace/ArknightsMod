@@ -24,7 +24,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Entelechia
 		public override void SetDefaults()
 		{
 			base.SetDefaults();
-			Item.damage = 171;
+			Item.damage = 114;
 		}
 
 		private static SoundStyle SkillActiveSfx;

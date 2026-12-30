@@ -19,7 +19,7 @@ public sealed class ShawAxe : ExpansionWeaponBase
 
     public override void SetDefaults()
     {
-        Item.damage = 140;
+        Item.damage = 39;
         Item.DamageType = DamageClass.MeleeNoSpeed;
         Item.width = Item.height = 52;
         Item.knockBack = 6f;

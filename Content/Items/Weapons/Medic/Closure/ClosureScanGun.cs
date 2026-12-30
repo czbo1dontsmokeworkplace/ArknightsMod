@@ -96,7 +96,7 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.Closure
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 850;
+			Item.damage = 120;
 			Item.DamageType = DamageClass.Ranged;
 			Item.width = 44;
 			Item.height = 26;

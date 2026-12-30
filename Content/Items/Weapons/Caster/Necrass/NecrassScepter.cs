@@ -16,7 +16,7 @@ public sealed class NecrassScepter : ExpansionWeaponBase
     public override void SetDefaults()
     {
         Item.width = Item.height = 48;
-        Item.damage = 443;
+        Item.damage = 34;
         Item.DamageType = DamageClass.Magic;
         Item.useStyle = ItemUseStyleID.Shoot;
         CoreCasterCadence.Apply(Item);

@@ -48,7 +48,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Fiammetta
 
 		public override void SetDefaults()
 		{
-			Item.damage = 594;
+			Item.damage = 230;
 			Item.DamageType = DamageClass.Ranged;
 			Item.width = 72;
 			Item.height = 24;

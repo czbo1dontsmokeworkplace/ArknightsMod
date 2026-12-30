@@ -16,7 +16,7 @@ public sealed class GavialChainsaw : ExpansionWeaponBase
 
     public override void SetDefaults()
     {
-        Item.damage = 47;
+        Item.damage = 32;
             Item.axe = new Item(ItemID.ButchersChainsaw).axe;
         Item.DamageType = DamageClass.Melee;
         Item.width = 60;

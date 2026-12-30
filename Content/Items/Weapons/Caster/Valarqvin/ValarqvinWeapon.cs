@@ -47,7 +47,7 @@ namespace ArknightsMod.Content.Items.Weapons.Caster.Valarqvin
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 47;
+			Item.damage = 65;
 			Item.DamageType = DamageClass.Ranged;
 			Item.width = 40;
 			Item.height = 32;

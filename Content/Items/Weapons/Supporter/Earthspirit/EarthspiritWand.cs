@@ -19,7 +19,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Earthspirit
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 75;
+			Item.damage = 37;
 			Item.DamageType = DamageClass.Magic;
 			Item.width = 46;
 			Item.height = 80;

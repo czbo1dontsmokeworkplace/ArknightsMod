@@ -29,7 +29,7 @@ public sealed class SkyfireStaff : ExpansionWeaponBase
         Item.width = 42;
         Item.height = 44;
         Item.scale = 64f / 162f; // Keep the full-resolution painting at staff size.
-        Item.damage = 312;
+        Item.damage = 98;
         Item.DamageType = DamageClass.Magic;
         Item.mana = 26;
         Item.useStyle = ItemUseStyleID.Shoot;

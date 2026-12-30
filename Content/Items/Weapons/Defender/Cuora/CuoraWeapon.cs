@@ -5,7 +5,7 @@ public sealed class CuoraWeapon : DefenderWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 132;
+        Item.damage = 38;
     }
     protected override int Interval => 25;
 }

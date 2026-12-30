@@ -33,7 +33,7 @@ public sealed class CatapultLauncher : ExpansionWeaponBase
 
     public override void SetDefaults()
     {
-        Item.damage = 344;
+        Item.damage = 111;
         Item.DamageType = DamageClass.Ranged;
         Item.width = 48;
         Item.height = 22;

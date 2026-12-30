@@ -23,7 +23,7 @@ public sealed class ExtractionDirective : ModItem
     public override void SetDefaults()
     {
         Item.width = Item.height = 68;
-        Item.damage = 98;
+        Item.damage = 84;
         Item.DamageType = DamageClass.Melee;
         Item.useStyle = ItemUseStyleID.Swing;
         Item.useTime = BurstShotInterval;

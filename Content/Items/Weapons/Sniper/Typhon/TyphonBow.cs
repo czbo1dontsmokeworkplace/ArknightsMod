@@ -43,7 +43,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Typhon
         private bool consuming;
         public override void SetDefaults()
         {
-            Item.damage = 1028; Item.DamageType = DamageClass.Ranged;
+            Item.damage = 210; Item.DamageType = DamageClass.Ranged;
             Item.width = 40; Item.height = 40; Item.useTime = Item.useAnimation = 36;
             Item.useStyle = ItemUseStyleID.Shoot; Item.noMelee = true; Item.autoReuse = true;
             Item.knockBack = 6; Item.rare = ItemRarityID.Red; Item.value = Item.buyPrice(gold: 1);
