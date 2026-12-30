@@ -26,7 +26,7 @@ public sealed class LeonhardtStaff : ExpansionWeaponBase
         Item.noUseGraphic = true;
         Item.width = 62;
         Item.height = 66;
-        Item.damage = 63;
+        Item.damage = 114;
         Item.DamageType = DamageClass.Magic;
         Item.mana = 18;
         Item.useStyle = ItemUseStyleID.Shoot;

@@ -36,7 +36,7 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Rope
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 44;
+			Item.damage = 67;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 46;
 			Item.height = 46;

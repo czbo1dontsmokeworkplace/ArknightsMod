@@ -46,7 +46,7 @@ namespace ArknightsMod.Content.Items.Weapons.Medic.ReedFlameShadow
 			Item.width = 66;
 			Item.height = 66;
 
-			Item.damage = 42;
+			Item.damage = 110;
 			Item.DamageType = DamageClass.Magic;
 			Item.mana = 8;
 			Item.knockBack = 3.5f;

@@ -147,7 +147,7 @@ public sealed class FEaterGauntlets:PPWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 480;
+        Item.damage = 91;
     }
     internal override int Route=>0;
     internal override int EnemyReach=>450;
@@ -159,7 +159,7 @@ public sealed class EnforcerImpactGun:PPWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 451;
+        Item.damage = 92;
     }
     internal override int Route=>1;
     internal override int EnemyReach=>550;
@@ -171,7 +171,7 @@ public sealed class WeedyNitrogenCannon:PPWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 622;
+        Item.damage = 135;
     }
     internal override int Route=>2;
     internal override int EnemyReach=>680;
@@ -183,7 +183,7 @@ public sealed class CliffheartClimbingChain:PPWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 272;
+        Item.damage = 107;
     }
     internal override int Route=>3;
     internal override int EnemyReach=>560;
@@ -195,7 +195,7 @@ public sealed class SnowsantCaptureNet:PPWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 319;
+        Item.damage = 104;
     }
     internal override int Route=>4;
     internal override int EnemyReach=>610;
@@ -207,7 +207,7 @@ public sealed class GladiiaAbyssalLance:PPWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 1146;
+        Item.damage = 160;
     }
     internal override int Route=>5;
     internal override int EnemyReach=>720;

@@ -16,7 +16,7 @@ public class FirewhistleLauncher : DefenderWeapon
     public override void SetDefaults()
     {
         SetLauncherDefaults();
-        Item.damage = 74;
+        Item.damage = 128;
     }
 
     protected void SetLauncherDefaults()
@@ -73,7 +73,7 @@ public sealed class LiskarmPistol : DefenderWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 80;
+        Item.damage = 62;
     }
     protected override int Interval => 24;
 }
@@ -83,7 +83,7 @@ public sealed class CroissantHammer : DefenderWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 224;
+        Item.damage = 57;
     }
     protected override int Interval => 36;
 }
@@ -93,7 +93,7 @@ public sealed class MudrockHammer : DefenderWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 377;
+        Item.damage = 176;
     }
     protected override int Interval => 42;
 }
@@ -103,7 +103,7 @@ public sealed class EunectesAxe : DefenderWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 190;
+        Item.damage = 201;
     }
     protected override int Interval => 38;
 }

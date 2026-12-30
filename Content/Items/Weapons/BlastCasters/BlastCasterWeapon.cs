@@ -116,7 +116,7 @@ public sealed class CorroserumFlamethrower : BlastCasterWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 20;
+        Item.damage = 112;
     }
     public override void AddRecipes()
     {
@@ -133,7 +133,7 @@ public sealed class IfritFlamethrower : BlastCasterWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 55;
+        Item.damage = 174;
     }
     // Normalize the item asset once on the graphics thread, including the vanilla
     // mouse cursor, recipe and chest paths which can bypass inventory draw hooks.
@@ -161,7 +161,7 @@ public sealed class AphrissaProjector : BlastCasterWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 37;
+        Item.damage = 175;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<global::ArknightsMod.Content.Items.BossArsenal.CinderTestament>()
         .AddIngredient(ItemID.FragmentVortex, 18).AddIngredient(ItemID.FragmentNebula, 12)

@@ -22,7 +22,7 @@ namespace ArknightsMod.Content.Items.Weapons.Specialist.Gravel
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 15;
+			Item.damage = 38;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 46;
 			Item.height = 46;

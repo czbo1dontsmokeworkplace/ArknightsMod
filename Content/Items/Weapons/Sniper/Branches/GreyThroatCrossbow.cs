@@ -12,7 +12,7 @@ public sealed class GreyThroatCrossbow : BranchCrossbowWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 35;
+        Item.damage = 74;
     }
     public override void AddRecipes() => CreateRecipe()
         .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Sniper.KroosAlter.KroosAlterCrossbow>()

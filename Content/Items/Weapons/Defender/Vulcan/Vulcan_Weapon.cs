@@ -5,7 +5,7 @@ public sealed class Vulcan_Weapon : DefenderWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 216;
+        Item.damage = 112;
     }
     protected override int Interval => 35;
 }

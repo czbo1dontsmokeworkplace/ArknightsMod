@@ -5,7 +5,7 @@ public sealed class BeagleWeapon : DefenderWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 37;
+        Item.damage = 23;
     }
     protected override int Interval => 25;
 }

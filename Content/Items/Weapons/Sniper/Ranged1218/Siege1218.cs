@@ -21,7 +21,7 @@ public sealed class ToddifonsBallista:RangedRoute1218
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 440;
+        Item.damage = 137;
     }
     protected override int Interval=>82;
     protected override int Rarity=>ItemRarityID.Pink;
@@ -86,7 +86,7 @@ public sealed class RosaHarpoon:RangedRoute1218
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 1419;
+        Item.damage = 206;
     }
     protected override int Interval=>80;
     protected override int Rarity=>ItemRarityID.Yellow;

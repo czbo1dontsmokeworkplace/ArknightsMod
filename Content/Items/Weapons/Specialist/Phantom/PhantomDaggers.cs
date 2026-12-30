@@ -16,7 +16,7 @@ public sealed class PhantomDaggers : ExpansionWeaponBase
     public override string Texture => "ArknightsMod/Content/Items/Weapons/Specialist/Red/RedDagger";
     public override void SetDefaults()
     {
-        Item.damage = 61;
+        Item.damage = 112;
         Item.DamageType = DamageClass.Melee;
         Item.width = 30;
         Item.height = 36;

@@ -37,7 +37,7 @@ public sealed class HoolheyakWindArts : ExpansionWeaponBase
 
     public override void SetDefaults()
     {
-        Item.damage = 94;
+        Item.damage = 127;
         Item.DamageType = DamageClass.Magic;
         Item.width = Item.height = 40;
         Item.useStyle = ItemUseStyleID.Shoot;

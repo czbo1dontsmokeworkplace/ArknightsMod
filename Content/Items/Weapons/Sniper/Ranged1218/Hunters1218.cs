@@ -294,7 +294,7 @@ public sealed class ColdshotHunter:Hunter1218
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 225;
+        Item.damage = 141;
     }
     protected override int Rarity=>ItemRarityID.LightRed;
     public override void AddRecipes()=>Recipe(ItemID.OnyxBlaster,ItemID.FrostCore,1,TileID.MythrilAnvil);
@@ -306,7 +306,7 @@ public sealed class SnowhunterRepeater:Hunter1218
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 355;
+        Item.damage = 144;
     }
     protected override int Rarity=>ItemRarityID.Pink;
     public override void AddRecipes()=>Recipe(ItemID.IceBow,ItemID.SoulofMight,12,TileID.MythrilAnvil);
@@ -318,7 +318,7 @@ public sealed class RayHunter:Hunter1218
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 899;
+        Item.damage = 214;
     }
     protected override int Rarity=>ItemRarityID.Lime;
     public override void AddRecipes()=>Recipe(ItemID.TacticalShotgun,ItemID.ShroomiteBar,10,TileID.MythrilAnvil);

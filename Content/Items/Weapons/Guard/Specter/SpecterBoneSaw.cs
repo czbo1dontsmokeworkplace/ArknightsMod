@@ -41,7 +41,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Specter
 		public override void Unload() => SkillActiveSfx = default;
 
 		public override void SetDefaults() {
-			Item.damage = 20;
+			Item.damage = 96;
             Item.axe = new Item(ItemID.ButchersChainsaw).axe;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 46;

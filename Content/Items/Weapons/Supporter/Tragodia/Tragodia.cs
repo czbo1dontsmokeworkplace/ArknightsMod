@@ -81,7 +81,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Tragodia
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 64;
+			Item.damage = 98;
 			Item.DamageType = DamageClass.Ranged;
 			Item.width = 40;
 			Item.height = 32;

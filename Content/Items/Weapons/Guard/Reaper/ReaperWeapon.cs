@@ -77,7 +77,7 @@ public sealed class HumusScythe : ReaperWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 50;
+        Item.damage = 59;
         Item.knockBack = 5;
         Item.value = Item.sellPrice(silver: 300);
         Item.rare = ItemRarityID.LightRed;
@@ -94,7 +94,7 @@ public sealed class LaPlumaScythe : ReaperWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 152;
+        Item.damage = 97;
         Item.knockBack = 6;
         Item.value = Item.sellPrice(silver: 550);
         Item.rare = ItemRarityID.Lime;

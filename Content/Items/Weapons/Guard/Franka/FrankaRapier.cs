@@ -12,7 +12,7 @@ public sealed class FrankaRapier : ChargedOperatorWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 291;
+        Item.damage = 136;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<MataimaruGlaive>().AddIngredient(ItemID.ChlorophyteBar, 16).AddIngredient(ItemID.HellstoneBar, 12).AddIngredient(ItemID.Ectoplasm, 6).AddTile(TileID.MythrilAnvil).Register();
 }

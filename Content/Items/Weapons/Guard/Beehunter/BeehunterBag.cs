@@ -24,7 +24,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Beehunter
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 23;
+			Item.damage = 37;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 49;
 			Item.height = 49;

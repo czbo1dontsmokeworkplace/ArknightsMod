@@ -12,7 +12,7 @@ public sealed class AmbrielRifle : ChargedOperatorWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 112;
+        Item.damage = 91;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.Musket).AddIngredient(ItemID.Bone, 35).AddIngredient(ItemID.IllegalGunParts).AddTile(TileID.Anvils).Register();
 }

@@ -42,7 +42,7 @@ namespace ArknightsMod.Content.Items.Weapons.Guard.Blaze
 		public override void Unload() => SkillActiveSfx = default;
 
 		public override void SetDefaults() {
-			Item.damage = 35;
+			Item.damage = 153;
             Item.axe = new Item(ItemID.ButchersChainsaw).axe;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 54;

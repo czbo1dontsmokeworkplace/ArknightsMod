@@ -65,7 +65,7 @@ public sealed class TequilaLiberationBlade : LiberatorWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 211;
+        Item.damage = 45;
     }
     public override void AddRecipes()=>CreateRecipe().AddIngredient(ItemID.HellstoneBar,15)
         .AddIngredient(ItemID.Topaz,3).AddIngredient(ItemID.SoulofLight,8).AddTile(TileID.MythrilAnvil).Register();
@@ -76,7 +76,7 @@ public sealed class MlynarWanderersSword : LiberatorWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 905;
+        Item.damage = 71;
     }
     public override void AddRecipes()=>CreateRecipe().AddIngredient<TequilaLiberationBlade>()
         .AddIngredient(ItemID.ChlorophyteBar,16).AddIngredient(ItemID.Ectoplasm,10)
@@ -88,7 +88,7 @@ public sealed class LeiziThunderbringerBlade : LiberatorWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 822;
+        Item.damage = 72;
     }
     public override void AddRecipes()=>CreateRecipe().AddIngredient<MlynarWanderersSword>()
         .AddIngredient(ItemID.FragmentSolar,12).AddIngredient(ItemID.FragmentNebula,8)

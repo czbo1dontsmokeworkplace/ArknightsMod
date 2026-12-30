@@ -23,7 +23,7 @@ namespace ArknightsMod.Content.Items.Weapons.Supporter.Beanstalk
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 57;
+			Item.damage = 38;
 			Item.DamageType = DamageClass.Magic;
 			Item.width = 28;
 			Item.height = 28;

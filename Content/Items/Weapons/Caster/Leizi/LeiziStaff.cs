@@ -12,7 +12,7 @@ public sealed class LeiziStaff : ChainCasterStaff
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 58;
+        Item.damage = 92;
         Item.width = Item.height = 40;
         Item.mana = 10;
         Item.rare = ItemRarityID.LightRed;

@@ -133,7 +133,7 @@ public sealed class BeehunterSprintFists1218 : Fists1218
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 18;
+        Item.damage = 47;
     }
 
     internal override int Actor=>FistScore.Bee;
@@ -144,7 +144,7 @@ public sealed class IndraFistBlades1218 : Fists1218
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 102;
+        Item.damage = 75;
     }
 
     internal override int Actor=>FistScore.Tiger;
@@ -155,7 +155,7 @@ public sealed class MountainGauntlets1218 : Fists1218
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 369;
+        Item.damage = 117;
     }
 
     internal override int Actor=>FistScore.Mountain;
@@ -166,7 +166,7 @@ public sealed class ChongyueFistSeal1218 : Fists1218
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 112;
+        Item.damage = 118;
     }
 
     internal override int Actor=>FistScore.Yue;

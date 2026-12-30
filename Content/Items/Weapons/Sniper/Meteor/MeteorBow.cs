@@ -21,7 +21,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Meteor
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 35;
+			Item.damage = 40;
 			Item.DamageType = DamageClass.Ranged;
 			Item.width = 24;
 			Item.height = 56;

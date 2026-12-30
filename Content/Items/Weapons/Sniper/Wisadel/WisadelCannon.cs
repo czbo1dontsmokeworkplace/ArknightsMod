@@ -14,7 +14,7 @@ namespace ArknightsMod.Content.Items.Weapons.Sniper.Wisadel
     {
         public override void SetDefaults()
         {
-            Item.damage = 138;
+            Item.damage = 137;
             Item.Size = new(90, 32);
             Item.knockBack = 15;
             Item.rare = ItemRarityID.Red;

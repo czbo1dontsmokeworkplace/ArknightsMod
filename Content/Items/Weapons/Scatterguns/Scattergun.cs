@@ -113,7 +113,7 @@ public sealed class PineconeNailgun : Scattergun
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 6;
+        Item.damage = 65;
     }
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.Aketon>(1)
@@ -127,7 +127,7 @@ public sealed class ExecutorShotgun : Scattergun
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 3;
+        Item.damage = 106;
     }
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.GrindstonePentahydrate>(1)
@@ -142,7 +142,7 @@ public sealed class ChalterWatergun : Scattergun
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 53;
+        Item.damage = 155;
     }
     public override void AddRecipes() => CreateRecipe()
      .AddIngredient<global::ArknightsMod.Content.Items.Material.BipolarNanoflake>(1)

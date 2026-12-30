@@ -22,7 +22,7 @@ public sealed class HarmonieStaff : ExpansionWeaponBase
     public override void SetDefaults()
     {
         Item.width = Item.height = 40;
-        Item.damage = 60;
+        Item.damage = 176;
         Item.DamageType = DamageClass.Magic;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.useTime = 5;

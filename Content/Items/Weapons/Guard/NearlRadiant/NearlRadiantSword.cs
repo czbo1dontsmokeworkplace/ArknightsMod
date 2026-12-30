@@ -11,7 +11,7 @@ public sealed class NearlRadiantSword : ChargedOperatorWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 349;
+        Item.damage = 213;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<FrankaRapier>().AddIngredient(ItemID.FragmentSolar, 14).AddIngredient(ItemID.HallowedBar, 16).AddTile(TileID.LunarCraftingStation).Register();
 }

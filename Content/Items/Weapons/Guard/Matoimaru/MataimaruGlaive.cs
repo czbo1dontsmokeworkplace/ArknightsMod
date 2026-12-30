@@ -16,7 +16,7 @@ public sealed class MataimaruGlaive : ChargedOperatorWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 135;
+        Item.damage = 89;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient<MelanthasSword>()
         .AddRecipeGroup(OperatorWeaponRecipeGroups.CobaltOrPalladiumBar, 14).AddIngredient(ItemID.SoulofNight, 8)

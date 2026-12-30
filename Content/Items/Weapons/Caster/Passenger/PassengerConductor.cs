@@ -12,7 +12,7 @@ public sealed class PassengerConductor : ChainCasterStaff
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 47;
+        Item.damage = 138;
         Item.width = Item.height = 40;
         Item.mana = 12;
         Item.rare = ItemRarityID.Yellow;

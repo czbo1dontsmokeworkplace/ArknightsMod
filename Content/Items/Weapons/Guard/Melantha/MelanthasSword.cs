@@ -16,7 +16,7 @@ public sealed class MelanthasSword : ChargedOperatorWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 44;
+        Item.damage = 50;
     }
     public override void AddRecipes() => CreateRecipe()
         .AddIngredient<global::ArknightsMod.Content.Items.Material.Oriron>()

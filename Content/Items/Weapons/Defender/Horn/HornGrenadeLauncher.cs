@@ -17,7 +17,7 @@ public sealed class HornGrenadeLauncher : ExpansionWeaponBase
     {
         Item.width = 48;
         Item.height = 60;
-        Item.damage = 181;
+        Item.damage = 187;
         Item.DamageType = DamageClass.Ranged;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.useTime = Item.useAnimation = 42;

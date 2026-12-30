@@ -25,7 +25,7 @@ public sealed class GitanoOrb : ExpansionWeaponBase
     {
         Item.noUseGraphic = true;
         Item.width = Item.height = 32;
-        Item.damage = 108;
+        Item.damage = 70;
         Item.DamageType = DamageClass.Magic;
         Item.mana = 13;
         Item.useStyle = ItemUseStyleID.Shoot;

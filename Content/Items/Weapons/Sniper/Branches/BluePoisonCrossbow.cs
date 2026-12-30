@@ -15,7 +15,7 @@ public sealed class BluePoisonCrossbow : BranchCrossbowWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 37;
+        Item.damage = 77;
     }
     public override void AddRecipes() => CreateRecipe()
         .AddIngredient<global::ArknightsMod.Content.Items.Weapons.Sniper.Branches.GreyThroatCrossbow>()

@@ -18,7 +18,7 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.Vanilla
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 31;
+			Item.damage = 21;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 46;
 			Item.height = 48;

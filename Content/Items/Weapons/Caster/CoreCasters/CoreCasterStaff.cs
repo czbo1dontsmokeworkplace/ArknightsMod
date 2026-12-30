@@ -142,7 +142,7 @@ public sealed class NightmareStaff : CoreCasterStaff
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 62;
+        Item.damage = 91;
     }
     public override string Texture => "Terraria/Images/Item_" + ItemID.ShadowbeamStaff;
     public override void AddRecipes() => CreateRecipe().AddIngredient<HazeMagicBook>()
@@ -155,7 +155,7 @@ public sealed class AbsintheStaff : CoreCasterStaff
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 33;
+        Item.damage = 93;
     }
     public override string Texture => "Terraria/Images/Item_" + ItemID.EmeraldStaff;
     public override void AddRecipes() => CreateRecipe().AddIngredient<HazeMagicBook>()
@@ -168,7 +168,7 @@ public sealed class EyjafjallaStaff : CoreCasterStaff
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 72;
+        Item.damage = 129;
     }
     public override string Texture => "Terraria/Images/Item_" + ItemID.InfernoFork;
     public override void AddRecipes() => CreateRecipe().AddIngredient<AbsintheStaff>()

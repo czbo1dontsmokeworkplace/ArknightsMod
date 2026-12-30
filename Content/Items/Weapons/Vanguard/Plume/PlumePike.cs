@@ -32,7 +32,7 @@ namespace ArknightsMod.Content.Items.Weapons.Vanguard.Plume
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 40;
+			Item.damage = 29;
 			Item.DamageType   = DamageClass.Melee;
 			Item.width        = 50;
 			Item.height       = 52;

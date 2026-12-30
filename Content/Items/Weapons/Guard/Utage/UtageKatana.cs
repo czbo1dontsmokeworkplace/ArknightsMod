@@ -19,7 +19,7 @@ public sealed class UtageKatana : ExpansionWeaponBase
 
     public override void SetDefaults()
     {
-        Item.damage = 86;
+        Item.damage = 66;
         Item.DamageType = DamageClass.Melee;
         Item.width = 60;
         Item.height = 56;

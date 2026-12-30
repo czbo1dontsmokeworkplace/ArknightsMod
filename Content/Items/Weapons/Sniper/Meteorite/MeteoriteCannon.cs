@@ -26,7 +26,7 @@ public sealed class MeteoriteCannon : ExpansionWeaponBase
 
     public override void SetDefaults()
     {
-        Item.damage = 555;
+        Item.damage = 118;
         Item.DamageType = DamageClass.Ranged;
         Item.width = 54;
         Item.height = 24;

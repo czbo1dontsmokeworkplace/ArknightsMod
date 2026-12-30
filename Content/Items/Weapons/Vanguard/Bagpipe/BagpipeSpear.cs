@@ -16,7 +16,7 @@ public class BagpipeSpear : VanguardSpearWeapon
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 118;
+        Item.damage = 117;
         Item.mountType = OperatorRideCatalog.MountType(OperatorRideCatalog.Bagpipe);
     }
 
