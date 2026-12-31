@@ -154,13 +154,14 @@ public sealed partial class IsharmlaVisuals : ModSystem
     public static void DrawHuman(SpriteBatch batch, Isharmla boss, Vector2 screen)
         => IsharmlaPresentation.DrawHuman(batch, boss, screen);
     public static void DrawDragonPart(SpriteBatch batch, string art, Vector2 center, Vector2 origin, float rotation,
-        float scale, TideStage stage, float opacity, Vector2 screen, bool mirrored = false)
+        float scale, TideStage stage, float opacity, Vector2 screen, bool mirrored = false, float whiteGlow = 0f)
     {
         Texture2D texture = Art(art);
         Color tint = stage >= TideStage.Covenant ? Color.Lerp(Color.White, new Color(145, 238, 255), .25f) : Color.White;
         var effects = mirrored ? SpriteEffects.FlipVertically : SpriteEffects.None;
         origin = IsharmlaRules.SpriteOrigin(origin, texture.Height, mirrored);
         batch.Draw(texture, center - screen, null, tint * opacity, rotation, origin, scale, effects, 0);
+        IsharmlaDragonRim.DrawWhiteLayer(batch, texture, center - screen, origin, rotation, scale, effects, whiteGlow * opacity);
         if (stage >= TideStage.Covenant)
         {
             EnsureEffect(); if (material == null) return;

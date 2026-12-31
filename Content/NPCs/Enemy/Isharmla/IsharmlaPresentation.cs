@@ -211,9 +211,13 @@ public sealed class IsharmlaPresentation : ModSystem
             texture = IsharmlaDragonRim.Mask(texture);
             pivot += new Vector2(IsharmlaDragonRim.Pad);
         }
-        batch.Draw(texture, anchor, null, color, rotation + (mirror ? -localAngle : localAngle),
-            IsharmlaRules.SpriteOrigin(pivot, texture.Height, mirror), HeadPartScale,
-            mirror ? SpriteEffects.FlipVertically : SpriteEffects.None, 0f);
+        float angle = rotation + (mirror ? -localAngle : localAngle);
+        Vector2 origin = IsharmlaRules.SpriteOrigin(pivot, texture.Height, mirror);
+        var effects = mirror ? SpriteEffects.FlipVertically : SpriteEffects.None;
+        batch.Draw(texture, anchor, null, color, angle, origin, HeadPartScale, effects, 0f);
+        if (!rim && art != "HeadBreath")
+            IsharmlaDragonRim.DrawWhiteLayer(batch, texture, anchor, origin, angle, HeadPartScale, effects,
+                dragon.WhiteGlow * (color.A / 255f));
     }
 
     public static void DrawDragonTell(IsharmlaDragon dragon)

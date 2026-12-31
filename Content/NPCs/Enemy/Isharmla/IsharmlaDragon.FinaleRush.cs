@@ -86,7 +86,7 @@ public sealed partial class IsharmlaDragon
     private void DrawFinaleRushGuide()
     {
         if (LocalTimer >= IsharmlaFinale.Coda || SweepDirection.LengthSquared() < .5f) return;
-        var (move, tick, _) = Isharmla.FinaleCue(LocalTimer);
+        var (move, tick, _, _) = Isharmla.FinaleCue(LocalTimer);
         if (move == Isharmla.FinaleMove.Rush && tick >= RushLock && tick < RushLaunch &&
             finaleCueStart == LocalTimer - tick)
             DrawDashGuide(Start, PassDirection, RushLength, PassHalfWidth(PassDirection), tick - RushLock, RushLaunch - RushLock);

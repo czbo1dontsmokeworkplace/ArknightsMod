@@ -159,7 +159,7 @@ public sealed partial class Isharmla
         int t = dragon.LocalTimer;
         Cast = t; NPC.ai[2] = dragon.Pattern;
         Gesture = 0;
-        if (dragon.Pattern is 6 or 8 or (int)TideMotion.BreachDash || dragon.PortalVisibility < .7f) return;
+        if (dragon.Pattern is 6 or 8 or (int)TideMotion.BreachDash || dragon.Visibility < .7f) return;
         if (dragon.FanPattern) { Gesture = IsharmlaRules.Envelope(t, 75, 176, 29); return; }
         if (dragon.Pattern >= (int)TideMotion.ReefTurn)
         {

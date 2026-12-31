@@ -24,12 +24,12 @@ public sealed partial class Isharmla
     ];
 
     // Both NPCs read the same clock, including on a late join.
-    internal static (FinaleMove Move, int Tick, int Variant) FinaleCue(int timer)
+    internal static (FinaleMove Move, int Tick, int Variant, int Length) FinaleCue(int timer)
     {
         int tick = timer - IsharmlaFinale.Opening;
         foreach (var (move, ticks, variant) in FinaleScore)
         {
-            if (tick < ticks) return (move, tick, variant);
+            if (tick < ticks) return (move, tick, variant, ticks);
             tick -= ticks;
         }
         throw new ArgumentOutOfRangeException(nameof(timer));
@@ -37,7 +37,7 @@ public sealed partial class Isharmla
 
     private void RunFinaleScore(Player player)
     {
-        var (move, tick, variant) = FinaleCue(Timer);
+        var (move, tick, variant, _) = FinaleCue(Timer);
         if (tick == 0)
         {
             IsharmlaPresentation.Cue(variant == 0 ? 5 : 1, NPC.Center);

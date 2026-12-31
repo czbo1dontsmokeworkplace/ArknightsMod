@@ -116,7 +116,6 @@ public sealed partial class IsharmlaDragon
 
     internal bool SegmentCanJoinPass(Vector2 center, int order)
     {
-        if (barrageAge >= 0) return order <= 3;
         if (Pattern == (int)TideMotion.BreachDash)
             return order <= 3 && Boss is { } boss && OnBreachArc(center, boss.Anchor.Y);
         // Only the leading, already aligned body joins a warned pass. A lagging tail

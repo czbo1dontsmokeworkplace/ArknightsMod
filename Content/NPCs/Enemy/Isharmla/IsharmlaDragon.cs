@@ -24,7 +24,7 @@ public sealed partial class IsharmlaDragon : ModNPC
     public bool PortalOpen, PortalCrossed;
     public int PortalExitTimer, AttackSide = 1;
     public float PortalCrossTravel;
-    public float Visibility => PortalVisibility * BodyOpacity;
+    public float Visibility => Spine.Initialized ? Spine.Visibility(0) : 1f;
     private int waterCooldown, previousPattern = -1;
     private bool wasAbove;
     private TideStage previousStage;
@@ -109,9 +109,9 @@ public sealed partial class IsharmlaDragon : ModNPC
     public override bool CheckActive() => false;
     public override bool CanHitNPC(NPC target) => false;
     internal bool Contact => Boss is { Transition: 0, CovenantNetActive: false } && Dying == 0 &&
-        solidity == FadeTicks + SolidGrace && PortalVisibility >= .7f && ContactActive;
+        solidity == ArmTicks && Visibility >= .7f && ContactActive;
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
-    { cooldownSlot = ImmunityCooldownID.Bosses; return CanTouch(target); }
+    { cooldownSlot = ImmunityCooldownID.Bosses; return Contact; }
     // All scales share a life pool. A swing or a brief volley can cross
     // several of them. Keep full damage on its first scale and give extra
     // credit for piercing. A new player or a different attack starts fresh.
@@ -199,7 +199,8 @@ public sealed partial class IsharmlaDragon : ModNPC
         w.Write(AttackSide); w.Write(PortalOpen); w.Write(PortalCrossed); w.Write(PortalExitTimer); w.Write(PortalCrossTravel);
         w.WriteVector2(PortalEntrance); w.WriteVector2(PortalExit); w.WriteVector2(PortalIncoming); w.WriteVector2(PortalOutgoing);
         w.WriteVector2(SweepDirection); w.Write(motionSequence); w.Write(ContactActive);
-        w.Write((byte)previousStage); w.Write((byte)solidity); w.Write(spectralBarrage); w.Write((short)barrageAge); w.Write((short)finaleCueStart);
+        w.Write((byte)previousStage); w.Write((byte)solidity); w.Write((byte)whiteTicks);
+        w.Write((short)finaleCueStart);
         w.Write(fanAnchorAngle); w.Write(fanAngularVelocity); w.Write(fanBankVelocity); w.Write(fanRearTurnSign); w.Write(MirrorHead); w.Write(breathBodyAngle); w.Write(breathMirror);
         Spine.Write(w);
     }
@@ -210,7 +211,8 @@ public sealed partial class IsharmlaDragon : ModNPC
         AttackSide = r.ReadInt32(); PortalOpen = r.ReadBoolean(); PortalCrossed = r.ReadBoolean(); PortalExitTimer = r.ReadInt32(); PortalCrossTravel = r.ReadSingle();
         PortalEntrance = r.ReadVector2(); PortalExit = r.ReadVector2(); PortalIncoming = r.ReadVector2(); PortalOutgoing = r.ReadVector2();
         SweepDirection = r.ReadVector2(); motionSequence = r.ReadInt32(); ContactActive = r.ReadBoolean();
-        previousStage = (TideStage)r.ReadByte(); solidity = r.ReadByte(); spectralBarrage = r.ReadBoolean(); barrageAge = r.ReadInt16(); finaleCueStart = r.ReadInt16();
+        previousStage = (TideStage)r.ReadByte(); solidity = r.ReadByte(); whiteTicks = r.ReadByte();
+        finaleCueStart = r.ReadInt16();
         fanAnchorAngle = r.ReadSingle(); fanAngularVelocity = r.ReadSingle(); fanBankVelocity = r.ReadSingle(); fanRearTurnSign = r.ReadInt32(); MirrorHead = r.ReadBoolean(); breathBodyAngle = r.ReadSingle(); breathMirror = r.ReadBoolean();
         Spine.Read(r);
     }
@@ -218,7 +220,8 @@ public sealed partial class IsharmlaDragon : ModNPC
     private IsharmlaNativeWake nativeWake;
     public override void AI()
     {
-        barrageAge = -1;
+        whiteTicks = 0;
+        barrage = false;
         preparingPass = ContactActive = false;
         EncounterAI();
         if (NPC.active) UpdateContact();
@@ -315,7 +318,7 @@ public sealed class IsharmlaSegment : ModNPC
         flip = IsharmlaRules.MirrorDragon(tangent, flip);
         float native = order >= IsharmlaRules.TailBaseIndex ? .08f : IsharmlaRules.BodyArtAngle;
         return new(pose.Position, IsharmlaRules.DragonArtTurn(tangent.ToRotation(), native, flip),
-            head.Spine.Visibility(behind) * head.BodyOpacity, flip);
+            head.Spine.Visibility(behind), flip);
     }
     public void Follow(IsharmlaDragon head)
     {
@@ -338,7 +341,7 @@ public sealed class IsharmlaSegment : ModNPC
         if (!rim)
         {
             IsharmlaVisuals.DrawDragonPart(batch, art, pose.Center, origin, pose.Angle,
-                IsharmlaRules.SegmentScale(order), boss.Stage, pose.Visibility, screen, pose.Mirrored);
+                IsharmlaRules.SegmentScale(order), boss.Stage, pose.Visibility, screen, pose.Mirrored, head.WhiteGlow);
             return;
         }
         Texture2D contour = IsharmlaDragonRim.Mask(IsharmlaVisuals.Art(art));
@@ -370,7 +373,7 @@ public sealed class IsharmlaSegment : ModNPC
     }
     public override bool CanHitNPC(NPC target) => false;
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
-    { cooldownSlot = ImmunityCooldownID.Bosses; return Visibility >= .7f && Head is { } head && head.CanTouch(target) && head.NPC.damage > 0
+    { cooldownSlot = ImmunityCooldownID.Bosses; return Visibility >= .7f && Head is { } head && head.Contact && head.NPC.damage > 0
         && head.SegmentCanJoinPass(NPC.Center, Order); }
     public override void AI()
     {
@@ -396,7 +399,7 @@ public sealed class IsharmlaSegment : ModNPC
         if (!Main.dedServ && head.Dying == 0 && (Order % 3 == 0 || Order == IsharmlaRules.TailTipIndex))
             nativeWake.Follow(NPC.Center, Vector2.Zero, Order + 11, Order == IsharmlaRules.TailTipIndex ? 33 : 61, true, Visibility);
         if (head.Dying == 0) SegmentWater(head);
-        NPC.dontTakeDamage |= head.Spine.Visibility(IsharmlaRules.SegmentDistance(Order)) < .65f;
+        NPC.dontTakeDamage |= Visibility < .65f;
         if (Visibility < .7f) NPC.damage = 0;
         if (!Main.dedServ && head.Boss is { Transition: > 0 } && Order % 3 == 0)
             IsharmlaVisuals.Mote(NPC.Center + Main.rand.NextVector2Circular(90, 65), new Vector2(0, -1), 1.1f);
@@ -419,7 +422,7 @@ public sealed class IsharmlaSegment : ModNPC
             splashCooldown = 90;
             Vector2 at = new(NPC.Center.X, boss.Anchor.Y);
             if (!Main.dedServ) TidalParticles.Splash(at, !above, Order == IsharmlaRules.TailTipIndex ? .85f : .55f);
-            if (head.Authority && above && head.Dying == 0 && head.Pattern == 0 && head.LocalTimer is >= 90 and < 380 && boss.Transition == 0)
+            if (head.Authority && above && head.Dying == 0 && boss.Stage == TideStage.LastTide && head.Pattern == (int)TideMotion.Breach && head.LocalTimer is >= 90 and < 380 && boss.Transition == 0)
                 for (int i = -3; i <= 3; i++)
                     if (i != 0) boss.SpawnShot(TideShot.FoamArc, at, new Vector2(i * 2, -6 - Math.Abs(i)),
                         TideDamage.Spray, 48, duration: 145, style: 2);
@@ -442,7 +445,7 @@ public sealed class IsharmlaSegment : ModNPC
     internal void DrawPart(SpriteBatch batch, Vector2 screenPos)
     {
         if (Head is not { } head || head.Boss is not { } boss || head.Dying >= BurstAt(Order) || Visibility <= .001f) return;
-        IsharmlaVisuals.DrawDragonPart(batch, Art, NPC.Center, Origin, NPC.rotation, IsharmlaRules.SegmentScale(Order), boss.Stage, Visibility, screenPos, mirrored);
+        IsharmlaVisuals.DrawDragonPart(batch, Art, NPC.Center, Origin, NPC.rotation, IsharmlaRules.SegmentScale(Order), boss.Stage, Visibility, screenPos, mirrored, head.WhiteGlow);
         float pulse = head.SegmentCharge(Order);
         if (pulse > 0) IsharmlaVisuals.Orb(NPC.Center, new Vector2(22 + pulse * 18, 15 + pulse * 10), IsharmlaVisuals.Crest * (pulse * .65f));
     }
