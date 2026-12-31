@@ -12,7 +12,7 @@ public enum TideShot { Pearl, Seeker, Column, RainCloud, Rain, Wave, Breath, Gat
 
 public enum TideMotion { Breach, Broadside, Spiral, Gate, Undertow, AtomicBreath, TideScissors, Tempest, CloakedBarrage, FanBurst,
     ReefTurn, RiftRelay, Counterflow, PearlCarillon, NetherCurrent, PelagicHunt, SoulFanBurst, AbyssalRise,
-    Ripples, FallingStars, SplitWake, Breakwater, ReverseSpiral, Starfish, CrossSwell, Crown }
+    Ripples, FallingStars, SplitWake, Breakwater, ReverseSpiral, Starfish, CrossSwell, Crown, BreachDash }
 
 // All progression and geometry rules are independent of rendering and networking.
 public static class IsharmlaRules
@@ -24,7 +24,7 @@ public static class IsharmlaRules
     public const int ArrivalWarning = 300;
     internal const int TakeoffTicks = 72;
     public const int TransitionTime = 150;
-    public const int FinaleTime = IsharmlaFinale.Coda + 960;
+    public const int FinaleTime = IsharmlaFinale.Coda + IsharmlaFinale.CodaTicks;
     public const float HumanRadius = 46;
     public const int HazardBudget = 420;
     public static int HumanPhraseLength(bool fierce) => fierce ? 288 : 360;
@@ -34,7 +34,8 @@ public static class IsharmlaRules
         6 => 330, 7 => 465, 8 => IsharmlaDragon.CloakDuration, 9 => IsharmlaDragon.FanBurstDuration,
         10 => 420, 11 => 375, 12 => 408, 13 => 433,
         (int)TideMotion.NetherCurrent => 418, (int)TideMotion.PelagicHunt => 404,
-        (int)TideMotion.SoulFanBurst => IsharmlaDragon.SoulFanBurstDuration, (int)TideMotion.AbyssalRise => 460, >= (int)TideMotion.Ripples => 330, _ => 360
+        (int)TideMotion.SoulFanBurst => IsharmlaDragon.SoulFanBurstDuration, (int)TideMotion.AbyssalRise => 460,
+        (int)TideMotion.BreachDash => IsharmlaDragon.BreachDashDuration, >= (int)TideMotion.Ripples => 330, _ => 360
     };
     public static float Envelope(float age, float start, float end, float fade = 24) =>
         Smooth((age - start) / fade) * Smooth((end - age) / fade);

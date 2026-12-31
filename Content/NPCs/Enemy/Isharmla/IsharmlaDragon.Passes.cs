@@ -65,6 +65,7 @@ public sealed partial class IsharmlaDragon
             Navigate(p.Center + new Vector2(side * 1150, -520), 23, .055f);
             return;
         }
+        preparingPass = beat < PassRelease;
         if (beat < PassLaunch)
         {
             Charge = IsharmlaRules.Smooth((beat - PassLock) / (float)(PassLaunch - PassLock));
@@ -115,7 +116,9 @@ public sealed partial class IsharmlaDragon
 
     internal bool SegmentCanJoinPass(Vector2 center, int order)
     {
-        if (!PassPattern && Pattern is not (2 or 3)) return true;
+        if (barrageAge >= 0) return order <= 3;
+        if (Pattern == (int)TideMotion.BreachDash)
+            return order <= 3 && Boss is { } boss && OnBreachArc(center, boss.Anchor.Y);
         // Only the leading, already aligned body joins a warned pass. A lagging tail
         // can be on the other side of the screen from the head and must not arm blindly.
         if (order > 3) return false;

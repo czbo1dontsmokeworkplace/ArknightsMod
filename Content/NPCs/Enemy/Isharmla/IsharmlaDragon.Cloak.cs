@@ -7,17 +7,13 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 public sealed partial class IsharmlaDragon
 {
     internal const int CloakDuration = 446;
-    private const int CloakLock = 51, CloakLaunch = 89, CloakBrake = 124, CloakRelease = 146, CloakWaves = 24;
+    private const int CloakRelease = 146, CloakWaves = 24;
     private const int MaximumRotors = CloakWaves, RotorSectionCooldown = 13, RotorSectionCap = 5;
     private int cloakRotorSerial = -1, cloakRotorTotal;
     private readonly int[] cloakSectionLast = new int[IsharmlaRules.DragonSegments];
     private readonly int[] cloakSectionUses = new int[IsharmlaRules.DragonSegments];
     private readonly Vector2[] cloakRotorStops = new Vector2[MaximumRotors];
     private readonly int[] cloakRotorTimes = new int[MaximumRotors];
-
-    internal float CloakVisibility => Pattern != 8 || Dying > 0 || Boss is not { Transition: 0 }
-        ? 1f : 1f - .85f * IsharmlaRules.Smooth((LocalTimer - 16) / 62f)
-                      * (1f - IsharmlaRules.Smooth((LocalTimer - 130) / 53f));
 
     internal float CloakSegmentCharge(int order)
     {
@@ -31,8 +27,6 @@ public sealed partial class IsharmlaDragon
     private void CloakAssault(Isharmla boss, Player player, bool final)
     {
         int t = LocalTimer;
-        ContactActive = false;
-        NPC.damage = 0;
         if (Authority && cloakRotorSerial != Serial)
         {
             cloakRotorSerial = Serial;
@@ -40,25 +34,12 @@ public sealed partial class IsharmlaDragon
             Array.Clear(cloakSectionUses);
         }
 
-        if (t < CloakLock)
+        if (t < CloakRelease - 22)
         {
             float ease = IsharmlaRules.Smooth(t / 75f);
             Vector2 station = Aim + new Vector2(AttackSide * MathHelper.Lerp(970, 270, ease),
                 MathHelper.Lerp(-315, -60, ease));
             Navigate(station, MathHelper.Lerp(34, 26, ease), .047f);
-        }
-        else if (t < CloakBrake)
-        {
-            if (t == CloakLock && Authority)
-            {
-                Aim = IsharmlaRules.BoundedAim(player.Center + Vector2.Clamp(player.velocity * 10f, new(-190), new(190)));
-                SweepDirection = OceanHeading((Aim - NPC.Center).SafeNormalize(Direction));
-                LockChargeLane(CloakLaunch - CloakLock, 1.48f);
-                NPC.netUpdate = true;
-            }
-            Vector2 heading = SweepDirection.SafeNormalize(NPC.velocity.SafeNormalize(Direction));
-            if (t < CloakLaunch) NPC.velocity = IsharmlaMotion.WindUp(NPC.velocity, Direction, heading);
-            else NPC.velocity = IsharmlaMotion.PowerPass(NPC.velocity, heading, t - CloakLaunch, final ? 42f : 38f);
         }
         else if (t < CloakRelease + (CloakWaves - 1) * (final ? 6 : 7))
         {
@@ -82,12 +63,6 @@ public sealed partial class IsharmlaDragon
         int side = number % 2 == 0 ? 1 : -1;
         if (!ReleaseScaleRotor(boss, player, final, number, side, false))
             ReleaseScaleRotor(boss, player, final, number, -side, true);
-    }
-
-    private void DrawCloakPassGuide()
-    {
-        if (SweepDirection.LengthSquared() < .5f || LocalTimer < CloakLock || LocalTimer >= CloakLaunch) return;
-        DrawDashGuide(Start, PassDirection, 2200f, 39f, LocalTimer - CloakLock, CloakLaunch - CloakLock);
     }
 
     private bool ReleaseScaleRotor(Isharmla boss, Player player, bool final, int number, int side, bool relaxed)

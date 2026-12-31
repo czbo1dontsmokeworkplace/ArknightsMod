@@ -33,8 +33,7 @@ internal static class IsharmlaHumanShield
     {
         if (Main.dedServ || Main.gameMenu || !human.Initialized) return;
         float opacity = human.Stage == TideStage.Finale ? IsharmlaRules.FinaleOpacity(human.Timer, human.Transition) : 1f;
-        if ((human.Stage is TideStage.Covenant or TideStage.LastTide) && human.Dragon is { } mount)
-            opacity *= mount.Visibility;
+        opacity *= human.RiderOpacity;
         if (opacity < .006f) return;
         var device = batch.GraphicsDevice;
         bool native = GameShaders.Misc.TryGetValue("CalamityMod:SupremeShield", out MiscShaderData shader)

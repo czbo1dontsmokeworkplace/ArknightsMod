@@ -28,6 +28,16 @@ public sealed partial class Isharmla : ModNPC
     public float Gesture, Lean;
     public bool Cleaning { get; private set; }
     public bool Mounted => Stage is TideStage.Covenant or TideStage.LastTide;
+    internal float RiderOpacity
+    {
+        get
+        {
+            if (Mounted) return Dragon?.Visibility ?? 1f;
+            if (Stage != TideStage.Finale || Dragon is not { } mount) return 1f;
+            float departure = IsharmlaRules.Smooth((Timer - IsharmlaFinale.Dismount) / 24f);
+            return MathHelper.Lerp(mount.Visibility, 1f, departure);
+        }
+    }
     // All peers derive the interlude from synced NPC.ai[0] and ExtraAI Transition.
     internal bool CovenantNetActive => Stage is (TideStage.Covenant or TideStage.LastNet) && Transition == 0;
     public int SpawnedShots { get; private set; }

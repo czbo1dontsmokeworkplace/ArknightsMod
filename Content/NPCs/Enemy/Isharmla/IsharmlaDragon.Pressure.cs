@@ -11,9 +11,7 @@ public sealed partial class IsharmlaDragon
     // five-lane burst retain their own clear escape read rather than stacking damage.
     internal static bool PressureBeat(int pattern, int clock) => (TideMotion)pattern switch
     {
-        TideMotion.Breach or TideMotion.Broadside or TideMotion.Undertow => clock % PassPeriod is 12 or 136,
         TideMotion.Spiral => clock is 27 or 118 or 187,
-        TideMotion.Gate => clock is 20 or 234,
         TideMotion.Tempest => clock is 26 or 194 or 240 or 388,
         TideMotion.ReefTurn or TideMotion.RiftRelay or TideMotion.Counterflow or TideMotion.PearlCarillon
             => clock is 21 or 114 or 282,
@@ -46,8 +44,7 @@ public sealed partial class IsharmlaDragon
         int direction = ((t / 55) & 1) == 0 ? AttackSide : -AttackSide;
         if (center.X < 1200f) direction = 1;
         else if (center.X > Main.maxTilesX * 16f - 1200f) direction = -1;
-        bool vertical = Pattern == (int)TideMotion.Counterflow ||
-            (Pattern == (int)TideMotion.Tempest || Pattern == (int)TideMotion.Undertow) && t >= 180;
+        bool vertical = Pattern == (int)TideMotion.Counterflow || Pattern == (int)TideMotion.Tempest && t >= 180;
         Vector2 axis = vertical ? new Vector2(0, -1) : new Vector2(-direction, 0);
         float slant = MathF.Sin(Serial * 2.4f + t * .033f) * .86f;
         axis = axis.RotatedBy(slant);

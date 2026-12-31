@@ -21,6 +21,7 @@ public sealed partial class IsharmlaDragon
     private void CoilAssault(Isharmla boss, Player p, bool final)
     {
         int t = LocalTimer;
+        preparingPass = t >= 242;
         if (t < 70) Navigate(Aim + new Vector2(AttackSide * 900, -100), 28, .047f);
         else if (t < 242)
         {
@@ -59,9 +60,11 @@ public sealed partial class IsharmlaDragon
     private void DrawSpecialChargeGuide()
     {
         if (Boss is not { Transition: 0 } || Dying > 0) return;
+        if (Boss.Stage == TideStage.Finale && LocalTimer >= IsharmlaFinale.Opening) { DrawFinaleRushGuide(); return; }
+        if (Pattern == (int)TideMotion.BreachDash) { DrawBreachGuide(); return; }
         if (Pattern == 5) { DrawFinalBreathCharge(); return; }
         if (FanPattern) { DrawEarlyFanGuide(); return; }
-        if (Pattern == 8) { DrawCloakPassGuide(); return; }
+        if (Pattern == 8) return;
         if (Pattern == 2 && LocalTimer is >= 242 and < 280 && SweepDirection.LengthSquared() > .5f)
             DrawDashGuide(Start, PassDirection, 2550, PassHalfWidth(PassDirection), LocalTimer - 242, 38);
         else if (Pattern == 3)
@@ -123,6 +126,7 @@ public sealed partial class IsharmlaDragon
             ContactActive = age is >= 12 and < 58 && NPC.velocity.LengthSquared() > 22 * 22;
         }
         else Navigate(p.Center + new Vector2(AttackSide * 1100, -550), 32, .05f);
+        preparingPass = PortalExitTimer > 0 && (!PortalCrossed || t < PortalExitTimer + 58);
         if (PortalCrossed && !boss.Mounted && t == PortalExitTimer + 34)
             boss.Score(PortalExit, PortalOutgoing, 9, 1.2f, 13, 1, 30);
     }

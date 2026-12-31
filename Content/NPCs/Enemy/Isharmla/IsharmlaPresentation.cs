@@ -108,7 +108,7 @@ public sealed class IsharmlaPresentation : ModSystem
     {
         float visibility = boss.Stage == TideStage.Finale ?
             (boss.Timer >= Isharmla.HumanBurstAt ? 0f : 1f - .2f * IsharmlaRules.Smooth((boss.Timer - (IsharmlaRules.FinaleTime - 160)) / 150f)) : 1f;
-        if (boss.Mounted && boss.Dragon is { } dragon) visibility *= dragon.Visibility;
+        visibility *= boss.RiderOpacity;
         if (visibility < .01f) return;
         Vector2 at = boss.NPC.Center;
         Color water = (boss.NPC.dontTakeDamage ? new Color(153, 188, 221) : IsharmlaVisuals.Crest) * visibility;

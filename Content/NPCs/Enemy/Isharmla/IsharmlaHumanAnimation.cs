@@ -74,7 +74,7 @@ internal static class IsharmlaHumanAnimation
         {
             int elapsed = IsharmlaFinale.Elapsed(boss);
             if (elapsed < IsharmlaFinale.DissolveTicks) return Run(49, 64, elapsed, IsharmlaFinale.DissolveTicks);
-            if (boss.Timer < IsharmlaFinale.Coda + 540) return Loop(88, 108, elapsed, 6);
+            if (boss.Timer < IsharmlaFinale.Dismount) return Loop(88, 108, elapsed, 6);
             int fade = boss.Timer - (IsharmlaRules.FinaleTime - 150);
             return fade < 0 ? Loop(18, 64, elapsed, 5) : Run(49, 64, fade, 140);
         }

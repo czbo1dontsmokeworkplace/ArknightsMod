@@ -135,7 +135,7 @@ public sealed class IsharmlaVapor : ModSystem
     private static float HumanVisibility(Isharmla boss)
     {
         if (boss.CovenantNetActive) return 0f;
-        float opacity = (boss.Stage is TideStage.Covenant or TideStage.LastTide) && boss.Dragon is { } mount ? mount.Visibility : 1;
+        float opacity = boss.RiderOpacity;
         return boss.Stage == TideStage.Finale ? opacity * IsharmlaRules.FinaleOpacity(boss.Timer, boss.Transition) : opacity;
     }
     private static void HumanCurrents(Vector2 center,float opacity)

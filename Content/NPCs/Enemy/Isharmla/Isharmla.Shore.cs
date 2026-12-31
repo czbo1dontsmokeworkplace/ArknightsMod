@@ -107,8 +107,8 @@ public sealed partial class IsharmlaDragon
             Navigate(Aim + new Vector2(side * 1020, 232), 18, .055f);
         else if (t < 101)
         {
-            // Lock a water exit before turning upwards. The head is harmless
-            // during the leap. Only the emitted waves and seaborn can hit.
+            // The water exit stays locked for the wave and seaborn even if
+            // the dragon is drifting too slowly to reach it this beat.
             if (t == 47)
             {
                 Lock(p);
@@ -116,7 +116,7 @@ public sealed partial class IsharmlaDragon
                 if (Authority) NPC.netUpdate = true;
             }
             Vector2 bottom = Start + new Vector2(side * 110, 344);
-            NPC.velocity = Vector2.Clamp((bottom - NPC.Center) / Math.Max(1, 101 - t), new(-42), new(42));
+            Navigate(bottom, 18, .045f);
             if (t > 55 && t % 5 == 0 && !Main.dedServ)
                 TidalParticles.Emit(TideParticle.Bubble, Start, new Vector2(Main.rand.NextFloat(-3, 3), -3),
                     new Vector2(16), IsharmlaVisuals.Cyan, 30);
@@ -125,7 +125,7 @@ public sealed partial class IsharmlaDragon
         {
             float leap = (t - 100) / 38f;
             Vector2 at = Start + new Vector2(side * (110 - 450 * leap), 344 - 1500 * leap + 439 * leap * leap);
-            NPC.velocity = Vector2.Clamp(at - NPC.Center, new(-44), new(44));
+            Navigate(at, 21, .05f);
             if (t == SurfaceBreachTick)
             {
                 if (!Main.dedServ)

@@ -159,7 +159,7 @@ public sealed partial class Isharmla
         int t = dragon.LocalTimer;
         Cast = t; NPC.ai[2] = dragon.Pattern;
         Gesture = 0;
-        if (dragon.Pattern is 6 or 8 || dragon.Visibility < .7f) return;
+        if (dragon.Pattern is 6 or 8 or (int)TideMotion.BreachDash || dragon.PortalVisibility < .7f) return;
         if (dragon.FanPattern) { Gesture = IsharmlaRules.Envelope(t, 75, 176, 29); return; }
         if (dragon.Pattern >= (int)TideMotion.ReefTurn)
         {
@@ -238,11 +238,11 @@ public sealed partial class Isharmla
         int endBeat = Timer - IsharmlaFinale.Coda;
         Cast = Timer;
         Gesture = IsharmlaRules.Envelope(Timer, 0, IsharmlaFinale.DragonExitAt, 60);
-        if (Dragon is { } dragon && endBeat < 540) Ride(dragon);
+        if (Dragon is { } dragon && Timer < IsharmlaFinale.Dismount) Ride(dragon);
         else Hover(Aim + new Vector2(0, -180), .08f, 14);
         if (endBeat < 0)
         {
-            if (Timer >= IsharmlaFinale.Opening) RunFinaleCurrents(p);
+            if (Timer >= IsharmlaFinale.Opening) RunFinaleScore(p);
             return;
         }
         if (endBeat == 0 && Authority)
@@ -261,7 +261,7 @@ public sealed partial class Isharmla
                         duration: 215, style: side > 0 ? 1 : 0);
             IsharmlaPresentation.Cue(1, NPC.Center);
         }
-        if (endBeat is >= 420 and < 780) RunTrialScore(p, endBeat - 372, 1, true, Aim, NPC.Center);
+        if (Timer >= IsharmlaFinale.ClosingTrial && endBeat < 780) RunTrialScore(p, endBeat - 372, 1, true, Aim, NPC.Center);
         if (endBeat == 820 && Authority) Cleanup(false);
         if (endBeat == 860) IsharmlaPresentation.Cue(3, NPC.Center);
     }
