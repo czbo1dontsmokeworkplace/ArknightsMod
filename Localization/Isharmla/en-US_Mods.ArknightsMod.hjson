@@ -11,6 +11,9 @@ NPCs: {
 	IsharmlaReefBrood.DisplayName: Broodling of Death
 	IsharmlaReefTurret.DisplayName: Tideborn Seaborn
 	IsharmlaDrifter.DisplayName: Bone-Sea Drifter
+	IsharmlaSchool.DisplayName: Tideborn Seaborn
+	IsharmlaSchoolDiver.DisplayName: Skimming Sea Drifter
+	IsharmlaSchoolDrifter.DisplayName: Bone-Sea Drifter
 }
 
 Items: {

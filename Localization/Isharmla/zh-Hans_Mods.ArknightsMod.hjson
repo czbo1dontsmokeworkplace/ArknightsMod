@@ -11,6 +11,9 @@ NPCs: {
 	IsharmlaReefBrood.DisplayName: 注亡拟嗣
 	IsharmlaReefTurret.DisplayName: 潮生海嗣
 	IsharmlaDrifter.DisplayName: 骨海漂流体
+	IsharmlaSchool.DisplayName: 潮生海嗣
+	IsharmlaSchoolDiver.DisplayName: 掠海漂移体
+	IsharmlaSchoolDrifter.DisplayName: 骨海漂流体
 }
 
 Items: {

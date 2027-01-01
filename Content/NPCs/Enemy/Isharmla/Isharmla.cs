@@ -262,6 +262,8 @@ public sealed partial class Isharmla : ModNPC
         NPC.damage = Stage == TideStage.LastSong ? NPC.defDamage * 5 / 4 : NPC.defDamage;
         NPC.rotation = 0; NPC.spriteDirection = p.Center.X >= NPC.Center.X ? 1 : -1;
         if (Transition > 0) { RunTransition(p); return; }
+        if (Authority && Stage is TideStage.Leviathan or TideStage.LastTide)
+            TrySpawnSchool(p);
         switch (Stage)
         {
             case TideStage.Cantor:
