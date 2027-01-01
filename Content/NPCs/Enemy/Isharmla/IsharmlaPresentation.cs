@@ -195,7 +195,7 @@ public sealed class IsharmlaPresentation : ModSystem
         DrawHeadLayer(batch, dragon, screen, "HeadJaw", JawHinge, dragon.HeadJawPose, tint);
         DrawHeadLayer(batch, dragon, screen, "HeadCore", HeadOrigin, 0f, tint);
         if (dragon.Charge > .1f)
-            IsharmlaVisuals.Orb(dragon.Muzzle, new Vector2(22 + dragon.Charge * 22), IsharmlaVisuals.Crest * (dragon.Charge * .65f * opacity));
+            IsharmlaVisuals.Orb(batch, dragon.Muzzle - screen, new Vector2(22 + dragon.Charge * 22), IsharmlaVisuals.Crest * (dragon.Charge * .65f * opacity));
     }
 
     private static void DrawHeadLayer(SpriteBatch batch, IsharmlaDragon dragon, Vector2 screen,
@@ -215,9 +215,6 @@ public sealed class IsharmlaPresentation : ModSystem
         Vector2 origin = IsharmlaRules.SpriteOrigin(pivot, texture.Height, mirror);
         var effects = mirror ? SpriteEffects.FlipVertically : SpriteEffects.None;
         batch.Draw(texture, anchor, null, color, angle, origin, HeadPartScale, effects, 0f);
-        if (!rim && art != "HeadBreath")
-            IsharmlaDragonRim.DrawWhiteLayer(batch, texture, anchor, origin, angle, HeadPartScale, effects,
-                dragon.WhiteGlow * (color.A / 255f));
     }
 
     public static void DrawDragonTell(IsharmlaDragon dragon)

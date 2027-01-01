@@ -25,13 +25,9 @@ Items: {
 			'''
 	}
 
-	CallOfTheTides: {
-		DisplayName: Call of the Tides
-		Tooltip:
-			'''
-			Summons Isharmla at the Ocean after defeating the Moon Lord
-			Not consumed
-			'''
+	DeepBlueMemory: {
+		DisplayName: Deep Blue Memory
+		Tooltip: Summons Isharmla, Heart of Corruption at the Ocean
 	}
 
 	AbyssalSpine: {
@@ -121,7 +117,7 @@ Buffs: {
 IsharmlaText: {
 	UnlimitedFlight: Unlimited flight enabled
 	Bestiary: The song still rises from the sea. At last you realize that the immense body beneath the waves breathes in time with it.
-	SpawnInfo: After defeating the Moon Lord, use the Call of the Tides at the Ocean.
+	SpawnInfo: Use Deep Blue Memory at the Ocean.
 	Stage1: I · SONG WITHOUT WIND
 	Stage2: II · VISITOR FROM THE DEEP
 	Stage3: III · COVENANT OF SEA AND SKY

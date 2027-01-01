@@ -21,7 +21,7 @@ public sealed partial class IsharmlaDragon
         Pattern == (int)TideMotion.AtomicBreath && LocalTimer >= FinalBreathGatherStart &&
         LocalTimer < FinalBreathEnd && Dying == 0 && Boss is { Stage: TideStage.LastTide or TideStage.Finale, Transition: 0 };
 
-    internal const float BreathSweepLimit = .32f, BreathNeckLimit = .40f;
+    internal const float BreathSweepLimit = MathHelper.Pi / 6f, BreathNeckLimit = .55f;
     private float breathBodyAngle;
     private bool breathMirror;
 
@@ -29,11 +29,9 @@ public sealed partial class IsharmlaDragon
     private static readonly Color BreathIce = new(228, 249, 255);
     private static readonly Color BreathInk = new(7, 13, 35);
 
-    // Vanilla Calamity's Thanatos stages a vulnerable approach, a mouth-centered
-    // charge, and a much slower steering window after release. Here the useful
-    // tracking rate is also a function of how close the player is to the muzzle.
+    // Let close dodges outrun the head. At range the ray can sweep up to 30° either way.
     internal static float FinalBreathTurn(float mouthDistance) =>
-        MathHelper.Lerp(.00085f, .0044f, IsharmlaRules.Smooth((mouthDistance - 120f) / 1050f));
+        MathHelper.Lerp(.0025f, .0065f, IsharmlaRules.Smooth((mouthDistance - 120f) / 900f));
 
     internal static float BoundBreathNeck(float requested, float axis, float neck, float sweepLimit)
     {
@@ -123,7 +121,8 @@ public sealed partial class IsharmlaDragon
                 float offset = MathHelper.WrapAngle(to.ToRotation() - launch);
                 // A player crossing behind the body doesn't pull the beam around the back.
                 float desired = MathF.Abs(offset) > 1.70f ? FacingAngle : to.ToRotation();
-                float next = FacingAngle.AngleTowards(desired, FinalBreathTurn(to.Length()));
+                float turn = FinalBreathTurn(to.Length()) * IsharmlaRules.Smooth((t - FinalBreathStart) / 15f);
+                float next = FacingAngle.AngleTowards(desired, turn);
                 Direction = BoundBreathNeck(next, launch, BreathNeckTangent(breathBodyAngle), BreathSweepLimit).ToRotationVector2();
             }
 

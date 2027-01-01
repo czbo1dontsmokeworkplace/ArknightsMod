@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using ArknightsMod.Content.Items.BossSummon;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -96,7 +97,7 @@ public sealed class IsharmlaWorld : ModSystem
             new List<int> { ModContent.NPCType<Isharmla>(), ModContent.NPCType<IsharmlaDragon>() },
             new Dictionary<string, object> {
                 ["displayName"] = Language.GetText("Mods.ArknightsMod.NPCs.Isharmla.BossChecklistIntegration.EntryName"),
-                ["spawnItems"] = new List<int> { ModContent.ItemType<CallOfTheTides>() },
+                ["spawnItems"] = new List<int> { ModContent.ItemType<DeepBlueMemory>() },
                 ["spawnInfo"] = Language.GetText("Mods.ArknightsMod.IsharmlaText.SpawnInfo") });
     }
     internal static Isharmla ActiveBoss()

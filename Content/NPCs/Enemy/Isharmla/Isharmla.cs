@@ -72,7 +72,7 @@ public sealed partial class Isharmla : ModNPC
             stage2Music = MusicLoader.GetMusicSlot(Mod, "Sounds/Music/IsharmlaStage2");
             stage3Music = MusicLoader.GetMusicSlot(Mod, "Sounds/Music/IsharmlaStage3");
             // The music system can sample a checkpoint spawn before its first AI tick.
-            Music = IsharmlaWorld.RetryFinale ? stage3Music : stage1Music;
+            Music = IsharmlaWorld.RetryFinale ? stage2Music : stage1Music;
         }
     }
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment) =>
@@ -183,8 +183,8 @@ public sealed partial class Isharmla : ModNPC
             Music = Stage switch
             {
                 TideStage.Cantor => stage1Music,
-                TideStage.LastNet or TideStage.Finale => stage3Music,
-                // Keep Under Tides playing through mounting. Stage2 loops 0:19–2:10 via LOOPSTART.
+                TideStage.Finale when Transition == 0 && Timer >= FinaleMusicStart => stage3Music,
+                // Keep the same track through mounting, the final net and the opening breath.
                 _ => stage2Music
             };
             if (Dragon is { } dragon) dragon.Music = Music;
@@ -213,6 +213,10 @@ public sealed partial class Isharmla : ModNPC
 
     internal const int FinaleTransitionTicks = 90;
     internal const int HumanBurstAt = IsharmlaRules.FinaleTime - 10;
+    // Stage3's last accent is at 92.26s, followed by ambience. Allow for the measured
+    // five-tick playback latency so the accent lands on the singer's burst.
+    private const int FinaleAccentTicks = 92 * 60 + 16;
+    private const int FinaleMusicStart = HumanBurstAt - FinaleAccentTicks - 5;
     private bool deathBurstPlayed;
     internal bool FinaleActorsPresent => NPC.life > 0 && (Transition == 0 && Timer >= IsharmlaFinale.DragonExitAt ||
         Dragon is { NPC.life: > 0 });

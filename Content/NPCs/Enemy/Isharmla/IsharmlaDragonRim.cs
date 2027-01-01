@@ -13,7 +13,6 @@ internal static class IsharmlaDragonRim
     internal const int Pad = 3;
     private static readonly Color IceBlue = new(130, 226, 253);
     private static readonly Dictionary<Texture2D, Texture2D> Masks = new();
-    private static readonly Dictionary<Texture2D, Texture2D> WhiteLayers = new();
 
     internal static Color Tint(IsharmlaDragon head, int order, float opacity)
     {
@@ -35,22 +34,10 @@ internal static class IsharmlaDragonRim
                     IsharmlaDragon.FanBurstLock - 5, head.FanRecoveryClock, 22));
             if (order >= 0) energy = Math.Max(energy, head.SegmentCharge(order) * .87f);
         }
-        // Keep the white cue continuous around the whole silhouette.
+        // Keep a faint blue silhouette during the barrage fade.
         float wave = .67f + .33f * MathF.Cos(t * .14f - (order + 1) * .39f);
         Color edge = IceBlue * (.35f + energy * (.26f + wave * .38f));
-        return Color.Lerp(edge, Color.White, head.WhiteGlow) * visibility;
-    }
-
-    internal static void DrawWhiteLayer(SpriteBatch batch, Texture2D texture, Vector2 at, Vector2 origin,
-        float angle, float scale, SpriteEffects effects, float intensity)
-    {
-        if (intensity <= 0f) return;
-        if (!WhiteLayers.TryGetValue(texture, out var layer))
-        {
-            Mask(texture);
-            layer = WhiteLayers[texture];
-        }
-        batch.Draw(layer, at, null, Color.White * intensity, angle, origin, scale, effects, 0f);
+        return edge * visibility;
     }
 
     internal static Texture2D Mask(Texture2D source)
@@ -107,18 +94,6 @@ internal static class IsharmlaDragonRim
         mask.SetData(pixels);
         Masks.Add(source, mask);
 
-        // Retain the opaque artwork beneath a white veil. Add the cool light
-        // from Thanatos' contact tint to this layer without diluting its alpha.
-        Vector3 glow = new Color(102, 74, 232).ToVector3() * .6f;
-        for (int i = 0; i < data.Length; i++)
-        {
-            float white = data[i].A / 255f * .61f;
-            Vector3 light = data[i].ToVector3() * glow * .5f;
-            data[i] = new Color(new Vector4(new Vector3(white) + light, white));
-        }
-        var layer = new Texture2D(source.GraphicsDevice, sw, sh);
-        layer.SetData(data);
-        WhiteLayers.Add(source, layer);
         return mask;
     }
 
@@ -126,7 +101,5 @@ internal static class IsharmlaDragonRim
     {
         foreach (var mask in Masks.Values) mask.Dispose();
         Masks.Clear();
-        foreach (var layer in WhiteLayers.Values) layer.Dispose();
-        WhiteLayers.Clear();
     }
 }

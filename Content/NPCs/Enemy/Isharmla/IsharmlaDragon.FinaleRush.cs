@@ -9,6 +9,7 @@ public sealed partial class IsharmlaDragon
     internal const int RushLock = 66;
     private const int RushLaunch = RushLock + 42, RushRelease = RushLaunch + 46;
     private const float RushLength = 2500;
+    private const float BankSpeed = 2f, LaunchSpeed = 6f;
 
     private void FinaleRush(int age, int variant)
     {
@@ -29,8 +30,10 @@ public sealed partial class IsharmlaDragon
                 _ => new Vector2(AttackSide * 980, -100)
             };
             Vector2 station = IsharmlaRules.BoundedAim(Aim + offset);
+            // Finish the bank already moving into the return lane.
+            Vector2 inward = (Aim - station).SafeNormalize(Direction);
             Vector2 next = Vector2.Hermite(Start, ((station - Start) * .68f).RotatedBy(AttackSide * .84f),
-                station, Vector2.Zero, (age + 1f) / RushLock);
+                station, inward * (BankSpeed * RushLock), (age + 1f) / RushLock);
             NPC.velocity = LimitDashSpeed(next - NPC.Center, 54);
             return;
         }
@@ -51,9 +54,10 @@ public sealed partial class IsharmlaDragon
         preparingPass = age < RushRelease;
         if (age < RushLaunch)
         {
-            NPC.velocity = Vector2.Zero;
             Direction = FacingAngle.AngleTowards(PassDirection.ToRotation(), .09f).ToRotationVector2();
             Charge = IsharmlaRules.Smooth((age - RushLock) / (float)(RushLaunch - RushLock));
+            // The harmless approach stays on the exact line advertised at lock.
+            NPC.velocity = PassDirection * MathHelper.Lerp(BankSpeed, LaunchSpeed, Charge);
             if (age == RushLock) IsharmlaPresentation.Cue(5, Muzzle);
         }
         else if (age < RushRelease)
@@ -65,7 +69,8 @@ public sealed partial class IsharmlaDragon
                 IsharmlaPresentation.Impact(Muzzle, 2.3f);
             }
             float peak = variant == 1 ? 59 : variant == 2 ? 51 : 43;
-            float speed = peak * IsharmlaRules.Smooth((flight + 1) / 10f);
+            float speed = MathHelper.Lerp(LaunchSpeed, peak, IsharmlaRules.Smooth((flight + 1) / 16f));
+            speed *= 1f - .32f * IsharmlaRules.Smooth((flight - 33) / 12f);
             // Apply the tighter shoreline brake to both axes. This keeps the
             // entire approach on the lane even at the outermost ocean edge.
             Vector2 requested = PassDirection * speed;

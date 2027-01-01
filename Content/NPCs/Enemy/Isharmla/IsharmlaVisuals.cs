@@ -134,7 +134,9 @@ public sealed partial class IsharmlaVisuals : ModSystem
         try { material = new Effect(Main.instance.GraphicsDevice, ModContent.GetInstance<IsharmlaVisuals>().Mod.GetFileBytes("Assets/Effects/IsharmlaTide.fxc")); }
         catch (Exception e) { failed = true; ModContent.GetInstance<IsharmlaVisuals>().Mod.Logger.Warn("Isharmla water material unavailable: " + e.Message); }
     }
-    public static void Orb(Vector2 center, Vector2 radius, Color color) => Main.spriteBatch.Draw(Glow, center - Main.screenPosition,
+    public static void Orb(Vector2 center, Vector2 radius, Color color) =>
+        Orb(Main.spriteBatch, center - Main.screenPosition, radius, color);
+    internal static void Orb(SpriteBatch batch, Vector2 position, Vector2 radius, Color color) => batch.Draw(Glow, position,
         null, color, 0, new Vector2(32), radius / 25, SpriteEffects.None, 0);
     public static void Line(Vector2 from, Vector2 to, Color color, float width)
     {
@@ -154,14 +156,14 @@ public sealed partial class IsharmlaVisuals : ModSystem
     public static void DrawHuman(SpriteBatch batch, Isharmla boss, Vector2 screen)
         => IsharmlaPresentation.DrawHuman(batch, boss, screen);
     public static void DrawDragonPart(SpriteBatch batch, string art, Vector2 center, Vector2 origin, float rotation,
-        float scale, TideStage stage, float opacity, Vector2 screen, bool mirrored = false, float whiteGlow = 0f)
+        float scale, TideStage stage, float opacity, Vector2 screen, bool mirrored = false)
     {
         Texture2D texture = Art(art);
         Color tint = stage >= TideStage.Covenant ? Color.Lerp(Color.White, new Color(145, 238, 255), .25f) : Color.White;
         var effects = mirrored ? SpriteEffects.FlipVertically : SpriteEffects.None;
         origin = IsharmlaRules.SpriteOrigin(origin, texture.Height, mirrored);
         batch.Draw(texture, center - screen, null, tint * opacity, rotation, origin, scale, effects, 0);
-        IsharmlaDragonRim.DrawWhiteLayer(batch, texture, center - screen, origin, rotation, scale, effects, whiteGlow * opacity);
+
         if (stage >= TideStage.Covenant)
         {
             EnsureEffect(); if (material == null) return;
@@ -171,7 +173,7 @@ public sealed partial class IsharmlaVisuals : ModSystem
             material.CurrentTechnique = material.Techniques["Hull"];
             batch.End();
             batch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None,
-                RasterizerState.CullNone, material, Main.GameViewMatrix.TransformationMatrix);
+                RasterizerState.CullNone, material, IsharmlaDragonLayer.Transform(batch));
             batch.Draw(texture, center - screen, null, (stage == TideStage.LastSong ? Gold : Cyan) * opacity, rotation, origin, scale, effects, 0);
             SetDragonSampling(batch, SamplerState.PointClamp);
         }
@@ -198,7 +200,7 @@ public sealed partial class IsharmlaVisuals : ModSystem
     internal static void SetDragonSampling(SpriteBatch batch, SamplerState sampler)
     {
         batch.End(); batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, sampler,
-            DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+            DepthStencilState.None, RasterizerState.CullNone, null, IsharmlaDragonLayer.Transform(batch));
     }
     public static void Mote(Vector2 center, Vector2 velocity, float size)
         => TidalParticles.Emit(TideParticle.Lumen, center, velocity, new Vector2(size * 7), Cyan, 48);

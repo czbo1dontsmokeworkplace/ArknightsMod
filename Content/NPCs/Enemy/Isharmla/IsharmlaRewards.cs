@@ -1,7 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.GameContent.ItemDropRules;
@@ -53,35 +52,6 @@ public abstract class TideItem : ModItem
         Item.noMelee = true; Item.autoReuse = true; Item.knockBack = 4;
         Item.rare = ItemRarityID.Red; Item.value = Item.sellPrice(gold: 14);
     }
-}
-
-public sealed class CallOfTheTides : TideItem
-{
-    protected override string IconArt => "TideSeed";
-    public override void SetStaticDefaults() { base.SetStaticDefaults(); ItemID.Sets.SortingPriorityBossSpawns[Type] = 21; }
-    public override void SetDefaults()
-    {
-        Item.width = 32; Item.height = 26; Item.maxStack = 1; Item.rare = ItemRarityID.Red;
-        Item.scale = .62f; // Hold up the same compact pearl used by the TideSeed projectile.
-        Item.useTime = Item.useAnimation = 45; Item.useStyle = ItemUseStyleID.HoldUp; Item.consumable = false;
-    }
-    internal static bool MeetsSummonConditions(bool ocean, bool moonLordDefeated, bool encounterActive, bool moonLordActive)
-        => ocean && moonLordDefeated && !encounterActive && !moonLordActive;
-    public override bool CanUseItem(Player player) => MeetsSummonConditions(player.ZoneBeach, NPC.downedMoonlord,
-        NPC.AnyNPCs(ModContent.NPCType<Isharmla>()), NPC.AnyNPCs(NPCID.MoonLordCore));
-    public override bool? UseItem(Player player)
-    {
-        if (!CanUseItem(player)) return false;
-        if (player.whoAmI != Main.myPlayer) return true;
-        SoundEngine.PlaySound(SoundID.Item29, player.Center);
-        if (Main.netMode == NetmodeID.MultiplayerClient)
-            NetMessage.SendData(MessageID.SpawnBossUseLicenseStartEvent, number: player.whoAmI, number2: ModContent.NPCType<Isharmla>());
-        else NPC.SpawnOnPlayer(player.whoAmI, ModContent.NPCType<Isharmla>());
-        return true;
-    }
-    public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.FragmentSolar, 5).AddIngredient(ItemID.FragmentVortex, 5)
-        .AddIngredient(ItemID.FragmentNebula, 5).AddIngredient(ItemID.FragmentStardust, 5)
-        .AddTile(TileID.LunarCraftingStation).AddCondition(Condition.DownedMoonLord).Register();
 }
 
 public sealed class AbyssalSpine : TideItem

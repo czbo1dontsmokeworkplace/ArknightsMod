@@ -25,13 +25,9 @@ Items: {
 			'''
 	}
 
-	CallOfTheTides: {
-		DisplayName: 归溟之唤
-		Tooltip:
-			'''
-			击败月球领主后，在海洋召唤伊莎玛拉
-			使用后不消耗
-			'''
+	DeepBlueMemory: {
+		DisplayName: 深蓝回忆
+		Tooltip: 于海洋环境召唤“伊莎玛拉，腐化之心”
 	}
 
 	AbyssalSpine: {
@@ -121,7 +117,7 @@ Buffs: {
 IsharmlaText: {
 	UnlimitedFlight: 允许无限飞行
 	Bestiary: 歌声仍从海面传来。你终于明白，海水之下的庞然躯体也在随之呼吸。
-	SpawnInfo: 击败月球领主后，在海洋使用「归溟之唤」。
+	SpawnInfo: 在海洋使用「深蓝回忆」。
 	Stage1: 第一乐章 · 无风之歌
 	Stage2: 第二乐章 · 深海来客
 	Stage3: 第三乐章 · 天海合唱

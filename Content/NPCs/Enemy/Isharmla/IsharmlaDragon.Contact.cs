@@ -5,14 +5,15 @@ namespace ArknightsMod.Content.NPCs.Enemy.Isharmla;
 
 public sealed partial class IsharmlaDragon
 {
-    private const int ArmTicks = 40, WhiteDuration = 40, ColorHold = 12, FadeOut = 20;
-    private int solidity, whiteTicks, finaleCueStart = -1;
+    private const int ArmTicks = 40, FadeIn = 40, ColorHold = 12, FadeOut = 20;
+    private int solidity, fadeTicks, finaleCueStart = -1;
     private bool barrage, preparingPass;
 
-    internal float WhiteGlow => whiteTicks / (float)WhiteDuration;
+    // Visual only. Portal visibility and contact arming stay independent of this fade.
+    internal float BarrageOpacity => 1f - .4f * IsharmlaRules.Smooth(fadeTicks / (float)FadeIn);
 
     // Classify the entire move. A pass can fire shots or have a harmless
-    // windup without granting a white cue. Atomic breath stays in full color.
+    // windup without granting a fade. Atomic breath stays in full color.
     private bool IsPureBarrage(bool mounted) => (TideMotion)Pattern switch
     {
         TideMotion.Breach => !mounted,
@@ -35,7 +36,7 @@ public sealed partial class IsharmlaDragon
         // Contact stays off through both fades and the short full-color interval.
         barrage = true;
         int remaining = duration - age - 1;
-        whiteTicks = Math.Clamp(Math.Min(age - ColorHold, remaining * WhiteDuration / FadeOut), 0, WhiteDuration);
+        fadeTicks = Math.Clamp(Math.Min(age - ColorHold, remaining * FadeIn / FadeOut), 0, FadeIn);
     }
 
     private void UpdateContact()
